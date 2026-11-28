@@ -1,6 +1,6 @@
-# Other (9)
+# Other (8)
 
-These problem folders were not listed in the original index. They contain only `test.sh`; no write-up is available.
+These problem folders were not listed in the original index. They contain only `test.sh`; no public problem statement is available on SPOJ.
 
 | Code |
 |---|
@@ -11,5 +11,4 @@ These problem folders were not listed in the original index. They contain only `
 | MUJDOLT |
 | RF01C |
 | RF114 |
-| RG10_2 |
 | SAWAE |
