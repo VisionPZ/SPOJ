@@ -1,3 +1,5 @@
+# NAUGHTY — Naughty and Balls (SPOJ)
+
 <https://www.spoj.com/problems/NAUGHTY/>
 
 ## Problem
