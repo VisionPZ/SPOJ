@@ -42,7 +42,7 @@ Pour standard input through one fixed 1 MiB bucket and tally numbers as digits s
 
 The algorithm is a streaming state-machine digit parser using `stdin.readBuffer`. Each byte costs one range check and at most one multiply-add.
 
-Calling `readLine` `10^7` times pays millions of line-read calls and grows a huge heap string before counting begins.
+Calling `readBuffer` `10^7` times pays millions of line-read calls and grows a huge heap string before counting begins.
 
 ## Why It Works
 
