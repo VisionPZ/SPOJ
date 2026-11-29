@@ -1,3 +1,5 @@
+# UOFTCG — Office Mates (SPOJ)
+
 <https://www.spoj.com/problems/UOFTCG/>
 
 ## Problem
