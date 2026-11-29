@@ -40,7 +40,7 @@ Convert each clock time to minutes since midnight and subtract from a full day, 
 
 The algorithm is direct arithmetic conversion using a hand digit scanner and a 128 KiB output buffer. Each line costs constant time because two integers determine the answer at once.
 
-Counting minute-by-minute in a loop visits up to 1439 steps per line instead of one subtraction.
+Counting minute-by-minute in a loop visits up to 1439 steps per line instead of one subtraction. Direct arithmetic resolves every timestamp in constant time.
 
 ## Why It Works
 
@@ -55,7 +55,9 @@ This table names the terms in the formula.
 |---|---|
 | `hours * minutesPerHour + minutes` | minutes elapsed since midnight |
 | `minutesPerDay` | total minutes in one day, 1440 |
-| `minutesPerDay - elapsed` | remaining minutes before `00:00` |
+| `minutesPerDay - (hours * minutesPerHour + minutes)` | remaining minutes before `00:00` |
+
+Subtracting the elapsed total from `minutesPerDay` yields the answer in one expression.
 
 Watch the sample walk through the arithmetic.
 
@@ -98,7 +100,7 @@ proc nextInt(inputData: string, scanPos: var int, found: var bool): int =
   return value
 ```
 
-Because `':'` has ASCII code 58 (above `'9'`), the first `while` skips both whitespace and colons in one scan pass. Each token costs linear time in its two digits.
+Because the colon separator has ASCII code 58 (above `'9'`), the first `while` skips both whitespace and colons in one scan pass. Each token costs linear time in its two digits.
 
 **Driver.** One buffer holds all input, and answers flush in 128 KiB chunks.
 
@@ -143,6 +145,8 @@ This table summarizes time and space across every phase.
 | conversion | constant work per line | constant |
 | output write | one write per 128 KiB block | 128 KiB |
 | total, for `N` lines | `O(N)` arithmetic and `O(input bytes)` | `O(input bytes)` |
+
+Each phase touches the input or output stream once with constant state per timestamp.
 
 This table states the asymptotic bounds.
 
