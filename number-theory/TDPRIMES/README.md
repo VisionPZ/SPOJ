@@ -17,7 +17,7 @@ This table lists the bounds and judge limits.
 | emitted lines (`index mod 100 == 1`) | `57 615` |
 | judge limits | 1.325 s, 1536 MB |
 
-One L1-sized segmented odd-only sieve finishes well under the time gate.
+One bit-packed, presieved 32 KiB segmented odd sieve finishes well under the time gate.
 
 Sample out (first three and last three lines):
 
@@ -33,86 +33,118 @@ Sample out (first three and last three lines):
 
 ## Idea
 
-Slide a 32 KiB window across only odd numbers instead of storing all `10^8` integers at once, like stamping a short stencil down a long hallway so the stencil never leaves your hand.
+Slide a 32 KiB bitset window across odd numbers and pre-stamp the smallest prime rhythms once, like rolling an inked wallpaper pattern down a hallway before dotting only the rarer marks.
 
-The algorithm is an odd-only segmented sieve of Eratosthenes with a 128 KiB output buffer. Keeping only `32 768` odd flags in memory keeps the working table inside the CPU L1 cache.
+The algorithm is a bit-packed odd-only segmented sieve of Eratosthenes with a `3 * 5 * 7 * 11 * 13` presieve tile and 64-bit word popcounts. Each `uint64` word packs 64 odd numbers, so most words skip 64 candidates in one popcount without testing individual bits.
 
-A single `100 MB` array suffers cache misses on every prime mark, and trial division per number times out past `10^7`.
+A flat byte-per-integer sieve stalls on cache misses and branch mispredictions across fifty million odd candidates.
+
+Takeaway: pack 64 odd flags per word, copy small-prime composites from a repeating tile, and count whole words at once.
 
 ## Why It Works
 
-Two facts keep the sieve minimal and fast.
+Three facts keep the sieve compact and fast.
 
-1. Every composite below `10^8` has an odd prime factor at most `9999` (except even numbers, which are skipped altogether).
-2. A segment of `32 768` odd numbers spans `65 536` integers, so base primes advance by `basePrime` slots instead of `2 * basePrime`.
+1. The `50 000 000` odd integers below `10^8` fit into `totalWords = 781 250` exact 64-bit words (`781 250 * 64 = 50 000 000`), where global bit `k` represents `2 * k + 1`.
+2. Because `64` is coprime to `3 * 5 * 7 * 11 * 13 = 15 015`, the composite mask of those five primes repeats every `patternWords = 15 015` words (`120 KB`), eliminating forty percent of all sieve writes via `copyMem`.
+3. A 64-bit word holds at most 64 primes while `sampleStep = 100`, so at most one sampled prime can fall inside any word.
 
 This table lists the key sieve variables.
 
 | term | meaning |
 |---|---|
-| `basePrimes` | the 1228 odd primes from `3` to `9973` |
-| `segLow` | smallest odd integer in the current window |
-| `firstOdd` | smallest odd multiple of `basePrime` at least `max(basePrime^2, segLow)` |
-| `nextEmitCount` | next prime index matching `1 mod 100`, removing modulo division from the scan |
+| `presievePattern` | repeating `15 015`-word bitmask of odd multiples of `3, 5, 7, 11, 13` |
+| `compositeBits` | `4096`-word (`32 KiB`) L1-resident window covering `262 144` odd numbers |
+| `nextOddIdx` | rolling segment-local offset for each odd base prime `>= 17`, avoiding division per segment |
+| `emitCountdown` | remaining primes before the next printed line, updated whole words at a time |
 
-Trace how the first segment starting at `segLow = 3` marks multiples of `3`:
+Trace the first eight odd slots (`k = 0 .. 7`, values `1 .. 15`) in word `0` after presieving and applying `wordZeroPrimeMask`:
 
 ```
-index:   0   1   2   3   4   5   6   7
-value:   3   5   7   9  11  13  15  17
-marks:   .   .   .   x   .   .   x   .
+k:       0   1   2   3   4   5   6   7
+value:   1   3   5   7   9  11  13  15
+bit:     1   0   0   0   1   0   0   1   (0 = prime, 1 = composite)
 ```
 
-Starting `firstOdd` at `max(basePrime^2, ceil(segLow / basePrime) * basePrime)` and adding `basePrime` when even keeps every prime itself unmarked.
+Fixing word `0` marks `1` composite and restores `3, 5, 7, 11, 13` as prime while preserving composite `9` and `15`.
 
 ## Code
 
-**Odd base primes.** One small pass collects odd primes up to `9999`.
+**Presieve tile and base primes.** Startup builds the repeating `15 015`-word mask for `3 .. 13` and collects odd primes `17 .. 9973`.
 
 ```nim
-proc buildOddBasePrimes(): seq[int] =
-  var composite = repeat(false, rootLimit + 1)
-  var primes: seq[int]
+proc initPresieveAndBasePrimes() =
+  const smallPrimes = [3, 5, 7, 11, 13]
+  const patternBits = patternWords shl 6
+  for smallPrime in smallPrimes:
+    var oddIdx = smallPrime shr 1
+    while oddIdx < patternBits:
+      presievePattern[oddIdx shr 6] =
+        presievePattern[oddIdx shr 6] or (1'u64 shl (oddIdx and 63))
+      oddIdx += smallPrime
+
+  var rootComposite: array[rootLimit + 1, bool]
   var candidate = 3
   while candidate <= rootLimit:
-    if not composite[candidate]:
-      primes.add candidate
+    if not rootComposite[candidate]:
+      if candidate >= 17:
+        sievePrimes[primeTotal] = int32(candidate)
+        squareOddIdx[primeTotal] = int32((candidate * candidate) shr 1)
+        primeTotal += 1
       var multiple = candidate * candidate
       while multiple <= rootLimit:
-        composite[multiple] = true
-        multiple = multiple + candidate * 2
-    candidate = candidate + 2
-  return primes
+        rootComposite[multiple] = true
+        multiple += candidate shl 1
+    candidate += 2
 ```
 
-Stepping `multiple` by `candidate * 2` skips even multiples during setup.
+Storing `squareOddIdx` lets each base prime enter the active set at its square without per-segment division.
 
-**Segmented sweep.** Each 32 KiB segment clears in cache, marks odd multiples, and emits every 100th prime.
+**Unrolled segment marking.** Active primes `>= 17` stamp four odd multiples per loop iteration inside the 32 KiB `compositeBits` window.
 
 ```nim
-while segLow <= maxLimit:
-  var segHigh = segLow + (segmentOdds - 1) * 2
-  if segHigh > maxLimit:
-    segHigh = maxLimit
-  let segLen = (segHigh - segLow) div 2 + 1
-  for idx in 0 ..< segLen:
-    marked[idx] = false
-  for basePrime in basePrimes:
-    let sq = basePrime * basePrime
-    if sq > segHigh:
-      break
-    var firstOdd = ((segLow + basePrime - 1) div basePrime) * basePrime
-    if firstOdd < sq:
-      firstOdd = sq
-    if (firstOdd and 1) == 0:
-      firstOdd = firstOdd + basePrime
-    var markIdx = (firstOdd - segLow) shr 1
-    while markIdx < segLen:
-      marked[markIdx] = true
-      markIdx = markIdx + basePrime
+  for i in 0 ..< activeCount:
+    let step = int(sievePrimes[i])
+    var markIdx = int(nextOddIdx[i])
+    let unrollLimit = segBits - step * 3
+    while markIdx < unrollLimit:
+      let m1 = markIdx + step
+      let m2 = markIdx + step * 2
+      let m3 = markIdx + step * 3
+      compositeBits[markIdx shr 6] = compositeBits[markIdx shr 6] or (1'u64 shl (markIdx and 63))
+      compositeBits[m1 shr 6] = compositeBits[m1 shr 6] or (1'u64 shl (m1 and 63))
+      compositeBits[m2 shr 6] = compositeBits[m2 shr 6] or (1'u64 shl (m2 and 63))
+      compositeBits[m3 shr 6] = compositeBits[m3 shr 6] or (1'u64 shl (m3 and 63))
+      markIdx += step * 4
+    while markIdx < segBits:
+      compositeBits[markIdx shr 6] = compositeBits[markIdx shr 6] or (1'u64 shl (markIdx and 63))
+      markIdx += step
+    nextOddIdx[i] = int32(markIdx - segBits)
 ```
 
-Tracking `nextEmitCount` avoids running `primeCount mod 100` on all `5.76 * 10^6` primes.
+Subtracting `segBits` carries the exact phase of every prime directly into the next segment.
+
+**Word-level prime counting.** Inverting `compositeBits[w]` exposes 64 odd prime flags at once for `popcount64`.
+
+```nim
+  for w in 0 ..< segWords:
+    var primeBits = not compositeBits[w]
+    let wordPrimeCount = popcount64(primeBits)
+    if wordPrimeCount < emitCountdown:
+      emitCountdown -= wordPrimeCount
+    else:
+      var skip = emitCountdown - 1
+      while skip > 0:
+        primeBits = primeBits and (primeBits - 1'u64)
+        skip -= 1
+      let bitPos = int(countTrailingZeros64(primeBits))
+      let primeVal = ((globalOddBase + (w shl 6) + bitPos) shl 1) or 1
+      appendPrime(primeVal)
+      primeBits = primeBits and (primeBits - 1'u64)
+      emitCountdown = sampleStep - popcount64(primeBits)
+```
+
+Over ninety percent of words take the fast subtraction branch and never inspect individual prime bits.
 
 ## Complexity
 
@@ -120,15 +152,16 @@ This table summarizes time and space across every phase.
 
 | phase | time | space |
 |---|---|---|
-| base primes | `O(sqrt(N) log log sqrt(N))` | `10 000` bools and `1228` ints |
-| segmented sieve | `O(N log log N)` cache-local writes | `32 768` bools (`32 KB`) |
-| output write | one write per 128 KiB block | `128 KiB` |
+| presieve and base primes | `O(patternWords + sqrt(N) log log sqrt(N))` | `120 KB` tile + `15 KB` tables |
+| segmented bit sieve | `O(N log log N)` cache-local bit ops | `32 KiB` (`4096` `uint64` words) |
+| word popcount scan | `O(N / 128)` word popcounts | constant |
+| output write | one `writeBuffer` per 128 KiB block | `128 KiB` buffer |
 
 This table states the asymptotic bounds.
 
 | measure | Big O |
 |---|---|
 | time | `O(N log log N)` for `N = 10^8` |
-| space | `O(sqrt(N) + segmentOdds)` |
+| space | `O(sqrt(N) + patternWords + segmentWords)` |
 
-An unsegmented `10^8`-byte sieve uses `O(N)` RAM and stalls on cache misses, whereas a 32 KiB window stays inside L1 cache.
+An unsegmented byte array touches `100 MB` of memory and branches on every candidate, whereas a presieved 32 KiB bitset stays inside CPU cache.
