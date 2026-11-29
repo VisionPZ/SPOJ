@@ -1,3 +1,5 @@
+# G10_2 — Tavas and Nafas (SPOJ)
+
 <https://www.spoj.com/problems/G10_2/>
 
 ## Problem
