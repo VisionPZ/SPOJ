@@ -1,3 +1,5 @@
+# COOLNUMS — Cool Numbers (SPOJ)
+
 <https://www.spoj.com/problems/COOLNUMS/>
 
 ## Problem
