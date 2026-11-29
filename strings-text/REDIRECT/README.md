@@ -1,3 +1,5 @@
+# REDIRECT — Redirect (SPOJ)
+
 <https://www.spoj.com/problems/REDIRECT/>
 
 ## Problem
