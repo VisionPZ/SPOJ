@@ -1,4 +1,4 @@
-# Greedy, search & enumeration (757)
+# Greedy, search & enumeration (764)
 
 Binary search, greedy scans and bounded BFS keep work near-linear. Some problems enumerate a fixed state space; the bound comes from the spec, not from input size.
 
@@ -761,3 +761,10 @@ Binary search, greedy scans and bounded BFS keep work near-linear. Some problems
 | [ZAMENA](ZAMENA/README.md) | Think of each remembered ID as a rung on a ladder, like stepping only onto stones within one digit of the stone under your foot. The trick is to keep the best score for every exact ID already seen, then try all one-digit changes of the current ID. | O(N * 10 * D), D is the digit length |
 | [ZOO](ZOO/README.md) | Think of a five-seat window sliding around a circle, like a train passing stations. Remember the last four removal choices, then try both choices for the new enclosure. | O(32*C + 512*N) |
 | [ZZPERM2](ZZPERM2/README.md) | Think of a fence with posts that must alternate high and low, like choosing a repeating up-down pattern of letter sizes. A prefix can be completed in a fixed number of ways, and that count tells how many ranks the prefix owns. | O(states * alphabet + outputs * length * alphabet) |
+| [HEXAGON](HEXAGON/README.md) | Separate the board from the numbers. Imagine stamping one number onto each row first: once all 15 row numbers are chosen, the piece at every cell is forced by the three rows crossing there. | Time |
+| [LOGIC](LOGIC/README.md) | Order the cells once so every source comes before the cells it feeds, then evaluate that order for each test. Think of assembling a conveyor line: put each station in place before the stations that need its output. | Time |
+| [TPERML](TPERML/README.md) | Treat the start index as a mixture of odometer wheels with radices from 2 to n, like reading a long number one digit at a time. Repeated division of the decimal index by each wheel's radix gives the wheel settings, which select elements from a shrinking... | Time |
+| [TRANSP](TRANSP/README.md) | Read each cell index as a word of a + b bits: the row bits come first, then the column bits. Transposing swaps the two fields, which rotates the whole word. This is like counting distinct necklaces before cutting them into pieces. | Sieve and tables |
+| [TRANSP2](TRANSP2/README.md) | Read a cell index as a + b bits: row bits first, column bits after. Transposing swaps the fields, so it rotates the bit word. Like counting necklaces by their repeating patterns, the answer comes from orbit counts, not from moving cells. | Sieve and tables |
+| [VHUFFM](VHUFFM/README.md) | Repeatedly merge the lowest-frequency letters, like sorting a hand of cards by value and pairing the smallest ones first. The program stores each merge as a tree node holding the member letters and the smallest original letter index for tie-breaking. It... | Time |
+| [ZZPERM](ZZPERM/README.md) | Count whole blocks before writing a single word. Like opening a book at a chosen page, skip prefixes by counting how many words they contain. | Time per case |

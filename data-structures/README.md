@@ -1,4 +1,4 @@
-# Data structures, bits & simulation (61)
+# Data structures, bits & simulation (66)
 
 Segment trees and Fenwick trees answer each update in O(log n). Bit packing divides a boolean sweep by 64. The rest is fixed-size simulation with constant cost per step.
 
@@ -65,3 +65,8 @@ Segment trees and Fenwick trees answer each update in O(log n). Bit packing divi
 | [SQDANCE](SQDANCE/README.md) | A square appears when a new pair joins two primes already linked by earlier pairs. Think of relations as strings between numbered posts. A string inside one connected bunch closes a loop. | O(P) |
 | [SQRBR](SQRBR/README.md) | Walk the row left to right and keep one tally per current balance. Think of a tightrope walker who steps up or down but never goes below the ground. | O(n) |
 | [TAUT](TAUT/README.md) | Check every assignment at once by flipping whole rows of a truth table, like stamping an entire page instead of writing each word. One bit per assignment packs 64 rows into a single machine word. | O(L × 2^v) |
+| [CLTZ](CLTZ/README.md) | Treat a huge number like an odometer whose wheels hold nine decimal digits each. Every Collatz step carries between wheels instead of rewriting the whole decimal string. | Parse decimal |
+| [FRACTION](FRACTION/README.md) | Build one master sorted list for the largest order, then skip the fractions too large for each smaller order. Think of a sorted deck of cards: every smaller hand is the same deck with some cards removed. | Time |
+| [LSORT](LSORT/README.md) | Notice that the final sequence fixes a split point. Values up to k land on the left and must be removed from large to small. Values above k land on the right and must be removed from small to large. Like taking books off a shelf from either end, each step... | Rank table |
+| [SCANNER](SCANNER/README.md) | Fill every line whose remaining cells are all full or all empty, then branch only where stuck. Think of solving a crossword: a clue with one missing letter fixes it, and you guess only when no clue helps. | Time |
+| [SPIN](SPIN/README.md) | Read the orientations as a number in binary reflected Gray code. Imagine counting upward with a odometer whose wheels turn one at a time: consecutive counts differ in exactly one disk, which is exactly what the rotation rule allows. | Per puzzle |

@@ -1,4 +1,4 @@
-# Graphs & trees (99)
+# Graphs & trees (106)
 
 BFS, Dijkstra, Kruskal and union-find run in O(V + E) or O(E log E). Strong components and flow add one linear pass. The cost tracks edges, not vertices alone.
 
@@ -103,3 +103,10 @@ BFS, Dijkstra, Kruskal and union-find run in O(V + E) or O(E log E). Strong comp
 | [WIJGT](WIJGT/README.md) | Think of the board as a bridge that can be reused at every gap, like a portable plank crossing streams along a route. The needed length is the largest gap on the best route, not the sum of gaps. | O(1) |
 | [WIRED](WIRED/README.md) | Match labels like pairing socks by color: look at each left sock, then find the matching right sock. A fixed grid of four by four pairs does the job without building any map. | O(t) |
 | [WORDS1](WORDS1/README.md) | Model each word as a directed edge from its first letter to its last letter. Think of the words as one-way links between letters, and ask for a route using each link once. The question becomes whether that letter graph has an Eulerian path. | O(total input bytes) |
+| [AROAD](AROAD/README.md) | Pick the capital roads first. After removing the capital, the remaining roads form a forest, and each piece needs exactly one capital road. | Sort roads |
+| [COVER](COVER/README.md) | Only the first and last vertices of an augmenting chain add cost. Every middle vertex leaves one edge and joins another, so its cost cancels. | Time |
+| [HIKE](HIKE/README.md) | Treat the three current positions as one state, then explore states in move order. The first state with all pieces together gives the answer. | Time |
+| [QUEST4](QUEST4/README.md) | Treat rows and columns as two sides of a bipartite graph, with each missing tile as an edge. Picking planks is picking vertices that touch every edge. Like labelling every road by naming one of its two endpoints, you want the fewest labels. | Mark tiles |
+| [QUEST5](QUEST5/README.md) | Take the plank that ends soonest, and nail it at its right end. That nail also fastens every other uncovered plank reaching that point. Repeat until no plank is left. | Sort |
+| [RAILROAD](RAILROAD/README.md) | Read the timetable as a set of timed legs, then sweep the clock twice. Use two passes over the day. The first finds when each city can first be reached. The second walks backward to find the latest departure. | Time |
+| [TRANK](TRANK/README.md) | List every possible ranking, score it, and keep the best. Only five teams exist, so there are only 120 rankings to check. | Time |

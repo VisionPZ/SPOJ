@@ -1,4 +1,4 @@
-# Geometry & grids (110)
+# Geometry & grids (117)
 
 Sorting plus a sweep gives O(n log n) for most hulls, bands and hull-based scans. Grid fills and pixel sweeps cost O(area). Exact area and convexity formulas stay O(n) per shape.
 
@@ -114,3 +114,10 @@ Sorting plus a sweep gives O(n log n) for most hulls, bands and hull-based scans
 | [SAMER08F](SAMER08F/README.md) | Group squares by side length like stacking smaller tiles over larger ones: a grid of side `N` holds `(N - k + 1)^2` squares of side `k`, summing to `1^2 + 2^2 + ... | O(T) |
 | [AE00](AE00/README.md) | Fix the shorter side `height` and count all valid widths directly in one division, like counting shelves up to length `N / height`. Requiring `height <= width` prevents counting rotated duplicates, bounding `height` at `sqrt(N)`. | O(sqrt(N)) |
 | [NSTEPS](NSTEPS/README.md) | Check whether `(xCoord, yCoord)` lands on either diagonal track, like checking mileposts along two parallel rails. Numbers sit exclusively on `xCoord == yCoord` or `xCoord == yCoord + 2`, with value `xCoord + yCoord` at even columns and `xCoord + yCoord - 1` at odd columns. | O(N) |
+| [BILLIARD](BILLIARD/README.md) | Unfold the bouncing path into one straight line. Imagine taping mirror tiles along each rail: every bounce becomes a straight step into the next copy of the table. | Time |
+| [BONFIRE](BONFIRE/README.md) | Unroll the circle into a line and treat each bonfire as a V-shaped flame cone. The arrival time is the lower envelope of those cones, and its highest point is the last place to burn. | Read and scale |
+| [BROW](BROW/README.md) | A truck may drive either way around the ring, like choosing the shorter way around a circular track. For a fixed brewery, each city uses the shorter arc, so cities near one side go clockwise and the rest go counterclockwise. The program duplicates the... | Time |
+| [CONDUIT](CONDUIT/README.md) | Group segments by the infinite line they lie on, then merge each line's intervals. The answer is the number of merged intervals summed over all lines. | Scale and normalize |
+| [HITOMISS](HITOMISS/README.md) | A game either removes every card or repeats a previous position forever. Detect that repeat by racing two copies of the game at different speeds, like two runners on a circular track. | Time |
+| [TCUTTER](TCUTTER/README.md) | Turn the cuts into walls on a tiny chessboard. Only the cut coordinates matter, so compress them into grid lines. A cut blocks walls between adjacent cells, and DSU merges cells that still touch. | Read and normalize |
+| [TFOSS](TFOSS/README.md) | Only the outermost probes can be farthest apart, like checking the corners of a fence instead of every post inside it. The program builds the convex hull with a monotone chain, then walks antipodal pairs around the hull with rotating calipers. The hull... | Sort |
