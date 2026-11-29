@@ -1,4 +1,4 @@
-# Greedy, search & enumeration (758)
+# Greedy, search & enumeration (757)
 
 Binary search, greedy scans and bounded BFS keep work near-linear. Some problems enumerate a fixed state space; the bound comes from the spec, not from input size.
 
@@ -589,7 +589,6 @@ Binary search, greedy scans and bounded BFS keep work near-linear. Some problems
 | [RF112](RF112/README.md) | Adding monthly sales is like filling one column total at a time on paper. The program reads all input once and scans each number by index. It keeps an array with one running sum per column. | O(1) |
 | [RF113](RF113/README.md) | Checking a diagonal is like inspecting the corner squares of a tiled floor. The program reads all input once and scans every number by index. Values in a square matrix arrive row by row. | O(1) |
 | [RF115](RF115/README.md) | Compute each cell by adding its row and column and subtracting the category, like counting grid steps from a fixed offset. The nested loops visit every cell once in constant time. | O(d × d) |
-| [RG10_2](RG10_2/README.md) | Convert each clock time to minutes since midnight and subtract from a full day, like reading how much track remains on a 1440-meter lap. | O(N) |
 | [RG11](RG11/README.md) | Think of sorting a pile of playing cards by rank, then counting each rank. | O(n^2) |
 | [RIOI_3_2](RIOI_3_2/README.md) | Slide every chosen number left by its rank, like pushing books together on a shelf. Distinct positive values become a nondecreasing list, and the problem turns into counting small partitions. | O(N*M + T log T) |
 | [RKS](RKS/README.md) | Count ballots, then line up candidates by vote count with earlier arrivals breaking ties. The program stores each distinct value once with its frequency and first position. It insertion-sorts the distinct indices by falling frequency and rising first position. | O(N * D + D^2), at most O(N^2) |
