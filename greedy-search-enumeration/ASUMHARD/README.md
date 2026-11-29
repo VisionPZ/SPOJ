@@ -140,7 +140,8 @@ inverseFactorial[tableLimit + 1] = powerMod(factorialValue[tableLimit + 1], modu
 var reverseIndex = tableLimit + 1
 while reverseIndex >= 1:
   inverseFactorial[reverseIndex - 1] = inverseFactorial[reverseIndex] * int64(reverseIndex) mod modulus
-  reverseIndex -= 1```
+  reverseIndex -= 1
+```
 
 Inverses up to 325 cover both required power sums.
 Factorial inverses produce binomial coefficients in constant time.
@@ -169,7 +170,8 @@ for powerIndex in 0 .. tableLimit - 1:
     var term = binomial(powerIndex + 1, lower) * bernoulli[lower] mod modulus
     if (lower and 1) == 1:
       term = modulus - term
-    coefficient[powerIndex][lower] = term * inverseValue[powerIndex + 1] mod modulus```
+    coefficient[powerIndex][lower] = term * inverseValue[powerIndex + 1] mod modulus
+```
 
 The Bernoulli recurrence comes from the defining identity.
 The sign flips on odd indices, matching Faulhaber's formula.
@@ -197,7 +199,8 @@ for caseIndex in 0 .. caseCount - 1:
   outputBuffer.add '\n'
 
 stdout.write outputBuffer
-outputBuffer.setLen 0```
+outputBuffer.setLen 0
+```
 
 Powers are built by repeated multiplication in linear time.
 The two dot products evaluate `S_k(n)` and `S_(k+1)(n)`.
