@@ -85,7 +85,8 @@ const smallPowers = [1, 10, 100, 1000, 10000, 100000, 1000000, 10000000, 1000000
 
 type BigNumber = seq[int32]
 
-var fractionalDigits = highPrecision```
+var fractionalDigits = highPrecision
+```
 
 **Limb arithmetic**.
 ```nim
@@ -129,7 +130,8 @@ proc compareBig(left: BigNumber, right: BigNumber): int =
   for index in countdown(left.len - 1, 0):
     if left[index] > right[index]: return 1
     if left[index] < right[index]: return -1
-  return 0```
+  return 0
+```
 
 ```nim
 proc addBig(left: BigNumber, right: BigNumber): BigNumber =
@@ -194,7 +196,8 @@ proc divideSmallInPlace(value: var BigNumber, divisor: int32) =
 proc divideSmall(value: BigNumber, divisor: int32): BigNumber =
   var copy = value
   divideSmallInPlace(copy, divisor)
-  return copy```
+  return copy
+```
 
 **Fixed-point shifts and division**.
 ```nim
@@ -230,7 +233,8 @@ proc divideByPowerOfTen(value: BigNumber, digitCount: int): BigNumber =
 
 proc decimalLength(value: BigNumber): int =
   if value.len == 0: return 1
-  var topValue = int64(value[value.len - 1])```
+  var topValue = int64(value[value.len - 1])
+```
 
 ```nim
 proc multiplyFixed(left: BigNumber, right: BigNumber): BigNumber =
@@ -269,7 +273,8 @@ proc quotientLongDivision(dividend: BigNumber, divisor: BigNumber): BigNumber =
 proc divideFixed(numerator: BigNumber, denominator: BigNumber): BigNumber =
   if numerator.len == 0 or denominator.len == 0: return @[]
   let dividend = multiplyByPowerOfTen(numerator, fractionalDigits)
-  return quotientLongDivision(dividend, denominator)```
+  return quotientLongDivision(dividend, denominator)
+```
 
 **Series, pivots, and pi**.
 ```nim
@@ -337,7 +342,8 @@ proc machinPi(): BigNumber =
   return subtractBig(first, second)
 
 proc buildData(digits: int): PrecisionData =
-  fractionalDigits = digits```
+  fractionalDigits = digits
+```
 
 ```nim
 proc machinPi(): BigNumber =
@@ -366,7 +372,8 @@ proc buildData(digits: int): PrecisionData =
 proc activate(data: PrecisionData, digits: int) =
   fractionalDigits = digits
   unitConstant = data.unitValue
-  pivotValues = data.pivots```
+  pivotValues = data.pivots
+```
 
 **Precision tiers and the output loop**.
 ```nim
@@ -418,7 +425,8 @@ for caseIndex in 1 .. caseCount:
   if outputBuffer.len >= flushBlockBytes:
     stdout.write outputBuffer
     outputBuffer.setLen 0
-stdout.write outputBuffer```
+stdout.write outputBuffer
+```
 
 ## Complexity
 
