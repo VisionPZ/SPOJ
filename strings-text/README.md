@@ -1,4 +1,4 @@
-# Strings & text (117)
+# Strings & text (116)
 
 KMP, borders, tries and rolling hashes keep matching linear. Expression parsing and text rewriting add one stack pass. DP over all substrings is the only quadratic corner.
 
@@ -86,7 +86,6 @@ KMP, borders, tries and rolling hashes keep matching linear. Expression parsing 
 | [PRF04STRING04](PRF04STRING04/README.md) | Treat a run of whitespace like a closed door: it opens the way to the next word, but only one space passes through. Scan the text once and keep a flag that says a space is waiting. | O(L) for input length L |
 | [PRF04STRING05](PRF04STRING05/README.md) | Think of a ten-slot shelf: you load characters until the shelf is full, then ignore the rest. Find where the first line ends, copy at most ten characters from its start, and print them. | O(L) to read input of length L |
 | [REDIRECT](REDIRECT/README.md) | Think of the board as a one-way street with one allowed U-turn, like a bus route that can loop only at one terminal. If the player can reach the charged tile and travel from its backward landing spot back to it, the route repeats forever and every value of m wins. | O(n) |
-| [RF01C](RF01C/README.md) | Scoring a store name works like pricing letter tiles where each tile pays its face value plus its slot number and store number. A single-pass byte scanner walks the quoted names in place and computes each letter's contribution in O(1) time by ASCII subtraction. | O(B) |
 | [RG11_2](RG11_2/README.md) | Treat the word as a sequence of traffic lights. | O(I) |
 | [ROMAN](ROMAN/README.md) | Read each word by its first letter, then print each decimal digit as a fixed Roman fragment. Think of a translator with two small lookup tables: one for word-to-digit, one for digit-to-symbols. | O(1) |
 | [RPNEVAL](RPNEVAL/README.md) | Think of a pile of plates: a number adds a plate, and an operator removes the top two plates and puts one result back. | O(D) |
