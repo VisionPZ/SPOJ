@@ -1,3 +1,5 @@
+# UOFTCF — A Pleasant Stroll (SPOJ)
+
 <https://www.spoj.com/problems/UOFTCF/>
 
 ## Problem
