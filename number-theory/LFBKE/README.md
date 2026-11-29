@@ -1,3 +1,5 @@
+# LFBKE — Loan for bike (SPOJ)
+
 <https://www.spoj.com/problems/LFBKE/>
 
 ## Problem
