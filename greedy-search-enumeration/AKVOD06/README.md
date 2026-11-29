@@ -1,3 +1,5 @@
+# AKVOD06 — Cartman and Butters Game (SPOJ)
+
 <https://www.spoj.com/problems/AKVOD06/>
 
 ## Problem
