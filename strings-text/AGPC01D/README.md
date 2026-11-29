@@ -1,3 +1,5 @@
+# AGPC01D — The String Problem (SPOJ)
+
 <https://www.spoj.com/problems/AGPC01D/>
 
 ## Problem

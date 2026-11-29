@@ -1,3 +1,5 @@
+# DRAGONCU — Dragon Curves (SPOJ)
+
 <https://www.spoj.com/problems/DRAGONCU/>
 
 ## Problem

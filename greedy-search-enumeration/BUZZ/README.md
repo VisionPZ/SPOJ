@@ -1,3 +1,5 @@
+# BUZZ — To inifinity and Beyond (SPOJ)
+
 <https://www.spoj.com/problems/BUZZ/>
 
 ## Problem

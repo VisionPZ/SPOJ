@@ -117,7 +117,8 @@ proc nextInt(data: string, pos: var int): int =
     if magnitude > 2000000000: magnitude = 2000000000
     pos += 1
   if negative: return -int(magnitude)
-  return int(magnitude)```
+  return int(magnitude)
+```
 
 `firstDigitValue` turns a digit byte into its value. `flushBlockBytes` caps the output buffer at 128 KiB. The scanner reads a sign and builds each integer digit by digit. Values are capped before conversion, so a long token cannot overflow.
 
@@ -207,7 +208,8 @@ var placementBits: seq[uint64] = @[]
 var placementCells: seq[array[0..2, int]] = @[]
 var placementColors: seq[array[0..2, int]] = @[]
 var placementCounts: seq[int] = @[]
-var placementCosts: seq[int] = @[]```
+var placementCosts: seq[int] = @[]
+```
 
 `shapeLibrary` is filled after input read, so no compile-time sequence constant is needed. `sameRotation` compares sorted cell offsets and paint indexes. The flat arrays hold placements without per-cell objects.
 
@@ -264,7 +266,8 @@ proc memoPut(mask: uint64, value: int) =
   memoStamps[slot] = memoStamp
   memoKeys[slot] = mask
   memoValues[slot] = value
-  memoSize += 1```
+  memoSize += 1
+```
 
 `memoInit` allocates the table once. `memoNextCase` advances the stamp, so old entries need no clearing. Probing stops after one full sweep, so a full table cannot hang.
 
@@ -297,7 +300,8 @@ proc solveMask(mask: uint64, remainingCount: int): int =
     index += 1
   if best >= impossibleCost: best = -1
   memoPut(mask, best)
-  return best```
+  return best
+```
 
 The loop stops at the first open square. A placement must leave all its cells uncovered and match every required color. The `sizeGcd` check runs only when a tile size exists, so an empty tile list never divides by zero.
 
@@ -359,7 +363,8 @@ proc buildPlacements(roomRows, roomCols, tileCount: int, inputData: string, scan
           placementColors.add cellColors
           placementCounts.add rotation.count
           placementCosts.add cost
-    placementEnd[pos] = placementBits.len```
+    placementEnd[pos] = placementBits.len
+```
 
 `safeForm` keeps a form inside the four known shapes, so table lookups stay in range. `anchor` is the tile cell with the smallest row and column offset. Bounds checks discard placements that cross a wall or a 64-bit index.
 
@@ -409,7 +414,8 @@ for caseIdx in 0 .. caseCount - 1:
   outputBuffer.add '\n'
   if outputBuffer.len >= flushBlockBytes:
     stdout.write outputBuffer
-    outputBuffer.setLen 0```
+    outputBuffer.setLen 0
+```
 
 Room sides, tile counts, and the case count are capped before indexing. `allMask` uses `not 0'u64` for a full room, since shifting by 64 wraps. Each answer goes into one output buffer, flushed every 128 KiB.
 

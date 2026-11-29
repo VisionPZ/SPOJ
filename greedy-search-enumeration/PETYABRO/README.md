@@ -1,3 +1,5 @@
+# PETYABRO — Petya Brother and Repairment of Roads (SPOJ)
+
 <https://www.spoj.com/problems/PETYABRO/>
 
 ## Problem

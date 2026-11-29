@@ -1,3 +1,5 @@
+# FCATTLE — Farmers Cattle (SPOJ)
+
 <https://www.spoj.com/problems/FCATTLE/>
 
 ## Problem

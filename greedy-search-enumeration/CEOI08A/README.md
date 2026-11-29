@@ -1,3 +1,5 @@
+# CEOI08A — Fences (SPOJ)
+
 <https://www.spoj.com/problems/CEOI08A/>
 
 ## Problem

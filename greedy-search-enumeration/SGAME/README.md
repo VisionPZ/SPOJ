@@ -1,3 +1,5 @@
+# SGAME — SHAPE GAME (SPOJ)
+
 <https://www.spoj.com/problems/SGAME/>
 
 ## Problem

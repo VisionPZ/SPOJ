@@ -23,7 +23,7 @@ The bounds from the statement:
 
 The million-location bound paired with up to 7 000 cases drives the design. Because `m <= 10 000`, the recurrence values repeat quickly and induce few distinct starting points inside each residue class.
 
-Write `d_eff = d mod N`, replacing `0` by `1` for `N > 1`, because `d = 0` and `d = 1` visit slots in identical order. Define `g = gcd(d_eff, N)`, `n' = N / g`, and `d' = d_eff / g`. Because `1 <= d_eff < N`, we always have `n' >= 2`.
+Write `dModN = d mod N`, replacing `0` by `1` for `N > 1`, because `d = 0` and `d = 1` visit slots in identical order. Define `g = gcd(dModN, N)`, `n' = N / g`, and `d' = dModN / g`. Because `1 <= dModN < N`, we always have `n' >= 2`.
 
 The sample case:
 
@@ -52,15 +52,15 @@ Across all three regimes of `g` vs `maxC = max(c_i)`:
 
 For the second pass, a single-walker cycle trace stalls on L2/L3 cache latency (one dependent load in flight at a time). Running 24 independent walkers concurrently with work-stealing and write prefetching (`__builtin_prefetch`) keeps ~24 memory loads in flight in parallel. Every vertex in a permutation has in-degree 1, so a walker hitting a visited vertex can only meet one of the 24 active walker origins. Therefore 24 recycled tags detect cycles and merge paths in O(1) space.
 
-Finally, normalized parameter tuples `(N, M mod N, q mod m, p mod m, m, d_eff)` are memoized in a fixed open-addressing hash table so repeated cases answer in O(1).
+Finally, normalized parameter tuples `(N, M mod N, q mod m, p mod m, m, dModN)` are memoized in a fixed open-addressing hash table so repeated cases answer in O(1).
 
 ## Why It Works
 
 Six facts carry the proof.
 
-1. When `d mod N == 0`, `(c_i + 0*x + y) mod N` visits `c_i, c_i + 1, ... mod N`, identical to `d mod N == 1`. Replacing `0` with `1` ensures `1 <= d_eff < N`, so `g < N` and `n' >= 2`.
-2. For fixed `y`, `d*x mod N` stays in one residue class `row = (c_i + y) mod g`, stepping by `d' = d_eff / g` through its `n'` columns. Multiplying columns by `stepInverse = (d')^{-1} mod n'` turns a step of `+d mod N` into `+1` unit.
-3. Because `0 <= c_i <= maxC < m`, every starting column `(c_i div g + carry) mod n'` lies among at most `min(n', (maxC div g) + 2)` values. Partitioning each row at these sorted starting units creates runs whose slots advance strictly by `+d mod N` without any `columnFromUnit` table. Splitting at `excludedUnit` adds at most one extra run.
+1. When `d mod N == 0`, `(c_i + 0*x + y) mod N` visits `c_i, c_i + 1, ... mod N`, identical to `d mod N == 1`. Replacing `0` with `1` ensures `1 <= dModN < N`, so `g < N` and `n' >= 2`.
+2. For fixed `y`, `d*x mod N` stays in one residue class `row = (c_i + y) mod g`, stepping by `d' = dModN / g` through its `n'` columns. Multiplying columns by `stepInverse = (d')^{-1} mod n'` turns a step of `+d mod N` into `+1` unit.
+3. Because `0 <= c_i <= maxC < m`, every starting column `(c_i div g + carry) mod n'` lies among at most `min(n', (maxC div g) + 2)` values. Partitioning each row at these sorted starting units creates runs whose slots advance strictly by `+d mod N` without any column-from-unit table. Splitting at `excludedLocation` adds at most one extra run.
 4. For `g > maxC + 1`, every `c_i < g`, so `c_i div g == 0`. Rows `maxC + 1 .. g - 1` are never probed directly and always enter with `carry == 0`, so they fill sequentially from unit `0` (`slot = row, row + d, ...`), skipping `M mod N` if encountered.
 5. In the destination permutation `P` (`P(0) = M mod N`, `P(i) = dest(i)`), let `C` be the total cycle count and `F` the fixed-point count. Every nontrivial cycle of length `L > 1` costs `L + 1` moves except the cycle containing `0`, which costs `L - 1`. Summing gives `N + C - 2F - (2 if M mod N != 0 else 0)`.
 6. In the 24-walker cycle counter, each active walker `k` owns a single open start vertex marked `-2 - tailTag[k]` (`owner[tailTag[k]] == k`), while internal vertices are marked `-1`. Because every vertex has in-degree 1, no walker can enter an internal vertex; any hit on `< 0` must land on some active start `u = owner[-2 - val]`. If `u == k`, a cycle closes (`cycles += 1`); otherwise `k`'s path prepends to `u`'s path by swapping `tailTag[u]` and `tailTag[k]`, immediately recycling the now-closed tag.
@@ -69,13 +69,13 @@ The terms and formulas:
 
 | Term | Meaning |
 |---|---|
-| `d_eff` | effective step, `d mod N` (or `1` when `d mod N == 0`) |
-| `g` | residue class count `gcd(d_eff, N)` |
+| `dModN` | effective step, `d mod N` (or `1` when `d mod N == 0`) |
+| `g` | residue class count `gcd(dModN, N)` |
 | `n'` | slots per class `N / g` (always `>= 2`) |
-| `stepInverse` | inverse of `d' = d_eff / g` modulo `n'` |
+| `stepInverse` | inverse of `d' = dModN / g` modulo `n'` |
 | `Run(cap, slot)` | remaining free slots and next actual slot in one cyclic interval |
 | `walkerCount` | 24 concurrent cycle walkers exploiting memory-level parallelism |
-| `totalMoves` | `N + cycles - 2 * fixed - (2 if excludedLocation != 0 else 0)` |
+| `countMoves` | `N + cycles - 2 * fixed - (2 if excludedLocation != 0 else 0)` |
 
 A trace of the sample case:
 

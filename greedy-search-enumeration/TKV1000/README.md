@@ -1,3 +1,5 @@
+# TKV1000 — Takeover Wars (SPOJ)
+
 <https://www.spoj.com/problems/TKV1000/>
 
 ## Problem

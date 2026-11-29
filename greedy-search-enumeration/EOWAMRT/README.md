@@ -1,3 +1,5 @@
+# EOWAMRT — Earth Observation with a Mobile Robot Team (SPOJ)
+
 <https://www.spoj.com/problems/EOWAMRT/>
 
 ## Problem

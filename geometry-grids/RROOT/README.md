@@ -1,3 +1,5 @@
+# RROOT — REAL ROOTS (SPOJ)
+
 <https://www.spoj.com/problems/RROOT/>
 
 ## Problem
