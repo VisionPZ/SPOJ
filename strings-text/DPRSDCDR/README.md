@@ -42,18 +42,18 @@ The program multiplies each count by its hours and adds the class hours. When th
 ## Why It Works
 
 1. A day has twenty-four hours, and chores take ten, leaving fourteen usable hours.
-2. Tests take `nCT * tCT` hours and reports take `nLab * tLab` hours.
-3. Classes take `tCls` more hours, so occupied hours are the sum of those three quantities.
+2. Tests take `ctCount * hoursPerCt` hours and reports take `labCount * hoursPerLab` hours.
+3. Classes take `classHours` more hours, so occupied hours are the sum of those three quantities.
 4. Free hours equal fourteen minus occupied hours.
 5. The threshold checks whether those free hours reach three.
 
 | Term | Meaning |
 |---|---|
-| `nCT` | number of tests to prepare |
-| `nLab` | number of lab reports to write |
-| `tCT` | hours needed for one test |
-| `tLab` | hours needed for one report |
-| `tCls` | hours spent in class |
+| `ctCount` | number of tests to prepare |
+| `labCount` | number of lab reports to write |
+| `hoursPerCt` | hours needed for one test |
+| `hoursPerLab` | hours needed for one report |
+| `classHours` | hours spent in class |
 | `occupiedHours` | fixed hours spent before programming |
 
 A script-generated trace of the sample:
