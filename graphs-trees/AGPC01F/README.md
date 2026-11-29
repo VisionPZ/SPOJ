@@ -1,3 +1,5 @@
+# AGPC01F — Can you search? (SPOJ)
+
 <https://www.spoj.com/problems/AGPC01F/>
 
 ## Problem
