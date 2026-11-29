@@ -109,7 +109,8 @@ flowchart TD
 
 ```nim
 const rootLimit = 31623
-const flushBlockBytes = 1 shl 17```
+const flushBlockBytes = 1 shl 17
+```
 
 **Base table.** Built once, before any test case.
 
@@ -124,7 +125,8 @@ proc basePrimes(): seq[int] =
       while multiple <= rootLimit:
         composite[multiple] = true
         multiple = multiple + value
-  return primes```
+  return primes
+```
 
 The table holds 3401 primes, 31 KB, and about 7.3 * 10^4 writes. Marking starts at
 `value * value` for the same reason as the window rule.
@@ -143,7 +145,8 @@ proc primeList(windowLow, windowHigh: int, smallPrimes: seq[int]): seq[int] =
   var primes: seq[int]
   for value in windowLow .. windowHigh:
     if value > 1 and not marked[value - windowLow]: primes.add value
-  return primes```
+  return primes
+```
 
 `marked[k]` always means the value `windowLow + k`, so no map or set is involved.
 `(windowLow + basePrime - 1) div basePrime * basePrime` is integer `ceil(m / p) * p`.
@@ -159,7 +162,8 @@ proc nextInt(inputData: string, i: var int): int =
   while i < inputData.len and inputData[i] >= '0' and inputData[i] <= '9':
     value = value * 10 + int(inputData[i]) - 48
     i = i + 1
-  return value```
+  return value
+```
 
 `i` is a `var int` parameter, so the scan position survives across calls. A digit
 byte becomes `int(inputData[i]) - 48`, with no substring and no parse call. PRIME1 keeps

@@ -1,3 +1,5 @@
+# VPL0_C — Collision on Christmas Eve (SPOJ)
+
 <https://www.spoj.com/problems/VPL0_C/>
 
 ## Problem

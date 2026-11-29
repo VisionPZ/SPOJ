@@ -127,7 +127,8 @@ flowchart TD
 `flushBlockBytes` is the 128 KiB output block, flushed once the buffer fills.
 
 ```nim
-const flushBlockBytes = 1 shl 17```
+const flushBlockBytes = 1 shl 17
+```
 
 **Priority.** A branch, not a table.
 
@@ -136,7 +137,8 @@ proc precedence(symbol: char): int =
   if symbol == '+' or symbol == '-': 1
   elif symbol == '*' or symbol == '/': 2
   elif symbol == '^': 3
-  else: 0```
+  else: 0
+```
 
 Priority 3 is `^`, the tightest operator. `precedence` returns 0 for anything else,
 including `(`, which keeps brackets out of the drain rule.
@@ -149,7 +151,8 @@ proc nextToken(inputData: string, i: var int): string =
   var j = i
   while i < inputData.len and inputData[i] > ' ': i = i + 1
   if i > j: inputData[j .. i - 1]
-  else: ""```
+  else: ""
+```
 
 `i` moves by index, so reading a token allocates one string per expression. Every byte at or
 below space is a separator, so blank lines and `CR` cannot split or join an
@@ -162,7 +165,8 @@ var inputData: string
 var line: string
 while readLine(stdin, line):
   inputData.add line
-  inputData.add "\n"```
+  inputData.add "\n"
+```
 
 The whole input lands in one buffer. One line read per line of the file, no seek
 per expression.
@@ -173,7 +177,8 @@ per expression.
 var i = 0
 var caseCount = 0
 for digit in nextToken(inputData, i):
-  caseCount = caseCount * 10 + int(digit) - 48```
+  caseCount = caseCount * 10 + int(digit) - 48
+```
 
 `caseCount` is built by hand from the digits of the first token. `int(digit) - 48`
 is the digit value, with no library call.
@@ -182,7 +187,8 @@ is the digit value, with no library call.
 
 ```nim
 var outputBuffer: string
-var operatorStack: array[4096, char]```
+var operatorStack: array[4096, char]
+```
 
 `operatorStack` holds 4096 characters, far above the 400 character limit, and it is
 allocated
@@ -197,7 +203,8 @@ for _ in 1 .. caseCount:
   for symbol in expression:
     if symbol == '(':
       operatorStack[stackHeight] = symbol
-      stackHeight = stackHeight + 1```
+      stackHeight = stackHeight + 1
+```
 
 One expression at a time. `stackHeight` is the stack height, a plain integer index.
 
@@ -205,7 +212,8 @@ One expression at a time. `stackHeight` is the stack height, a plain integer ind
     elif symbol == ')':
       while stackHeight > 0 and operatorStack[stackHeight - 1] != '(':
         outputBuffer.add operatorStack[stackHeight - 1]
-        stackHeight = stackHeight - 1```
+        stackHeight = stackHeight - 1
+```
 
 Drain until this expression's own `(`, then drop that `(`. Both brackets stay out of
 the answer.
@@ -218,7 +226,8 @@ the answer.
         outputBuffer.add operatorStack[stackHeight - 1]
         stackHeight = stackHeight - 1
       operatorStack[stackHeight] = symbol
-      stackHeight = stackHeight + 1```
+      stackHeight = stackHeight + 1
+```
 
 Each popped operator already has both operands. A stack entry is pushed once and
 popped once, so these two loops cost O(n) per expression, not O(n^2).
@@ -231,7 +240,8 @@ popped once, so these two loops cost O(n) per expression, not O(n^2).
   while stackHeight > 0:
     stackHeight = stackHeight - 1
     outputBuffer.add operatorStack[stackHeight]
-  outputBuffer.add "\n"```
+  outputBuffer.add "\n"
+```
 
 Operands go out immediately, which is the RPN rule. The leftover operators then
 drain in reverse push order, and the newline keeps one line per expression.

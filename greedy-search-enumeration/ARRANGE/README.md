@@ -51,7 +51,7 @@ The best order is almost sorted descending, like stacking the heaviest boxes low
 |---|---|
 | `onesSeen` | count of factors equal to 1 |
 | `largeFactors` | factors above 1, sorted descending |
-| `carriedFactor` | factor moved left during insertion sort |
+| `pivotValue` | factor chosen as the sort pivot |
 | `printedAny` | whether the current line already has a number |
 
 The table names the values that drive the ordering rule.

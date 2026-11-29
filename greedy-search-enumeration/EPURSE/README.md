@@ -1,3 +1,5 @@
+# EPURSE — Enrich my purse (SPOJ)
+
 <https://www.spoj.com/problems/EPURSE/>
 
 ## Problem

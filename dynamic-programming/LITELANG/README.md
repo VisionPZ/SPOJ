@@ -51,7 +51,7 @@ Five facts prove the greedy frontier optimal.
 1. A prefix-free set is a group of tree nodes where no node lies above another. Expanding a word replaces it with its children, so no new prefix relation appears.
 2. Sorting the letter weights puts the cheapest letters first. The child of the lightest word is then no heavier than any other child.
 3. Expanding the lightest word first stays safe. A heavier word lies no closer to the root, so its children cannot be cheaper.
-4. The sum changes by `leafTotal - lightest + k * lightest + weightTotal`. The subtraction drops the parent, `k * lightest` adds each child's shared part, and `weightTotal` adds one letter weight per child.
+4. The sum changes by `leafTotal - lightest + k * lightest` plus each `childWeight`. The subtraction drops the parent, `k * lightest` adds each child's shared part, and each `childWeight` adds one letter weight per child.
 5. The program stops when `leafTotal` no longer falls. Later expansions add heavier children, so the sum cannot improve.
 
 The arrays and their roles:

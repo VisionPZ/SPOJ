@@ -117,7 +117,8 @@ proc nextToken(data: string, pos: var int): string =
   while pos < data.len and data[pos] > ' ':
     token.add data[pos]
     pos += 1
-  return token```
+  return token
+```
 
 Grid rows contain no spaces, so one token represents one row.
 
@@ -132,7 +133,8 @@ proc appendOutput(text: string) =
   outputBuffer.add text
   if outputBuffer.len >= flushBlockBytes:
     stdout.write outputBuffer
-    outputBuffer.setLen 0```
+    outputBuffer.setLen 0
+```
 
 The helper finds the last prefix index that keeps a side clear.
 
@@ -152,7 +154,8 @@ for caseIndex in 0 .. caseCount - 1:
   for rowIndex in 0 .. landSize - 1:
     for colIndex in 0 .. landSize - 1:
       columnPrefix[(rowIndex + 1) * landSize + colIndex] =
-        columnPrefix[rowIndex * landSize + colIndex] + lakeFlags[rowIndex * landSize + colIndex]```
+        columnPrefix[rowIndex * landSize + colIndex] + lakeFlags[rowIndex * landSize + colIndex]
+```
 
 Column prefix values give lake counts for any row band.
 
@@ -224,7 +227,8 @@ The grid is stored as a flat flag array for fast indexing.
         if rightLimit < leftCol:
           continue
         rectangleCount += int64(rightLimit - leftCol + 1) -
-          int64(prefixEnd[rightLimit + 1] - prefixEnd[leftCol])```
+          int64(prefixEnd[rightLimit + 1] - prefixEnd[leftCol])
+```
 
 Binary searches skip right columns that put a lake beside a fence.
 

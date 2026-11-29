@@ -1,3 +1,5 @@
+# STROOQ — A complex yet very simple problem (SPOJ)
+
 <https://www.spoj.com/problems/STROOQ/>
 
 ## Problem

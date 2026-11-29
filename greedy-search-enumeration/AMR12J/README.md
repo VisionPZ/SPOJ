@@ -1,3 +1,5 @@
+# AMR12J — Escape from the Mines (SPOJ)
+
 <https://www.spoj.com/problems/AMR12J/>
 
 ## Problem

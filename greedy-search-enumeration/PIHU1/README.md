@@ -1,3 +1,5 @@
+# PIHU1 — Love Story 1 (SPOJ)
+
 <https://www.spoj.com/problems/PIHU1/>
 
 ## Problem

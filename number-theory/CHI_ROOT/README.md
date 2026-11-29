@@ -1,3 +1,5 @@
+# CHI_ROOT — n-th root (SPOJ)
+
 <https://www.spoj.com/problems/CHI_ROOT/>
 
 ## Problem

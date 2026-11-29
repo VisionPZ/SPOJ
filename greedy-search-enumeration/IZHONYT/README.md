@@ -1,3 +1,5 @@
+# IZHONYT — New Year Train (SPOJ)
+
 <https://www.spoj.com/problems/IZHONYT/>
 
 ## Problem

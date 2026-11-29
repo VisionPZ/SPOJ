@@ -1,3 +1,5 @@
+# COT5 — Count on a treap (SPOJ)
+
 <https://www.spoj.com/problems/COT5/>
 
 ## Problem

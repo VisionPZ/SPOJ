@@ -1,3 +1,5 @@
+# ACMAKER — ACM (ACronymMaker) (SPOJ)
+
 <https://www.spoj.com/problems/ACMAKER/>
 
 ## Problem
