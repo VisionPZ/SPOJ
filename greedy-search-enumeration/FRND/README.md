@@ -1,3 +1,5 @@
+# FRND — FRIENDSHIP!!! (SPOJ)
+
 <https://www.spoj.com/problems/FRND/>
 
 ## Problem
