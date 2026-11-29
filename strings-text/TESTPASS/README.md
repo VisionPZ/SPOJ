@@ -60,8 +60,8 @@ The main terms:
 |---|---|
 | `isValid` | the routine that applies all password checks |
 | `hasSpecial` | flag for a non-alphanumeric character |
-| `pairRepeat` | adjacent equal two-character blocks |
-| `tripleRepeat` | adjacent equal three-character blocks |
+| repeated pair | adjacent equal two-character blocks |
+| repeated triple | adjacent equal three-character blocks |
 
 These terms split the rules into class checks and window checks.
 
