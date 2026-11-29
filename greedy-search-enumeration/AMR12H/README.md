@@ -1,3 +1,5 @@
+# AMR12H — Wormtongues Mind (SPOJ)
+
 <https://www.spoj.com/problems/AMR12H/>
 
 ## Problem
