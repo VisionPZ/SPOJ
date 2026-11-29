@@ -1,4 +1,4 @@
-# Number theory & big integers (131)
+# Number theory & big integers (139)
 
 Modular exponentiation costs O(log p) per query. Big-integer limbs make multiplication O(n^1.585) with Karatsuba and most other arithmetic linear in digit count.
 
@@ -135,3 +135,11 @@ Modular exponentiation costs O(log p) per query. Big-integer limbs make multipli
 | [WINDMILL](WINDMILL/README.md) | Write each answer as two ascending runs with one common step, like two staircases sharing the same riser height. | O(t·n) |
 | [ZDIFFSQ2](ZDIFFSQ2/README.md) | Let the zero row pull three new terms back up the table, like filling a staircase from its top step down. The method is a finite-difference table extended one column at a time. | O(M^2) |
 | [ZSUM](ZSUM/README.md) | Cancel matching prefix terms before computing any powers, like subtracting two overlapping receipts so only the last two items remain. | O(T log n) |
+| [APRIME](APRIME/README.md) | Build the arrangement left to right, like placing books and checking each new neighbour and group. | Composite sieve |
+| [DIV](DIV/README.md) | Count divisors by walking multiples, like crossing dates off a calendar. One sweep over each divisor marks every number it divides. | Time |
+| [DIV15](DIV15/README.md) | Pack the largest number first, then remove the lightest digits until the scale balances. Divisibility by 15 needs a last digit of 0 or 5 and a digit sum divisible by 3. | Count digits |
+| [DIV2](DIV2/README.md) | Mark each candidate by its prime factors, like crossing names off a list, then print every 108th survivor. The condition collapses to "squarefree with at least two prime factors". A sieve over multiples supplies that property. | Table setup |
+| [HANOI07](HANOI07/README.md) | Chart every possible staircase route once, then read off the routes that fit the cube budget. | Path table |
+| [KMSL4B](KMSL4B/README.md) | Fold the polynomial against its mirror image, then discard one degree at a time. The fold exposes a bad root as soon as the constant term reaches the leading term. | One Schur step |
+| [PRINT](PRINT/README.md) | Sieve only the requested window, like crossing names off one page instead of the whole phone book. | Base sieve |
+| [RNUMBER](RNUMBER/README.md) | Count sequences that start with each possible value, then walk down the rank one position at a time. Think of a library shelf: the count on each spine tells you how many books lie past it, so you pick the shelf that contains your book number. | Time |
