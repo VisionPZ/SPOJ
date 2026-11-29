@@ -1,3 +1,5 @@
+# AMR12C — Entmoot (SPOJ)
+
 <https://www.spoj.com/problems/AMR12C/>
 
 ## Problem
