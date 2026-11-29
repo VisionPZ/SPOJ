@@ -1,6 +1,6 @@
-# Other (8)
+# Other (7)
 
-These problem folders were not listed in the original index. They contain only `test.sh`; no public problem statement is available on SPOJ.
+These problem folders contain only `test.sh` because their SPOJ statements are empty (`HSTRYGV`, `HSTRYIST`, `LOVE_STORY`, `MUJDLT`, `MUJDOLT`, `SAWAE`) or omit the input/output format and sample (`RF114`).
 
 | Code |
 |---|
@@ -9,6 +9,5 @@ These problem folders were not listed in the original index. They contain only `
 | LOVE_STORY |
 | MUJDLT |
 | MUJDOLT |
-| RF01C |
 | RF114 |
 | SAWAE |
