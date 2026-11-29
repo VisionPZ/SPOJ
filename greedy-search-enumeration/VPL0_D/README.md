@@ -1,3 +1,5 @@
+# VPL0_D — Drastic Grapes (SPOJ)
+
 <https://www.spoj.com/problems/VPL0_D/>
 
 ## Problem
