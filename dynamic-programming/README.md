@@ -1,4 +1,4 @@
-# Dynamic programming (93)
+# Dynamic programming (99)
 
 Most tables are O(n²) or O(n·budget), filled once and reused. Knapsack, interval and digit DP trade memory for a single sweep. Meet-in-the-middle halves the exponent.
 
@@ -97,3 +97,9 @@ Most tables are O(n²) or O(n·budget), filled once and reused. Knapsack, interv
 | [TWENDS](TWENDS/README.md) | Think of choosing cards like taking coins from a row where the opponent follows a fixed recipe. Once that recipe is known, each reply is predictable, so the first player can plan ahead. | O(1) |
 | [UOFTCF](UOFTCF/README.md) | Track both walkers at once with one state per pair of columns, like two fingers following separate lanes down a staircase. Each state holds the best hand-holding time when Alice and Bob end that row in those columns. | O(1) |
 | [XMEN](XMEN/README.md) | Replace the second permutation with its positions in the first, like rewriting a route as mile markers. A common subsequence must increase in both permutations. After mapping, that condition becomes a strictly increasing list. | O(N log N) per case |
+| [ASSIGN](ASSIGN/README.md) | Treat the set of assigned topics as an address, like filling seats in a row one by one. The number of students already seated equals the number of topics in that set. So one bitmask names both the current student and the used topics. | Time |
+| [INCR](INCR/README.md) | Turn each permutation into a pair of Young tableau shapes, then count pairs whose shape has B columns in its top row. Think of dealing cards into rows: the first row records the longest run you can read in order. | Shape enumeration |
+| [JRIDE](JRIDE/README.md) | Keep a running sum and the smallest running sum seen so far. The difference is the best stretch ending here. This is like tracking your bank balance and remembering your lowest balance to find the best stretch of deposits. | Time |
+| [LAZYPROG](LAZYPROG/README.md) | Buy time from the contract that sells it cheapest, like filling a basket with the best deals. A dollar spent on a contract with the largest `speed` removes the most time. | Deadline sort |
+| [NECKLACE](NECKLACE/README.md) | Turn each "two radii add up to a distance" rule into a one-way inequality between two nodes. Think of it as balancing a see-saw: each point gets a plus side and a minus side. | Scaled distances |
+| [RPGAMES](RPGAMES/README.md) | Each candidate face brings a fixed basket of counts, one per wanted sum. Choose `r` baskets whose totals match all wanted counts, like filling an order from a fixed menu. | Sum convolution |

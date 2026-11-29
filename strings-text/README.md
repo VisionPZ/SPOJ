@@ -1,4 +1,4 @@
-# Strings & text (116)
+# Strings & text (124)
 
 KMP, borders, tries and rolling hashes keep matching linear. Expression parsing and text rewriting add one stack pass. DP over all substrings is the only quadratic corner.
 
@@ -120,3 +120,11 @@ KMP, borders, tries and rolling hashes keep matching linear. Expression parsing 
 | [URJC2_D](URJC2_D/README.md) | Charge 50 ms for every character, then add the extra 100 ms once per newly learned letter. Think of a cover charge at a door: everyone pays the base fee, and first-time guests pay extra. Two 26-entry tables track known and already seen letters. | O(B) |
 | [WORDEQ](WORDEQ/README.md) | Treat each bit of each variable as a separate cell, then merge cells that must match. Think of connecting dots that must carry the same number, then counting the free dots left over. | O(2^M · N) |
 | [WOWTALENT](WOWTALENT/README.md) | Think of a receptionist writing the same greeting around each name on a list. The program holds the whole input in one buffer and walks to each line break. | O(1) |
+| [DELCOMM](DELCOMM/README.md) | Build the tightest wildcard that covers every file to delete, then loosen positions that still separate the kept files. Think of it as cutting a stencil to fit the deleted names, then widening holes where the kept names cannot slip through. | Time |
+| [NUMQDW](NUMQDW/README.md) | Think of stacking colored blocks. If two colors occur in the same order in both stacks, a two-letter subsequence appears. So shared letters must stack in opposite orders. | Time per case |
+| [PARTPALI](PARTPALI/README.md) | A palindrome is like a license plate: choose the left half, and the right half is forced. So count choices for the first half, not for all digits. | Time per case |
+| [SUBS](SUBS/README.md) | Treat X^M as a long shopping list that Y must fill in order. Check off the next needed letter whenever Y offers it. | Time per case |
+| [TCNUMFL](TCNUMFL/README.md) | Group digits into limbs, like carrying in column arithmetic on paper. Each limb holds j input digits in base r^j; each output chunk holds k digits in base s^k. | Integer parse |
+| [TRANSL](TRANSL/README.md) | Treat each phrase as an arrow between two words. The two sorted lists are the same arrow diagram with the vertex names erased. Finding the translation is matching the two diagrams. | Time per set |
+| [VOCV](VOCV/README.md) | A junction either holds a light or depends on every neighbor holding one. Like a foreman checking a family tree bottom-up, the program settles children before parents. | Adjacency build |
+| [WPUZZLES](WPUZZLES/README.md) | Read each grid line once with a word list in hand, instead of hunting for each word. That is the aha moment. | Time per case |
