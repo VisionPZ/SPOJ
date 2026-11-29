@@ -1,3 +1,5 @@
+# DWARFLOG — Manipulate Dwarfs (SPOJ)
+
 <https://www.spoj.com/problems/DWARFLOG/>
 
 ## Problem
