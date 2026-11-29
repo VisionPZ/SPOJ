@@ -1,3 +1,5 @@
+# CLEANRBT — Cleaning Robot (SPOJ)
+
 <https://www.spoj.com/problems/CLEANRBT/>
 
 ## Problem
