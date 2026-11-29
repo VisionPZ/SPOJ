@@ -49,7 +49,7 @@ Sort the values, like lining up people by height before measuring neighbors. In 
 |---|---|
 | `values` | sorted array for one test |
 | `closestGap` | smallest adjacent gap seen so far |
-| `increasingOrder` | comparator used by the sort |
+| `radixSortAscending` | routine that orders values ascending |
 
 The gap is non-negative and fits in int64.
 
