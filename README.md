@@ -18,14 +18,14 @@ Cases are generated, not committed.
 
 | Category | Problems |
 |---|---|
-| [Strings & text](strings-text/README.md) | 117 |
+| [Strings & text](strings-text/README.md) | 116 |
 | [Geometry & grids](geometry-grids/README.md) | 110 |
 | [Graphs & trees](graphs-trees/README.md) | 99 |
 | [Dynamic programming](dynamic-programming/README.md) | 93 |
 | [Number theory & big integers](number-theory/README.md) | 131 |
-| [Greedy, search & enumeration](greedy-search-enumeration/README.md) | 758 |
+| [Greedy, search & enumeration](greedy-search-enumeration/README.md) | 757 |
 | [Data structures, bits & simulation](data-structures/README.md) | 61 |
-| [Other (unlisted stubs)](other/README.md) | 7 |
+| [Blocked problems](blocked/README.md) | 9 |
 
 ## License
 
