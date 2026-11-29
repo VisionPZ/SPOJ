@@ -1,3 +1,5 @@
+# AMR12K — The Loyalty of the Orcs (SPOJ)
+
 <https://www.spoj.com/problems/AMR12K/>
 
 ## Problem
