@@ -1,3 +1,5 @@
+# BLCATS — Magical colorful cats (hard) (SPOJ)
+
 <https://www.spoj.com/problems/BLCATS/>
 
 ## Problem
