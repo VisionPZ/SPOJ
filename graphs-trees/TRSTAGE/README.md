@@ -1,3 +1,5 @@
+# TRSTAGE — Traveling by Stagecoach (SPOJ)
+
 <https://www.spoj.com/problems/TRSTAGE/>
 
 ## Problem
