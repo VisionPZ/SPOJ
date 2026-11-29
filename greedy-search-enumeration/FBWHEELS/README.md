@@ -1,3 +1,5 @@
+# FBWHEELS — Fortunate Wheels (SPOJ)
+
 <https://www.spoj.com/problems/FBWHEELS/>
 
 ## Problem
