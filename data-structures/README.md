@@ -1,4 +1,4 @@
-# Data structures, bits & simulation (66)
+# Data structures, bits & simulation (67)
 
 Segment trees and Fenwick trees answer each update in O(log n). Bit packing divides a boolean sweep by 64. The rest is fixed-size simulation with constant cost per step.
 
@@ -70,3 +70,4 @@ Segment trees and Fenwick trees answer each update in O(log n). Bit packing divi
 | [LSORT](LSORT/README.md) | Notice that the final sequence fixes a split point. Values up to k land on the left and must be removed from large to small. Values above k land on the right and must be removed from small to large. Like taking books off a shelf from either end, each step... | Rank table |
 | [SCANNER](SCANNER/README.md) | Fill every line whose remaining cells are all full or all empty, then branch only where stuck. Think of solving a crossword: a clue with one missing letter fixes it, and you guess only when no clue helps. | Time |
 | [SPIN](SPIN/README.md) | Read the orientations as a number in binary reflected Gray code. Imagine counting upward with a odometer whose wheels turn one at a time: consecutive counts differ in exactly one disk, which is exactly what the rotation rule allows. | Per puzzle |
+| [HOSPITAL](HOSPITAL/README.md) | Split the day into two passes, like assigning check-in desks by line order and carousels by landing time. Two-pass greedy scheduling assigns rooms, then sorts surgery ends and assigns beds. | O(N * (P^2 + P * (R + B))) |
