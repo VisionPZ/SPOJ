@@ -19,3 +19,16 @@ Gate order: owner self-check -> Reviewer verdict -> entry below.
 - reviewer evidence: git show --stat 98b020bd -> 12 files/1087 insertions incl skills/spoj/SKILL.md (148 lines); grep -c '^## Hard Test Suite' skills/spoj/SKILL.md -> 1; grep -c pre_submit.sh -> 8; class rows -> 12; grep -c 12_numeric docs/Team/Research.md -> 1; sha256sum 4 installed copies -> all 2fa261dfb64a32346206f3b3e465961976d164bdefb5ee122c0e3c3a292e5482 (equal); grep -c 1_sample on 4 docs -> 0 (no stale naming) @98b020bd | artifacts: .pi/Teamwork/Teams/SPOJ/Agents/CEO/Artifacts/gate_matrix.txt:0a7c8436fbb62965:230
 - findings history: 
 - branch / merge: - / pending
+
+## T-0052 · Add bin/spoj_hardcases.py and upgrade templates/spoj/gen.py to emit 10+ hard case classes plus in/MANIFEST.tsv  (developer)
+- date: 2026-12-03
+- priority: P0
+- owner: developer role (work by: developer)
+- reviewer: Reviewer
+- task / issue: -
+- area: -
+- self-check: [pass] Read the suite library and the A+B template. Suite owns 12 classes, manifest TSV+JSON, duplicate-input refusal, coverage check and 64 MB cap; template demo exercises every builder. | test: cd /tmp/opencode/hcdemo/cat/TEMPLATE && python3 gen.py && python3 bin/hardcase_audit.py . -> 52 cases across 12 classes; manifest classes=12 cases=52 unique=52; manifest OK; exit 0 | artifacts: .pi/Teamwork/Teams/SPOJ/Agents/CEO/Artifacts/TEMPLATE_MANIFEST.json:0f3a5f78a14b75ce:18062 | preflight: PF-19cd185139d4 @- (8 checks, 0 failed)
+- author evidence: 
+- reviewer evidence: git show --stat 98b020bd -> skills/spoj/tools/spoj_hardcases.py (253 lines) + skills/spoj/templates/gen.py (109 lines) tracked; python3 -c 'import spoj_hardcases' -> CASE_CLASSES=12, REQUIRED=12; cd /tmp/opencode/hcdemo/cat/TEMPLATE && python3 gen.py -> '52 cases across 12 classes' exit 0; python3 bin/hardcase_audit.py . -> 'manifest classes=12 cases=52 unique=52 in=4350315B out=2193318B', 'manifest OK' exit 0; BADWA pre_submit -> exit 1 passed=false classes=12 cases=52 @98b020bd | artifacts: .pi/Teamwork/Teams/SPOJ/Agents/CEO/Artifacts/gate_matrix.txt:0a7c8436fbb62965:230
+- findings history: 
+- branch / merge: - / pending
