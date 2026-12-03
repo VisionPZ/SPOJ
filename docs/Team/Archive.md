@@ -32,3 +32,16 @@ Gate order: owner self-check -> Reviewer verdict -> entry below.
 - reviewer evidence: git show --stat 98b020bd -> skills/spoj/tools/spoj_hardcases.py (253 lines) + skills/spoj/templates/gen.py (109 lines) tracked; python3 -c 'import spoj_hardcases' -> CASE_CLASSES=12, REQUIRED=12; cd /tmp/opencode/hcdemo/cat/TEMPLATE && python3 gen.py -> '52 cases across 12 classes' exit 0; python3 bin/hardcase_audit.py . -> 'manifest classes=12 cases=52 unique=52 in=4350315B out=2193318B', 'manifest OK' exit 0; BADWA pre_submit -> exit 1 passed=false classes=12 cases=52 @98b020bd | artifacts: .pi/Teamwork/Teams/SPOJ/Agents/CEO/Artifacts/gate_matrix.txt:0a7c8436fbb62965:230
 - findings history: 
 - branch / merge: - / pending
+
+## T-0053 · Add bin/pre_submit.sh, bin/hardcase_audit.py and harden templates/spoj/test.sh (60% safety factor, manifest gate, per-class report)  (developer)
+- date: 2026-12-03
+- priority: P0
+- owner: developer role (work by: developer)
+- reviewer: Reviewer
+- task / issue: -
+- area: -
+- self-check: [pass] Read pre_submit.sh, hardcase_audit.py and the hardened test.sh. Gate checks README shape, comments, source cap, language table, manifest and test.sh; writes a source-hash-bound artifact and exits non-zero on every refusal path. | test: pre_submit matrix -> TEMPLATE exit 0; BADWA/BADTLE/BADRE/BADMAN/BADBIG/BADCLS exit 1; ACFRAC --legacy exit 0; # unexpected accepts: 0 | artifacts: .pi/Teamwork/Teams/SPOJ/Agents/CEO/Artifacts/gate_matrix.txt:4899c832156b5e71:329 | preflight: PF-19cd185139d4 @- (8 checks, 0 failed)
+- author evidence: 
+- reviewer evidence: git show --stat 98b020bd -> skills/spoj/tools/{pre_submit.sh 132, hardcase_audit.py 41} + skills/spoj/templates/test.sh (114) tracked, bin/ and templates/spoj/ are symlinks (readlink -> ../skills/spoj/...) so no duplicate source; bin/pre_submit.sh ACFRAC --legacy -> gate PASS exit 0, .spoj/gate/ACFRAC.json passed=true test_exit=0; bin/pre_submit.sh BADWA --dir /tmp/opencode/hcdemo/cat/BADWA -> FAIL 01_sample_sample, gate FAIL, exit 1, BADWA.json passed=false test_exit=1; template SAFETY=60 at test.sh:7, hardcase_audit call at test.sh:20 @98b020bd | artifacts: .pi/Teamwork/Teams/SPOJ/Agents/CEO/Artifacts/gate_matrix.txt:0a7c8436fbb62965:230
+- findings history: 
+- branch / merge: - / pending
