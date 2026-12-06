@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const flushBlockBytes = 1 shl 18
 const uppercaseShift = 32
 const slotTableSize = 4096
