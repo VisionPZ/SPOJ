@@ -4,20 +4,20 @@
 
 ## Problem
 
-Find the cheapest route from city 1 to city N. Each paid road can be settled before departure in a chosen city or on arrival in its end city.
+Find the cheapest route from city 1 to city N. Road i runs from `a_i` to `b_i`. It costs `P_i` when city `c_i` has already been visited, and `R_i` otherwise. Because `P_i` is at most `R_i`, an earlier visit to `c_i` makes that road cheaper.
 
-The input holds one case. The first line gives the city count N and the road count m.
-
-Each next line gives a_i, b_i, c_i, P_i, R_i for a directed road and its two payment options. Output the minimum route cost, or `impossible` when city N has no route from city 1.
+The input holds one case. The first line gives the city count N and the road count m. Each of the next m lines gives `a_i`, `b_i`, `c_i`, `P_i`, `R_i`. Output the minimum cost of a trip from city 1 to city N, or `impossible` when no trip exists.
 
 | item | bound |
 |---|---|
 | cities N | 1 to 10 |
 | roads m | 1 to 10 |
-| prices P_i and R_i | 0 to 100, with P_i at most R_i |
+| start and end cities | 1 to N |
+| prices P_i and R_i | 0 to 100 |
+| discount rule | P_i at most R_i |
 | judge limit | 1000 ms, 1536 MB |
 
-The advance payment happens in c_i, which need not equal a_i. The road becomes usable for free once that payment is made.
+The pay city `c_i` need not equal the start city `a_i`. Multiple roads may join the same pair of cities, and a road may be traveled more than once.
 
 Sample input:
 
@@ -38,35 +38,31 @@ Sample output:
 
 ## Idea
 
-Prepaying a road is like buying a ticket at a booth: once bought, the ride costs nothing later.
+A city visit is like a stamp in a passport: once city `c` is stamped, every later road that names `c` as its pay city charges the cheap price.
 
-The algorithm is a shortest-path search over states made of a city and a prepaid-road mask. Each advance payment sets one bit and costs P_i. Each road traversal costs R_i unless its bit is set.
+The algorithm is a shortest-path search over states made of a city and the set of cities already visited. Each road traversal costs `P_i` when `c_i` is in the set and `R_i` otherwise, and the destination joins the set. A city-only shortest path forgets the stamps, so it cannot tell a cheap ride from an expensive one and may miss the detour that unlocks it.
 
-A search over cities alone forgets which tickets are held, so it can miss the cheapest route. Track tickets in a mask and relax every state through a queue.
+Track the visited set as a bitmask, and every payment choice is represented once.
 
 ## Why It Works
 
-1. Road i leaves a_i, reaches b_i, and can be paid early in c_i for P_i.
-2. An early payment needs the traveler to stand in c_i and sets bit i.
-3. A prepaid road costs zero to travel; any other road costs R_i on arrival.
-4. A state (city, mask) records the position and every ticket held there.
-5. Queue relaxation reaches the least cost of every reachable state.
+1. A trip is a walk that starts at city 1; its only memory is which cities it has entered.
+2. Entering city `b` adds `b` to the visited set.
+3. A road from the current city costs `P_i` when `c_i` is in the set and `R_i` otherwise.
+4. Every legal trip maps to one state path with the same cost, and every state path maps back to a legal trip.
+5. The least cost of every state is found by relaxation, so the least cost in city N is the answer.
 
 | term | meaning |
 |---|---|
-| `roadBit` | the mask bit for one road |
-| `bestCosts` | least cost found for each (city, mask) state |
-| `unreachableCost` | sentinel larger than any real route cost |
-| `nextCost` | cost of a candidate transition |
-| `answer` | least cost among all states in city N |
+| `visitedMask` | one bit per city already entered |
+| `bestCosts` | least cost found for each (mask, city) pair |
+| `cityCosts` | working distance array for one mask |
+| `settledCities` | cities whose distance is final for the current mask |
+| `travelCost` | price of one road traversal |
 
-The terms above match the driver, so each transition maps to one table entry.
+The sample route is 1 to 2, back to 1, then 3, then 4. Start at city 1, so road 1 costs its advance price 10. City 2 is now visited, so road 4 costs 10 and road 5 costs 10. City 3 is visited when road 5 arrives, so road 3 costs 80. The total is 110.
 
-The sample script picks roads 1, 4, 5, then 3. Pay 10 to reach city 2, then prepay road 5 for 10 in city 2.
-
-Pay 10 to return to city 1, ride road 5 free to city 3, and pay 80 for road 3. The total is 10 + 10 + 10 + 0 + 80 = 110.
-
-The sentinel is safe because ten roads cost at most 1000 together. Queue relaxation visits a state again only after its cost drops.
+All four roads use the advance price; on roads 1 and 3 the advance and arrival prices happen to be equal. The pay city can be visited long before the road is used, which is why the mask must remember every city, not only the current one. The mask records exactly those stamps.
 
 ## Code
 
@@ -102,11 +98,9 @@ proc appendOutput(text: string) =
     outputBuffer.setLen 0
 ```
 
-City indexes start at zero after parsing.
-The scanner skips spaces and line breaks.
-The buffer flushes in large blocks.
+City indexes start at zero after parsing. The scanner skips spaces and line breaks. The buffer flushes in large blocks.
 
-**State relaxation and answer.** Every queued state tries both advance payments and road travel.
+**Roads and state table.** Each road keeps its two prices and its pay city, and the state table keeps one cost per (mask, city) pair.
 
 ```nim
 let cityCount = nextInt(inputData, scanPos)
@@ -123,53 +117,65 @@ for roadIndex in 0 .. roadCount - 1:
   roadAdvancePrices[roadIndex] = nextInt(inputData, scanPos)
   roadArrivalPrices[roadIndex] = nextInt(inputData, scanPos)
 
-let maskCount = 1 shl roadCount
-let stateCount = cityCount * maskCount
+let maskCount = 1 shl cityCount
+let stateCount = maskCount * cityCount
 var bestCosts = newSeq[int](stateCount)
 for stateIndex in 0 .. stateCount - 1:
   bestCosts[stateIndex] = unreachableCost
-bestCosts[0] = 0
-var inQueue = newSeq[bool](stateCount)
-var pendingStates = newSeq[int]()
-pendingStates.add 0
-inQueue[0] = true
-var queueHead = 0
+bestCosts[cityCount] = 0
 
-while queueHead < pendingStates.len:
-  let stateIndex = pendingStates[queueHead]
-  queueHead += 1
-  inQueue[stateIndex] = false
-  let currentCity = stateIndex div maskCount
-  let currentMask = stateIndex mod maskCount
-  let currentCost = bestCosts[stateIndex]
-  for roadIndex in 0 .. roadCount - 1:
-    let roadBit = 1 shl roadIndex
-    if roadPayCities[roadIndex] == currentCity and (currentMask and roadBit) == 0:
-      let nextMask = currentMask or roadBit
-      let nextStateIndex = currentCity * maskCount + nextMask
-      let nextCost = currentCost + roadAdvancePrices[roadIndex]
-      if nextCost < bestCosts[nextStateIndex]:
-        bestCosts[nextStateIndex] = nextCost
-        if not inQueue[nextStateIndex]:
-          pendingStates.add nextStateIndex
-          inQueue[nextStateIndex] = true
-    if roadStarts[roadIndex] == currentCity:
-      var travelCost = roadArrivalPrices[roadIndex]
-      if (currentMask and roadBit) != 0:
-        travelCost = 0
-      let nextStateIndex = roadEnds[roadIndex] * maskCount + currentMask
-      let nextCost = currentCost + travelCost
-      if nextCost < bestCosts[nextStateIndex]:
-        bestCosts[nextStateIndex] = nextCost
-        if not inQueue[nextStateIndex]:
-          pendingStates.add nextStateIndex
-          inQueue[nextStateIndex] = true
-
+var cityCosts = newSeq[int](cityCount)
+var settledCities = newSeq[bool](cityCount)
 var answer = unreachableCost
-for maskIndex in 0 .. maskCount - 1:
-  let candidate = bestCosts[(cityCount - 1) * maskCount + maskIndex]
-  if candidate < answer:
-    answer = candidate
+```
+
+`bestCosts[cityCount]` is the start state: mask 1, city 0. Every mask is a set of visited cities. The table index is `nextMask * cityCount + nextCity`.
+
+**Mask relaxation.** Masks grow only when a new city is entered, so masks are processed in increasing order and a small Dijkstra finishes each mask.
+
+```nim
+for visitedMask in 1 .. maskCount - 1:
+  for cityIndex in 0 .. cityCount - 1:
+    cityCosts[cityIndex] = bestCosts[visitedMask * cityCount + cityIndex]
+    settledCities[cityIndex] = false
+  var settleStep = 0
+  while settleStep < cityCount:
+    settleStep += 1
+    var closestCity = -1
+    var closestCost = unreachableCost
+    for cityIndex in 0 .. cityCount - 1:
+      if not settledCities[cityIndex] and cityCosts[cityIndex] < closestCost:
+        closestCost = cityCosts[cityIndex]
+        closestCity = cityIndex
+    if closestCity < 0:
+      break
+    settledCities[closestCity] = true
+    if closestCity == cityCount - 1 and closestCost < answer:
+      answer = closestCost
+    for roadIndex in 0 .. roadCount - 1:
+      if roadStarts[roadIndex] != closestCity:
+        continue
+      var travelCost = roadArrivalPrices[roadIndex]
+      if (visitedMask and (1 shl roadPayCities[roadIndex])) != 0:
+        travelCost = roadAdvancePrices[roadIndex]
+      let nextCity = roadEnds[roadIndex]
+      let nextCost = closestCost + travelCost
+      let nextCityBit = 1 shl nextCity
+      if (visitedMask and nextCityBit) != 0:
+        if nextCost < cityCosts[nextCity]:
+          cityCosts[nextCity] = nextCost
+      else:
+        let nextMask = visitedMask or nextCityBit
+        let nextStateIndex = nextMask * cityCount + nextCity
+        if nextCost < bestCosts[nextStateIndex]:
+          bestCosts[nextStateIndex] = nextCost
+```
+
+A road to a visited city relaxes the current city array. A road to a new city writes into a larger mask. The final answer takes the cheapest settled cost in city N over all masks.
+
+**Answer.** The result is one line, and an unreachable target prints `impossible`.
+
+```nim
 if answer >= unreachableCost:
   appendOutput("impossible\n")
 else:
@@ -179,28 +185,26 @@ stdout.write outputBuffer
 outputBuffer.setLen 0
 ```
 
-Advance payments stay in the same city and flip one bit.
-Travel moves to the road end and keeps the mask.
-The final scan takes the cheapest state in city N.
-
 ## Complexity
 
-The search runs once over the combined state space.
+The search processes every visited set once, and each set runs a city-sized Dijkstra.
 
 | phase | time | space |
 |---|---|---|
 | input read | one pass over m roads | five road arrays |
-| state relaxation | up to two tries per road per state | one cost array and one queue |
+| mask scan | one Dijkstra per visited set | one cost table plus two city arrays |
 | output | one line | block buffer |
 
-The table shows that reading is cheap and relaxation does the work.
+The table shows that reading is cheap and the mask scan does the work.
 
 | measure | Big O |
 |---|---|
-| states | N times two to the m |
-| time | O(N times m times two to the m) |
-| space | O(N times two to the m) |
+| states | N times two to the N |
+| time | O(N times two to the N times (N + m)) |
+| space | O(N times two to the N) |
 
-At the given limits the state count stays below ten thousand.
-A route-only search over cities ignores prepaid tickets and can overcharge for a road.
-Track the mask, and every payment choice is represented exactly once.
+At N equal to 10 the table holds 10240 numbers and the scan is a few hundred thousand steps.
+
+A route-only search keeps one cost per city, so it cannot use a stamp earned on a detour. Tracking the mask keeps every discount choice and every repeat of a road.
+
+The mask is the whole trick: same graph, one extra dimension, and the cheap price becomes a fact about the past instead of a guess.
