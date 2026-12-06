@@ -110,7 +110,7 @@ The route uses four slides: east, south, west, and south again. The finish point
 
 ```nim
 {.push checks: off.}
-{.passC: "-O2".}
+{.passC: "-O3".}
 import std/algorithm
 const firstDigitValue = 48
 const flushBlockBytes = 1 shl 18
