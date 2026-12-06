@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 type BoundaryState = enum
   statePentagonFace, stateHexagonFace, stateHexagonEdge
 
