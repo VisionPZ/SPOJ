@@ -37,32 +37,30 @@ Sample output:
 
 ## Idea
 
-Split the city into one region per milkman, where each citizen belongs to the region of their nearest milkman. Think of postal districts: every house must reach its own district office, and connecting two offices never helps. Multi-source Dijkstra assigns districts, then Kruskal joins only citizens in the same district and charges the cheapest roads that do so.
+Treat the nearest-milkman distance as a downhill slope. Every citizen buys the cheapest road that keeps it on that slope, and since the distance strictly falls with each bought road, every path ends at a milkman. Run one multi-source Dijkstra from all milkmen to get each distance, then add the cheapest edge from each non-milkman to a neighbor with `distance[neighbor] + cost == distance[citizen]`. Trying every road subset would be exponential; the downhill rule chooses each citizen's road independently.
 
 ## Why It Works
 
-1. Multi-source Dijkstra labels each citizen with one nearest milkman and its distance.
-2. Any valid repaired network can be split into parts that each contain one such milkman.
-3. Splitting removes roads, so an optimum never needs to join two different milkmen.
-4. Kruskal processes roads by increasing cost and joins two components with the same milkman label.
-5. A component is finished once it contains its own milkman; every citizen then reaches a nearest milkman.
+1. Multi-source Dijkstra gives every citizen the exact distance to its nearest milkman.
+2. A repaired route from a citizen to a nearest milkman must have total length equal to that distance.
+3. On such a route, every edge from `v` to `u` satisfies `distance[u] + cost(v,u) == distance[v]`.
+4. The distance strictly decreases along the edge, so any choice of one tight edge per citizen cannot form a cycle.
+5. Each chosen edge chain ends at distance zero, which is a milkman, and its length stays at the citizen's nearest distance.
+6. Choices are independent, so taking the cheapest tight edge for each citizen minimizes the total.
 
 | term | meaning |
 |---|---|
-| `nearestMilkman` | assigned milkman for each citizen |
-| `componentMilkman` | shared milkman label of a DSU component |
-| `componentHasMilkman` | whether that component contains the label citizen |
-| `totalCost` | sum of repaired road costs |
+| `shortestDistance` | nearest-milkman distance for each city |
+| `bestEdgeCost` | cheapest tight edge leaving one citizen |
+| `totalCost` | sum of the chosen repair costs |
 
-Unreachable citizens keep a negative label and force the impossible answer.
+A city with no tight edge after Dijkstra makes the answer impossible.
 
 ## Code
 
 **Input and graph storage.** The reader loads flags and both directions of every road.
 
 ```nim
-import algorithm
-
 const flushBlockBytes = 1 shl 17
 const infiniteDistance = 2305843009213693951
 
@@ -91,11 +89,6 @@ proc appendOutput(text: string) =
     stdout.write outputBuffer
     outputBuffer.setLen 0
 
-type Road = object
-  firstCity: int
-  secondCity: int
-  repairCost: int
-
 let cityCount = nextInt(inputData, scanPos)
 let roadCount = nextInt(inputData, scanPos)
 
@@ -103,7 +96,6 @@ var isMilkman = newSeq[int](cityCount)
 for cityIndex in 0 .. cityCount - 1:
   isMilkman[cityIndex] = nextInt(inputData, scanPos)
 
-var roads = newSeq[Road](roadCount)
 var firstNeighbour = newSeq[int](cityCount)
 for cityIndex in 0 .. cityCount - 1:
   firstNeighbour[cityIndex] = -1
@@ -115,7 +107,6 @@ for roadIndex in 0 .. roadCount - 1:
   let firstCity = nextInt(inputData, scanPos) - 1
   let secondCity = nextInt(inputData, scanPos) - 1
   let repairCost = nextInt(inputData, scanPos)
-  roads[roadIndex] = Road(firstCity: firstCity, secondCity: secondCity, repairCost: repairCost)
 
   neighbourCity[2 * roadIndex] = secondCity
   neighbourCost[2 * roadIndex] = repairCost
@@ -136,10 +127,8 @@ Costs stay in signed integers during input.
 
 ```nim
 var shortestDistance = newSeq[int64](cityCount)
-var nearestMilkman = newSeq[int](cityCount)
 for cityIndex in 0 .. cityCount - 1:
   shortestDistance[cityIndex] = infiniteDistance
-  nearestMilkman[cityIndex] = -1
 
 var heapCities = newSeq[int]()
 var heapDistances = newSeq[int64]()
@@ -183,17 +172,16 @@ proc heapPop(): (int, int64) =
   return (poppedCity, poppedDistance)
 ```
 
-A strict distance improvement also copies the milkman label.
 Stale heap entries are ignored by comparing their distance.
 Distances use int64 so long paths cannot wrap.
+The heap holds city indexes beside their distances.
 
-**Dijkstra and union-find setup.** The sweep labels every reachable citizen.
+**Dijkstra sweep.** Every reachable city gets its nearest-milkman distance.
 
 ```nim
 for cityIndex in 0 .. cityCount - 1:
   if isMilkman[cityIndex] == 1:
     shortestDistance[cityIndex] = 0
-    nearestMilkman[cityIndex] = cityIndex
     heapPush(cityIndex, 0)
 
 while heapCities.len > 0:
@@ -206,65 +194,38 @@ while heapCities.len > 0:
     let candidate = distanceValue + int64(neighbourCost[edgeIndex])
     if candidate < shortestDistance[neighbour]:
       shortestDistance[neighbour] = candidate
-      nearestMilkman[neighbour] = nearestMilkman[cityIndex]
       heapPush(neighbour, candidate)
     edgeIndex = nextNeighbour[edgeIndex]
-
-roads.sort(proc(leftRoad, rightRoad: Road): int = cmp(leftRoad.repairCost, rightRoad.repairCost))
-
-var parentCity = newSeq[int](cityCount)
-var componentSize = newSeq[int](cityCount)
-var componentMilkman = newSeq[int](cityCount)
-var componentHasMilkman = newSeq[bool](cityCount)
-for cityIndex in 0 .. cityCount - 1:
-  parentCity[cityIndex] = cityIndex
-  componentSize[cityIndex] = 1
-  componentMilkman[cityIndex] = nearestMilkman[cityIndex]
-  componentHasMilkman[cityIndex] = nearestMilkman[cityIndex] == cityIndex
-
-proc findRoot(cityIndex: int): int =
-  var current = cityIndex
-  while parentCity[current] != current:
-    parentCity[current] = parentCity[parentCity[current]]
-    current = parentCity[current]
-  return current
 ```
 
-Sorting puts the cheapest roads first.
-Union by size keeps find chains short.
-A milkman starts as a complete component.
+A strict improvement pushes the neighbor with its new distance.
+Distance zero marks every milkman.
+The sweep stops when the heap is empty.
 
-**Kruskal and final check.** Only same-label components are joined.
+**Cost selection.** Each citizen pays for one cheapest tight edge.
 
 ```nim
 var totalCost: int64 = 0
-for roadIndex in 0 .. roadCount - 1:
-  let firstRoot = findRoot(roads[roadIndex].firstCity)
-  let secondRoot = findRoot(roads[roadIndex].secondCity)
-  if firstRoot == secondRoot:
-    continue
-  if componentMilkman[firstRoot] < 0 or componentMilkman[secondRoot] < 0:
-    continue
-  if componentMilkman[firstRoot] != componentMilkman[secondRoot]:
-    continue
-  var largerRoot = firstRoot
-  var smallerRoot = secondRoot
-  if componentSize[largerRoot] < componentSize[smallerRoot]:
-    swap largerRoot, smallerRoot
-  parentCity[smallerRoot] = largerRoot
-  componentSize[largerRoot] += componentSize[smallerRoot]
-  componentHasMilkman[largerRoot] = componentHasMilkman[largerRoot] or componentHasMilkman[smallerRoot]
-  totalCost += int64(roads[roadIndex].repairCost)
-
 var impossible = false
 for cityIndex in 0 .. cityCount - 1:
-  if nearestMilkman[cityIndex] < 0:
+  if isMilkman[cityIndex] == 1:
+    continue
+  if shortestDistance[cityIndex] >= infiniteDistance:
     impossible = true
     break
-  let rootIndex = findRoot(cityIndex)
-  if not componentHasMilkman[rootIndex]:
+  var bestEdgeCost = infiniteDistance
+  var edgeIndex = firstNeighbour[cityIndex]
+  while edgeIndex != -1:
+    let neighbour = neighbourCity[edgeIndex]
+    let edgeCost = int64(neighbourCost[edgeIndex])
+    if shortestDistance[neighbour] + edgeCost == shortestDistance[cityIndex] and
+       edgeCost < bestEdgeCost:
+      bestEdgeCost = edgeCost
+    edgeIndex = nextNeighbour[edgeIndex]
+  if bestEdgeCost >= infiniteDistance:
     impossible = true
     break
+  totalCost += bestEdgeCost
 
 if impossible:
   appendOutput("impossible\n")
@@ -276,25 +237,24 @@ stdout.write outputBuffer
 outputBuffer.setLen 0
 ```
 
-Each accepted road lowers the total number of components.
-A final scan detects any component lacking its milkman.
+Only non-milkmen pay, because a milkman supplies itself.
+A missing tight edge means no repaired route can keep the nearest distance.
 The answer is written once through the shared buffer.
 
 ## Complexity
 
-The graph stores two directed records per road.
+Each road is relaxed once in each direction.
 
 | phase | time | space |
 |---|---|---|
 | input read | one pass over roads | adjacency arrays |
-| Dijkstra | one heap pass over roads | distance and label arrays |
-| road sort | one sort of M roads | one road array |
-| Kruskal | one pass with union-find | parent and size arrays |
+| Dijkstra | one heap pass over roads | distance and heap arrays |
+| cost scan | one pass over roads | a few integers |
 | output | one line | block buffer |
 
 | measure | Big O |
 |---|---|
-| time | O(M log M + M log N) |
+| time | O((N + M) log N) |
 | space | O(N + M) |
 
-Trying every subset of roads would take exponential time.
+Trying every subset of roads would take exponential time. Takeaway: one Dijkstra plus one tight-edge scan solves the full bound.
