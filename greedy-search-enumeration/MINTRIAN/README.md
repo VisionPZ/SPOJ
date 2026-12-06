@@ -38,7 +38,7 @@ NO
 
 Think of removing vertices one at a time, like peeling layers from an onion. A graph is chordal exactly when every step has a vertex whose neighbors already form a clique.
 
-Maximum Cardinality Search builds that removal order by always taking the vertex with the most already-chosen neighbors. The check then confirms each vertex's later neighbors form a clique.
+Maximum Cardinality Search builds that removal order by always taking the vertex with the most already-chosen neighbors. The check then confirms each vertex's earlier neighbors form a clique.
 
 Testing every cycle would take exponential time. The order gives a linear check.
 
@@ -49,7 +49,7 @@ One order and one neighbor scan decide each graph.
 1. A graph is chordal when a perfect elimination order exists.
 2. In such an order, neighbors chosen earlier form a clique at each step.
 3. Maximum Cardinality Search produces this order for chordal graphs.
-4. Checking one anchor neighbor against all later neighbors proves the clique.
+4. The anchor is the earlier neighbor chosen last. Every other earlier neighbor was already its neighbor, so one anchor check covers the whole set.
 5. A failed anchor pair proves a chordless cycle exists.
 
 | term | meaning |
@@ -62,7 +62,8 @@ One order and one neighbor scan decide each graph.
 A worked trace follows for the four-cycle `0-1-2-3-0`.
 
 ```
-chosen neighbours of 3 in the four-cycle: 2 and 0
+earlier neighbors of 3 in the four-cycle: 2 and 0
+latest earlier neighbor: 2
 edge {0,2} missing
 answer NO
 ```
@@ -146,7 +147,7 @@ A flat matrix answers edge queries in constant time.
 Marks rise only when a chosen vertex is a neighbor.
 Choosing the maximum mark gives the search its name.
 
-**Clique verification.** One anchor neighbor tests the whole earlier set.
+**Clique verification.** The latest earlier neighbor tests the whole earlier set.
 
 ```nim
   var rankInOrder = newSeq[int](vertexCount)
@@ -157,9 +158,9 @@ Choosing the maximum mark gives the search its name.
     let currentVertex = eliminationOrder[stepIndex]
     var anchorVertex = -1
     for neighborIndex in neighborList[currentVertex]:
-      if rankInOrder[neighborIndex] < stepIndex:
+      if rankInOrder[neighborIndex] < stepIndex and
+          (anchorVertex < 0 or rankInOrder[neighborIndex] > rankInOrder[anchorVertex]):
         anchorVertex = neighborIndex
-        break
     if anchorVertex < 0:
       continue
     for neighborIndex in neighborList[currentVertex]:
@@ -170,8 +171,9 @@ Choosing the maximum mark gives the search its name.
 ```
 
 Vertices without earlier neighbors need no check.
+The anchor is the earlier neighbor chosen last, so every other one is also its earlier neighbor.
+The induction on the order then covers all pairs, not only the anchor edges.
 A missing anchor edge rejects the graph.
-The first valid order proves chordality.
 
 **Test loop.** Each graph adds one answer line.
 
@@ -214,4 +216,4 @@ The matrix stores each edge twice for fast lookup.
 
 Enumerating every cycle would take exponential time instead of polynomial time.
 
-The degree-based order keeps each graph check small, even across two hundred cases.
+The mark-based order keeps each graph check small, even across two hundred cases.

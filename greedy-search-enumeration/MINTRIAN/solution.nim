@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const flushBlockBytes = 1 shl 17
 
 var inputData = ""
@@ -65,9 +68,9 @@ proc isChordal(vertexCount: int, edgeCount: int, scanPosition: var int): bool =
     let currentVertex = eliminationOrder[stepIndex]
     var anchorVertex = -1
     for neighborIndex in neighborList[currentVertex]:
-      if rankInOrder[neighborIndex] < stepIndex:
+      if rankInOrder[neighborIndex] < stepIndex and
+          (anchorVertex < 0 or rankInOrder[neighborIndex] > rankInOrder[anchorVertex]):
         anchorVertex = neighborIndex
-        break
     if anchorVertex < 0:
       continue
     for neighborIndex in neighborList[currentVertex]:
