@@ -107,6 +107,8 @@ Output is buffered in blocks like every other solution.
 ```nim
 proc forwardTransform(values: var seq[int64], inverted: bool) =
   let lengthValue = values.len
+  buildTwiddles(lengthValue)
+  let modulusValue = int64(transformModulus)
   var reversedIndex = 0
   for indexValue in 1 .. lengthValue - 1:
     var bitValue = lengthValue div 2
@@ -118,27 +120,27 @@ proc forwardTransform(values: var seq[int64], inverted: bool) =
       swap values[indexValue], values[reversedIndex]
 
   var blockLength = 2
+  var levelIndex = 1
   while blockLength <= lengthValue:
-    var stepRoot = powerUnderModulus(transformRoot, (transformModulus - 1) div blockLength)
-    if inverted:
-      stepRoot = powerUnderModulus(stepRoot, transformModulus - 2)
+    let levelTwiddles = if inverted: inverseTwiddles[levelIndex] else: forwardTwiddles[levelIndex]
+    let halfBlock = blockLength div 2
     var blockStart = 0
     while blockStart < lengthValue:
-      var currentRoot = int64(1)
-      let halfBlock = blockLength div 2
       for offsetValue in 0 .. halfBlock - 1:
         let leftValue = values[blockStart + offsetValue]
-        let rightValue = (values[blockStart + offsetValue + halfBlock] * currentRoot) mod transformModulus
-        values[blockStart + offsetValue] = (leftValue + rightValue) mod transformModulus
-        values[blockStart + offsetValue + halfBlock] = (leftValue - rightValue + transformModulus) mod transformModulus
-        currentRoot = (currentRoot * stepRoot) mod transformModulus
+        let rightValue = (values[blockStart + offsetValue + halfBlock] * levelTwiddles[offsetValue]) mod modulusValue
+        let sumValue = leftValue + rightValue
+        values[blockStart + offsetValue] = if sumValue >= modulusValue: sumValue - modulusValue else: sumValue
+        let differenceValue = leftValue - rightValue + modulusValue
+        values[blockStart + offsetValue + halfBlock] = if differenceValue >= modulusValue: differenceValue - modulusValue else: differenceValue
       blockStart += blockLength
     blockLength = blockLength * 2
+    levelIndex += 1
 
   if inverted:
     let inverseLength = powerUnderModulus(int64(lengthValue), transformModulus - 2)
     for indexValue in 0 .. lengthValue - 1:
-      values[indexValue] = (values[indexValue] * inverseLength) mod transformModulus
+      values[indexValue] = (values[indexValue] * inverseLength) mod modulusValue
 ```
 
 Bit reversal prepares the array for the in-place butterfly.
@@ -179,15 +181,24 @@ proc convolvePrepared(leftValues: seq[int], preparedRight: seq[int64], neededLen
     resultValues[indexValue] = int(firstTransform[indexValue]) mod 3
   return resultValues
 
-proc convolveValues(leftValues: seq[int], rightValues: seq[int]): seq[int] =
+proc safeTransformLength(leftLength: int, rightLength: int, neededLength: int, highestIndex: int): int =
+  var requiredSpan = leftLength
+  if rightLength > requiredSpan:
+    requiredSpan = rightLength
+  let wrapGuard = neededLength - highestIndex
+  if wrapGuard > requiredSpan:
+    requiredSpan = wrapGuard
+  result = 1
+  while result < requiredSpan:
+    result = result * 2
+
+proc convolveValues(leftValues: seq[int], rightValues: seq[int], highestIndex: int): seq[int] =
   if leftValues.len == 0 or rightValues.len == 0:
     return @[]
   let neededLength = leftValues.len + rightValues.len - 1
   if neededLength <= 4096:
     return naiveConvolution(leftValues, rightValues, neededLength)
-  var transformLength = 1
-  while transformLength < neededLength:
-    transformLength = transformLength * 2
+  let transformLength = safeTransformLength(leftValues.len, rightValues.len, neededLength, highestIndex)
   let preparedRight = prepareTransform(rightValues, transformLength)
   return convolvePrepared(leftValues, preparedRight, neededLength, transformLength)
 ```
@@ -225,13 +236,12 @@ proc structureMultiply(leftStructure: Transition, rightStructure: Transition, ci
     lowerProduct = naiveConvolution(lowerBand, rightStructure.bandValues, lowerNeed)
     upperProduct = naiveConvolution(upperBand, rightStructure.bandValues, upperNeed)
   else:
-    var transformLength = 1
-    while transformLength < lowerNeed or transformLength < upperNeed:
-      transformLength = transformLength * 2
+    let highestBandIndex = 2 * offsetValue
+    let transformLength = safeTransformLength(lowerBand.len, rightStructure.bandValues.len, lowerNeed, highestBandIndex)
     let preparedRight = prepareTransform(rightStructure.bandValues, transformLength)
     lowerProduct = convolvePrepared(lowerBand, preparedRight, lowerNeed, transformLength)
     upperProduct = convolvePrepared(upperBand, preparedRight, upperNeed, transformLength)
-  let edgeProduct = convolveValues(reversedBand, rightStructure.edgeValues)
+  let edgeProduct = convolveValues(reversedBand, rightStructure.edgeValues, 2 * circleSize - 1)
 
   var newBand = newSeq[int](bandLength)
   for distanceValue in 3 - circleSize .. circleSize - 2:
@@ -296,7 +306,7 @@ proc applyStructure(structureValue: Transition, colors: seq[int], circleSize: in
   var reversedBand = newSeq[int](bandLength)
   for indexValue in 0 .. bandLength - 1:
     reversedBand[bandLength - 1 - indexValue] = structureValue.bandValues[indexValue]
-  let edgeProduct = convolveValues(reversedBand, colors)
+  let edgeProduct = convolveValues(reversedBand, colors, 2 * circleSize - 1)
   var resultColors = newSeq[int](circleSize)
   let commonEdges = mod3(colors[0] + colors[1])
   for positionValue in 0 .. circleSize - 1:
@@ -313,16 +323,6 @@ proc applyStructure(structureValue: Transition, colors: seq[int], circleSize: in
       crossValue -= structureValue.bandValues[secondBandIndex] * colors[1]
     resultColors[positionValue] = mod3(structureValue.edgeValues[positionValue] * commonEdges + crossValue)
   return resultColors
-
-proc stepColors(colors: seq[int]): seq[int] =
-  let circleSize = colors.len
-  var nextColors = colors
-  for positionValue in 0 .. circleSize - 1:
-    let followingPosition = (positionValue + 1) mod circleSize
-    let thirdColor = mod3(-(nextColors[positionValue] + nextColors[followingPosition]))
-    nextColors[positionValue] = thirdColor
-    nextColors[followingPosition] = thirdColor
-  return nextColors
 ```
 
 The first two columns contribute one shared sum.
@@ -429,6 +429,9 @@ outputBuffer.setLen 0
 The one-step matrix is built directly from its alternating band.
 Binary squaring applies about thirty structured products.
 One buffered write emits the resulting color row.
+
+Only the used middle slice of each product must be exact, so a length of 2n is enough.
+`wrapGuard` turns that observation into a safe transform length: the wrap of a cyclic transform cannot reach the highest index the caller reads.
 
 ## Complexity
 
