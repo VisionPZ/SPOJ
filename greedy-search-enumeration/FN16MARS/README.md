@@ -6,7 +6,7 @@
 
 Several tasks share locked resources on one processor. Higher base priority runs first, but a task waiting for a lock lends its priority to the lock holder. Simulate the Priority Ceiling Protocol and report when each task finishes.
 
-Input holds cases until end of file. Each case starts with the task count and resource count. Each task line gives its start time, base priority, instruction count, and instruction strings such as C100, L2, or U2. Output one line with the finish times in input order.
+Input holds cases until end of file. Each case starts with the task count and resource count. Each task line gives its start time, base priority, instruction count, and instruction strings such as C100, L2, or U2. Output one line per task with its completion time, in input order.
 
 | item | bound |
 |---|---|
@@ -31,8 +31,12 @@ The exact sample input is:
 
 The exact sample output is:
 
-    106 107 71
-    8 15 16
+    106
+    107
+    71
+    8
+    15
+    16
 
 ## Idea
 
@@ -63,7 +67,7 @@ A script trace of the first sample case follows:
 
     clock 1: task 2 computes and locks resource 1
     clock 50: task 1 starts, computes, then waits for resource 1
-    task 2 inherits priority 2 and finishes its 100 computes
+    task 2 inherits priority 3 from task 3 and finishes its 100 computes
     clock 70: task 3 runs one compute with priority 3 and finishes at 71
     task 1 finishes at 106, then task 2 finishes at 107
 
@@ -71,7 +75,7 @@ The trace explains the first sample answer line.
 
 ## Code
 
-**Input and instruction expansion.** Each C string becomes one compute per microsecond.
+**Input, instructions, and buffered output.** The scanner reads the operation letter before its number.
 
 ```nim
 const flushBlockBytes = 1 shl 17
@@ -123,11 +127,10 @@ proc appendOutput(text: string) =
     outputBuffer.setLen 0
 ```
 
-The scanner reads the operation letter before its number.
 One compute string expands into many identical steps.
 Buffered writes keep the finish lines cheap.
 
-**Task setup.** Each resource ceiling records the highest locking base priority.
+**Task setup.** Each resource ceiling records the highest base priority that locks it.
 
 ```nim
 while hasMoreData(inputData, scanPos):
@@ -155,16 +158,12 @@ while hasMoreData(inputData, scanPos):
         instructionArguments[taskIndex].add instruction.argument
         if basePriorities[taskIndex] > priorityCeilings[instruction.argument]:
           priorityCeilings[instruction.argument] = basePriorities[taskIndex]
-      else:
-        instructionKinds[taskIndex].add 'U'
-        instructionArguments[taskIndex].add instruction.argument
 ```
 
 Instruction kinds and arguments live in parallel arrays.
 Lock instructions update the ceiling of their resource.
-Unlock instructions only affect the simulated stack later.
 
-**Priority fixed point.** Inheritance flows from each blocked task to its blockers.
+**Priority fixed point and scheduling.** Inheritance flows from each blocked task to its blockers.
 
 ```nim
   var resourceOwners = newSeq[int](resourceCount + 1)
@@ -179,22 +178,20 @@ Unlock instructions only affect the simulated stack later.
   var currentPriorities = newSeq[int](taskCount)
   var runningTasks = newSeq[bool](taskCount)
   var blockedTasks = newSeq[bool](taskCount)
-  var clockValue = 0
+  var blockers = newSeq[seq[int]](taskCount)
   for taskIndex in 0 .. taskCount - 1:
-    if startTimes[taskIndex] < clockValue:
-      clockValue = startTimes[taskIndex]
+    blockers[taskIndex] = @[]
+  var clockValue = 0
   var remainingTasks = taskCount
   while remainingTasks > 0:
     for taskIndex in 0 .. taskCount - 1:
       runningTasks[taskIndex] = not completedTasks[taskIndex] and
-        startTimes[taskIndex] <= clockValue and
-        instructionPositions[taskIndex] < instructionKinds[taskIndex].len
+        startTimes[taskIndex] <= clockValue
       currentPriorities[taskIndex] = basePriorities[taskIndex]
-    var changed = true
-    var passCount = 0
-    while changed and passCount <= taskCount:
-      changed = false
-      passCount += 1
+    while true:
+      for taskIndex in 0 .. taskCount - 1:
+        blockedTasks[taskIndex] = false
+        blockers[taskIndex].setLen 0
       for taskIndex in 0 .. taskCount - 1:
         if not runningTasks[taskIndex]:
           continue
@@ -202,46 +199,29 @@ Unlock instructions only affect the simulated stack later.
         if instructionKinds[taskIndex][position] != 'L':
           continue
         let requestedResource = instructionArguments[taskIndex][position]
-        var inheritedPriority = basePriorities[taskIndex]
-        if resourceOwners[requestedResource] != -1:
-          let blocker = resourceOwners[requestedResource]
-          if currentPriorities[blocker] > inheritedPriority:
-            inheritedPriority = currentPriorities[blocker]
-        for ownedResource in 1 .. resourceCount:
-          let blocker = resourceOwners[ownedResource]
-          if blocker != -1 and blocker != taskIndex and
-             priorityCeilings[ownedResource] >= currentPriorities[taskIndex] and
-             currentPriorities[blocker] > inheritedPriority:
-            inheritedPriority = currentPriorities[blocker]
-        if inheritedPriority > currentPriorities[taskIndex]:
-          currentPriorities[taskIndex] = inheritedPriority
-          changed = true
-    for taskIndex in 0 .. taskCount - 1:
-      blockedTasks[taskIndex] = false
-      if not runningTasks[taskIndex]:
-        continue
-      let position = instructionPositions[taskIndex]
-      if instructionKinds[taskIndex][position] != 'L':
-        continue
-      let requestedResource = instructionArguments[taskIndex][position]
-      if resourceOwners[requestedResource] != -1:
-        blockedTasks[taskIndex] = true
-        continue
-      for ownedResource in 1 .. resourceCount:
-        let blocker = resourceOwners[ownedResource]
-        if blocker != -1 and blocker != taskIndex and
-           priorityCeilings[ownedResource] >= currentPriorities[taskIndex]:
-          blockedTasks[taskIndex] = true
-          break
-```
-
-Each step restarts priorities from base values.
-Repeated sweeps stop once no priority rises.
-A task only blocks when its next instruction is a lock.
-
-**Execution step.** The winner either computes, locks, or unlocks.
-
-```nim
+        for resourceIndex in 1 .. resourceCount:
+          let owner = resourceOwners[resourceIndex]
+          if owner != -1 and owner != taskIndex and
+             (resourceIndex == requestedResource or
+              priorityCeilings[resourceIndex] >= currentPriorities[taskIndex]):
+            blockedTasks[taskIndex] = true
+            var present = false
+            for existing in blockers[taskIndex]:
+              if existing == owner:
+                present = true
+                break
+            if not present:
+              blockers[taskIndex].add owner
+      var raised = false
+      for taskIndex in 0 .. taskCount - 1:
+        if not blockedTasks[taskIndex]:
+          continue
+        for blocker in blockers[taskIndex]:
+          if currentPriorities[taskIndex] > currentPriorities[blocker]:
+            currentPriorities[blocker] = currentPriorities[taskIndex]
+            raised = true
+      if not raised:
+        break
     var selectedTask = -1
     for taskIndex in 0 .. taskCount - 1:
       if runningTasks[taskIndex] and not blockedTasks[taskIndex]:
@@ -267,19 +247,22 @@ A task only blocks when its next instruction is a lock.
       completedTasks[selectedTask] = true
       completionTimes[selectedTask] = clockValue
       remainingTasks -= 1
-  for taskIndex in 0 .. taskCount - 1:
-    if taskIndex > 0:
-      appendOutput(" ")
-    appendOutput($completionTimes[taskIndex])
-  appendOutput("\n")
-
-stdout.write outputBuffer
-outputBuffer.setLen 0
 ```
 
-An idle processor still advances the clock.
-Unlocks release the most recently held resource.
-The last instruction sets that task's finish time.
+The sweep repeats until no priority rises, which reaches the unique fixed point.
+The highest non-blocked task then executes one instruction.
+A compute advances the clock; a lock or unlock does not.
+
+**Case output.** Every task completion time takes its own line.
+
+```nim
+  for taskIndex in 0 .. taskCount - 1:
+    appendOutput($completionTimes[taskIndex])
+    outputBuffer.add '\n'
+```
+
+The output order matches the input task order.
+Cases are concatenated until end of file.
 
 ## Complexity
 

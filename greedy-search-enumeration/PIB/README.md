@@ -36,214 +36,299 @@ Sample output:
 
 ## Idea
 
-Count the paths in the recursion tree instead of walking the tree, like counting routes on a ladder with steps of 1 and pi. Each route picks a number of unit steps and pi steps before dropping below 4. A route that ends after j unit steps and k pi steps contributes a binomial coefficient. Grouping routes by k leaves only a few endpoints per k, because pi is larger than 3. The algorithm walks k upward and updates one binomial by a few small multiplications each time. Expanding every recursive call would create quadratically many intermediate values. Takeaway: turn the call tree into a short sum of binomial coefficients.
+Count the routes in the recursion tree instead of walking the tree, like counting every order in which a traveller can take one-step and pi-step stairs. A route with j unit steps and k pi steps can be ordered in C(j+k, j) ways.
+
+For one query, only a small band of j values matters at each k. The old program rebuilt that band for every query, so a hundred queries near 29999 repeated almost the same big-integer work a hundred times. The new program treats a block of nearby queries as one walk: at each k it walks the shared j interval once, keeps C(j+k, j) with one multiply and one divide per step, and adds that value to every query whose stopping window contains j.
+
+Sharing the walk is the whole saving. The number of binomial updates grows with the width of the query block, not with the number of separate sums.
+
+Takeaway: one walk along the shared binomials serves a whole block of queries.
 
 ## Why It Works
 
 1. Set T = x - 4. A recursive route stops when its total step length first exceeds T.
-2. With k pi steps and j unit steps, the route count is C(j+k, k).
-3. The last step is either a unit step or a pi step. The first case needs the prefix sum in (T-1, T], and the second case needs it in (T-pi, T].
-4. For each k, the valid j values lie in an interval of length pi or 1, so at most four j values qualify.
-5. Consecutive binomial coefficients change by multiplying and dividing by numbers below 30000, so one shared big integer updates through the whole sum.
+2. A route with j unit steps and k pi steps has C(j+k, j) orderings.
+3. For k = 0 the valid j values are T-3 to T, with the value at j = T counted twice.
+4. For k > 0 the valid j values are T-base-width to T-base-1, with the value at the top counted twice; here base is the integer part of k*pi and width is the integer part of the fractional part plus pi.
+5. Raising T by one shifts every interval by one, so the union over a block of queries is one contiguous interval.
+6. A binomial moves to the next j by multiplying by j+k+1 and dividing by j+1; it moves to the next k by multiplying by j+k+1 and dividing by k+1.
+7. Queries farther apart than 64 form separate clusters, so a sparse input does not stretch the shared walk.
+
+The answer uses exact integers, so the sum is exact.
 
 | term | meaning |
 |---|---|
-| `threshold` | x minus 4, the last pre-base value |
-| `highestP` | largest pi-step count with a valid unit-step count |
-| `lowestFirst` | smallest j for the pi-step branch |
-| `lowestSecond` | smallest j for the unit-step branch |
-| `binomial` | current value of C(currentN, currentK) |
-| `limbBase` | decimal base of each big-integer limb |
+| `thresholds` | sorted distinct values of x minus 4 |
+| `base` | integer part of k times pi |
+| `width` | number of valid j values for this k |
+| `binomial` | current value of C(j+k, j) |
+| `lowOffset`, `highOffset` | stopping window of a term |
+| `clusterGap` | largest gap still served by one walk |
 
-The table names the values that drive the summation.
+The table names the values that move through the walk.
 
-For x = 11 the threshold is 7, and there are 20 valid routes. For x = 30 the sum is 27193. Both match the direct recursion.
+A script trace for x = 11, so T = 7:
 
-The sample answers follow from the same route count.
+```
+k=0  j 4..7     C(j,j) = 1 1 1 1   plus j=7 again   sum 5
+k=1  j 1..3     C(j+1,j) = 2 3 4   plus j=3 again   sum 13
+k=2  j 0..0     C(j+2,j) = 1       plus j=0 again   sum 2
+answer 5 + 13 + 2 = 20
+```
+
+The trace matches the sample output.
+
+Squared nothing appears here: every term is an integer, and the only growth is the number of decimal digits.
 
 ## Code
 
-**Input and scanning.** The hand reader supports the negative terminator.
+**Big integers.** Thirty-two-bit limbs keep addition and small multiplication in plain 64-bit arithmetic.
 
 ```nim
-import math
+type BigInt = object
+  limbs: array[maxLimbs, uint32]
+  length: int
 
-const flushBlockBytes = 1 shl 17
-const limbBase = int64(1000000000)
-const piValue = 3.14159265358979323846
+proc addAssign(target: var BigInt, source: var BigInt) =
+  let sourceLength = source.length
+  let targetLength = target.length
+  if targetLength < sourceLength:
+    for index in targetLength ..< sourceLength:
+      target.limbs[index] = 0
+    target.length = sourceLength
+  var carry = 0'u64
+  var index = 0
+  while index < sourceLength:
+    let total = uint64(target.limbs[index]) + uint64(source.limbs[index]) + carry
+    target.limbs[index] = uint32(total)
+    carry = total shr 32
+    index += 1
+  while carry != 0'u64 and index < target.length:
+    let total = uint64(target.limbs[index]) + carry
+    target.limbs[index] = uint32(total)
+    carry = total shr 32
+    index += 1
+  if carry != 0'u64:
+    target.limbs[target.length] = uint32(carry)
+    target.length += 1
 
-var inputData = ""
-var inputLine = ""
-while readLine(stdin, inputLine):
-  inputData.add inputLine
-  inputData.add '\n'
+proc multiplySmall(value: var BigInt, factor: uint32) =
+  var carry = 0'u64
+  let factorValue = uint64(factor)
+  for index in 0 ..< value.length:
+    let product = uint64(value.limbs[index]) * factorValue + carry
+    value.limbs[index] = uint32(product)
+    carry = product shr 32
+  while carry != 0'u64:
+    value.limbs[value.length] = uint32(carry)
+    value.length += 1
+    carry = carry shr 32
 
-var scanPos = 0
-
-proc nextInt(data: string, pos: var int): int =
-  while pos < data.len and (data[pos] < '0' or data[pos] > '9') and data[pos] != '-':
-    pos += 1
-  var sign = 1
-  if pos < data.len and data[pos] == '-':
-    sign = -1
-    pos += 1
-  var value = 0
-  while pos < data.len and data[pos] >= '0' and data[pos] <= '9':
-    value = value * 10 + int(data[pos]) - 48
-    pos += 1
-  return sign * value
-
-var outputBuffer = ""
-
-proc appendOutput(text: string) =
-  outputBuffer.add text
-  if outputBuffer.len >= flushBlockBytes:
-    stdout.write outputBuffer
-    outputBuffer.setLen 0
+proc divideSmall(value: var BigInt, divisor: uint32) =
+  var remainder = 0'u64
+  let divisorValue = uint64(divisor)
+  var index = value.length - 1
+  while index >= 0:
+    let current = (remainder shl 32) or uint64(value.limbs[index])
+    value.limbs[index] = uint32(current div divisorValue)
+    remainder = current mod divisorValue
+    index -= 1
+  while value.length > 0 and value.limbs[value.length - 1] == 0:
+    value.length -= 1
 ```
 
-The scanner keeps a sign for -1.
-Numbers are built one digit at a time.
-Output is written through a block buffer.
+A limb holds 32 bits. Addition and multiplication carry with a shift; only the small division needs a real divide. Each routine walks the limbs once.
 
-**Big integers.** Numbers use base one billion limbs.
+**Decimal output.** Repeated division by one billion produces nine digits per step.
 
 ```nim
-proc trimNumber(value: var seq[int32]) =
-  while value.len > 0 and value[value.len - 1] == 0:
-    value.setLen(value.len - 1)
-
-proc addNumber(target: var seq[int32], source: seq[int32]) =
-  let maxLength = max(target.len, source.len)
-  target.setLen(maxLength)
-  var carry: int64 = 0
-  for index in 0 .. maxLength - 1:
-    var limbTotal = carry
-    if index < target.len:
-      limbTotal += int64(target[index])
-    if index < source.len:
-      limbTotal += int64(source[index])
-    target[index] = int32(limbTotal mod limbBase)
-    carry = limbTotal div limbBase
-  if carry > 0:
-    target.add int32(carry)
-
-proc multiplyNumber(value: var seq[int32], factor: int64) =
-  var carry: int64 = 0
-  for index in 0 .. value.len - 1:
-    let product = int64(value[index]) * factor + carry
-    value[index] = int32(product mod limbBase)
-    carry = product div limbBase
-  while carry > 0:
-    value.add int32(carry mod limbBase)
-    carry = carry div limbBase
-
-proc divideNumber(value: var seq[int32], divisor: int64) =
-  var remainder: int64 = 0
-  var index = value.len - 1
-  while index >= 0:
-    let current = remainder * limbBase + int64(value[index])
-    value[index] = int32(current div divisor)
-    remainder = current mod divisor
-    index -= 1
-  trimNumber(value)
-
-proc numberToText(value: seq[int32]): string =
-  if value.len == 0:
+proc decimalText(value: BigInt): string =
+  if value.length == 0:
     return "0"
-  result = $value[value.len - 1]
-  var index = value.len - 2
+  var copy = value
+  var chunks = newSeq[uint32](0)
+  while copy.length > 0:
+    var remainder = 0'u64
+    var index = copy.length - 1
+    while index >= 0:
+      let current = (remainder shl 32) or uint64(copy.limbs[index])
+      copy.limbs[index] = uint32(current div digitBase)
+      remainder = current mod digitBase
+      index -= 1
+    while copy.length > 0 and copy.limbs[copy.length - 1] == 0:
+      copy.length -= 1
+    chunks.add uint32(remainder)
+  result = $chunks[chunks.len - 1]
+  var index = chunks.len - 2
   while index >= 0:
-    var chunk = $value[index]
+    var chunk = $chunks[index]
     while chunk.len < 9:
       chunk = "0" & chunk
     result.add chunk
     index -= 1
 ```
 
-Multiplication and division use small factors only.
-Each division is exact because the result is a binomial.
-Text conversion prints nine digits per limb.
+The most significant chunk prints without padding. Every later chunk prints nine digits.
 
-**Route sum.** The query is accumulated from updated binomials.
+**Binomial moves.** One step changes j or k by one and keeps the value exact.
 
 ```nim
-proc solveQuery(query: int): string =
-  if query < 4:
-    return "1"
-  let threshold = query - 4
-  var total = newSeq[int32](0)
-  var currentN = threshold
-  var currentK = threshold
-  var binomial = newSeq[int32](1)
-  binomial[0] = 1
-  var firstTerm = true
-  var stepCount = 0
-  while true:
-    let baseValue = float(threshold) - float(stepCount) * piValue
-    let highestP = int(floor(baseValue + 1e-9))
-    if highestP < 0:
-      break
-    let lowestFirst = int(floor(baseValue - piValue + 1e-9)) + 1
-    let lowestSecond = int(floor(baseValue - 1.0 + 1e-9)) + 1
-    var keptP = highestP
-    while keptP >= max(0, lowestFirst):
-      let wantedN = keptP + stepCount
-      let wantedK = keptP
-      if firstTerm:
-        currentN = wantedN
-        currentK = wantedK
-        firstTerm = false
-      else:
-        while currentK > wantedK:
-          multiplyNumber(binomial, int64(currentK))
-          divideNumber(binomial, int64(currentN - currentK + 1))
-          currentK -= 1
-        while currentN > wantedN:
-          multiplyNumber(binomial, int64(currentN - currentK))
-          divideNumber(binomial, int64(currentN))
-          currentN -= 1
-      addNumber(total, binomial)
-      if keptP >= lowestSecond:
-        addNumber(total, binomial)
-      keptP -= 1
-    stepCount += 1
-  return numberToText(total)
+proc moveRight(binomial: var BigInt, j, k: int) =
+  multiplySmall(binomial, uint32(j + k + 1))
+  divideSmall(binomial, uint32(j + 1))
 
-while true:
-  let query = nextInt(inputData, scanPos)
-  if query < 0:
-    break
-  let answerText = solveQuery(query)
+proc moveLeft(binomial: var BigInt, j, k: int) =
+  multiplySmall(binomial, uint32(j))
+  divideSmall(binomial, uint32(j + k))
+
+proc moveUp(binomial: var BigInt, j, k: int) =
+  multiplySmall(binomial, uint32(j + k + 1))
+  divideSmall(binomial, uint32(k + 1))
+
+proc moveTo(binomial: var BigInt, fromJ, fromK, toJ, toK: int) =
+  var j = fromJ
+  var k = fromK
+  while j < toJ:
+    moveRight(binomial, j, k)
+    j += 1
+  while j > toJ:
+    moveLeft(binomial, j, k)
+    j -= 1
+  while k < toK:
+    moveUp(binomial, j, k)
+    k += 1
+```
+
+Moving right uses the ratio (j+k+1)/(j+1). Moving up uses (j+k+1)/(k+1). Every division is exact because the result is a binomial coefficient.
+
+**Shared walk.** One cluster of nearby thresholds is solved in one pass over k.
+
+```nim
+proc solveCluster(thresholds: seq[int], startIndex, endIndex: int,
+                  answers: var seq[BigInt]) =
+  let lowestThreshold = thresholds[startIndex]
+  let highestThreshold = thresholds[endIndex]
+  var binomial: BigInt
+  binomial.length = 1
+  binomial.limbs[0] = 1
+  var previousJ = 0
+  var previousK = 0
+  var firstRow = true
+  var k = 0
+  while true:
+    var base = 0
+    var width = 4
+    if k > 0:
+      let scaled = float(k) * piValue
+      base = int(floor(scaled))
+      if base > highestThreshold:
+        break
+      width = int(floor((scaled - float(base)) + piValue))
+    var firstJ: int
+    var lastJ: int
+    var lowOffset: int
+    var highOffset: int
+    if k == 0:
+      firstJ = max(0, lowestThreshold - 3)
+      lastJ = highestThreshold
+      lowOffset = 0
+      highOffset = 3
+    else:
+      firstJ = max(0, lowestThreshold - base - width)
+      lastJ = highestThreshold - base - 1
+      lowOffset = base + 1
+      highOffset = base + width
+    if firstJ <= lastJ:
+      if not firstRow:
+        let targetJ = if (k and 1) == 0: firstJ else: lastJ
+        moveTo(binomial, previousJ, previousK, targetJ, k)
+      firstRow = false
+      var j = if (k and 1) == 0: firstJ else: lastJ
+      let step = if (k and 1) == 0: 1 else: -1
+      while true:
+        let lowT = j + lowOffset
+        let highT = j + highOffset
+        var index = lowerBound(thresholds, lowT)
+        if index < startIndex:
+          index = startIndex
+        while index <= endIndex and thresholds[index] <= highT:
+          addAssign(answers[index], binomial)
+          if thresholds[index] == lowT:
+            addAssign(answers[index], binomial)
+          index += 1
+        if j == (if (k and 1) == 0: lastJ else: firstJ):
+          break
+        if step > 0:
+          moveRight(binomial, j, k)
+        else:
+          moveLeft(binomial, j, k)
+        j += step
+      previousJ = j
+      previousK = k
+    k += 1
+```
+
+Even rows walk j upward and odd rows walk it downward, so the walk never jumps across the interval. A term is added to every threshold inside its window, and the window's lower end receives it twice.
+
+**Driver.** Queries are read once, deduplicated, split into clusters, and printed in input order.
+
+```nim
+var thresholdList = newSeq[int](0)
+for query in queries:
+  if query >= 4:
+    thresholdList.add query - 4
+thresholdList.sort(compareInts)
+var distinctThresholds = newSeq[int](0)
+for value in thresholdList:
+  if distinctThresholds.len == 0 or distinctThresholds[distinctThresholds.len - 1] != value:
+    distinctThresholds.add value
+
+var answerTexts = newSeq[string](distinctThresholds.len)
+if distinctThresholds.len > 0:
+  var answers = newSeq[BigInt](distinctThresholds.len)
+  var clusterStart = 0
+  var index = 1
+  while index <= distinctThresholds.len:
+    if index == distinctThresholds.len or
+       distinctThresholds[index] - distinctThresholds[index - 1] > clusterGap:
+      solveCluster(distinctThresholds, clusterStart, index - 1, answers)
+      clusterStart = index
+    index += 1
+  for answerIndex in 0 .. answers.high:
+    answerTexts[answerIndex] = decimalText(answers[answerIndex])
+
+for query in queries:
+  var answerText = "1"
+  if query >= 4:
+    let threshold = query - 4
+    let answerIndex = lowerBound(distinctThresholds, threshold)
+    answerText = answerTexts[answerIndex]
   var digitPos = 0
   while digitPos < answerText.len:
     let chunkLength = min(50, answerText.len - digitPos)
     appendOutput(answerText.substr(digitPos, digitPos + chunkLength - 1))
     outputBuffer.add '\n'
     digitPos += chunkLength
-stdout.write outputBuffer
-outputBuffer.setLen 0
 ```
 
-Both route branches add the same binomial when needed.
-The step count ends once no unit steps remain.
-The answer text is emitted in blocks of 50 digits.
+Duplicate queries share one answer, and the final loop prints each answer in 50-digit lines. The output buffer flushes in blocks.
 
 ## Complexity
 
-The summation visits a few binomials per pi step.
+Let T be the largest threshold, B the width of a query block, m the number of distinct queries, and D the number of limbs in an answer.
 
 | phase | time | space |
 |---|---|---|
 | input read | one pass over the query lines | one input string |
-| route sum | O(x/pi) updated binomials | one big integer per accumulator |
-| output | one write per 50 digits | block buffer |
+| shared walk | O((T/pi) * (B + pi)) binomial steps | one binomial |
+| answer additions | O(m * T) big-integer additions | one answer per query |
+| output | one pass over the digits | block buffer |
 
-Big integers hold about x decimal digits at most.
+The two costs trade places: the walk is shared, the additions are per query.
 
 | measure | Big O |
 |---|---|
-| time per query | O(x^2) limb work |
-| space per query | O(x) limbs |
+| time | O(D * ((T/pi) * (B + pi) + m * T)) |
+| space | O(m * D) |
 
-Expanding the recursion would build quadratically many intermediate arguments. The route sum keeps only one running binomial.
+Expanding the recursion builds quadratically many intermediate arguments. Computing each query alone repeats the binomial walk m times; the shared walk replaces that with one pass over the block.

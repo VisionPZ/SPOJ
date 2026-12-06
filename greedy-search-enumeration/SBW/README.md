@@ -49,7 +49,9 @@ Sample output:
 
 Two prefixes of a list mark the ends of a consecutive block. Their XOR is that block's XOR. Think of two landmarks naming a stretch of road. The maximum subarray XOR is therefore the largest XOR of any two prefixes.
 
-A binary trie of prefix XOR values answers that largest-pair question in one root-to-leaf walk. Offline compression turns arbitrary list indices into array slots, and a segment tree over those slots answers a range of lists in logarithmic time. Appends touch one leaf, and clears reset a slice of leaves.
+A binary trie of prefix XOR values answers that largest-pair question in one root-to-leaf walk. Offline compression turns arbitrary list indices into array slots, and a segment tree over those slots answers a range of lists in logarithmic time. A clear is recorded as a lazy tag on the tree instead of visiting every list, so clearing a million lists costs the same as clearing one. The tag carries the operation number, and an append meets it at the leaf and starts a fresh trie only when that tag is newer than the list's last reset.
+
+Visiting every list on every clear would cost O(Q²). The lazy tag plus one trie walk per append keeps the whole run near O(Q log Q).
 
 ## Why It Works
 
@@ -58,10 +60,14 @@ A binary trie of prefix XOR values answers that largest-pair question in one roo
 3. Inserting a new prefix gives its best partner among all earlier prefixes in one walk.
 4. The segment tree stores the best value of each list at its leaf and the maximum at each internal node.
 5. A range query returns the maximum over exactly the lists whose indices lie inside the range.
+6. A clear tag on a tree node marks every list below it as empty without touching them.
+7. The newest tag on the path to a leaf is the last clear that covered that list; a larger tag than the list's epoch resets its trie.
 
 | term | meaning |
 |---|---|
 | `insertKeys` | sorted distinct list indices used by append operations |
+| `segmentTag` | operation number of the newest clear covering a node |
+| `listEpoch` | operation number of the last clear applied to one list |
 | `listRoot` | trie root for one list, zero when the list is empty |
 | `listBest` | largest subarray XOR of one list |
 | `segmentMax` | maximum list value stored at each tree node |
@@ -72,135 +78,15 @@ The trie stores 47 bits, which covers values below 10^14. Each appended value cr
 
 ## Code
 
-**Input and compression.** The reader collects all operations first, then sorts the distinct appended list indices.
+**Trie insert and best partner.** Both walks touch one node per bit.
 
 ```nim
-const flushBlockBytes = 1 shl 17
-const highestValueBit = 46
-
-var inputData = ""
-var inputLine = ""
-while readLine(stdin, inputLine):
-  inputData.add inputLine
-  inputData.add '\n'
-
-var scanPos = 0
-
-proc nextInt(data: string, pos: var int): int =
-  while pos < data.len and (data[pos] < '0' or data[pos] > '9'):
-    pos += 1
-  var value = 0
-  while pos < data.len and data[pos] >= '0' and data[pos] <= '9':
-    value = value * 10 + int(data[pos]) - 48
-    pos += 1
-  return value
-
-var outputBuffer = ""
-
-proc appendOutput(text: string) =
-  outputBuffer.add text
-  if outputBuffer.len >= flushBlockBytes:
-    stdout.write outputBuffer
-    outputBuffer.setLen 0
-
-var opKind = newSeq[int]()
-var opFirst = newSeq[int64]()
-var opSecond = newSeq[int64]()
-var caseStarts = newSeq[int]()
-var insertKeys = newSeq[int64]()
-
-while true:
-  let operationCount = nextInt(inputData, scanPos)
-  if operationCount == 0:
-    break
-  caseStarts.add opKind.len
-  for operationIndex in 0 .. operationCount - 1:
-    let kind = nextInt(inputData, scanPos)
-    let firstValue = int64(nextInt(inputData, scanPos))
-    let secondValue = int64(nextInt(inputData, scanPos))
-    opKind.add kind
-    opFirst.add firstValue
-    opSecond.add secondValue
-    if kind == 2:
-      insertKeys.add firstValue
-```
-
-The case boundaries are recorded while reading. Only appended indices enter the compressed key list.
-
-**Index lookup.** Sorting and deduplication make binary search possible.
-
-```nim
-var keyCount = insertKeys.len
-if keyCount > 1:
-  for outerIndex in 1 .. keyCount - 1:
-    let carried = insertKeys[outerIndex]
-    var innerIndex = outerIndex - 1
-    while innerIndex >= 0 and insertKeys[innerIndex] > carried:
-      insertKeys[innerIndex + 1] = insertKeys[innerIndex]
-      innerIndex -= 1
-    insertKeys[innerIndex + 1] = carried
-var uniqueCount = 0
-for keyIndex in 0 .. keyCount - 1:
-  if keyIndex == 0 or insertKeys[keyIndex] != insertKeys[keyIndex - 1]:
-    insertKeys[uniqueCount] = insertKeys[keyIndex]
-    uniqueCount += 1
-keyCount = uniqueCount
-
-proc findExact(key: int64): int =
-  var low = 0
-  var high = keyCount - 1
-  while low <= high:
-    let middle = (low + high) div 2
-    if insertKeys[middle] == key:
-      return middle
-    if insertKeys[middle] < key:
-      low = middle + 1
-    else:
-      high = middle - 1
-  return -1
-
-proc lowerBound(key: int64): int =
-  var low = 0
-  var high = keyCount
-  while low < high:
-    let middle = (low + high) div 2
-    if insertKeys[middle] < key:
-      low = middle + 1
-    else:
-      high = middle
-  return low
-
-proc upperBound(key: int64): int =
-  var low = 0
-  var high = keyCount
-  while low < high:
-    let middle = (low + high) div 2
-    if insertKeys[middle] <= key:
-      low = middle + 1
-    else:
-      high = middle
-  return low
-```
-
-An exact lookup serves appends. The two bounds describe a closed range for clear and query.
-
-**Prefix trie.** Each list owns one trie of its prefix XOR values.
-
-```nim
-var trieZero = newSeq[int](1)
-var trieOne = newSeq[int](1)
-
-proc newNode(): int =
-  trieZero.add 0
-  trieOne.add 0
-  return trieZero.len - 1
-
-proc trieInsert(rootIndex: var int, value: int64) =
+proc trieInsert(rootIndex: var int, value: int) =
   if rootIndex == 0:
     rootIndex = newNode()
   var node = rootIndex
   for bit in countdown(highestValueBit, 0):
-    let oneBit = int((value shr bit) and 1'i64)
+    let oneBit = (value shr bit) and 1
     if oneBit == 0:
       if trieZero[node] == 0:
         let freshNode = newNode()
@@ -212,151 +98,177 @@ proc trieInsert(rootIndex: var int, value: int64) =
         trieOne[node] = freshNode
       node = trieOne[node]
 
-proc trieMaxXor(rootIndex: int, value: int64): int64 =
+proc trieMaxXor(rootIndex: int, value: int): int =
   if rootIndex == 0:
     return 0
   var node = rootIndex
-  var best: int64 = 0
+  var best = 0
   for bit in countdown(highestValueBit, 0):
     if node == 0:
       break
-    let oneBit = int((value shr bit) and 1'i64)
+    let oneBit = (value shr bit) and 1
     let wanted = 1 - oneBit
     if wanted == 0 and trieZero[node] != 0:
-      best = best or (1'i64 shl bit)
+      best = best or (1 shl bit)
       node = trieZero[node]
     elif wanted == 1 and trieOne[node] != 0:
-      best = best or (1'i64 shl bit)
+      best = best or (1 shl bit)
       node = trieOne[node]
     elif oneBit == 0:
       node = trieZero[node]
     else:
       node = trieOne[node]
   return best
+
 ```
 
-A fresh node index is stored in a local before the write. That avoids writing through a stale reference after the sequence grows.
-
-**Segment tree.** Internal nodes hold the maximum list value in their range.
+**Lazy clear machinery.** A tag marks a whole subtree as empty; a push forwards it to the children.
 
 ```nim
-var segmentMax = newSeq[int64](1)
-var segmentSize = 1
+proc applyClear(node, tag: int) =
+  segmentMax[node] = 0
+  if tag > segmentTag[node]:
+    segmentTag[node] = tag
+
+proc pushTag(node: int) =
+  let tag = segmentTag[node]
+  if tag != 0:
+    applyClear(node * 2, tag)
+    applyClear(node * 2 + 1, tag)
+    segmentTag[node] = 0
+
+proc pullMax(node: int) =
+  var largest = segmentMax[node * 2]
+  if segmentMax[node * 2 + 1] > largest:
+    largest = segmentMax[node * 2 + 1]
+  segmentMax[node] = largest
+
+proc clearRange(node, leftEdge, rightEdge, queryLeft, queryRight, tag: int) =
+  if queryLeft <= leftEdge and rightEdge <= queryRight:
+    applyClear(node, tag)
+    return
+  pushTag(node)
+  let middle = (leftEdge + rightEdge) div 2
+  if queryLeft <= middle:
+    clearRange(node * 2, leftEdge, middle, queryLeft, queryRight, tag)
+  if queryRight > middle:
+    clearRange(node * 2 + 1, middle + 1, rightEdge, queryLeft, queryRight, tag)
+  pullMax(node)
+
+```
+
+**Append at a leaf.** The leaf tag decides whether the list starts over before the new prefix is inserted.
+
+```nim
+proc appendValue(node, leftEdge, rightEdge, position, value: int) =
+  if leftEdge == rightEdge:
+    let clearTag = segmentTag[node]
+    if clearTag > listEpoch[position]:
+      listEpoch[position] = clearTag
+      listRoot[position] = 0
+      listPrefix[position] = 0
+      listBest[position] = 0
+    if listRoot[position] == 0:
+      listRoot[position] = newNode()
+      trieInsert(listRoot[position], 0)
+    let newPrefix = listPrefix[position] xor value
+    let candidate = trieMaxXor(listRoot[position], newPrefix)
+    if int64(candidate) > listBest[position]:
+      listBest[position] = int64(candidate)
+    trieInsert(listRoot[position], newPrefix)
+    listPrefix[position] = newPrefix
+    segmentMax[node] = listBest[position]
+    return
+  pushTag(node)
+  let middle = (leftEdge + rightEdge) div 2
+  if position <= middle:
+    appendValue(node * 2, leftEdge, middle, position, value)
+  else:
+    appendValue(node * 2 + 1, middle + 1, rightEdge, position, value)
+  pullMax(node)
+
+```
+
+**Range query and tree setup.** The query pushes tags on its way down so every child value is current.
+
+```nim
+proc queryRange(node, leftEdge, rightEdge, queryLeft, queryRight: int): int64 =
+  if queryLeft <= leftEdge and rightEdge <= queryRight:
+    return segmentMax[node]
+  pushTag(node)
+  let middle = (leftEdge + rightEdge) div 2
+  var best: int64 = 0
+  if queryLeft <= middle:
+    best = queryRange(node * 2, leftEdge, middle, queryLeft, queryRight)
+  if queryRight > middle:
+    let otherValue = queryRange(node * 2 + 1, middle + 1, rightEdge, queryLeft, queryRight)
+    if otherValue > best:
+      best = otherValue
+  return best
 
 proc segmentInit(count: int) =
   segmentSize = 1
   while segmentSize < count:
     segmentSize = segmentSize * 2
-  segmentMax = newSeq[int64](segmentSize * 2)
+  segmentMax = newSeq[int64](2 * segmentSize)
+  segmentTag = newSeq[int](2 * segmentSize)
+  listRoot = newSeq[int](count)
+  listPrefix = newSeq[int](count)
+  listBest = newSeq[int64](count)
+  listEpoch = newSeq[int](count)
 
-proc segmentSet(index: int, value: int64) =
-  var position = segmentSize + index
-  segmentMax[position] = value
-  position = position div 2
-  while position >= 1:
-    var largest = segmentMax[position * 2]
-    if segmentMax[position * 2 + 1] > largest:
-      largest = segmentMax[position * 2 + 1]
-    segmentMax[position] = largest
-    position = position div 2
-
-proc segmentQuery(leftIndex, rightIndex: int): int64 =
-  var left = segmentSize + leftIndex
-  var right = segmentSize + rightIndex
-  var best: int64 = 0
-  while left < right:
-    if (left and 1) != 0:
-      if segmentMax[left] > best:
-        best = segmentMax[left]
-      left += 1
-    if (right and 1) != 0:
-      right -= 1
-      if segmentMax[right] > best:
-        best = segmentMax[right]
-    left = left div 2
-    right = right div 2
-  return best
 ```
 
-The tree is rebuilt per case with all leaves set to zero. A half-open index range covers each query.
-
-**Driver.** Each operation updates one leaf or reads one range.
+**Main loop.** Each operation maps its index range to compressed slots and calls one tree routine.
 
 ```nim
-var listActive = newSeq[bool](keyCount)
-var listRoot = newSeq[int](keyCount)
-var listPrefix = newSeq[int64](keyCount)
-var listBest = newSeq[int64](keyCount)
-
 for caseIndex in 0 .. caseStarts.len - 1:
   let caseBegin = caseStarts[caseIndex]
   var caseFinish = opKind.len
   if caseIndex + 1 < caseStarts.len:
     caseFinish = caseStarts[caseIndex + 1]
-  for listIndex in 0 .. keyCount - 1:
-    listActive[listIndex] = false
-    listRoot[listIndex] = 0
-    listPrefix[listIndex] = 0
-    listBest[listIndex] = 0
+  segmentInit(keyCount)
   trieZero.setLen(1)
   trieOne.setLen(1)
-  segmentInit(keyCount)
   for operationIndex in caseBegin .. caseFinish - 1:
     let kind = opKind[operationIndex]
     let firstValue = opFirst[operationIndex]
     let secondValue = opSecond[operationIndex]
+    let tag = operationIndex - caseBegin + 1
     if kind == 2:
       let listIndex = findExact(firstValue)
-      if not listActive[listIndex]:
-        listActive[listIndex] = true
-        listRoot[listIndex] = 0
-        listPrefix[listIndex] = 0
-        listBest[listIndex] = 0
-        trieInsert(listRoot[listIndex], 0)
-      let newPrefix = listPrefix[listIndex] xor secondValue
-      let candidate = trieMaxXor(listRoot[listIndex], newPrefix)
-      if candidate > listBest[listIndex]:
-        listBest[listIndex] = candidate
-      trieInsert(listRoot[listIndex], newPrefix)
-      listPrefix[listIndex] = newPrefix
-      segmentSet(listIndex, listBest[listIndex])
+      if listIndex >= 0:
+        appendValue(1, 0, segmentSize - 1, listIndex, secondValue)
     elif kind == 1:
       let leftIndex = lowerBound(firstValue)
-      let rightIndex = upperBound(secondValue)
-      for listIndex in leftIndex .. rightIndex - 1:
-        if listActive[listIndex]:
-          listActive[listIndex] = false
-          listRoot[listIndex] = 0
-          listPrefix[listIndex] = 0
-          listBest[listIndex] = 0
-          segmentSet(listIndex, 0)
+      let rightIndex = upperBound(secondValue) - 1
+      if leftIndex <= rightIndex:
+        clearRange(1, 0, segmentSize - 1, leftIndex, rightIndex, tag)
     else:
       let leftIndex = lowerBound(firstValue)
-      let rightIndex = upperBound(secondValue)
-      let answer = segmentQuery(leftIndex, rightIndex)
+      let rightIndex = upperBound(secondValue) - 1
+      var answer: int64 = 0
+      if leftIndex <= rightIndex:
+        answer = queryRange(1, 0, segmentSize - 1, leftIndex, rightIndex)
       appendOutput($answer)
       outputBuffer.add '\n'
-stdout.write outputBuffer
-outputBuffer.setLen 0
-```
 
-An append keeps the running prefix and the best pair. A clear resets the affected leaves. A query writes one buffered line.
+```
 
 ## Complexity
 
-Compression is one sort over appended indices. Each operation touches one trie path or one segment tree path, except a clear that visits the lists it removes.
+Each append is one trie walk plus one tree descent; each clear is one lazy tree update.
 
 | phase | time | space |
 |---|---|---|
-| input read | one pass over operations | arrays of Q operations |
-| compression | one insertion sort over K keys | K compressed indices |
-| append | 47 trie steps and one leaf update | trie nodes per list |
-| clear | one leaf update per removed list | unchanged trie pool |
-| query | one segment tree walk | none beyond arrays |
+| compression sort | O(K log K) | O(K) |
+| append | O(47 + log K) | O(47) new trie nodes |
+| clear | O(log K) | O(1) extra |
+| query | O(log K) | O(1) extra |
 
 | measure | Big O |
 |---|---|
-| time | O(Q log K + 47Q) plus cleared leaves |
-| space | O(Q + 47Q) in the worst case |
+| time | O(Q (47 + log K)) |
+| space | O(Q · 47) |
 
-Scanning every list on each query would cost O(QK). The segment tree replaces that scan with one logarithmic walk.
+Visiting every list on every clear would cost O(Q²); the lazy tag removes that factor.

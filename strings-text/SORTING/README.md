@@ -74,7 +74,7 @@ Every letter appears once, so the sorted word has nine characters.
 **Reader and tallies.** One pass counts uppercase bytes only.
 
 ```nim
-{.passC: "-O2".}
+{.passC: "-O3".}
 {.push checks: off.}
 
 const firstUpperValue = 65

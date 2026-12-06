@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const flushBlockBytes = 1 shl 17
 const modulusValue: int64 = 1000000007
 const largestSplit = 1000000

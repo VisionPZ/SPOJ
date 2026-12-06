@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const firstDigitValue = 48
 const firstMatch = 192'i64
 const stepStride = 250'i64

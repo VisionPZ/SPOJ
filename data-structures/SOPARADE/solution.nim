@@ -1,6 +1,6 @@
 {.push checks: off.}
 when not defined(release):
-  {.passC: "-O2".}
+  {.passC: "-O3".}
 
 const firstDigitValue = 48
 const flushBlockBytes = 1 shl 18

@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 import math
 
 const flushBlockBytes = 1 shl 17
@@ -35,7 +38,7 @@ proc appendOutput(text: string) =
     outputBuffer.setLen 0
 
 type TreeInfo = object
-  centerDistance: float
+  tangentDistanceSq: int64
   rayAngle: float
   halfAngle: float
   nearestDistance: float
@@ -83,16 +86,21 @@ while true:
     break
   var trees = newSeq[TreeInfo](treeCount)
   for treeIndex in 0 .. treeCount - 1:
-    let centerX = float(nextInt(inputData, scanPos))
-    let centerY = float(nextInt(inputData, scanPos))
-    let radius = float(nextInt(inputData, scanPos))
+    let rawX = nextInt(inputData, scanPos)
+    let rawY = nextInt(inputData, scanPos)
+    let rawR = nextInt(inputData, scanPos)
+    let centerX = float(rawX)
+    let centerY = float(rawY)
+    let radius = float(rawR)
     let distanceSquared = centerX * centerX + centerY * centerY
     let centerDistance = sqrt(distanceSquared)
     var rayAngle = arctan2(centerY, centerX)
     if rayAngle < 0.0:
       rayAngle += fullTurn
     let halfAngle = arcsin(radius / centerDistance)
-    trees[treeIndex].centerDistance = centerDistance
+    trees[treeIndex].tangentDistanceSq = int64(rawX) * int64(rawX) +
+                                         int64(rawY) * int64(rawY) -
+                                         int64(rawR) * int64(rawR)
     trees[treeIndex].rayAngle = rayAngle
     trees[treeIndex].halfAngle = halfAngle
     trees[treeIndex].nearestDistance = centerDistance - radius
@@ -101,7 +109,7 @@ while true:
   while sortIndex < treeCount:
     let currentTree = trees[sortIndex]
     var previousIndex = sortIndex - 1
-    while previousIndex >= 0 and trees[previousIndex].centerDistance > currentTree.centerDistance:
+    while previousIndex >= 0 and trees[previousIndex].tangentDistanceSq > currentTree.tangentDistanceSq:
       trees[previousIndex + 1] = trees[previousIndex]
       previousIndex -= 1
     trees[previousIndex + 1] = currentTree

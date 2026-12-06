@@ -1,14 +1,23 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 import strutils
 
 const flushBlockBytes = 1 shl 17
-const firstDigitValue = 48
+const maxProblems = 12
+const maxGroupSize = 1024
 
-var inputData = ""
-var inputLine = ""
-while readLine(stdin, inputLine):
-  inputData.add inputLine
-  inputData.add '\n'
+type
+  ChancePair = object
+    penalty: int
+    chance: float64
 
+  OutcomeSet = object
+    groups: array[maxProblems + 1, array[maxGroupSize, ChancePair]]
+    lens: array[maxProblems + 1, int]
+    scoreProb: array[maxProblems + 1, float64]
+
+var inputData = readAll(stdin)
 var scanPos = 0
 
 proc nextInt(data: string, pos: var int): int =
@@ -20,7 +29,7 @@ proc nextInt(data: string, pos: var int): int =
     pos += 1
   var value = 0
   while pos < data.len and data[pos] >= '0' and data[pos] <= '9':
-    value = value * 10 + int(data[pos]) - firstDigitValue
+    value = value * 10 + int(data[pos]) - 48
     pos += 1
   return signValue * value
 
@@ -32,104 +41,112 @@ proc appendOutput(text: string) =
     stdout.write outputBuffer
     outputBuffer.setLen 0
 
-type
-  ChancePair = object
-    penaltyValue: int
-    chanceValue: float64
+var mergeBuf: array[maxGroupSize, ChancePair]
 
-proc sortPairs(pairs: var seq[ChancePair]) =
-  for sortIndex in 1 ..< pairs.len:
-    let currentPair = pairs[sortIndex]
-    var compareIndex = sortIndex - 1
-    while compareIndex >= 0 and pairs[compareIndex].penaltyValue > currentPair.penaltyValue:
-      pairs[compareIndex + 1] = pairs[compareIndex]
-      compareIndex = compareIndex - 1
-    pairs[compareIndex + 1] = currentPair
+proc buildOutcomes(penalties: openArray[int], passChance: openArray[float64], problemCount: int, res: var OutcomeSet) =
+  for s in 0 .. problemCount:
+    res.lens[s] = 0
+    res.scoreProb[s] = 0.0
+  res.groups[0][0] = ChancePair(penalty: 0, chance: 1.0)
+  res.lens[0] = 1
+  var maxScore = 0
+  for j in 0 ..< problemCount:
+    let pen = penalties[j]
+    if pen < 0:
+      continue
+    let p = passChance[j]
+    if p == 0.0:
+      continue
+    let q = 1.0 - p
+    if q == 0.0:
+      for s in countdown(maxScore, 0):
+        let ln = res.lens[s]
+        for k in 0 ..< ln:
+          res.groups[s + 1][k] = ChancePair(penalty: res.groups[s][k].penalty + pen, chance: res.groups[s][k].chance)
+        res.lens[s + 1] = ln
+      res.lens[0] = 0
+      maxScore += 1
+      continue
+    for s in countdown(maxScore + 1, 0):
+      let lenA = res.lens[s]
+      let lenB = if s > 0: res.lens[s - 1] else: 0
+      var i = 0
+      var k = 0
+      var outLen = 0
+      while i < lenA and k < lenB:
+        let penA = res.groups[s][i].penalty
+        let penB = res.groups[s - 1][k].penalty + pen
+        if penA < penB:
+          mergeBuf[outLen] = ChancePair(penalty: penA, chance: res.groups[s][i].chance * q)
+          outLen += 1
+          i += 1
+        elif penB < penA:
+          mergeBuf[outLen] = ChancePair(penalty: penB, chance: res.groups[s - 1][k].chance * p)
+          outLen += 1
+          k += 1
+        else:
+          mergeBuf[outLen] = ChancePair(penalty: penA, chance: res.groups[s][i].chance * q + res.groups[s - 1][k].chance * p)
+          outLen += 1
+          i += 1
+          k += 1
+      while i < lenA:
+        mergeBuf[outLen] = ChancePair(penalty: res.groups[s][i].penalty, chance: res.groups[s][i].chance * q)
+        outLen += 1
+        i += 1
+      while k < lenB:
+        mergeBuf[outLen] = ChancePair(penalty: res.groups[s - 1][k].penalty + pen, chance: res.groups[s - 1][k].chance * p)
+        outLen += 1
+        k += 1
+      for idx in 0 ..< outLen:
+        res.groups[s][idx] = mergeBuf[idx]
+      res.lens[s] = outLen
+    maxScore += 1
+  for s in 0 .. problemCount:
+    var sumP = 0.0
+    for idx in 0 ..< res.lens[s]:
+      sumP += res.groups[s][idx].chance
+    res.scoreProb[s] = sumP
 
-proc cumulativeChances(pairs: seq[ChancePair]): seq[float64] =
-  result = newSeq[float64](pairs.len)
-  var runningChance = 0.0
-  for pairIndex in 0 ..< pairs.len:
-    runningChance = runningChance + pairs[pairIndex].chanceValue
-    result[pairIndex] = runningChance
-
-proc crossBetter(dexterPairs: seq[ChancePair], coderPairs: seq[ChancePair], coderCumulative: seq[float64]): float64 =
-  var coderIndex = 0
-  var accumulatedChance = 0.0
-  for dexterPair in dexterPairs:
-    while coderIndex < coderPairs.len and coderPairs[coderIndex].penaltyValue < dexterPair.penaltyValue:
-      accumulatedChance = accumulatedChance + coderPairs[coderIndex].chanceValue
-      coderIndex = coderIndex + 1
-    result = result + dexterPair.chanceValue * accumulatedChance
-
-proc buildOutcomes(penaltyRow: seq[int], passChance: seq[float64]): tuple[groups: seq[seq[ChancePair]], scoreProb: seq[float64]] =
-  let problemCount = penaltyRow.len
-  var submittedIndex = newSeq[int](0)
-  var submittedPenalty = newSeq[int](0)
-  var submissionChance = newSeq[float64](0)
-  var failureChance = newSeq[float64](0)
-  for problemIndex in 0 ..< problemCount:
-    if penaltyRow[problemIndex] >= 0:
-      submittedIndex.add problemIndex
-      submittedPenalty.add penaltyRow[problemIndex]
-      submissionChance.add passChance[problemIndex]
-      failureChance.add 1.0 - passChance[problemIndex]
-  let submittedCount = submittedIndex.len
-  result.groups = newSeq[seq[ChancePair]](problemCount + 1)
-  result.scoreProb = newSeq[float64](problemCount + 1)
-  for scoreIndex in 0 .. problemCount:
-    result.groups[scoreIndex] = newSeq[ChancePair](0)
-  let subsetLimit = 1 shl submittedCount
-  for subsetMask in 0 ..< subsetLimit:
-    var subsetChance = 1.0
-    var solvedCount = 0
-    var penaltySum = 0
-    for submitIndex in 0 ..< submittedCount:
-      if (subsetMask and (1 shl submitIndex)) != 0:
-        subsetChance = subsetChance * submissionChance[submitIndex]
-        solvedCount = solvedCount + 1
-        penaltySum = penaltySum + submittedPenalty[submitIndex]
-      else:
-        subsetChance = subsetChance * failureChance[submitIndex]
-    result.groups[solvedCount].add ChancePair(penaltyValue: penaltySum, chanceValue: subsetChance)
-    result.scoreProb[solvedCount] = result.scoreProb[solvedCount] + subsetChance
-  for scoreIndex in 0 .. problemCount:
-    sortPairs(result.groups[scoreIndex])
+var dexterOutcome: OutcomeSet
+var coderOutcome: OutcomeSet
+var penaltyMatrix: array[256, array[maxProblems, int]]
+var passChance: array[maxProblems, float64]
+var suffixGreater: array[maxProblems + 1, float64]
 
 let caseCount = nextInt(inputData, scanPos)
 for caseIndex in 0 ..< caseCount:
   let coderCount = nextInt(inputData, scanPos)
   let problemCount = nextInt(inputData, scanPos)
-  var penaltyMatrix = newSeq[seq[int]](coderCount)
   for coderIndex in 0 ..< coderCount:
-    penaltyMatrix[coderIndex] = newSeq[int](problemCount)
     for problemIndex in 0 ..< problemCount:
       penaltyMatrix[coderIndex][problemIndex] = nextInt(inputData, scanPos)
-  var passChance = newSeq[float64](problemCount)
   for problemIndex in 0 ..< problemCount:
     passChance[problemIndex] = float64(nextInt(inputData, scanPos)) / 100.0
-  let dexterOutcome = buildOutcomes(penaltyMatrix[0], passChance)
+  buildOutcomes(penaltyMatrix[0], passChance, problemCount, dexterOutcome)
   var expectedRank = 1.0
   for coderIndex in 1 ..< coderCount:
-    let coderOutcome = buildOutcomes(penaltyMatrix[coderIndex], passChance)
-    var cumulativeByScore = newSeq[seq[float64]](problemCount + 1)
-    var suffixGreater = newSeq[float64](problemCount + 1)
-    for scoreIndex in 0 .. problemCount:
-      cumulativeByScore[scoreIndex] = cumulativeChances(coderOutcome.groups[scoreIndex])
-    var scoreCursor = problemCount
+    buildOutcomes(penaltyMatrix[coderIndex], passChance, problemCount, coderOutcome)
     var runningHigher = 0.0
-    while scoreCursor >= 0:
-      suffixGreater[scoreCursor] = runningHigher
-      runningHigher = runningHigher + coderOutcome.scoreProb[scoreCursor]
-      scoreCursor = scoreCursor - 1
+    for s in countdown(problemCount, 0):
+      suffixGreater[s] = runningHigher
+      runningHigher += coderOutcome.scoreProb[s]
     var coderBetter = 0.0
-    for dexterScore in 0 .. problemCount:
-      let dexterScoreProbability = dexterOutcome.scoreProb[dexterScore]
-      if dexterScoreProbability == 0.0:
+    for s in 0 .. problemCount:
+      let dProb = dexterOutcome.scoreProb[s]
+      if dProb == 0.0:
         continue
-      coderBetter = coderBetter + dexterScoreProbability * suffixGreater[dexterScore]
-      coderBetter = coderBetter + crossBetter(dexterOutcome.groups[dexterScore], coderOutcome.groups[dexterScore], cumulativeByScore[dexterScore])
-    expectedRank = expectedRank + coderBetter
+      coderBetter += dProb * suffixGreater[s]
+      let dLen = dexterOutcome.lens[s]
+      let cLen = coderOutcome.lens[s]
+      var ci = 0
+      var acc = 0.0
+      for di in 0 ..< dLen:
+        let dPen = dexterOutcome.groups[s][di].penalty
+        while ci < cLen and coderOutcome.groups[s][ci].penalty < dPen:
+          acc += coderOutcome.groups[s][ci].chance
+          ci += 1
+        coderBetter += dexterOutcome.groups[s][di].chance * acc
+    expectedRank += coderBetter
   appendOutput(formatFloat(expectedRank, ffDecimal, 4))
   outputBuffer.add '\n'
 stdout.write outputBuffer

@@ -1,8 +1,11 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 import tables
 
 const flushBlockBytes = 1 shl 17
-const alphabetSize = 10
-const stateMultiplier = 22'i64
+const alphabetSize = 26
+const stateMultiplier = 64'i64
 
 var inputData = ""
 var inputLine = ""

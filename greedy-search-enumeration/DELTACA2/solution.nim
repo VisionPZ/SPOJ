@@ -1,398 +1,333 @@
-import algorithm
-import math
+{.push checks: off.}
+{.push stackTrace: off.}
+{.push lineTrace: off.}
+{.passC: "-O3".}
 
 const flushBlockBytes = 1 shl 17
-const firstDigitValue = 48
-const stepLimit = 100
 
-type Huge = tuple[negative: bool, exponent: int, mantissa: float64]
-
-proc zeroHuge(): Huge =
-  return (false, 0, 0.0)
-
-proc fromSmall(value: int64): Huge =
-  if value == 0:
-    return zeroHuge()
-  let negativeFlag = value < 0
-  var magnitude = value
-  if negativeFlag:
-    magnitude = -value
-  var exponentValue = 0
-  var probe = magnitude
-  while probe > 1:
-    probe = probe div 2
-    exponentValue += 1
-  var divisor = 1.0
-  var counter = 0
-  while counter < exponentValue:
-    divisor = divisor * 2.0
-    counter += 1
-  return (negativeFlag, exponentValue, float64(magnitude) / divisor)
-
-proc normalized(negativeFlag: bool, exponentValue: int, mantissaValue: float64): Huge =
-  if mantissaValue == 0.0:
-    return zeroHuge()
-  var currentMantissa = mantissaValue
-  var currentExponent = exponentValue
-  while currentMantissa >= 2.0:
-    currentMantissa = currentMantissa * 0.5
-    currentExponent += 1
-  while currentMantissa < 1.0:
-    currentMantissa = currentMantissa * 2.0
-    currentExponent -= 1
-  return (negativeFlag, currentExponent, currentMantissa)
-
-proc shiftedDown(mantissaValue: float64, shift: int): float64 =
-  var value = mantissaValue
-  var counter = 0
-  while counter < shift:
-    value = value * 0.5
-    counter += 1
-  return value
-
-proc added(left: Huge, right: Huge): Huge =
-  if left.mantissa == 0.0:
-    return right
-  if right.mantissa == 0.0:
-    return left
-  let commonExponent = max(left.exponent, right.exponent)
-  let leftMantissa = shiftedDown(left.mantissa, commonExponent - left.exponent)
-  let rightMantissa = shiftedDown(right.mantissa, commonExponent - right.exponent)
-  if left.negative == right.negative:
-    return normalized(left.negative, commonExponent, leftMantissa + rightMantissa)
-  if leftMantissa >= rightMantissa:
-    return normalized(left.negative, commonExponent, leftMantissa - rightMantissa)
-  return normalized(right.negative, commonExponent, rightMantissa - leftMantissa)
-
-proc negated(value: Huge): Huge =
-  return (not value.negative, value.exponent, value.mantissa)
-
-proc scaledBy(value: Huge, factor: int): Huge =
-  if value.mantissa == 0.0:
-    return zeroHuge()
-  if factor < 0:
-    return negated(normalized(value.negative, value.exponent,
-                              value.mantissa * float64(-factor)))
-  return normalized(value.negative, value.exponent, value.mantissa * float64(factor))
-
-proc multiplied(left: Huge, right: Huge): Huge =
-  if left.mantissa == 0.0 or right.mantissa == 0.0:
-    return zeroHuge()
-  return normalized(left.negative != right.negative, left.exponent + right.exponent,
-                    left.mantissa * right.mantissa)
-
-proc compareHuge(left: Huge, right: Huge): int =
-  if left.mantissa == 0.0 and right.mantissa == 0.0:
-    return 0
-  if left.mantissa == 0.0:
-    return -1
-  if right.mantissa == 0.0:
-    return 1
-  if left.negative != right.negative:
-    if left.negative:
-      return -1
-    return 1
-  if left.exponent != right.exponent:
-    if left.exponent < right.exponent:
-      return -1
-    return 1
-  if left.mantissa < right.mantissa:
-    return -1
-  if left.mantissa > right.mantissa:
-    return 1
-  return 0
-
-proc sameHuge(left: Huge, right: Huge): bool =
-  if left.negative != right.negative or left.exponent != right.exponent:
-    return false
-  let difference = left.mantissa - right.mantissa
-  if difference < 0.0:
-    return -difference < 0.000000000001
-  return difference < 0.000000000001
+type Pair64 = object
+  x: int64
+  y: int64
 
 var inputData = ""
-var inputLine = ""
-while readLine(stdin, inputLine):
-  inputData.add inputLine
-  inputData.add '\n'
+var readChunk = newString(1 shl 17)
+while true:
+  let got = readBuffer(stdin, addr readChunk[0], readChunk.len)
+  if got <= 0:
+    break
+  let oldLen = inputData.len
+  inputData.setLen(oldLen + got)
+  copyMem(addr inputData[oldLen], addr readChunk[0], got)
 
 var scanPos = 0
 
-proc nextInt(data: string, pos: var int): int =
+proc nextInt64(data: string, pos: var int): int64 {.inline.} =
   while pos < data.len and (data[pos] < '0' or data[pos] > '9'):
     pos += 1
-  var value = 0
+  var value: int64 = 0
   while pos < data.len and data[pos] >= '0' and data[pos] <= '9':
-    value = value * 10 + int(data[pos]) - firstDigitValue
+    value = value * 10 + int64(ord(data[pos]) - 48)
     pos += 1
   return value
 
-var outputBuffer = ""
+var outBuf: array[0 .. flushBlockBytes + 64, char]
+var outLen = 0
 
-proc appendOutput(text: string) =
-  outputBuffer.add text
-  if outputBuffer.len >= flushBlockBytes:
-    stdout.write outputBuffer
-    outputBuffer.setLen 0
+proc flushOut() {.inline.} =
+  if outLen > 0:
+    discard writeBuffer(stdout, addr outBuf[0], outLen)
+    outLen = 0
 
-proc positiveModulo(value: int64, modulus: int64): int64 =
-  var reducedValue = value mod modulus
-  if reducedValue < 0:
-    reducedValue += modulus
-  return reducedValue
+proc writeUInt64(v: uint64) {.inline.} =
+  var digits: array[0 .. 23, char]
+  var n = v
+  var k = 0
+  if n == 0'u64:
+    digits[0] = '0'
+    k = 1
+  else:
+    while n > 0'u64:
+      digits[k] = char(48 + int(n mod 10'u64))
+      n = n div 10'u64
+      k += 1
+  while k > 0:
+    k -= 1
+    outBuf[outLen] = digits[k]
+    outLen += 1
 
-proc integerSquareRoot(value: int64): int64 =
-  var root = int64(sqrt(float64(value)))
-  while (root + 1) * (root + 1) <= value:
-    root += 1
-  while root * root > value:
-    root -= 1
-  return root
+proc writeTriple(a, b, c: uint64) {.inline.} =
+  writeUInt64(a)
+  outBuf[outLen] = ' '
+  outLen += 1
+  writeUInt64(b)
+  outBuf[outLen] = ' '
+  outLen += 1
+  writeUInt64(c)
+  outBuf[outLen] = '\n'
+  outLen += 1
+  if outLen >= flushBlockBytes:
+    flushOut()
 
-proc primeRepresentation(primeValue: int): tuple[first: int, second: int] =
-  var coefficient = 1
-  while 2 * coefficient * coefficient <= primeValue * 2 + 4:
-    let upper = 2 * coefficient * coefficient + primeValue
-    let upperRoot = integerSquareRoot(int64(upper))
-    if upperRoot * upperRoot == upper:
-      return (int(upperRoot), coefficient)
-    let lower = 2 * coefficient * coefficient - primeValue
-    if lower > 0:
-      let lowerRoot = integerSquareRoot(int64(lower))
-      if lowerRoot * lowerRoot == lower:
-        return (int(lowerRoot), coefficient)
-    coefficient += 1
-  return (0, 0)
+proc powMod(baseVal, expVal, modVal: int64): int64 {.inline.} =
+  var res: int64 = 1
+  var b = baseVal mod modVal
+  var e = expVal
+  while e > 0:
+    if (e and 1) != 0:
+      res = (res * b) mod modVal
+    b = (b * b) mod modVal
+    e = e shr 1
+  return res
 
-type Factor = tuple[primeValue: int, exponent: int]
+proc sqrtTwoMod(p: int64): int64 =
+  if (p and 7) == 7:
+    return powMod(2, (p + 1) shr 2, p)
+  var q = p - 1
+  var s = 0
+  while (q and 1) == 0:
+    q = q shr 1
+    s += 1
+  var z: int64 = 3
+  while powMod(z, (p - 1) shr 1, p) != p - 1:
+    z += 1
+  var m = s
+  var c = powMod(z, q, p)
+  var t = powMod(2, q, p)
+  var r = powMod(2, (q + 1) shr 1, p)
+  while t != 1:
+    var i = 1
+    var tmp = (t * t) mod p
+    while tmp != 1:
+      tmp = (tmp * tmp) mod p
+      i += 1
+    let b = powMod(c, 1'i64 shl (m - i - 1), p)
+    m = i
+    c = (b * b) mod p
+    t = (t * c) mod p
+    r = (r * b) mod p
+  return r
 
-type PairValue = tuple[realPart: Huge, imaginaryPart: Huge, realMod: int64, imaginaryMod: int64]
+proc reducePair(p: Pair64): Pair64 {.inline.} =
+  var x = p.x
+  var y = p.y
+  while true:
+    let curCost = abs(x) + abs(y)
+    let ax = 3 * x - 4 * y
+    let ay = 3 * y - 2 * x
+    if abs(ax) + abs(ay) < curCost:
+      x = ax
+      y = ay
+      continue
+    let bx = 3 * x + 4 * y
+    let by = 3 * y + 2 * x
+    if abs(bx) + abs(by) < curCost:
+      x = bx
+      y = by
+      continue
+    break
+  return Pair64(x: x, y: y)
 
-proc pairMultiply(left: PairValue, right: PairValue, modulus: int64): PairValue =
-  let realPart = added(multiplied(left.realPart, right.realPart),
-                       scaledBy(multiplied(left.imaginaryPart, right.imaginaryPart), 2))
-  let imaginaryPart = added(multiplied(left.realPart, right.imaginaryPart),
-                            multiplied(left.imaginaryPart, right.realPart))
-  let realMod = positiveModulo(left.realMod * right.realMod + 2 * left.imaginaryMod * right.imaginaryMod, modulus)
-  let imaginaryMod = positiveModulo(left.realMod * right.imaginaryMod + left.imaginaryMod * right.realMod, modulus)
-  return (realPart, imaginaryPart, realMod, imaginaryMod)
+proc primeRepresentation(p: int64): Pair64 =
+  let r = sqrtTwoMod(p)
+  var u0 = p
+  var v0: int64 = 0
+  var u1 = r
+  var v1: int64 = 1
+  while u1 > 0:
+    let val = u1 * u1 - 2 * v1 * v1
+    if val == p:
+      return reducePair(Pair64(x: abs(u1), y: abs(v1)))
+    if val == -p:
+      let ax = abs(u1)
+      let ay = abs(v1)
+      return reducePair(Pair64(x: ax + 2 * ay, y: ax + ay))
+    let q = u0 div u1
+    let nu = u0 - q * u1
+    let nv = v0 - q * v1
+    u0 = u1
+    v0 = v1
+    u1 = nu
+    v1 = nv
+  return Pair64(x: 0, y: 0)
 
-type Orbit = tuple[realBase: Huge, imaginaryBase: Huge, realMod: int64, imaginaryMod: int64]
+proc mulReduced(a, b: Pair64): Pair64 {.inline.} =
+  return reducePair(Pair64(x: a.x * b.x + 2 * a.y * b.y, y: a.x * b.y + a.y * b.x))
 
-proc buildOrbits(factors: seq[Factor], targetValue: int, modulus: int64): seq[Orbit] =
-  var choices: seq[PairValue] = @[(fromSmall(1), fromSmall(1), 1 mod modulus, 1 mod modulus)]
-  for factor in factors:
-    if factor.primeValue == 2:
-      let rootTwo: PairValue = (zeroHuge(), fromSmall(1), int64(0), 1 mod modulus)
-      var repeatIndex = 0
-      while repeatIndex < 2 * factor.exponent:
-        var repeated: seq[PairValue] = @[]
-        for choice in choices:
-          repeated.add(pairMultiply(choice, rootTwo, modulus))
-        choices = repeated
-        repeatIndex += 1
-    elif factor.primeValue mod 8 == 3 or factor.primeValue mod 8 == 5:
-      let inertFactor: PairValue = (fromSmall(int64(factor.primeValue)), zeroHuge(),
-                         int64(factor.primeValue) mod modulus, int64(0))
-      var repeatIndex = 0
-      while repeatIndex < factor.exponent:
-        var repeated: seq[PairValue] = @[]
-        for choice in choices:
-          repeated.add(pairMultiply(choice, inertFactor, modulus))
-        choices = repeated
-        repeatIndex += 1
+proc sortOrbits(arr: var seq[Pair64], leftBound, rightBound: int) =
+  var stackL: array[0 .. 63, int]
+  var stackR: array[0 .. 63, int]
+  var top = 0
+  stackL[0] = leftBound
+  stackR[0] = rightBound
+  while top >= 0:
+    let lo = stackL[top]
+    let hi = stackR[top]
+    top -= 1
+    if hi - lo <= 16:
+      for i in lo + 1 .. hi:
+        let cur = arr[i]
+        var j = i - 1
+        while j >= lo and arr[j].x > cur.x:
+          arr[j + 1] = arr[j]
+          j -= 1
+        arr[j + 1] = cur
+      continue
+    let mid = (lo + hi) shr 1
+    if arr[mid].x < arr[lo].x:
+      swap(arr[mid], arr[lo])
+    if arr[hi].x < arr[lo].x:
+      swap(arr[hi], arr[lo])
+    if arr[mid].x < arr[hi].x:
+      swap(arr[mid], arr[hi])
+    let pivot = arr[hi].x
+    var i = lo
+    var j = hi
+    while true:
+      while arr[i].x < pivot:
+        i += 1
+      j -= 1
+      while j > lo and arr[j].x > pivot:
+        j -= 1
+      if i >= j:
+        break
+      swap(arr[i], arr[j])
+      i += 1
+    swap(arr[i], arr[hi])
+    if i - 1 - lo > hi - (i + 1):
+      if lo < i - 1:
+        top += 1
+        stackL[top] = lo
+        stackR[top] = i - 1
+      if i + 1 < hi:
+        top += 1
+        stackL[top] = i + 1
+        stackR[top] = hi
     else:
-      let representation = primeRepresentation(factor.primeValue)
-      let positivePair: PairValue = (fromSmall(int64(representation.first)),
-                          fromSmall(int64(representation.second)),
-                          int64(representation.first) mod modulus,
-                          int64(representation.second) mod modulus)
-      let negativePair: PairValue = (fromSmall(int64(representation.first)),
-                          scaledBy(fromSmall(int64(representation.second)), -1),
-                          int64(representation.first) mod modulus,
-                          positiveModulo(-int64(representation.second), modulus))
-      let identityPair: PairValue = (fromSmall(1), zeroHuge(), 1 mod modulus, int64(0))
-      var positivePowers: seq[PairValue] = @[identityPair]
-      var negativePowers: seq[PairValue] = @[identityPair]
-      var powerIndex = 0
-      while powerIndex < 2 * factor.exponent:
-        positivePowers.add(pairMultiply(positivePowers[powerIndex], positivePair, modulus))
-        negativePowers.add(pairMultiply(negativePowers[powerIndex], negativePair, modulus))
-        powerIndex += 1
-      var expanded: seq[PairValue] = @[]
-      for choice in choices:
-        for splitIndex in 0 .. 2 * factor.exponent:
-          let leftPart = pairMultiply(choice, positivePowers[splitIndex], modulus)
-          expanded.add(pairMultiply(leftPart, negativePowers[2 * factor.exponent - splitIndex], modulus))
-      choices = expanded
-  let threshold = fromSmall(int64(targetValue))
-  var orbitResult: seq[Orbit] = @[]
-  for choice in choices:
-    for signIndex in 0 .. 1:
-      var realPart = choice.realPart
-      var imaginaryPart = choice.imaginaryPart
-      var realModValue = choice.realMod
-      var imaginaryModValue = choice.imaginaryMod
-      if signIndex == 1:
-        realPart = negated(realPart)
-        imaginaryPart = negated(imaginaryPart)
-        realModValue = positiveModulo(-realModValue, modulus)
-        imaginaryModValue = positiveModulo(-imaginaryModValue, modulus)
-      var advanceIndex = 0
-      while advanceIndex < stepLimit:
-        if compareHuge(realPart, threshold) > 0 and not imaginaryPart.negative and imaginaryPart.mantissa != 0.0:
-          break
-        let nextReal = added(scaledBy(realPart, 3), scaledBy(imaginaryPart, 4))
-        let nextImaginary = added(scaledBy(realPart, 2), scaledBy(imaginaryPart, 3))
-        let nextRealMod = positiveModulo(3 * realModValue + 4 * imaginaryModValue, modulus)
-        let nextImaginaryMod = positiveModulo(2 * realModValue + 3 * imaginaryModValue, modulus)
-        realPart = nextReal
-        imaginaryPart = nextImaginary
-        realModValue = nextRealMod
-        imaginaryModValue = nextImaginaryMod
-        advanceIndex += 1
-      if advanceIndex == stepLimit:
-        continue
-      var reduceIndex = 0
-      while reduceIndex < stepLimit:
-        let previousReal = added(scaledBy(realPart, 3), scaledBy(imaginaryPart, -4))
-        let previousImaginary = added(scaledBy(imaginaryPart, 3), scaledBy(realPart, -2))
-        if compareHuge(previousReal, threshold) > 0 and not previousImaginary.negative and previousImaginary.mantissa != 0.0:
-          let previousRealMod = positiveModulo(3 * realModValue - 4 * imaginaryModValue, modulus)
-          let previousImaginaryMod = positiveModulo(3 * imaginaryModValue - 2 * realModValue, modulus)
-          realPart = previousReal
-          imaginaryPart = previousImaginary
-          realModValue = previousRealMod
-          imaginaryModValue = previousImaginaryMod
-        else:
-          break
-        reduceIndex += 1
-      var duplicate = false
-      for existing in orbitResult:
-        if sameHuge(existing.realBase, realPart) and sameHuge(existing.imaginaryBase, imaginaryPart):
-          duplicate = true
-          break
-      if not duplicate:
-        orbitResult.add((realPart, imaginaryPart, realModValue, imaginaryModValue))
-  return orbitResult
+      if i + 1 < hi:
+        top += 1
+        stackL[top] = i + 1
+        stackR[top] = hi
+      if lo < i - 1:
+        top += 1
+        stackL[top] = lo
+        stackR[top] = i - 1
 
-proc matrixAdvance(firstValue: int64, secondValue: int64, steps: int64, modulus: int64): int64 =
-  var a00: int64 = 1 mod modulus
-  var a01: int64 = 0
-  var a10: int64 = 0
-  var a11: int64 = 1 mod modulus
-  var b00: int64 = 6 mod modulus
-  var b01: int64 = (modulus - 1) mod modulus
-  var b10: int64 = 1 mod modulus
-  var b11: int64 = 0
-  var exponentValue = steps
-  while exponentValue > 0:
-    if (exponentValue and 1) == 1:
-      let c00 = (a00 * b00 + a01 * b10) mod modulus
-      let c01 = (a00 * b01 + a01 * b11) mod modulus
-      let c10 = (a10 * b00 + a11 * b10) mod modulus
-      let c11 = (a10 * b01 + a11 * b11) mod modulus
+proc advancePair(x0, y0, steps, modVal: uint64): tuple[x, y: uint64] {.inline.} =
+  var a00 = 1'u64 mod modVal
+  var a01 = 0'u64
+  var a10 = 0'u64
+  var a11 = 1'u64 mod modVal
+  var b00 = 3'u64 mod modVal
+  var b01 = 4'u64 mod modVal
+  var b10 = 2'u64 mod modVal
+  var b11 = 3'u64 mod modVal
+  var e = steps
+  while e > 0'u64:
+    if (e and 1'u64) != 0'u64:
+      let c00 = (a00 * b00 + a01 * b10) mod modVal
+      let c01 = (a00 * b01 + a01 * b11) mod modVal
+      let c10 = (a10 * b00 + a11 * b10) mod modVal
+      let c11 = (a10 * b01 + a11 * b11) mod modVal
       a00 = c00
       a01 = c01
       a10 = c10
       a11 = c11
-    let d00 = (b00 * b00 + b01 * b10) mod modulus
-    let d01 = (b00 * b01 + b01 * b11) mod modulus
-    let d10 = (b10 * b00 + b11 * b10) mod modulus
-    let d11 = (b10 * b01 + b11 * b11) mod modulus
+    let d00 = (b00 * b00 + b01 * b10) mod modVal
+    let d01 = (b00 * b01 + b01 * b11) mod modVal
+    let d10 = (b10 * b00 + b11 * b10) mod modVal
+    let d11 = (b10 * b01 + b11 * b11) mod modVal
     b00 = d00
     b01 = d01
     b10 = d10
     b11 = d11
-    exponentValue = exponentValue shr 1
-  return (a10 * firstValue + a11 * secondValue) mod modulus
+    e = e shr 1
+  result.x = (a00 * x0 + a01 * y0) mod modVal
+  result.y = (a10 * x0 + a11 * y0) mod modVal
 
-type Term = tuple[value: Huge, orbitIndex: int, termIndex: int]
+var choices = newSeqOfCap[Pair64](4096)
+var nextChoices = newSeqOfCap[Pair64](4096)
+var posPowers: array[0 .. 64, Pair64]
+var negPowers: array[0 .. 64, Pair64]
+var splitFactors: array[0 .. 64, Pair64]
 
-proc compareTerm(left: Term, right: Term): int =
-  return compareHuge(left.value, right.value)
+let caseCount = int(nextInt64(inputData, scanPos))
+for tc in 0 ..< caseCount:
+  let targetIndex = nextInt64(inputData, scanPos)
+  let differenceValue = nextInt64(inputData, scanPos)
+  let modulusValue = uint64(nextInt64(inputData, scanPos))
+  let doubleModulus = 2'u64 * modulusValue
+  let factorCount = int(nextInt64(inputData, scanPos))
+  choices.setLen 1
+  choices[0] = Pair64(x: 1, y: 1)
+  var inertScale: uint64 = 1'u64 mod doubleModulus
+  var splitProduct: int64 = 1
+  for fi in 0 ..< factorCount:
+    let p = nextInt64(inputData, scanPos)
+    let e = int(nextInt64(inputData, scanPos))
+    let rem = p and 7
+    if p == 2 or rem == 3 or rem == 5:
+      let pMod = uint64(p) mod doubleModulus
+      for rep in 0 ..< e:
+        inertScale = (inertScale * pMod) mod doubleModulus
+    else:
+      for rep in 0 ..< e:
+        splitProduct *= p
+      let repPos = primeRepresentation(p)
+      let repNeg = Pair64(x: repPos.x, y: -repPos.y)
+      let totalExp = 2 * e
+      posPowers[0] = Pair64(x: 1, y: 0)
+      negPowers[0] = Pair64(x: 1, y: 0)
+      for k in 1 .. totalExp:
+        posPowers[k] = mulReduced(posPowers[k - 1], repPos)
+        negPowers[k] = mulReduced(negPowers[k - 1], repNeg)
+      for k in 0 .. totalExp:
+        splitFactors[k] = mulReduced(posPowers[k], negPowers[totalExp - k])
+      nextChoices.setLen 0
+      for ci in 0 ..< choices.len:
+        let cur = choices[ci]
+        for k in 0 .. totalExp:
+          nextChoices.add(mulReduced(cur, splitFactors[k]))
+      swap(choices, nextChoices)
+  for ci in 0 ..< choices.len:
+    var x = choices[ci].x
+    var y = choices[ci].y
+    if y < 0:
+      x = -x
+      y = -y
+    while x <= splitProduct:
+      let nx = 3 * x + 4 * y
+      let ny = 2 * x + 3 * y
+      x = nx
+      y = ny
+    while true:
+      let px = 3 * x - 4 * y
+      let py = 3 * y - 2 * x
+      if px > splitProduct and py > 0:
+        x = px
+        y = py
+      else:
+        break
+    choices[ci] = Pair64(x: x, y: y)
+  if choices.len > 1:
+    sortOrbits(choices, 0, choices.len - 1)
+  var uniqueLen = 0
+  for ci in 0 ..< choices.len:
+    if uniqueLen == 0 or choices[ci].x != choices[uniqueLen - 1].x:
+      choices[uniqueLen] = choices[ci]
+      uniqueLen += 1
+  let orbitCount = int64(uniqueLen)
+  let zeroBased = targetIndex - 1
+  let qSteps = uint64(zeroBased div orbitCount)
+  let remIdx = int(zeroBased mod orbitCount)
+  let basePair = choices[remIdx]
+  let x0 = ((uint64(basePair.x) mod doubleModulus) * inertScale) mod doubleModulus
+  let y0 = ((uint64(basePair.y) mod doubleModulus) * inertScale) mod doubleModulus
+  let advanced = advancePair(x0, y0, qSteps, doubleModulus)
+  let dMod2m = uint64(differenceValue) mod doubleModulus
+  let diffMod2m = if advanced.x >= dMod2m: advanced.x - dMod2m else: advanced.x + doubleModulus - dMod2m
+  let sideA = (diffMod2m shr 1) mod modulusValue
+  let sideB = (sideA + (uint64(differenceValue) mod modulusValue)) mod modulusValue
+  let sideC = advanced.y mod modulusValue
+  writeTriple(sideA, sideB, sideC)
 
-let caseCount = nextInt(inputData, scanPos)
-var caseIndex = 0
-while caseIndex < caseCount:
-  let targetIndex = int64(nextInt(inputData, scanPos))
-  let differenceValue = nextInt(inputData, scanPos)
-  let modulusValue = int64(nextInt(inputData, scanPos))
-  let doubleModulus = 2 * modulusValue
-  let factorCount = nextInt(inputData, scanPos)
-  var factors: seq[Factor] = @[]
-  var factorIndex = 0
-  while factorIndex < factorCount:
-    let primeValue = nextInt(inputData, scanPos)
-    let exponentValue = nextInt(inputData, scanPos)
-    factors.add((primeValue, exponentValue))
-    factorIndex += 1
-  let orbits = buildOrbits(factors, differenceValue, doubleModulus)
-  let orbitCount = orbits.len
-  let termCount = 5 * orbitCount + 6
-  var allTerms: seq[Term] = @[]
-  var orbitValues: seq[seq[Huge]] = @[]
-  var orbitRealMods: seq[seq[int64]] = @[]
-  var orbitImaginaryMods: seq[seq[int64]] = @[]
-  var orbitIndexValue = 0
-  while orbitIndexValue < orbitCount:
-    let sourceOrbit = orbits[orbitIndexValue]
-    var valueList: seq[Huge] = @[]
-    var realModList: seq[int64] = @[]
-    var imaginaryModList: seq[int64] = @[]
-    var realPart = sourceOrbit.realBase
-    var imaginaryPart = sourceOrbit.imaginaryBase
-    var realModValue = sourceOrbit.realMod
-    var imaginaryModValue = sourceOrbit.imaginaryMod
-    var termIndexValue = 0
-    while termIndexValue < termCount:
-      valueList.add(imaginaryPart)
-      realModList.add(realModValue)
-      imaginaryModList.add(imaginaryModValue)
-      allTerms.add((imaginaryPart, orbitIndexValue, termIndexValue))
-      let nextReal = added(scaledBy(realPart, 3), scaledBy(imaginaryPart, 4))
-      let nextImaginary = added(scaledBy(realPart, 2), scaledBy(imaginaryPart, 3))
-      let nextRealMod = positiveModulo(3 * realModValue + 4 * imaginaryModValue, doubleModulus)
-      let nextImaginaryMod = positiveModulo(2 * realModValue + 3 * imaginaryModValue, doubleModulus)
-      realPart = nextReal
-      imaginaryPart = nextImaginary
-      realModValue = nextRealMod
-      imaginaryModValue = nextImaginaryMod
-      termIndexValue += 1
-    orbitValues.add(valueList)
-    orbitRealMods.add(realModList)
-    orbitImaginaryMods.add(imaginaryModList)
-    orbitIndexValue += 1
-  allTerms.sort(compareTerm)
-  var mergedRealMods: seq[int64] = @[]
-  var mergedImaginaryMods: seq[int64] = @[]
-  var mergedIndex = 0
-  while mergedIndex < allTerms.len:
-    let chosen = allTerms[mergedIndex]
-    mergedRealMods.add(orbitRealMods[chosen.orbitIndex][chosen.termIndex])
-    mergedImaginaryMods.add(orbitImaginaryMods[chosen.orbitIndex][chosen.termIndex])
-    mergedIndex += 1
-  let directLimit = int64(mergedRealMods.len)
-  var firstLegMod: int64 = 0
-  var secondLegMod: int64 = 0
-  var hypotenuseMod: int64 = 0
-  if targetIndex <= directLimit:
-    let chosenIndex = int(targetIndex - 1)
-    firstLegMod = mergedRealMods[chosenIndex]
-    hypotenuseMod = mergedImaginaryMods[chosenIndex] mod modulusValue
-  else:
-    let globalIndex = targetIndex - 1
-    let quotient = globalIndex div int64(orbitCount)
-    let remainder = globalIndex mod int64(orbitCount)
-    let startIndex = int(remainder) + 3 * orbitCount
-    let nextIndex = startIndex + orbitCount
-    let steps = quotient - 3
-    firstLegMod = matrixAdvance(mergedRealMods[nextIndex], mergedRealMods[startIndex], steps, doubleModulus)
-    hypotenuseMod = matrixAdvance(mergedImaginaryMods[nextIndex], mergedImaginaryMods[startIndex], steps, doubleModulus) mod modulusValue
-  secondLegMod = (positiveModulo(firstLegMod - int64(differenceValue), doubleModulus) div 2) mod modulusValue
-  firstLegMod = positiveModulo(secondLegMod + int64(differenceValue), modulusValue)
-  appendOutput($secondLegMod & " " & $firstLegMod & " " & $hypotenuseMod)
-  outputBuffer.add '\n'
-  caseIndex += 1
-stdout.write outputBuffer
-outputBuffer.setLen 0
+flushOut()

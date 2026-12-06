@@ -1,4 +1,5 @@
 {.push checks: off, optimization: speed, stackTrace: off, lineDir: off.}
+{.passC: "-O3".}
 {.emit: "#pragma GCC optimize(\"O3\")".}
 const firstDigitValue = 48
 const flushBlockBytes = 1 shl 17

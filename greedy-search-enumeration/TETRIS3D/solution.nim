@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const flushBlockBytes = 1 shl 17
 
 var inputData = ""
@@ -30,83 +33,118 @@ let platformDepth = nextInt(inputData, scanPos)
 let blockCount = nextInt(inputData, scanPos)
 
 var gridSize = 1
+var treeDepth = 0
 while gridSize < platformLength or gridSize < platformDepth:
   gridSize *= 2
+  treeDepth += 1
 
-let nodeCapacity = 4 * gridSize * gridSize
-var treeMax = newSeq[int](nodeCapacity)
-var treeLazy = newSeq[int](nodeCapacity)
+let nodeStride = 2 * gridSize
+let totalSlots = nodeStride * nodeStride
 
-proc applyHeight(nodeIndex: int, value: int) =
-  treeMax[nodeIndex] = value
-  treeLazy[nodeIndex] = value
+var coverTag = newSeq[int32](totalSlots)
+var coverMax = newSeq[int32](totalSlots)
+var supportTag = newSeq[int32](totalSlots)
+var supportMax = newSeq[int32](totalSlots)
 
-proc pushHeight(nodeIndex: int) =
-  let pending = treeLazy[nodeIndex]
-  if pending != 0:
-    let firstChild = 4 * nodeIndex - 2
-    applyHeight(firstChild, pending)
-    applyHeight(firstChild + 1, pending)
-    applyHeight(firstChild + 2, pending)
-    applyHeight(firstChild + 3, pending)
-    treeLazy[nodeIndex] = 0
+proc pushSlot(tag, tree: var seq[int32], base, node: int) {.inline.} =
+  let pending = tag[base + node]
+  if pending > 0:
+    let leftChild = 2 * node
+    let rightChild = leftChild + 1
+    if pending > tag[base + leftChild]: tag[base + leftChild] = pending
+    if pending > tree[base + leftChild]: tree[base + leftChild] = pending
+    if pending > tag[base + rightChild]: tag[base + rightChild] = pending
+    if pending > tree[base + rightChild]: tree[base + rightChild] = pending
 
-proc updateRectangle(nodeIndex: int, leftEdge: int, topEdge: int, rightEdge: int,
-                     bottomEdge: int, queryLeft: int, queryTop: int,
-                     queryRight: int, queryBottom: int, value: int) =
-  if queryRight <= leftEdge or queryLeft >= rightEdge or
-     queryBottom <= topEdge or queryTop >= bottomEdge:
+proc pullSlot(tag, tree: var seq[int32], base, node: int) {.inline.} =
+  var highest = tree[base + 2 * node]
+  if tree[base + 2 * node + 1] > highest: highest = tree[base + 2 * node + 1]
+  if tag[base + node] > highest: highest = tag[base + node]
+  tree[base + node] = highest
+
+proc raiseRange(tag, tree: var seq[int32], base, queryLow, queryHigh, value: int) =
+  var leftIndex = queryLow + gridSize
+  var rightIndex = queryHigh + gridSize
+  for level in countdown(treeDepth, 1):
+    if ((leftIndex shr level) shl level) != leftIndex:
+      pushSlot(tag, tree, base, leftIndex shr level)
+    if ((rightIndex shr level) shl level) != rightIndex:
+      pushSlot(tag, tree, base, (rightIndex - 1) shr level)
+  let startLeft = leftIndex
+  let startRight = rightIndex
+  while leftIndex < rightIndex:
+    if (leftIndex and 1) == 1:
+      if value > int(tag[base + leftIndex]): tag[base + leftIndex] = int32(value)
+      if value > int(tree[base + leftIndex]): tree[base + leftIndex] = int32(value)
+      leftIndex += 1
+    if (rightIndex and 1) == 1:
+      rightIndex -= 1
+      if value > int(tag[base + rightIndex]): tag[base + rightIndex] = int32(value)
+      if value > int(tree[base + rightIndex]): tree[base + rightIndex] = int32(value)
+    leftIndex = leftIndex shr 1
+    rightIndex = rightIndex shr 1
+  leftIndex = startLeft
+  rightIndex = startRight
+  for level in 1 .. treeDepth:
+    if ((leftIndex shr level) shl level) != leftIndex:
+      pullSlot(tag, tree, base, leftIndex shr level)
+    if ((rightIndex shr level) shl level) != rightIndex:
+      pullSlot(tag, tree, base, (rightIndex - 1) shr level)
+
+proc bestRange(tag, tree: var seq[int32], base, queryLow, queryHigh: int): int =
+  var leftIndex = queryLow + gridSize
+  var rightIndex = queryHigh + gridSize
+  for level in countdown(treeDepth, 1):
+    if ((leftIndex shr level) shl level) != leftIndex:
+      pushSlot(tag, tree, base, leftIndex shr level)
+    if ((rightIndex shr level) shl level) != rightIndex:
+      pushSlot(tag, tree, base, (rightIndex - 1) shr level)
+  var highest = 0
+  while leftIndex < rightIndex:
+    if (leftIndex and 1) == 1:
+      if int(tree[base + leftIndex]) > highest:
+        highest = int(tree[base + leftIndex])
+      leftIndex += 1
+    if (rightIndex and 1) == 1:
+      rightIndex -= 1
+      if int(tree[base + rightIndex]) > highest:
+        highest = int(tree[base + rightIndex])
+    leftIndex = leftIndex shr 1
+    rightIndex = rightIndex shr 1
+  return highest
+
+proc raiseRectangle(node, lowEdge, highEdge, queryLeft, queryRight,
+                    queryTop, queryBottom, value: int) =
+  if queryRight <= lowEdge or queryLeft >= highEdge:
     return
-  if queryLeft <= leftEdge and rightEdge <= queryRight and
-     queryTop <= topEdge and bottomEdge <= queryBottom:
-    applyHeight(nodeIndex, value)
+  let base = node * nodeStride
+  raiseRange(supportTag, supportMax, base, queryTop, queryBottom, value)
+  if queryLeft <= lowEdge and highEdge <= queryRight:
+    raiseRange(coverTag, coverMax, base, queryTop, queryBottom, value)
     return
-  pushHeight(nodeIndex)
-  let middleX = (leftEdge + rightEdge) div 2
-  let middleY = (topEdge + bottomEdge) div 2
-  updateRectangle(4 * nodeIndex - 2, leftEdge, topEdge, middleX, middleY,
-                  queryLeft, queryTop, queryRight, queryBottom, value)
-  updateRectangle(4 * nodeIndex - 1, middleX, topEdge, rightEdge, middleY,
-                  queryLeft, queryTop, queryRight, queryBottom, value)
-  updateRectangle(4 * nodeIndex, leftEdge, middleY, middleX, bottomEdge,
-                  queryLeft, queryTop, queryRight, queryBottom, value)
-  updateRectangle(4 * nodeIndex + 1, middleX, middleY, rightEdge, bottomEdge,
-                  queryLeft, queryTop, queryRight, queryBottom, value)
-  var highest = treeMax[4 * nodeIndex - 2]
-  if treeMax[4 * nodeIndex - 1] > highest:
-    highest = treeMax[4 * nodeIndex - 1]
-  if treeMax[4 * nodeIndex] > highest:
-    highest = treeMax[4 * nodeIndex]
-  if treeMax[4 * nodeIndex + 1] > highest:
-    highest = treeMax[4 * nodeIndex + 1]
-  treeMax[nodeIndex] = highest
+  let middleEdge = (lowEdge + highEdge) div 2
+  raiseRectangle(2 * node, lowEdge, middleEdge, queryLeft, queryRight,
+                 queryTop, queryBottom, value)
+  raiseRectangle(2 * node + 1, middleEdge, highEdge, queryLeft, queryRight,
+                 queryTop, queryBottom, value)
 
-proc queryRectangle(nodeIndex: int, leftEdge: int, topEdge: int, rightEdge: int,
-                    bottomEdge: int, queryLeft: int, queryTop: int,
-                    queryRight: int, queryBottom: int): int =
-  if queryRight <= leftEdge or queryLeft >= rightEdge or
-     queryBottom <= topEdge or queryTop >= bottomEdge:
+proc bestRectangle(node, lowEdge, highEdge, queryLeft, queryRight,
+                   queryTop, queryBottom: int): int =
+  if queryRight <= lowEdge or queryLeft >= highEdge:
     return 0
-  if queryLeft <= leftEdge and rightEdge <= queryRight and
-     queryTop <= topEdge and bottomEdge <= queryBottom:
-    return treeMax[nodeIndex]
-  pushHeight(nodeIndex)
-  let middleX = (leftEdge + rightEdge) div 2
-  let middleY = (topEdge + bottomEdge) div 2
-  var highest = queryRectangle(4 * nodeIndex - 2, leftEdge, topEdge, middleX, middleY,
-                               queryLeft, queryTop, queryRight, queryBottom)
-  let second = queryRectangle(4 * nodeIndex - 1, middleX, topEdge, rightEdge, middleY,
-                              queryLeft, queryTop, queryRight, queryBottom)
-  if second > highest:
-    highest = second
-  let third = queryRectangle(4 * nodeIndex, leftEdge, middleY, middleX, bottomEdge,
-                             queryLeft, queryTop, queryRight, queryBottom)
-  if third > highest:
-    highest = third
-  let fourth = queryRectangle(4 * nodeIndex + 1, middleX, middleY, rightEdge, bottomEdge,
-                              queryLeft, queryTop, queryRight, queryBottom)
-  if fourth > highest:
-    highest = fourth
+  let base = node * nodeStride
+  if queryLeft <= lowEdge and highEdge <= queryRight:
+    return bestRange(supportTag, supportMax, base, queryTop, queryBottom)
+  var highest = bestRange(coverTag, coverMax, base, queryTop, queryBottom)
+  let middleEdge = (lowEdge + highEdge) div 2
+  let other = bestRectangle(2 * node, lowEdge, middleEdge, queryLeft, queryRight,
+                            queryTop, queryBottom)
+  if other > highest:
+    highest = other
+  let last = bestRectangle(2 * node + 1, middleEdge, highEdge, queryLeft, queryRight,
+                           queryTop, queryBottom)
+  if last > highest:
+    highest = last
   return highest
 
 for blockIndex in 0 .. blockCount - 1:
@@ -115,12 +153,12 @@ for blockIndex in 0 .. blockCount - 1:
   let blockHeight = nextInt(inputData, scanPos)
   let startX = nextInt(inputData, scanPos)
   let startY = nextInt(inputData, scanPos)
-  let supportHeight = queryRectangle(1, 0, 0, gridSize, gridSize,
-                                     startX, startY, startX + blockLength, startY + blockDepth)
-  updateRectangle(1, 0, 0, gridSize, gridSize, startX, startY,
-                  startX + blockLength, startY + blockDepth, supportHeight + blockHeight)
+  let supportHeight = bestRectangle(1, 0, gridSize, startX, startX + blockLength,
+                                    startY, startY + blockDepth)
+  raiseRectangle(1, 0, gridSize, startX, startX + blockLength,
+                 startY, startY + blockDepth, supportHeight + blockHeight)
 
-appendOutput($treeMax[1])
+appendOutput($(int(supportMax[nodeStride + 1])))
 outputBuffer.add '\n'
 stdout.write outputBuffer
 outputBuffer.setLen 0

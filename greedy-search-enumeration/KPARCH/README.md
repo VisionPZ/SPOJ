@@ -4,9 +4,9 @@
 
 ## Problem
 
-Count every substring of the input text that is two identical parts written one after the other. Such a substring has the form AA and is called a square.
+Count every substring of the input text that can be written as two identical halves one after the other, that is, as `AA`. Letter case matters, and newlines are not letters. Print one count.
 
-The input file holds only upper-case and lower-case Latin letters. Letter case matters, so X and x differ. Newlines separate lines of text and are not letters. Print one integer: the number of square substrings.
+Input holds only Latin letters and the text length is at most 200000. Output has one integer: the number of square substrings.
 
 | item | bound |
 |---|---|
@@ -15,78 +15,87 @@ The input file holds only upper-case and lower-case Latin letters. Letter case m
 | answer size | up to about 10^10 |
 | judge limit | 1000 ms, 1536 MB |
 
-The length bound rules out checking every substring by hand.
-
-Sample input:
+The statement samples are reproduced below.
 
 ```
 abcdefg
 ```
 
-Sample output:
-
 ```
 0
 ```
 
+```
+blabla
+```
+
+```
+1
+```
+
+```
+aCacaacaa
+```
+
+```
+4
+```
+
 ## Idea
 
-Treat the middle of the text like the seam of a folded strip: count folds whose two halves match, then fold the strip in half and repeat. The Main–Lorentz divide-and-conquer algorithm counts squares that straddle a seam in linear time using four Z-functions. Squaring both halves of the recursion costs O(n log n) overall.
+Fold the text at its middle and count the folds whose two sides match, then fold each half and repeat. That is the Main–Lorentz divide-and-conquer algorithm. A square crossing the seam is counted in linear time with four Z-functions; recursion handles the squares that lie wholly on one side.
 
-Trying every start and every half-length costs O(n^3) comparisons and cannot pass. Grouping matching splits into one counted interval removes that cost.
+The Z-function reports a matching length in constant time after one linear scan. For a fixed center, two match lengths bound the possible splits into a leading and a trailing piece, and every split inside the bounds gives one square. Checking every start and every half-length would cost `O(n^3)` comparisons and cannot pass.
+
+The takeaway: count seam-crossing squares once from match lengths, then recurse on both halves.
 
 ## Why It Works
 
-1. A crossing square has a fixed half-length once its middle character is chosen.
-2. Two match lengths bound the possible splits into a leading and trailing piece.
-3. Every split inside those bounds gives one valid square.
-4. The Z-function returns those two bounds in constant time after one linear pass.
-5. Recursion on left and right halves counts the squares that do not cross.
-6. A 64-bit integer holds the answer because a string of 200000 equal letters has about 10^10 squares.
+1. A square has a fixed half-length once its center is chosen.
+2. The match length to the left of the seam and the match length to the right bound the legal splits.
+3. Every split inside those bounds produces one valid square.
+4. A Z-function over the reversed left part, the right part, and their combinations returns the two bounds after one linear pass.
+5. Recursing on the left and right halves covers every square that does not cross the seam.
+6. A 64-bit integer holds the answer, because 200000 equal letters produce about 10^10 squares.
 
 | term | meaning |
 |---|---|
-| `textData` | the input letters, with whitespace removed |
-| `halfLength` | length of one half of a candidate square |
-| `firstMatch` | number of matching letters before the seam |
-| `secondMatch` | number of matching letters after the seam |
-| `foundCount` | squares counted at one center |
-
-The split count is high minus low plus one, with one removed when the left-side split would be empty.
+| `textData` | the input letters with whitespace removed |
+| `halfLength` | half of a candidate square |
+| `firstMatch` | matching letters before the seam |
+| `secondMatch` | matching letters after the seam |
+| `countAtCenter` | number of valid splits for one center |
+| `countCrossing` | seam squares plus both recursive halves |
 
 A script listed every square in the third sample string.
 
-```
-text = aCacaacaa length = 9
-start 2 half 3 -> acaaca
-start 3 half 3 -> caacaa
-start 4 half 1 -> aa
-start 7 half 1 -> aa
-count = 4
-```
+| start | half | substring |
+|---|---|---|
+| 2 | 3 | `acaaca` |
+| 3 | 3 | `caacaa` |
+| 4 | 1 | `aa` |
+| 7 | 1 | `aa` |
 
-Two overlapping long squares and two short doubles give the expected answer four.
-
-The separator character `#` never appears in the input, so Z-functions cannot match across it. The left-side break avoids counting a square that lies wholly inside the left half.
+The count is 4, matching the sample.
 
 ## Code
 
-**Hand reader and Z-function.** The reader keeps letters only. The Z-function gives match lengths in linear time.
+**Letter filter.** Only uppercase and lowercase letters reach the algorithm.
 
 ```nim
-const flushBlockBytes = 1 shl 17
-
-var inputData = ""
-var inputLine = ""
-while readLine(stdin, inputLine):
-  inputData.add inputLine
-  inputData.add '\n'
-
 var textData = ""
 for inputChar in inputData:
   if (inputChar >= 'A' and inputChar <= 'Z') or (inputChar >= 'a' and inputChar <= 'z'):
     textData.add inputChar
+```
 
+Newlines and other whitespace disappear before counting.
+
+Case is preserved, so `X` and `x` stay different.
+
+**Z-function.** The sliding match window keeps the scan linear.
+
+```nim
 proc zFunction(source: string): seq[int] =
   let sourceLength = source.len
   var zValues = newSeq[int](sourceLength)
@@ -107,18 +116,13 @@ proc zFunction(source: string): seq[int] =
       matchRight = position + zValues[position] - 1
     position += 1
   return zValues
-
-proc zValueAt(zValues: seq[int], index: int): int =
-  if index >= 0 and index < zValues.len:
-    return zValues[index]
-  return 0
 ```
 
-Each input line contributes its letters to `textData`.
-The sliding match window keeps total comparisons linear.
-Out-of-range Z queries return zero, which handles the short seam cases.
+`matchLeft` and `matchRight` bound the segment already known to match a prefix.
 
-**Divide-and-conquer count.** Each recursion counts crossing squares with four Z-arrays and one center sweep.
+Each comparison advances either the position or the right boundary, so the total is linear.
+
+**Split count.** The overlap of the two match lengths gives the number of valid splits.
 
 ```nim
 proc countAtCenter(isLeftSide: bool, halfLength: int, firstMatch: int,
@@ -135,7 +139,15 @@ proc countAtCenter(isLeftSide: bool, halfLength: int, firstMatch: int,
   if isLeftSide and highSplit == halfLength:
     foundCount -= 1
   return int64(foundCount)
+```
 
+The lower bound comes from the right match, the upper bound from the left match.
+
+The last subtraction avoids counting a square that lies wholly inside the left half.
+
+**Divide and conquer.** Each call counts its seam squares, then recurses on both halves.
+
+```nim
 proc countCrossing(text: string, shiftValue: int): int64 =
   let textLength = text.len
   if textLength <= 1:
@@ -162,7 +174,15 @@ proc countCrossing(text: string, shiftValue: int): int64 =
   let zAcross = zFunction(rightPart & "#" & leftPart)
   let zBothReversed = zFunction(reversedLeft & "#" & reversedRight)
   let zRight = zFunction(rightPart)
+```
 
+The separator `#` never appears in the input, so no Z-match crosses it.
+
+`shiftValue` carries the absolute start of the current slice, keeping the recursion honest without extra indexing.
+
+**Center scan.** Every character can be the middle of a crossing square.
+
+```nim
   var centerIndex = 0
   while centerIndex < textLength:
     var halfLength: int
@@ -184,46 +204,24 @@ proc countCrossing(text: string, shiftValue: int): int64 =
   return total
 ```
 
-The two recursive calls run before the crossing work.
-Each Z-array has total length at most twice the current segment.
-The split count uses arithmetic, so repetitive input stays fast.
+Centers on the left use the reversed-left Z array; centers on the right use the reversed-both array.
 
-**Buffered output.** One number and one newline close the run.
-
-```nim
-var outputBuffer = ""
-
-proc appendOutput(text: string) =
-  outputBuffer.add text
-  if outputBuffer.len >= flushBlockBytes:
-    stdout.write outputBuffer
-    outputBuffer.setLen 0
-
-let squareCount = countCrossing(textData, 0)
-appendOutput($squareCount)
-outputBuffer.add '\n'
-stdout.write outputBuffer
-outputBuffer.setLen 0
-```
-
-The count is written once as a decimal integer.
-The buffer flush keeps the write path uniform with the other solutions.
+A center contributes only when the two matches together cover its half-length.
 
 ## Complexity
 
-Each recursion level visits disjoint segments whose lengths sum to n.
+The recurrence is `T(n) = 2T(n/2) + O(n)`.
 
 | phase | time | space |
 |---|---|---|
-| input read | one pass over letters | one input string |
-| crossing scan | four Z-arrays per segment | segment copies |
-| output | one buffered write | block buffer |
-
-The split counts are computed without a per-square loop.
+| letter filter | `O(n)` | one text string |
+| Z-functions per seam | `O(n)` | four Z arrays |
+| recursion | two halves per level | `O(n log n)` peak allocations |
+| answer | one integer | constant |
 
 | measure | Big O |
 |---|---|
-| time | O(n log n) |
-| space | O(n log n) across recursion levels |
+| time | `O(n log n)` |
+| space | `O(n log n)` peak, comfortably inside the limit |
 
-Checking every start and half-length would take O(n^3) comparisons, while the Z-based count stays near-linear per level. The divide-and-conquer sweep settles all square substrings at once.
+Checking every substring by direct comparison would cost `O(n^3)`, which is far beyond 200000 letters.

@@ -4,20 +4,18 @@
 
 ## Problem
 
-A row of positive integers offers many contiguous subsequences, and each one has a number of distinct values. Count the subsequences whose distinct-value count lies between a lower and an upper bound.
+A row of positive integers has many contiguous blocks. Count the blocks whose number of distinct values is at least `L` and at most `U`.
 
-The first input line holds `N`, `L`, and `U`. The next `N` lines each hold one positive integer. The output is one integer: the count of contiguous subsequences with at least `L` and at most `U` distinct values.
+The first line holds `N`, `L`, and `U`. The next `N` lines each hold one positive integer. The output is one integer: the count of contiguous blocks with at least `L` and at most `U` distinct values.
 
 The bounds from the statement:
 
 | item | bound |
 |---|---|
-| length N | 1 to 220 |
-| bounds L and U | 1 to L at most U at most N |
-| item value | 1 to 2 to the power 32 minus 1 |
-| judge limit | 100 ms, 1536 MB |
-
-The length bound keeps a repeated scan affordable, while values need a 64-bit slot.
+| length N | 1 to 1,048,576 (2 to the power 20) |
+| bounds L and U | 1 ≤ L ≤ U ≤ N |
+| item value | 1 to 4,294,967,295 (2 to the power 32 minus 1) |
+| judge limit | 0.200 s to 2.5 s, 1536 MB |
 
 Sample input:
 
@@ -37,135 +35,182 @@ Sample output:
 
 ## Idea
 
-Slide a frame along the row and track which colors sit inside it, like counting pictures with two or three colors. For a fixed left end, grow the right end until the frame holds too many distinct values.
+Slide a frame along the row and keep a tally of the values inside it, like crossing names off a list as the frame moves. For a fixed cap `K`, count every window with at most `K` distinct values in one pass.
 
-The algorithm scans every left end and extends a right end incrementally. A new value adds one to the distinct count only on its first appearance in the current window. Each extension costs a short search over earlier positions in that window.
+The program computes `countAtMost(U) - countAtMost(L - 1)`. Each call grows a right end and shrinks a left end when the tally passes `K`. It then adds the number of valid left ends. The tally is a hash table from value to occurrence count.
 
-Rebuilding a set from scratch for every window would repeat work and allocate memory for each of the roughly N squared windows. The incremental check reuses the values already scanned and stops as soon as the upper bound is broken.
-
-Counting every window once from each left end yields the exact total.
+Rescanning every window from scratch costs O(N squared) or worse and cannot finish at the largest bound. The two-pointer pass touches each position once per call, so two calls cost O(N) expected.
 
 ## Why It Works
 
-1. Every contiguous subsequence has a unique left end and right end, so scanning left ends visits each one once.
-2. While extending a window, a value is new exactly when it is absent from the earlier part of that window.
-3. The distinct count changes only when a new value appears, so the running count stays correct.
-4. Once the distinct count passes `upperDistinct`, longer windows from the same left end also pass it.
-5. A window is counted exactly when its distinct count lies from `lowerDistinct` through `upperDistinct`.
+1. Every contiguous block has one right end, so counting blocks by right end visits each block once.
+2. With a fixed right end, the windows that stay within `K` distinct values form a prefix of left ends `0` through `leftIndex`.
+3. When the tally passes `K`, moving `leftIndex` forward drops one value at a time until the window is valid again.
+4. `leftIndex` never moves backward, so the inner removal loop runs at most `N` times per call.
+5. `countAtMost(U) - countAtMost(L - 1)` removes the blocks with fewer than `L` distinct values and leaves exactly the blocks in `[L, U]`.
 
 The main terms and formulas:
 
 | term | meaning |
 |---|---|
-| `seriesValues` | the input numbers in row order |
+| `countAtMost(K)` | windows with at most `K` distinct values |
+| `leftIndex` | first position of the current window |
 | `distinctCount` | distinct values in the current window |
-| `seenBefore` | whether the new value already appeared in the window |
-| `subsequenceCount` | running total of qualifying windows |
+| `total` | running count for one call |
+| `answer` | `countAtMost(U) - countAtMost(L - 1)` |
 
-The table lists the only state kept during the scan.
+The table lists the only state that changes during a call.
 
-The gen.py oracle counts windows with at most U distinct values and subtracts those with at most L minus 1. On the sample it produces these numbers:
+For the sample, the call with cap 2 produces this trace:
 
-```
-windows with at most 2 distinct = 8
-windows with at most 0 distinct = 0
-answer = 8 - 0 = 8
-```
+| rightIndex | value | distinct | leftIndex | windows ending here | running total |
+|---|---|---|---|---|---|
+| 0 | 231 | 1 | 0 | 1 | 1 |
+| 1 | 19 | 2 | 0 | 2 | 3 |
+| 2 | 7 | 2 | 1 | 2 | 5 |
+| 3 | 19 | 2 | 1 | 3 | 8 |
 
-The trace agrees with the eight subsequences counted by hand in the sample.
+The call with cap 0 returns 0 because every window has at least one value. The answer is `8 - 0 = 8`. It matches the eight blocks counted by hand: `[231]`, `[19]`, `[7]`, `[19]`, `[231,19]`, `[19,7]`, `[7,19]`, and `[19,7,19]`.
 
 ## Code
 
-**Input and scanner.** One read gathers all lines, and the parser skips whitespace.
+**Input and scanner.** One block read gathers all bytes, and the parser walks digits into 64-bit integers without allocating tokens.
 
 ```nim
-const flushBlockBytes = 1 shl 17
+const inputBlockBytes = 1 shl 24
+const hashMultiplier = 0x9E3779B97F4A7C15'u64
 
-var inputData = ""
-var inputLine = ""
-while readLine(stdin, inputLine):
-  inputData.add inputLine
-  inputData.add '\n'
+var inputData = newString(inputBlockBytes)
+var inputLength = 0
+while true:
+  if inputLength == inputData.len:
+    inputData.setLen(inputData.len * 2)
+  let readCount = readBuffer(stdin, addr inputData[inputLength], inputData.len - inputLength)
+  if readCount <= 0:
+    break
+  inputLength += readCount
+inputData.setLen(inputLength)
 
 var scanPos = 0
 
-proc nextInt(data: string, pos: var int): int =
-  while pos < data.len and (data[pos] < '0' or data[pos] > '9'):
+proc nextInt64(data: string, pos: var int): int64 =
+  while pos < data.len and data[pos] != '-' and (data[pos] < '0' or data[pos] > '9'):
     pos += 1
-  var value = 0
+  var sign: int64 = 1
+  if pos < data.len and data[pos] == '-':
+    sign = -1
+    pos += 1
+  var value: int64 = 0
   while pos < data.len and data[pos] >= '0' and data[pos] <= '9':
-    value = value * 10 + int(data[pos]) - 48
+    value = value * 10 + int64(ord(data[pos]) - 48)
     pos += 1
-  return value
+  return value * sign
 ```
 
-The reader accepts values on separate lines or packed together.
-The scanner needs no sign branch because all values are positive.
-A 64-bit `int` holds the largest allowed value.
+The 16 MiB first block covers the largest legal input, and the loop grows it if needed.
+Values are parsed as 64-bit signed integers so zero and full 32-bit unsigned values never overflow.
 
-**Window scan.** Each left end grows a window until it holds too many distinct values.
+**Series.** The header and the row are parsed into one array.
 
 ```nim
-var outputBuffer = ""
-
-proc appendOutput(text: string) =
-  outputBuffer.add text
-  if outputBuffer.len >= flushBlockBytes:
-    stdout.write outputBuffer
-    outputBuffer.setLen 0
-
-let seriesLength = nextInt(inputData, scanPos)
-let lowerDistinct = nextInt(inputData, scanPos)
-let upperDistinct = nextInt(inputData, scanPos)
-var seriesValues = newSeq[int](seriesLength)
+let seriesLength = int(nextInt64(inputData, scanPos))
+let lowerDistinct = int(nextInt64(inputData, scanPos))
+let upperDistinct = int(nextInt64(inputData, scanPos))
+var seriesValues = newSeq[int64](seriesLength)
 for valueIndex in 0 .. seriesLength - 1:
-  seriesValues[valueIndex] = nextInt(inputData, scanPos)
-
-var subsequenceCount: int64 = 0
-for leftIndex in 0 .. seriesLength - 1:
-  var distinctCount = 0
-  for rightIndex in leftIndex .. seriesLength - 1:
-    var seenBefore = false
-    for checkIndex in leftIndex ..< rightIndex:
-      if seriesValues[checkIndex] == seriesValues[rightIndex]:
-        seenBefore = true
-        break
-    if not seenBefore:
-      distinctCount += 1
-    if distinctCount > upperDistinct:
-      break
-    if distinctCount >= lowerDistinct:
-      subsequenceCount += 1
-
-appendOutput($subsequenceCount)
-outputBuffer.add '\n'
-stdout.write outputBuffer
-outputBuffer.setLen 0
+  seriesValues[valueIndex] = nextInt64(inputData, scanPos)
 ```
 
-The break stops work once the upper bound is crossed.
-The count uses `int64` even though 220 values give a small total.
-One buffered write emits the answer line.
+`seriesLength` bounds every loop.
+`seriesValues` holds the row once, so both calls reuse it.
+
+**Window tally.** Open addressing with a per-call stamp maps each value to its count, and two pointers maintain one window.
+
+```nim
+var hashTableBits = 2
+while (1 shl hashTableBits) < seriesLength * 2:
+  hashTableBits += 1
+let hashTableSize = 1 shl hashTableBits
+let hashTableMask = hashTableSize - 1
+let hashShift = 64 - hashTableBits
+
+var tableKeys = newSeq[int64](hashTableSize)
+var tableCounts = newSeq[int32](hashTableSize)
+var tableStamps = newSeq[int32](hashTableSize)
+var currentStamp: int32 = 0
+
+proc countAtMost(values: seq[int64], limit: int): int64 =
+  if limit <= 0 or values.len == 0:
+    return 0
+  if limit >= values.len:
+    return int64(values.len) * int64(values.len + 1) div 2
+  currentStamp += 1
+  var leftIndex = 0
+  var distinctCount = 0
+  var total: int64 = 0
+  for rightIndex in 0 ..< values.len:
+    let value = values[rightIndex]
+    var slot = int((cast[uint64](value) * hashMultiplier) shr hashShift)
+    while true:
+      if tableStamps[slot] != currentStamp:
+        tableStamps[slot] = currentStamp
+        tableKeys[slot] = value
+        tableCounts[slot] = 1
+        distinctCount += 1
+        break
+      if tableKeys[slot] == value:
+        if tableCounts[slot] == 0:
+          distinctCount += 1
+        tableCounts[slot] += 1
+        break
+      slot = (slot + 1) and hashTableMask
+    while distinctCount > limit:
+      let oldValue = values[leftIndex]
+      var oldSlot = int((cast[uint64](oldValue) * hashMultiplier) shr hashShift)
+      while tableKeys[oldSlot] != oldValue:
+        oldSlot = (oldSlot + 1) and hashTableMask
+      tableCounts[oldSlot] -= 1
+      if tableCounts[oldSlot] == 0:
+        distinctCount -= 1
+      leftIndex += 1
+    total += int64(rightIndex - leftIndex + 1)
+  return total
+```
+
+Incrementing `currentStamp` clears the table in O(1) and allows any integer key including zero without a sentinel collision.
+A slot with count 0 keeps its key for the current call, so a value that leaves and returns is found again.
+The table size is the smallest power of two at least `2 * N`.
+`total` is `int64` because the answer can exceed 2 to the power 32.
+
+**Answer.** Two calls and one write finish the program.
+
+```nim
+var answer: int64 = 0
+if lowerDistinct <= upperDistinct:
+  answer = countAtMost(seriesValues, upperDistinct) - countAtMost(seriesValues, lowerDistinct - 1)
+stdout.write($answer)
+stdout.write('\n')
+```
+
+The first call counts windows with at most `U` distinct values.
+The second call removes windows with fewer than `L`.
+The output is one line.
 
 ## Complexity
 
-The scan repeats a short search for each pair of window ends.
+The two calls each scan the row once.
 
 | phase | time | space |
 |---|---|---|
-| input read | one pass over N values | one array of N integers |
-| window scan | up to N squared extensions | a few counters |
-| output | one line | block buffer |
+| input read | O(N) | one input block plus one array of N integers |
+| each `countAtMost` | O(N) expected | 2 to the power 21 key and count slots |
+| output | O(1) | one line |
 
-The inner duplicate search dominates when windows are long.
-
-The overall asymptotic bounds:
+The hash probes are expected O(1) per position.
 
 | measure | Big O |
 |---|---|
-| time | O(N cubed) worst case |
+| time | O(N) expected |
 | space | O(N) |
 
-Rebuilding a distinct-value set for every window would also cost cubic time, with extra allocation on each window.
-
-The incremental scan keeps those allocations out of the hot loop.
+The naive method rescans each window and costs O(N squared) or O(N cubed). That is far too slow at N equal to 1,048,576. The sliding window keeps one tally and moves each pointer forward only.

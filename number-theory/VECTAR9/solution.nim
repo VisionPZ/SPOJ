@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const flushBlockBytes = 1 shl 17
 const periodValue: int64 = 304250263527210
 const periodCount: int64 = 260105476071210

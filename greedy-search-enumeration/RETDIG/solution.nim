@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 import algorithm
 
 const flushBlockBytes = 1 shl 17
@@ -61,17 +64,19 @@ proc depthIndex(depths: seq[int], target: int): int =
 
 let landLength = nextInt(inputData, scanPos)
 let rockCount = nextInt(inputData, scanPos)
-var columnRocks = newSeq[seq[int]](landLength + 1)
+var columnRocks = newSeq[seq[int]](landLength)
 var stopDepths = newSeq[int]()
 stopDepths.add 0
 for rockIndex in 0 .. rockCount - 1:
   let rockDepth = nextInt(inputData, scanPos)
   let rockColumn = nextInt(inputData, scanPos)
-  columnRocks[rockColumn].add rockDepth
-  stopDepths.add rockDepth - 1
+  if rockColumn >= 0 and rockColumn < landLength:
+    columnRocks[rockColumn].add rockDepth
+    if rockDepth >= 1:
+      stopDepths.add rockDepth - 1
 let treasureDepth = nextInt(inputData, scanPos)
 let treasureColumn = nextInt(inputData, scanPos)
-for column in 0 .. landLength:
+for column in 0 .. landLength - 1:
   columnRocks[column].sort(ascending)
 stopDepths.sort(ascending)
 var uniqueDepths = newSeq[int]()
@@ -96,16 +101,14 @@ for depthIndex in 0 .. uniqueDepths.len - 1:
       activeFlag = 1
     if activeFlag == 0 and currentDepth > treasureDepth:
       continue
-    for column in 0 .. landLength:
+    for column in 0 .. landLength - 1:
       let rockAhead = firstRockBelow(columnRocks[column], currentDepth)
       var nextFlag = activeFlag
       if nextFlag == 0:
         if currentDepth < treasureDepth:
           if column == treasureColumn:
-            if rockAhead == 0 or rockAhead > treasureDepth + 1:
+            if rockAhead == 0 or rockAhead > treasureDepth:
               continue
-            if rockAhead == treasureDepth + 1:
-              nextFlag = 1
           elif column == treasureColumn - 1 or column == treasureColumn + 1:
             if rockAhead == 0 or rockAhead >= treasureDepth + 1:
               nextFlag = 1

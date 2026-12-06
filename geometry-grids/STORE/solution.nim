@@ -1,4 +1,5 @@
 {.push checks: off.}
+{.passC: "-O3".}
 {.push stackTrace: off.}
 
 const firstDigitValue = 48

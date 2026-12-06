@@ -1,0 +1,7 @@
+/build/
+/in/
+/out/
+/sol
+/sol_dbg
+*.o
+!.gitignore

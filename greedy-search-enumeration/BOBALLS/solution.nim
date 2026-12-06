@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const flushBlockBytes = 1 shl 17
 
 var inputData = ""
@@ -48,57 +51,106 @@ for testIndex in 0 .. testCount - 1:
       let cellChar = grid[rowIndex][columnIndex]
       if cellChar != 'P':
         cellValues[rowIndex * columnCount + columnIndex] = int(cellChar) - 48
-  var cellProbability = newSeq[float](cellCount * columnCount)
+  var currentProb = newSeq[float](columnCount * columnCount)
+  var nextProb = newSeq[float](columnCount * columnCount)
+  var visits = newSeq[float](columnCount * columnCount)
   var singleExpected = newSeq[float](columnCount)
-  for startColumn in 0 .. columnCount - 1:
-    var currentProb = newSeq[float](columnCount)
-    currentProb[startColumn] = 1.0
-    for rowIndex in 0 .. rowCount - 1:
-      var nextProb = newSeq[float](columnCount)
-      for columnIndex in 0 .. columnCount - 1:
-        let probability = currentProb[columnIndex]
-        if probability == 0.0:
-          continue
-        let cellIndex = rowIndex * columnCount + columnIndex
-        cellProbability[cellIndex * columnCount + startColumn] += probability
-        singleExpected[startColumn] += probability * float(cellValues[cellIndex])
-        if rowIndex == rowCount - 1:
-          continue
-        if grid[rowIndex + 1][columnIndex] != 'P':
-          nextProb[columnIndex] += probability
-        else:
-          for directionIndex in 0 .. 1:
-            var directionSign = 1
-            if directionIndex == 0:
-              directionSign = -1
-            var stepColumn = columnIndex + directionSign
-            while stepColumn >= 0 and stepColumn < columnCount and grid[rowIndex + 1][stepColumn] == 'P':
-              let stepCell = rowIndex * columnCount + stepColumn
-              cellProbability[stepCell * columnCount + startColumn] += probability * 0.5
-              singleExpected[startColumn] += probability * 0.5 * float(cellValues[stepCell])
-              stepColumn += directionSign
-            let exitCell = rowIndex * columnCount + stepColumn
-            cellProbability[exitCell * columnCount + startColumn] += probability * 0.5
-            singleExpected[startColumn] += probability * 0.5 * float(cellValues[exitCell])
-            nextProb[stepColumn] += probability * 0.5
-      currentProb = nextProb
-
   var overlap = newSeq[float](columnCount * columnCount)
-  for cellIndex in 0 .. cellCount - 1:
-    let cellValue = float(cellValues[cellIndex])
-    if cellValue == 0.0:
-      continue
-    let cellOffset = cellIndex * columnCount
-    for firstColumn in 0 .. columnCount - 1:
-      let firstProbability = cellProbability[cellOffset + firstColumn]
-      if firstProbability == 0.0:
+  var runSum = newSeq[float](columnCount)
+  for startColumn in 0 .. columnCount - 1:
+    currentProb[startColumn * columnCount + startColumn] = 1.0
+  for rowIndex in 0 .. rowCount - 1:
+    for indexValue in 0 .. columnCount * columnCount - 1:
+      nextProb[indexValue] = 0.0
+      visits[indexValue] = 0.0
+    let rowBase = rowIndex * columnCount
+    for columnIndex in 0 .. columnCount - 1:
+      let offset = columnIndex * columnCount
+      if rowIndex < rowCount - 1 and grid[rowIndex + 1][columnIndex] == 'P':
         continue
-      for secondColumn in firstColumn .. columnCount - 1:
-        let secondProbability = cellProbability[cellOffset + secondColumn]
-        if secondProbability == 0.0:
+      for startColumn in 0 .. columnCount - 1:
+        let probability = currentProb[offset + startColumn]
+        if probability != 0.0:
+          visits[offset + startColumn] = probability
+          if rowIndex < rowCount - 1:
+            nextProb[offset + startColumn] = nextProb[offset + startColumn] + probability
+    if rowIndex < rowCount - 1:
+      let platformRow = grid[rowIndex + 1]
+      var columnIndex = 1
+      while columnIndex < columnCount - 1:
+        if platformRow[columnIndex] != 'P':
+          columnIndex += 1
           continue
-        let overlapIndex = firstColumn * columnCount + secondColumn
-        overlap[overlapIndex] += cellValue * firstProbability * secondProbability
+        let runStart = columnIndex
+        while columnIndex < columnCount - 1 and platformRow[columnIndex] == 'P':
+          columnIndex += 1
+        let runEnd = columnIndex - 1
+        let leftExit = runStart - 1
+        let rightExit = runEnd + 1
+        for startColumn in 0 .. columnCount - 1:
+          runSum[startColumn] = 0.0
+        for runColumn in runStart .. runEnd:
+          let offset = runColumn * columnCount
+          for startColumn in 0 .. columnCount - 1:
+            runSum[startColumn] = runSum[startColumn] + currentProb[offset + startColumn]
+        let half = 0.5
+        for runColumn in runStart .. runEnd:
+          let offset = runColumn * columnCount
+          for startColumn in 0 .. columnCount - 1:
+            let probability = currentProb[offset + startColumn]
+            if probability != 0.0 or runSum[startColumn] != 0.0:
+              visits[offset + startColumn] = visits[offset + startColumn] + half * (probability + runSum[startColumn])
+        for startColumn in 0 .. columnCount - 1:
+          let halfSum = half * runSum[startColumn]
+          if halfSum != 0.0:
+            visits[leftExit * columnCount + startColumn] = visits[leftExit * columnCount + startColumn] + halfSum
+            visits[rightExit * columnCount + startColumn] = visits[rightExit * columnCount + startColumn] + halfSum
+            nextProb[leftExit * columnCount + startColumn] = nextProb[leftExit * columnCount + startColumn] + halfSum
+            nextProb[rightExit * columnCount + startColumn] = nextProb[rightExit * columnCount + startColumn] + halfSum
+    for cellIndex in 0 .. columnCount - 1:
+      let cellValue = float(cellValues[rowBase + cellIndex])
+      if cellValue == 0.0:
+        continue
+      let offset = cellIndex * columnCount
+      var lowActive = 0
+      while lowActive < columnCount and visits[offset + lowActive] == 0.0:
+        lowActive += 1
+      if lowActive == columnCount:
+        continue
+      var highActive = columnCount - 1
+      while visits[offset + highActive] == 0.0:
+        highActive -= 1
+      var firstColumn = lowActive
+      while firstColumn + 1 <= highActive:
+        let firstWeight = visits[offset + firstColumn]
+        let secondWeight = visits[offset + firstColumn + 1]
+        if firstWeight != 0.0:
+          singleExpected[firstColumn] = singleExpected[firstColumn] + cellValue * firstWeight
+        if secondWeight != 0.0:
+          singleExpected[firstColumn + 1] = singleExpected[firstColumn + 1] + cellValue * secondWeight
+        let scaledFirst = firstWeight * cellValue
+        let scaledSecond = secondWeight * cellValue
+        let firstBase = firstColumn * columnCount
+        let secondBase = firstBase + columnCount
+        let diagonalSlot = firstBase + firstColumn
+        overlap[diagonalSlot] = overlap[diagonalSlot] + scaledFirst * firstWeight
+        for secondColumn in firstColumn + 1 .. highActive:
+          let sourceValue = visits[offset + secondColumn]
+          let firstSlot = firstBase + secondColumn
+          overlap[firstSlot] = overlap[firstSlot] + scaledFirst * sourceValue
+          let secondSlot = secondBase + secondColumn
+          overlap[secondSlot] = overlap[secondSlot] + scaledSecond * sourceValue
+        firstColumn += 2
+      if firstColumn <= highActive:
+        let firstWeight = visits[offset + firstColumn]
+        if firstWeight != 0.0:
+          singleExpected[firstColumn] = singleExpected[firstColumn] + cellValue * firstWeight
+          let scaledWeight = firstWeight * cellValue
+          let overlapBase = firstColumn * columnCount
+          for secondColumn in firstColumn .. highActive:
+            let targetSlot = overlapBase + secondColumn
+            overlap[targetSlot] = overlap[targetSlot] + scaledWeight * visits[offset + secondColumn]
+    swap(currentProb, nextProb)
 
   var bestExpected = 0.0
   for firstColumn in 0 .. columnCount - 1:

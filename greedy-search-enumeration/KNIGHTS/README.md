@@ -4,21 +4,17 @@
 
 ## Problem
 
-Some knights hate each other, and a legal seating needs an odd cycle of pairwise non-hating neighbors. Count the knights that cannot sit in such a cycle.
+Some knights hate each other. A legal seating is a cycle of an odd number of knights in which no two neighbors hate each other. Count the knights that belong to no such cycle and must be expelled.
 
-Input holds several cases. Each starts with `n m`, then `m` hate pairs using one-based knight numbers. A case with `n = m = 0` ends the input. Output holds one expelled count per case.
-
-The bounds from the statement:
+Input holds several cases. Each starts with `n` and `m`, then `m` hate pairs using one-based numbers; `0 0` ends the input. Output has one expelled count per case.
 
 | item | bound |
 |---|---|
-| knights n | 1 to 1000 |
-| hate pairs m | 1 to 1000000 |
+| knights `n` | 1 to 1000 |
+| hate pairs `m` | 1 to 1000000 |
 | judge limit | 2000 ms, 1536 MB |
 
-A knight with only one non-hating neighbor cannot sit, even when that neighbor lies in a triangle.
-
-Sample input:
+The sample is reproduced below.
 
 ```
 5 5
@@ -30,240 +26,185 @@ Sample input:
 0 0
 ```
 
-This figure is the sample input copied from the statement.
-
-Sample output:
-
 ```
 2
 ```
 
-This figure is the sample output, one count per case.
-
 ## Idea
 
-Turn hate edges into friendship edges; a legal table is then an odd cycle in the friendship graph.
+Turn hate pairs into friendship edges. A legal table is then an odd cycle in the friendship graph. A knight can sit exactly when it lies in a non-bipartite biconnected component, because a graph component holds an odd cycle precisely when two-coloring fails.
 
-Think of cycles as rooms joined by single doors: a knight sits when some room has an odd loop and contains him.
+The program builds the complement graph, splits it with Tarjan's biconnected-component algorithm, and two-colors each component. Every vertex in an odd component is marked as able to sit. Checking every possible cycle for every knight would be exponential; one component pass settles all of them.
 
-Tarjan's algorithm splits the friendship graph into biconnected components, and a two-color test marks each odd component.
-
-Checking every knight against every possible cycle costs far more than one pass over components. The block decomposition keeps the search local.
+The takeaway: odd cycle membership is a local property of one biconnected component.
 
 ## Why It Works
 
 1. Two neighbors at the table must be friends, so a seating is a cycle in the friendship graph.
-2. An odd cycle appears exactly when some connected part is not two-colorable.
+2. An odd cycle exists in a connected graph exactly when the graph is not two-colorable.
 3. Biconnected components split the graph at articulation points, where no cycle can pass through two blocks at once.
 4. Every vertex of a non-two-colorable block lies on an odd cycle inside that block.
-5. Marking those vertices and counting the rest gives the expelled knights.
-
-The main terms:
+5. A vertex in a two-colorable block, or in no block at all, cannot sit.
+6. Marking the vertices of odd blocks and counting the rest gives the expelled knights.
 
 | term | meaning |
 |---|---|
 | `adjacency` | friendship graph, the complement of the hate pairs |
-| `edgeStack` | edges waiting to form a biconnected component |
-| `oddCycle` | result of the two-color test on one component |
+| `edgeStack` | edges waiting to form one biconnected component |
+| `componentMark` | marks vertices that belong to the current component |
+| `colorValue` | two-coloring used to detect an odd cycle |
 | `canSit` | marks knights that lie in an odd component |
 
-The table names the values used by the search.
-
-A script traced the sample case:
-
-```
-block (1,2),(2,3),(1,3): same-color conflict, odd cycle, knights 1,2,3 sit
-block (2,4): two vertices, two-colorable, knight 4 expelled
-block (3,5): two vertices, two-colorable, knight 5 expelled
-expelled = 2
-```
-
-The friendship triangle seats three knights, which matches the sample answer.
-
-The matrix `hates` makes complement construction a single pass over all pairs. The `colorValue` array is reset only for vertices of the current component.
+The sample friendship graph has three blocks: triangle `1 2 3`, edge `2 4`, and edge `3 5`. Only the triangle is odd, so knights 4 and 5 are expelled.
 
 ## Code
 
-**Input and scanner.** The reader loads all cases, and the scanner walks integer tokens.
+**Input and state.** The scanner reads every case from one buffered string.
 
 ```nim
-const flushBlockBytes = 1 shl 17
-
-var inputData = ""
-var inputLine = ""
-while readLine(stdin, inputLine):
-  inputData.add inputLine
-  inputData.add '\n'
-
-var scanPos = 0
-
-proc nextInt(data: string, pos: var int): int =
-  while pos < data.len and (data[pos] < '0' or data[pos] > '9'):
-    pos += 1
-  var value = 0
-  while pos < data.len and data[pos] >= '0' and data[pos] <= '9':
-    value = value * 10 + int(data[pos]) - 48
-    pos += 1
-  return value
+var hates: array[maxKnights * maxKnights, bool]
+var adjacencyRow: array[maxKnights * maxKnights, int16]
+var degree: array[maxKnights, int32]
+var discovery: array[maxKnights, int32]
+var lowLink: array[maxKnights, int32]
+var parentVertex: array[maxKnights, int32]
+var colorValue: array[maxKnights, int32]
+var componentMark: array[maxKnights, int32]
+var inComponent: array[maxKnights, int32]
+var canSit: array[maxKnights, bool]
+var edgeStack: array[maxKnights * maxKnights, int32]
+var edgeStackSize = 0
+var componentVertices: array[maxKnights, int32]
+var vertexQueue: array[maxKnights, int32]
+var discoveryTimer = 0'i32
+var componentId = 0'i32
+var componentSerial = 0'i32
 ```
 
-Knight numbers are converted to zero-based indexes.
-All cases share one output buffer.
-Parsing skips line breaks without special cases.
+`edgeStack` holds the edges of the component being built.
 
-**Component test.** A two-color search decides whether one block has an odd cycle.
+`componentSerial` lets the pop loop collect each vertex once without clearing an array.
+
+**Odd-cycle test.** A breadth-first two-coloring marks a component as odd when an edge joins equal colors.
 
 ```nim
-proc examineComponent(componentVertices: seq[int]) =
+proc examineComponent(setSize: int) =
   componentId += 1
-  for vertex in componentVertices:
-    componentMark[vertex] = componentId
-  var vertexQueue = newSeq[int](componentVertices.len)
+  for memberIndex in 0 .. setSize - 1:
+    componentMark[int(componentVertices[memberIndex])] = componentId
   var queueHead = 0
   var queueTail = 0
-  colorValue[componentVertices[0]] = 0
-  vertexQueue[queueTail] = componentVertices[0]
+  let startVertex = componentVertices[0]
+  colorValue[int(startVertex)] = 0
+  vertexQueue[queueTail] = startVertex
   queueTail += 1
   var oddCycle = false
   while queueHead < queueTail and not oddCycle:
-    let currentVertex = vertexQueue[queueHead]
+    let currentVertex = int(vertexQueue[queueHead])
     queueHead += 1
-    for neighbor in adjacency[currentVertex]:
+    let rowBase = currentVertex * maxKnights
+    for neighborIndex in 0 .. int(degree[currentVertex]) - 1:
+      let neighbor = int(adjacencyRow[rowBase + neighborIndex])
       if componentMark[neighbor] != componentId:
         continue
       if colorValue[neighbor] == -1:
         colorValue[neighbor] = 1 - colorValue[currentVertex]
-        vertexQueue[queueTail] = neighbor
+        vertexQueue[queueTail] = int32(neighbor)
         queueTail += 1
       elif colorValue[neighbor] == colorValue[currentVertex]:
         oddCycle = true
         break
   if oddCycle:
-    for vertex in componentVertices:
-      canSit[vertex] = true
-  for vertex in componentVertices:
-    colorValue[vertex] = -1
+    for memberIndex in 0 .. setSize - 1:
+      canSit[int(componentVertices[memberIndex])] = true
+  for memberIndex in 0 .. setSize - 1:
+    colorValue[int(componentVertices[memberIndex])] = -1
 ```
 
-Only neighbors inside the current block take part.
-A same-color edge proves an odd cycle.
-Every vertex of that block becomes a valid knight.
+The component mark keeps the coloring inside one block.
 
-**Tarjan sweep.** Depth-first search cuts components from the edge stack.
+Colors are reset only for the vertices of the finished block.
+
+**Component discovery.** Tarjan's low-link pass pops one block after each completed subtree.
 
 ```nim
 proc visitVertex(startVertex: int) =
   discovery[startVertex] = discoveryTimer
   lowLink[startVertex] = discoveryTimer
   discoveryTimer += 1
-  for neighbor in adjacency[startVertex]:
+  let rowBase = startVertex * maxKnights
+  for neighborIndex in 0 .. int(degree[startVertex]) - 1:
+    let neighbor = int(adjacencyRow[rowBase + neighborIndex])
     if discovery[neighbor] == -1:
-      parentVertex[neighbor] = startVertex
-      edgeStack.add((startVertex, neighbor))
+      parentVertex[neighbor] = int32(startVertex)
+      edgeStack[edgeStackSize] = int32(startVertex)
+      edgeStack[edgeStackSize + 1] = int32(neighbor)
+      edgeStackSize += 2
       visitVertex(neighbor)
       if lowLink[neighbor] < lowLink[startVertex]:
         lowLink[startVertex] = lowLink[neighbor]
       if lowLink[neighbor] >= discovery[startVertex]:
-        var componentVertices: seq[int] = @[]
+        var setSize = 0
+        componentSerial += 1
         while true:
-          let savedEdge = edgeStack[edgeStack.len - 1]
-          edgeStack.setLen(edgeStack.len - 1)
-          componentVertices.add(savedEdge.firstVertex)
-          componentVertices.add(savedEdge.secondVertex)
-          if savedEdge.firstVertex == startVertex and savedEdge.secondVertex == neighbor:
+          edgeStackSize -= 2
+          let savedFirst = int(edgeStack[edgeStackSize])
+          let savedSecond = int(edgeStack[edgeStackSize + 1])
+          if inComponent[savedFirst] != componentSerial:
+            inComponent[savedFirst] = componentSerial
+            componentVertices[setSize] = int32(savedFirst)
+            setSize += 1
+          if inComponent[savedSecond] != componentSerial:
+            inComponent[savedSecond] = componentSerial
+            componentVertices[setSize] = int32(savedSecond)
+            setSize += 1
+          if savedFirst == startVertex and savedSecond == neighbor:
             break
-        examineComponent(componentVertices)
-    elif neighbor != parentVertex[startVertex] and discovery[neighbor] < discovery[startVertex]:
-      edgeStack.add((startVertex, neighbor))
+        examineComponent(setSize)
+    elif neighbor != int(parentVertex[startVertex]) and discovery[neighbor] < discovery[startVertex]:
+      edgeStack[edgeStackSize] = int32(startVertex)
+      edgeStack[edgeStackSize + 1] = int32(neighbor)
+      edgeStackSize += 2
       if discovery[neighbor] < lowLink[startVertex]:
         lowLink[startVertex] = discovery[neighbor]
 ```
 
-The low-link test identifies one component per tree edge.
-Back edges are stored once, from the newer vertex to the older one.
-Each edge leaves the stack exactly once.
+Only distinct vertices enter `componentVertices`, so its size is at most `n`.
 
-**Case driver.** The driver builds the complement, runs the sweep, and counts failures.
+The pop stops at the tree edge that opened the block.
+
+**Complement construction.** A pair becomes a friendship edge only when it is not in the hate matrix.
 
 ```nim
-while true:
-  let requestedKnights = nextInt(inputData, scanPos)
-  let requestedPairs = nextInt(inputData, scanPos)
-  if requestedKnights == 0 and requestedPairs == 0:
-    break
-  knightCount = requestedKnights
-  var hates = newSeq[bool](knightCount * knightCount)
-  for pairIndex in 0 .. requestedPairs - 1:
-    let firstKnight = nextInt(inputData, scanPos) - 1
-    let secondKnight = nextInt(inputData, scanPos) - 1
-    hates[firstKnight * knightCount + secondKnight] = true
-    hates[secondKnight * knightCount + firstKnight] = true
-
-  adjacency = newSeq[seq[int]](knightCount)
-  for firstKnight in 0 .. knightCount - 1:
-    adjacency[firstKnight] = @[]
-  for firstKnight in 0 .. knightCount - 1:
-    for secondKnight in firstKnight + 1 .. knightCount - 1:
-      if not hates[firstKnight * knightCount + secondKnight]:
-        adjacency[firstKnight].add(secondKnight)
-        adjacency[secondKnight].add(firstKnight)
-
-  discovery = newSeq[int](knightCount)
-  lowLink = newSeq[int](knightCount)
-  parentVertex = newSeq[int](knightCount)
-  colorValue = newSeq[int](knightCount)
-  componentMark = newSeq[int](knightCount)
-  canSit = newSeq[bool](knightCount)
-  for vertex in 0 .. knightCount - 1:
-    discovery[vertex] = -1
-    parentVertex[vertex] = -1
-    colorValue[vertex] = -1
-    componentMark[vertex] = 0
-  discoveryTimer = 0
-  componentId = 0
-  edgeStack = @[]
-
-  for vertex in 0 .. knightCount - 1:
-    if discovery[vertex] == -1:
-      visitVertex(vertex)
-    if edgeStack.len > 0:
-      edgeStack.setLen(0)
-
-  var expelledCount = 0
-  for vertex in 0 .. knightCount - 1:
-    if not canSit[vertex]:
-      expelledCount += 1
-  appendOutput($expelledCount)
-  outputBuffer.add '\n'
-
-stdout.write outputBuffer
-outputBuffer.setLen 0
+  for knightIndex in 0 .. requestedKnights - 1:
+    degree[knightIndex] = 0
+  for firstKnight in 0 .. requestedKnights - 1:
+    for secondKnight in firstKnight + 1 .. requestedKnights - 1:
+      if not hates[firstKnight * requestedKnights + secondKnight]:
+        adjacencyRow[firstKnight * maxKnights + int(degree[firstKnight])] = int16(secondKnight)
+        degree[firstKnight] += 1
+        adjacencyRow[secondKnight * maxKnights + int(degree[secondKnight])] = int16(firstKnight)
+        degree[secondKnight] += 1
 ```
 
-Adjacency lists are initialized before any edge is added.
-Every disconnected part gets its own depth-first sweep.
-The final loop counts knights left without an odd block.
+Each adjacency row reserves room for every possible neighbor, so dense cases do not repeatedly reallocate.
+
+The hate matrix is filled before this pass and indexed by both directions.
 
 ## Complexity
 
-Each case builds a complement graph and runs one depth-first sweep over it.
-
-The cost breakdown by phase:
+One pass over all pairs builds the complement; Tarjan then scans its edges.
 
 | phase | time | space |
 |---|---|---|
-| input read | one pass over hate pairs | one input string |
-| complement build | O(n^2) pair checks | n by n hate matrix |
-| component sweep | O(n^2) edges and tests | arrays of n vertices |
-| output | one line per case | block buffer |
-
-Complement construction and the sweep dominate the work.
-
-The overall asymptotic bounds:
+| read hate pairs | `O(m)` | one boolean matrix |
+| complement | `O(n^2)` | adjacency lists |
+| Tarjan and coloring | `O(n^2 + m)` | discovery, low, color arrays |
+| output | one line per case | one block buffer |
 
 | measure | Big O |
 |---|---|
-| time | O(n^2 + m) per case |
-| space | O(n^2) |
+| time | `O(n^2 + m)` per case |
+| space | `O(n^2)` for the hate matrix and adjacency |
 
-Trying every possible cycle for each knight grows far faster than one two-color test per biconnected block.
+Trying every cycle for every knight would be exponential in `n`, so the component pass is necessary.

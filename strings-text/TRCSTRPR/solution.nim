@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const maxPrimeValue = 30000
 const flushBlockBytes = 1 shl 17
 

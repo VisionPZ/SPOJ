@@ -1,3 +1,5 @@
+{.push checks: off.}
+{.passC: "-O3".}
 const flushBlockBytes = 1 shl 17
 const numberBase = 10
 
@@ -62,34 +64,41 @@ proc heapPop(): int64 =
       heapValues[smallerIndex] = heldValue
       parentIndex = smallerIndex
 
+var visitStamp = newSeq[int](0)
+var symbolCounts = newSeq[int](0)
+var usedSymbols = newSeq[int](0)
+var caseStamp = 0
+
 while true:
   let alphabetBits = nextInt(inputData, scanPos)
   let messageLength = nextInt(inputData, scanPos)
   if alphabetBits == 0 and messageLength == 0:
     break
   let alphabetSize = 1 shl alphabetBits
-  var symbolCounts = newSeq[int](alphabetSize)
-  for symbolIndex in 0 .. alphabetSize - 1:
-    symbolCounts[symbolIndex] = 0
+  if visitStamp.len < alphabetSize:
+    visitStamp.setLen(alphabetSize)
+    symbolCounts.setLen(alphabetSize)
+  caseStamp += 1
+  usedSymbols.setLen 0
   for messageIndex in 0 .. messageLength - 1:
     let symbolValue = nextInt(inputData, scanPos)
+    if visitStamp[symbolValue] != caseStamp:
+      visitStamp[symbolValue] = caseStamp
+      symbolCounts[symbolValue] = 0
+      usedSymbols.add symbolValue
     symbolCounts[symbolValue] += 1
   heapValues.setLen 0
-  var usedSymbols = 0
-  for symbolIndex in 0 .. alphabetSize - 1:
-    if symbolCounts[symbolIndex] > 0:
-      heapPush(int64(symbolCounts[symbolIndex]))
-      usedSymbols += 1
+  for usedIndex in 0 .. usedSymbols.len - 1:
+    heapPush(int64(symbolCounts[usedSymbols[usedIndex]]))
+  if usedSymbols.len < alphabetSize:
+    heapPush(0)
   var totalBits: int64 = 0
-  if usedSymbols == 1:
-    totalBits = heapValues[0]
-  else:
-    while heapValues.len > 1:
-      let firstWeight = heapPop()
-      let secondWeight = heapPop()
-      let combinedWeight = firstWeight + secondWeight
-      totalBits = totalBits + combinedWeight
-      heapPush(combinedWeight)
+  while heapValues.len > 1:
+    let firstWeight = heapPop()
+    let secondWeight = heapPop()
+    let combinedWeight = firstWeight + secondWeight
+    totalBits += combinedWeight
+    heapPush(combinedWeight)
   appendOutput($totalBits)
   outputBuffer.add '\n'
 

@@ -1,5 +1,8 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const flushBlockBytes = 1 shl 17
-const bitWidth = 31
+const infiniteCost = int64(1) shl 62
 
 var inputData = ""
 var inputLine = ""
@@ -26,52 +29,90 @@ proc appendOutput(text: string) =
     stdout.write outputBuffer
     outputBuffer.setLen 0
 
-proc segmentCost(leftIndex: int, rightIndex: int, prefixStride: int, onePrefix: seq[int64]): int64 =
-  let segmentLength = int64(rightIndex - leftIndex)
-  var totalCost: int64 = 0
-  for bitIndex in 0 .. bitWidth - 1:
-    let prefixBase = bitIndex * prefixStride
-    let onesCount = onePrefix[prefixBase + rightIndex] - onePrefix[prefixBase + leftIndex]
-    let zerosCount = segmentLength - onesCount
-    totalCost = totalCost + (int64(1) shl bitIndex) * onesCount * zerosCount
-  return totalCost
+var bloomCount = 0
+var separatorCount = 0
+var bloomValues: seq[int64]
+var costRowStart: seq[int]
+var segmentCosts: seq[int64]
+var previousCosts: seq[int64]
+var currentCosts: seq[int64]
 
-let bloomCount = nextInt(inputData, scanPos)
-let separatorCount = nextInt(inputData, scanPos)
-var bloomValues = newSeq[int64](bloomCount)
-for valueIndex in 0 .. bloomCount - 1:
-  bloomValues[valueIndex] = int64(nextInt(inputData, scanPos))
-
-let prefixStride = bloomCount + 1
-var onePrefix = newSeq[int64](bitWidth * prefixStride)
-for bitIndex in 0 .. bitWidth - 1:
-  let prefixBase = bitIndex * prefixStride
+proc readInput() =
+  bloomCount = nextInt(inputData, scanPos)
+  separatorCount = nextInt(inputData, scanPos)
+  bloomValues = newSeq[int64](bloomCount)
   for valueIndex in 0 .. bloomCount - 1:
-    let oneBit = if ((bloomValues[valueIndex] shr bitIndex) and int64(1)) != 0: int64(1) else: int64(0)
-    onePrefix[prefixBase + valueIndex + 1] = onePrefix[prefixBase + valueIndex] + oneBit
+    bloomValues[valueIndex] = int64(nextInt(inputData, scanPos))
 
-let infiniteCost = int64(1) shl 62
-var previousCosts = newSeq[int64](bloomCount + 1)
-var currentCosts = newSeq[int64](bloomCount + 1)
-for rightIndex in 1 .. bloomCount:
-  previousCosts[rightIndex] = segmentCost(0, rightIndex, prefixStride, onePrefix)
+proc countChanges(): int =
+  var changeCount = 0
+  for valueIndex in 1 .. bloomCount - 1:
+    if bloomValues[valueIndex] != bloomValues[valueIndex - 1]:
+      changeCount += 1
+  return changeCount
 
-for segmentIndex in 2 .. separatorCount + 1:
-  for rightIndex in 0 .. bloomCount:
-    currentCosts[rightIndex] = infiniteCost
-  for rightIndex in segmentIndex .. bloomCount:
-    var bestCost = infiniteCost
-    for splitIndex in segmentIndex - 1 .. rightIndex - 1:
-      let candidateCost = previousCosts[splitIndex] + segmentCost(splitIndex, rightIndex, prefixStride, onePrefix)
-      if candidateCost < bestCost:
-        bestCost = candidateCost
-    currentCosts[rightIndex] = bestCost
-  for rightIndex in 0 .. bloomCount:
-    let carriedCost = currentCosts[rightIndex]
-    currentCosts[rightIndex] = previousCosts[rightIndex]
-    previousCosts[rightIndex] = carriedCost
+proc buildSegmentCosts() =
+  costRowStart = newSeq[int](bloomCount + 1)
+  for rightIndex in 1 .. bloomCount:
+    costRowStart[rightIndex] = costRowStart[rightIndex - 1] + rightIndex - 1
+  segmentCosts = newSeq[int64](costRowStart[bloomCount] + bloomCount)
+  for rightIndex in 1 .. bloomCount:
+    let rightValue = bloomValues[rightIndex - 1]
+    let rowStart = costRowStart[rightIndex]
+    let previousRowStart = costRowStart[rightIndex - 1]
+    var addedCost: int64 = 0
+    for leftIndex in countdown(rightIndex - 1, 0):
+      addedCost = addedCost + (bloomValues[leftIndex] xor rightValue)
+      segmentCosts[rowStart + leftIndex] =
+        segmentCosts[previousRowStart + leftIndex] + addedCost
 
-appendOutput($previousCosts[bloomCount])
-outputBuffer.add '\n'
-stdout.write outputBuffer
-outputBuffer.setLen 0
+proc segmentCost(leftIndex: int, rightIndex: int): int64 =
+  return segmentCosts[costRowStart[rightIndex] + leftIndex]
+
+proc fillRow(rightLow: int, rightHigh: int, optLow: int, optHigh: int) =
+  if rightLow > rightHigh:
+    return
+  let middleIndex = (rightLow + rightHigh) div 2
+  var bestCost = infiniteCost
+  var bestSplit = optLow
+  var upperSplit = optHigh
+  if upperSplit > middleIndex - 1:
+    upperSplit = middleIndex - 1
+  var splitIndex = optLow
+  while splitIndex <= upperSplit:
+    let candidateCost = previousCosts[splitIndex] + segmentCost(splitIndex, middleIndex)
+    if candidateCost < bestCost:
+      bestCost = candidateCost
+      bestSplit = splitIndex
+    splitIndex += 1
+  currentCosts[middleIndex] = bestCost
+  fillRow(rightLow, middleIndex - 1, optLow, bestSplit)
+  fillRow(middleIndex + 1, rightHigh, bestSplit, optHigh)
+
+proc reportAnswer(answer: int64) =
+  appendOutput($answer)
+  outputBuffer.add '\n'
+  stdout.write outputBuffer
+  outputBuffer.setLen 0
+
+proc solve() =
+  readInput()
+  if separatorCount >= countChanges():
+    reportAnswer(0)
+    return
+  buildSegmentCosts()
+  previousCosts = newSeq[int64](bloomCount + 1)
+  currentCosts = newSeq[int64](bloomCount + 1)
+  for rightIndex in 1 .. bloomCount:
+    previousCosts[rightIndex] = segmentCost(0, rightIndex)
+  var segmentIndex = 2
+  while segmentIndex <= separatorCount + 1 and previousCosts[bloomCount] > 0:
+    fillRow(segmentIndex, bloomCount, segmentIndex - 1, bloomCount - 1)
+    for rightIndex in 0 .. bloomCount:
+      let carriedCost = currentCosts[rightIndex]
+      currentCosts[rightIndex] = previousCosts[rightIndex]
+      previousCosts[rightIndex] = carriedCost
+    segmentIndex += 1
+  reportAnswer(previousCosts[bloomCount])
+
+solve()

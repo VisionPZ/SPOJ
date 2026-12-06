@@ -199,12 +199,12 @@ var dieValues = newSeq[int64](diceCount)
 var activeSlots = newSeq[int](diceCount)
 var activeEpochs = newSeq[int](diceCount)
 var activeDice = newSeq[int](diceCount)
-var activeCount = 0
+var activeCount = diceCount
 var zeroEpoch = 0
 for dieIndex in 0 .. diceCount - 1:
   dieValues[dieIndex] = 1
-  activeSlots[dieIndex] = -1
-  activeEpochs[dieIndex] = -1
+  activeSlots[dieIndex] = dieIndex
+  activeEpochs[dieIndex] = 0
   activeDice[dieIndex] = dieIndex
 
 proc removeActive(dieIndex: int) =

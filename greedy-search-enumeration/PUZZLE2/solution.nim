@@ -1,4 +1,13 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
+import algorithm
+
 const flushBlockBytes = 1 shl 17
+const rowBitsPerWord = 64
+
+type
+  Column = tuple[lowWord, highWord: uint64]
 
 var inputData = ""
 var inputLine = ""
@@ -24,6 +33,54 @@ proc nextColor(data: string, pos: var int): char =
   pos += 1
   return foundColor
 
+proc setBit(column: var Column, rowIndex: int) =
+  if rowIndex < rowBitsPerWord:
+    column.lowWord = column.lowWord or (1'u64 shl rowIndex)
+  else:
+    column.highWord = column.highWord or (1'u64 shl (rowIndex - rowBitsPerWord))
+
+proc xorColumn(left, right: Column): Column =
+  (lowWord: left.lowWord xor right.lowWord,
+   highWord: left.highWord xor right.highWord)
+
+proc compareColumns(left, right: Column): int =
+  if left.highWord < right.highWord:
+    return -1
+  if left.highWord > right.highWord:
+    return 1
+  if left.lowWord < right.lowWord:
+    return -1
+  if left.lowWord > right.lowWord:
+    return 1
+  return 0
+
+proc readGrid(data: string, pos: var int, rowCount, columnCount: int): seq[Column] =
+  result = newSeq[Column](columnCount)
+  for rowIndex in 0 .. rowCount - 1:
+    for columnIndex in 0 .. columnCount - 1:
+      if nextColor(data, pos) == 'B':
+        setBit(result[columnIndex], rowIndex)
+
+proc normalizedKeys(columns: seq[Column], baseIndex: int): seq[Column] =
+  result = newSeq[Column](columns.len)
+  let baseColumn = columns[baseIndex]
+  for columnIndex in 0 .. columns.len - 1:
+    result[columnIndex] = xorColumn(columns[columnIndex], baseColumn)
+  sort(result, compareColumns)
+
+proc transformable(initial, final: seq[Column]): bool =
+  let initialKeys = normalizedKeys(initial, 0)
+  for baseIndex in 0 .. final.len - 1:
+    let finalKeys = normalizedKeys(final, baseIndex)
+    var sameKeys = true
+    for keyIndex in 0 .. initialKeys.len - 1:
+      if initialKeys[keyIndex] != finalKeys[keyIndex]:
+        sameKeys = false
+        break
+    if sameKeys:
+      return true
+  return false
+
 var outputBuffer = ""
 
 proc appendOutput(text: string) =
@@ -32,63 +89,13 @@ proc appendOutput(text: string) =
     stdout.write outputBuffer
     outputBuffer.setLen 0
 
-proc canonicalColumn(column: string): string =
-  var complement = newSeq[char](column.len)
-  for bitIndex in 0 .. column.len - 1:
-    if column[bitIndex] == '1':
-      complement[bitIndex] = '0'
-    else:
-      complement[bitIndex] = '1'
-  var complementText = ""
-  for bitIndex in 0 .. column.len - 1:
-    complementText.add complement[bitIndex]
-  if complementText < column:
-    return complementText
-  return column
-
-proc sortColumns(columns: var seq[string]) =
-  for rightIndex in 1 .. columns.len - 1:
-    let carriedColumn = columns[rightIndex]
-    var leftIndex = rightIndex - 1
-    while leftIndex >= 0 and columns[leftIndex] > carriedColumn:
-      columns[leftIndex + 1] = columns[leftIndex]
-      leftIndex -= 1
-    columns[leftIndex + 1] = carriedColumn
-
 let blockCount = nextInt(inputData, scanPos)
 for blockIndex in 0 .. blockCount - 1:
   let rowCount = nextInt(inputData, scanPos)
   let columnCount = nextInt(inputData, scanPos)
-  var initialColumns = newSeq[string](columnCount)
-  var finalColumns = newSeq[string](columnCount)
-  for columnIndex in 0 .. columnCount - 1:
-    initialColumns[columnIndex] = ""
-    finalColumns[columnIndex] = ""
-  for rowIndex in 0 .. rowCount - 1:
-    for columnIndex in 0 .. columnCount - 1:
-      let pebbleColor = nextColor(inputData, scanPos)
-      if pebbleColor == 'B':
-        initialColumns[columnIndex].add '1'
-      else:
-        initialColumns[columnIndex].add '0'
-  for rowIndex in 0 .. rowCount - 1:
-    for columnIndex in 0 .. columnCount - 1:
-      let pebbleColor = nextColor(inputData, scanPos)
-      if pebbleColor == 'B':
-        finalColumns[columnIndex].add '1'
-      else:
-        finalColumns[columnIndex].add '0'
-  for columnIndex in 0 .. columnCount - 1:
-    initialColumns[columnIndex] = canonicalColumn(initialColumns[columnIndex])
-    finalColumns[columnIndex] = canonicalColumn(finalColumns[columnIndex])
-  sortColumns(initialColumns)
-  sortColumns(finalColumns)
-  var transformable = true
-  for columnIndex in 0 .. columnCount - 1:
-    if initialColumns[columnIndex] != finalColumns[columnIndex]:
-      transformable = false
-      break
-  if transformable:
+  let initialColumns = readGrid(inputData, scanPos, rowCount, columnCount)
+  let finalColumns = readGrid(inputData, scanPos, rowCount, columnCount)
+  if transformable(initialColumns, finalColumns):
     appendOutput("YES\n")
   else:
     appendOutput("NO\n")

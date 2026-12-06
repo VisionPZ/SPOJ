@@ -4,7 +4,7 @@
 
 ## Problem
 
-A signed array evolves under range additions, and each query asks for the largest prefix sum `S_i` whose index lies in a given range. Here `S_i` is the sum of array entries `1` through `i`.
+A signed array changes under range additions, and each query asks for the largest prefix sum `S_i` whose index lies in a given range. Here `S_i` is the sum of entries `1` through `i`.
 
 Input gives N, then N array values, then M operations. An update `0 x y k` adds `k` to entries `x` through `y`. A query `1 x y` asks for the maximum `S_i` with `x <= i <= y`. Output one line per query.
 
@@ -40,27 +40,28 @@ Sample output:
 
 ## Idea
 
-Treat the array as shelves in a warehouse, each holding a fixed number of boxes. A full shelf gets a single sticky note recording the change, like marking the whole shelf at once. Only the two boundary shelves need individual repacking.
+Picture each block as a stack of cards. Adding the same number to every card tilts the whole stack; the tallest point can be found with one lookup instead of re-measuring every card.
 
-The algorithm is sqrt decomposition with lazy tags per block. Each block caches its prefix sums and largest prefix. A full-block update changes only the lazy tag and sum, then rebuilds that block on demand.
+The algorithm is sqrt decomposition with a convex hull per block. A whole-block update only changes a lazy value. A whole-block query evaluates that block's upper hull at the lazy value, which finds the best prefix in logarithmic time.
 
-A per-element scan would cost O(N) per operation, which is too slow at M = 50000.
+Scanning every entry would cost O(N) per operation. Blocks make each operation cost about O(512) for the two edge blocks plus O(N / 512) whole-block lookups.
 
 ## Why It Works
 
-1. Splitting the array into blocks of 512 entries leaves at most about 100 blocks for N = 50000.
-2. An update touching a whole block changes every entry there by the same increment, so one lazy tag records it.
-3. A partial block touches at most 512 entries, which are updated directly.
-4. Rebuilding a block recomputes its prefix sums and its largest prefix in one pass.
-5. A query joins full blocks by their cached sums and scans only the two boundary blocks.
+1. The array is split into blocks of 512 entries.
+2. Inside a block, prefix sums are written as `P[k] + lazy * k`, where `P[k]` sums the stored entries and `lazy` is the block tag.
+3. For a fixed `lazy`, the best `k` is the point of the block's upper hull of `(k, P[k])` with the largest `P[k] + lazy * k`.
+4. Adding the same increment to a whole block changes only `lazy`; the hull stays valid.
+5. A partial update touches at most 512 stored entries and rebuilds that block's hull.
+6. A query combines whole-block maxima with the sum of all earlier blocks.
 
 | term | meaning |
 |---|---|
 | `blockWidth` | number of entries in one block, fixed at 512 |
 | `blockLazy` | increment applied to every entry of a block |
-| `blockPrefixes` | running sum from the block start to each entry |
-| `blockBestPrefix` | largest running sum inside a block |
-| `passedTotal` | sum of all entries before the block being scanned |
+| `blockPrefix` | prefix sums of the stored entries inside one block |
+| `hullIndex` | upper-hull offsets for one block |
+| `passedTotal` | sum of all entries before the position being measured |
 
 The sample first query reads prefix sums at indices 3 and 4:
 
@@ -107,95 +108,140 @@ var baseValues = newSeq[int64](0)
 var blockOffsets = newSeq[int](0)
 var blockLazy = newSeq[int64](0)
 var blockTotals = newSeq[int64](0)
-var blockBestPrefix = newSeq[int64](0)
-var blockPrefixes = newSeq[int64](0)
-var blockReady = newSeq[bool](0)
+var blockPrefix = newSeq[int64](0)
+var prefixOffsets = newSeq[int](0)
+var hullIndex: seq[seq[int]] = @[]
 ```
 
 The minus branch handles negative values and updates.
-Each block stores a lazy increment and cached sums.
-All sums use int64 for the stated bounds.
+Each block keeps a lazy tag, its prefix sums and its hull.
 
-**Block rebuild and update.** A dirty block is rebuilt once, and updates separate whole blocks from edges.
+**Hull and rebuild.** A block rebuild writes prefix sums and the upper hull in one pass.
 
 ```nim
-proc ensureBlock(blockIndex: int) =
-  if blockReady[blockIndex]:
-    return
+proc prefixAt(blockIndex, offsetValue: int): int64 =
+  return blockPrefix[prefixOffsets[blockIndex] + offsetValue]
+
+proc rebuildBlock(blockIndex: int) =
   let startIndex = blockOffsets[blockIndex]
   let stopIndex = blockOffsets[blockIndex + 1]
+  let blockLength = stopIndex - startIndex
   var runningTotal: int64 = 0
-  var bestTotal: int64 = -(1 shl 60)
-  for position in startIndex ..< stopIndex:
-    runningTotal = runningTotal + baseValues[position] + blockLazy[blockIndex]
-    blockPrefixes[position] = runningTotal
-    if runningTotal > bestTotal:
-      bestTotal = runningTotal
+  blockPrefix[prefixOffsets[blockIndex]] = 0
+  for offsetValue in 1 .. blockLength:
+    runningTotal = runningTotal + baseValues[startIndex + offsetValue - 1]
+    blockPrefix[prefixOffsets[blockIndex] + offsetValue] = runningTotal
   blockTotals[blockIndex] = runningTotal
-  blockBestPrefix[blockIndex] = bestTotal
-  blockReady[blockIndex] = true
+  var hull = newSeq[int](blockLength)
+  var hullSize = 0
+  for offsetValue in 1 .. blockLength:
+    while hullSize >= 2:
+      let firstOffset = hull[hullSize - 2]
+      let secondOffset = hull[hullSize - 1]
+      let firstSpan = int64(secondOffset - firstOffset)
+      let secondSpan = int64(offsetValue - secondOffset)
+      let firstRise = prefixAt(blockIndex, secondOffset) - prefixAt(blockIndex, firstOffset)
+      let secondRise = prefixAt(blockIndex, offsetValue) - prefixAt(blockIndex, secondOffset)
+      if firstSpan * secondRise - firstRise * secondSpan >= 0:
+        hullSize = hullSize - 1
+      else:
+        break
+    hull[hullSize] = offsetValue
+    hullSize = hullSize + 1
+  hull.setLen(hullSize)
+  hullIndex[blockIndex] = hull
 
+proc hullMaximum(blockIndex: int): int64 =
+  let lazyValue = blockLazy[blockIndex]
+  let hull = hullIndex[blockIndex]
+  var lowIndex = 0
+  var highIndex = hull.len - 1
+  while lowIndex < highIndex:
+    let middleIndex = (lowIndex + highIndex) shr 1
+    let leftValue = prefixAt(blockIndex, hull[middleIndex]) +
+                    lazyValue * int64(hull[middleIndex])
+    let rightValue = prefixAt(blockIndex, hull[middleIndex + 1]) +
+                     lazyValue * int64(hull[middleIndex + 1])
+    if leftValue <= rightValue:
+      lowIndex = middleIndex + 1
+    else:
+      highIndex = middleIndex
+  let chosenOffset = hull[lowIndex]
+  return prefixAt(blockIndex, chosenOffset) + lazyValue * int64(chosenOffset)
+```
+
+The cross product drops hull points that can never be a maximum.
+A whole-block query binary-searches the hull for the best offset.
+
+**Update and query.** Whole blocks change one tag; edge blocks are repacked.
+
+```nim
 proc updateRange(leftIndex, rightIndex: int; increment: int64) =
   let firstBlock = leftIndex div blockWidth
   let lastBlock = rightIndex div blockWidth
-  for blockIndex in firstBlock .. lastBlock:
-    let startIndex = blockOffsets[blockIndex]
-    let stopIndex = blockOffsets[blockIndex + 1]
-    var segmentLeft = leftIndex
-    if segmentLeft < startIndex:
-      segmentLeft = startIndex
-    var segmentRight = rightIndex
-    if segmentRight >= stopIndex:
-      segmentRight = stopIndex - 1
-    if segmentLeft == startIndex and segmentRight == stopIndex - 1:
-      blockLazy[blockIndex] = blockLazy[blockIndex] + increment
-      blockTotals[blockIndex] = blockTotals[blockIndex] + increment * int64(stopIndex - startIndex)
-      blockReady[blockIndex] = false
-    else:
-      for position in segmentLeft .. segmentRight:
-        baseValues[position] = baseValues[position] + increment
-      blockTotals[blockIndex] = blockTotals[blockIndex] + increment * int64(segmentRight - segmentLeft + 1)
-      blockReady[blockIndex] = false
-```
+  if firstBlock == lastBlock:
+    for position in leftIndex .. rightIndex:
+      baseValues[position] = baseValues[position] + increment
+    rebuildBlock(firstBlock)
+    return
+  let firstStop = blockOffsets[firstBlock + 1]
+  for position in leftIndex ..< firstStop:
+    baseValues[position] = baseValues[position] + increment
+  rebuildBlock(firstBlock)
+  for blockIndex in firstBlock + 1 ..< lastBlock:
+    blockLazy[blockIndex] = blockLazy[blockIndex] + increment
+  let lastStart = blockOffsets[lastBlock]
+  for position in lastStart .. rightIndex:
+    baseValues[position] = baseValues[position] + increment
+  rebuildBlock(lastBlock)
 
-A ready block avoids repeated scans.
-Full blocks change only the lazy tag and total.
-Edge blocks change stored values directly.
-
-**Range query and driver.** Prefix sums are assembled from block totals and cached prefixes.
-
-```nim
 proc queryRange(leftIndex, rightIndex: int): int64 =
   let firstBlock = leftIndex div blockWidth
   let lastBlock = rightIndex div blockWidth
   var passedTotal: int64 = 0
-  for blockIndex in 0 ..< firstBlock:
-    passedTotal = passedTotal + blockTotals[blockIndex]
-
   var bestTotal: int64 = -(1 shl 60)
-  for blockIndex in firstBlock .. lastBlock:
-    ensureBlock(blockIndex)
-    let startIndex = blockOffsets[blockIndex]
-    let stopIndex = blockOffsets[blockIndex + 1]
-    var segmentLeft = leftIndex
-    if segmentLeft < startIndex:
-      segmentLeft = startIndex
-    var segmentRight = rightIndex
-    if segmentRight >= stopIndex:
-      segmentRight = stopIndex - 1
-    if segmentLeft == startIndex and segmentRight == stopIndex - 1:
-      let candidate = passedTotal + blockBestPrefix[blockIndex]
-      if candidate > bestTotal:
-        bestTotal = candidate
-      passedTotal = passedTotal + blockTotals[blockIndex]
-    else:
-      for position in segmentLeft .. segmentRight:
-        let candidate = passedTotal + blockPrefixes[position]
-        if candidate > bestTotal:
-          bestTotal = candidate
-      passedTotal = passedTotal + blockTotals[blockIndex]
+  for blockIndex in 0 ..< firstBlock:
+    passedTotal = passedTotal + blockTotals[blockIndex] +
+                  blockLazy[blockIndex] * int64(blockOffsets[blockIndex + 1] -
+                                                blockOffsets[blockIndex])
+  if firstBlock == lastBlock:
+    passedTotal = passedTotal +
+                  prefixAt(firstBlock, leftIndex - blockOffsets[firstBlock]) +
+                  blockLazy[firstBlock] * int64(leftIndex - blockOffsets[firstBlock])
+    for position in leftIndex .. rightIndex:
+      passedTotal = passedTotal + baseValues[position] + blockLazy[firstBlock]
+      if passedTotal > bestTotal:
+        bestTotal = passedTotal
+    return bestTotal
+  passedTotal = passedTotal +
+                prefixAt(firstBlock, leftIndex - blockOffsets[firstBlock]) +
+                blockLazy[firstBlock] * int64(leftIndex - blockOffsets[firstBlock])
+  let firstStop = blockOffsets[firstBlock + 1]
+  for position in leftIndex ..< firstStop:
+    passedTotal = passedTotal + baseValues[position] + blockLazy[firstBlock]
+    if passedTotal > bestTotal:
+      bestTotal = passedTotal
+  for blockIndex in firstBlock + 1 ..< lastBlock:
+    let candidate = passedTotal + hullMaximum(blockIndex)
+    if candidate > bestTotal:
+      bestTotal = candidate
+    passedTotal = passedTotal + blockTotals[blockIndex] +
+                  blockLazy[blockIndex] * int64(blockOffsets[blockIndex + 1] -
+                                                blockOffsets[blockIndex])
+  let lastStart = blockOffsets[lastBlock]
+  for position in lastStart .. rightIndex:
+    passedTotal = passedTotal + baseValues[position] + blockLazy[lastBlock]
+    if passedTotal > bestTotal:
+      bestTotal = passedTotal
   return bestTotal
+```
 
+The first partial block starts from the sum of all earlier blocks.
+Every full block adds its best hull value and its total, in order.
+
+**Driver.** One input buffer, one output buffer.
+
+```nim
 var outputBuffer = ""
 
 proc appendOutput(text: string) =
@@ -212,14 +258,18 @@ blockCount = (sequenceLength + blockWidth - 1) div blockWidth
 blockOffsets = newSeq[int](blockCount + 1)
 blockLazy = newSeq[int64](blockCount)
 blockTotals = newSeq[int64](blockCount)
-blockBestPrefix = newSeq[int64](blockCount)
-blockPrefixes = newSeq[int64](sequenceLength)
-blockReady = newSeq[bool](blockCount)
+blockPrefix = newSeq[int64](sequenceLength + blockCount + 1)
+prefixOffsets = newSeq[int](blockCount + 1)
+hullIndex = newSeq[seq[int]](blockCount)
 for blockIndex in 0 .. blockCount - 1:
   blockOffsets[blockIndex] = blockIndex * blockWidth
 blockOffsets[blockCount] = sequenceLength
+prefixOffsets[0] = 0
 for blockIndex in 0 .. blockCount - 1:
-  ensureBlock(blockIndex)
+  prefixOffsets[blockIndex + 1] = prefixOffsets[blockIndex] +
+                                  blockOffsets[blockIndex + 1] - blockOffsets[blockIndex] + 1
+for blockIndex in 0 .. blockCount - 1:
+  rebuildBlock(blockIndex)
 
 let operationCount = nextInt(inputData, scanPos)
 for operationIndex in 0 .. operationCount - 1:
@@ -239,9 +289,7 @@ stdout.write outputBuffer
 outputBuffer.setLen 0
 ```
 
-A whole block contributes one cached maximum.
-Boundary blocks contribute one prefix per entry.
-Answers accumulate in one output buffer.
+Answers accumulate in one buffer and flush at 128 KiB.
 
 ## Complexity
 
@@ -250,15 +298,15 @@ Each operation touches at most two edge blocks and all whole blocks between them
 | phase | time | space |
 |---|---|---|
 | input read | one pass over array and operations | one input string |
-| block rebuild | one scan of at most 512 entries | prefix array of N entries |
+| block rebuild | one scan of at most 512 entries | prefix and hull arrays |
 | update | two edge scans plus one tag per full block | block tag arrays |
-| query | one max per full block plus two edge scans | block buffer |
+| query | one hull search per full block plus two edge scans | block buffer |
 
-Rebuild work is paid at most once between updates to a block.
+Rebuild work is paid only when a partial update touches a block.
 
 | measure | Big O |
 |---|---|
-| time | O((N / 512 + 512) M) |
+| time | O((N / 512) log 512 + 512) per operation |
 | space | O(N) |
 
 A direct per-element scan would cost O(N) per operation.

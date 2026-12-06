@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const flushBlockBytes = 1 shl 17
 const modulusMask = 4294967295'u64
 const wideModulusMask = 8589934591'u64

@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const firstDigitValue = 48
 const flushBlockBytes = 1 shl 18
 const witnessBases: array[12, uint64] = [2'u64, 3'u64, 5'u64, 7'u64, 11'u64, 13'u64,

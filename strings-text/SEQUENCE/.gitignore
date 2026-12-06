@@ -1,0 +1,6 @@
+build/
+.nimcache/
+solution
+sol
+*.exe
+__pycache__/

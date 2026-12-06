@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const flushBlockBytes = 1 shl 17
 const negativeInfinity = -1000000000000000000'i64
 const positiveInfinity = 1000000000000000000'i64

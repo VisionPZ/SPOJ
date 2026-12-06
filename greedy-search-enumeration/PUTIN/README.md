@@ -6,7 +6,7 @@
 
 Count integer points B in a K-dimensional space. They stay off every axis and have coordinate sum at most S. Each given point a_i must dominate at least one coordinate. Print one large integer per test case.
 
-The first line gives the number of test cases. Each case gives K, S, M, then M points with K non-negative coordinates. No two given points match and none lies on an axis. A valid B has all coordinates positive, and for each given point at least one coordinate of B is strictly smaller.
+The first line gives the number of test cases. Each case gives K, S, M, then M points with K non-negative coordinates. No two given points match and none lies on any coordinate axis (every point has at least two positive coordinates). A valid B has non-negative coordinates, at least two positive coordinates, coordinate sum at most S, and for each given point at least one coordinate of B is strictly smaller.
 
 | item | bound |
 |---|---|
@@ -40,13 +40,12 @@ Enumerating every candidate point would take C(S, K) steps, which explodes at th
 
 ## Why It Works
 
-1. A point off every axis has all coordinates at least one.
+1. A non-negative point lies on a coordinate axis when at most one coordinate is positive, so a valid point has at least two positive coordinates.
 2. A point B fails the strict condition for a_i exactly when every coordinate of B is at least the matching coordinate of a_i.
-3. The answer is the number of positive vectors with sum at most S minus the vectors dominating at least one given point.
-4. Vectors dominating a chosen set of points are the vectors dominating their coordinatewise maximum.
+3. The universe of non-negative vectors with sum at most S off every coordinate axis has size C(S + K, K) - K * S - 1 (subtracting the origin and K * S axis points).
+4. Because every given point has at least two positive coordinates, the coordinatewise maximum of any non-empty subset also has at least two positive coordinates, so every vector dominating it is already off every coordinate axis.
 5. If that maximum has coordinate sum T, the count is C(S - T + K, K), or zero when T exceeds S.
-6. The universe of positive vectors with sum at most S has size C(S, K).
-7. Odd subsets are subtracted and even subsets are added, which removes every overlap exactly once.
+6. Odd subsets are subtracted and even subsets are added, which removes every overlap exactly once.
 
 | term | meaning |
 |---|---|
@@ -61,7 +60,7 @@ Each term is a binomial coefficient with K fixed and the upper index at most S +
 A script expanded the sample by inclusion–exclusion.
 
 ```
-K = 2 S = 4 universe C(4,2) = 6
+K = 2 S = 4 universe C(6,2) - 2*4 - 1 = 6
 subset [(1, 3)] max [1, 3] sum 4 term C(2,2) = 1 sign -
 subset [(2, 1)] max [2, 1] sum 3 term C(3,2) = 3 sign -
 subset [(1, 3), (2, 1)] max [2, 3] sum 5 term C(1,2) = 0 sign +
@@ -197,28 +196,27 @@ var currentMaximum: seq[int64]
 var positiveTotal: seq[int32]
 var negativeTotal: seq[int32]
 
-proc visitSubsets(pointIndex: int, chosenCount: int) =
+proc visitSubsets(pointIndex: int, chosenCount: int, currentSum: int64) =
   if pointIndex == activePoints.len:
     if chosenCount == 0:
       return
-    var maximumSum: int64 = 0
-    for axis in 0 ..< activeDimension:
-      maximumSum += currentMaximum[axis]
-    if maximumSum <= int64(activeBudget):
-      let termIndex = int(int64(activeBudget) - maximumSum) + activeDimension
-      let termValue = activeTable[termIndex]
-      if chosenCount mod 2 == 1:
-        negativeTotal = addBig(negativeTotal, termValue)
-      else:
-        positiveTotal = addBig(positiveTotal, termValue)
+    let termIndex = int(int64(activeBudget) - currentSum) + activeDimension
+    let termValue = activeTable[termIndex]
+    if chosenCount mod 2 == 1:
+      negativeTotal = addBig(negativeTotal, termValue)
+    else:
+      positiveTotal = addBig(positiveTotal, termValue)
     return
-  visitSubsets(pointIndex + 1, chosenCount)
+  visitSubsets(pointIndex + 1, chosenCount, currentSum)
   var savedMaximum = newSeq[int64](activeDimension)
+  var nextSum = currentSum
   for axis in 0 ..< activeDimension:
     savedMaximum[axis] = currentMaximum[axis]
     if activePoints[pointIndex][axis] > currentMaximum[axis]:
+      nextSum += activePoints[pointIndex][axis] - currentMaximum[axis]
       currentMaximum[axis] = activePoints[pointIndex][axis]
-  visitSubsets(pointIndex + 1, chosenCount + 1)
+  if nextSum <= int64(activeBudget):
+    visitSubsets(pointIndex + 1, chosenCount + 1, nextSum)
   for axis in 0 ..< activeDimension:
     currentMaximum[axis] = savedMaximum[axis]
 ```
@@ -249,7 +247,11 @@ for caseIndex in 0 ..< caseCount:
   for pointIndex in 0 ..< pointCount:
     currentCase.points[pointIndex] = newSeq[int64](currentCase.dimension)
     for axis in 0 ..< currentCase.dimension:
-      currentCase.points[pointIndex][axis] = nextInt64(inputData, scanPos)
+      let coord = nextInt64(inputData, scanPos)
+      if coord > int64(currentCase.budget + 1):
+        currentCase.points[pointIndex][axis] = int64(currentCase.budget + 1)
+      else:
+        currentCase.points[pointIndex][axis] = coord
   allCases[caseIndex] = currentCase
 
 var largestBudget = newSeq[int](maximumDimension + 1)
@@ -269,9 +271,10 @@ for currentCase in allCases:
   activeBudget = currentCase.budget
   activeTable = binomialTables[activeDimension]
   currentMaximum = newSeq[int64](activeDimension)
-  positiveTotal = activeTable[activeBudget]
+  let axisPoints = @[int32(activeDimension * activeBudget + 1)]
+  positiveTotal = subBig(activeTable[activeBudget + activeDimension], axisPoints)
   negativeTotal = @[]
-  visitSubsets(0, 0)
+  visitSubsets(0, 0, 0)
   let answer = subBig(positiveTotal, negativeTotal)
   appendOutput(toStringBig(answer))
   outputBuffer.add '\n'
@@ -281,7 +284,7 @@ outputBuffer.setLen 0
 ```
 
 All cases are read before tables are built.
-The universe term is C(S, K), stored at index S.
+The universe term is C(S + K, K) - K * S - 1.
 Each printed answer ends with one newline.
 
 ## Complexity
