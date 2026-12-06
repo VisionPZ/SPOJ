@@ -9,7 +9,7 @@ Input numbers may use plain decimals or exponent notation.
 Negative values and values past pi also occur in probe data.
 | item | bound |
 |---|---|
-| test cases | first input line; generated inputs use about 160 |
+| test cases | first input line; the stress suite uses 1500 |
 | input | 0 <= x < pi, at most 101 decimal digits |
 | output | 101 significant digits, zeros and point removed |
 | working digits | 380 fractional digits |
