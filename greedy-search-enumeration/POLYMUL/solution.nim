@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const flushBlockBytes = 1 shl 17
 const firstModulus = 998244353'i64
 const secondModulus = 1004535809'i64
