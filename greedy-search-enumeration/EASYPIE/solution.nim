@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const firstDigitValue = 48
 const firstUpperCaseValue = 65
 const firstLowerCaseValue = 97
