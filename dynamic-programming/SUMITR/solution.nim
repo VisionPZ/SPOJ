@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 import strutils,sequtils
 var s=stdin.readAll
 var a=s.splitWhitespace.map(parseInt)
