@@ -35,30 +35,32 @@ The two blocks come from the statement and drive the checks.
 
 ## Idea
 
-Think of replacing one tile in a mosaic: only its two neighbors and the other tile's two neighbors change. Write each candidate's cost as a V-shaped function of height, then sweep heights with nine range-minimum trees to find the best partner.
+Think of replacing one tile in a mosaic: only the tile's two neighbors and the other tile's two neighbors change. Write every candidate's cost as a V-shaped function of height, then sweep heights with a range-minimum tree to find the best partner.
 
-The program sorts inner trees by height and moves each tree through three cost states as the sweep passes its neighbors. Each event and each query costs O(log n). Testing all pairs directly costs O(n^2).
+The program sorts the inner trees by height. As the sweep passes a neighbor boundary, one tree moves to a new cost state. A single tree with nine minima per node answers all state and offset combinations for one range. Each event and each query costs O(log n). Testing all pairs directly costs O(n^2).
 
-A few range-minimum trees replace the quadratic pair search.
+The trick is that a swap's cost change splits into one term for the first position and one term for the second. Each term is a V-shaped function of the incoming height. A height-ordered sweep keeps the best unseen partner in a small set of range minima.
+
+Takeaway: sort by height, move each tree through three states, and read the best partner from nine range minima.
 
 ## Why It Works
 
-1. For an inner tree, replacing height x costs a constant plus twice the distance from x to its neighbor interval.
-2. The constants cancel in a swap, leaving twice the sum of two distance changes.
-3. Each candidate's contribution changes slope only at its neighbor interval bounds.
-4. Sorting candidates by height lets one sweep move each tree through three states.
-5. Range queries on height splits the best partner into below, inside and above cases.
-6. Three states times three height offsets give nine trees with constant query work.
-7. End trees and neighbor positions use a direct O(1) swap check.
+1. For an inner tree at height x, replacing x costs a constant plus twice the distance from x to its neighbor interval.
+2. In a swap the two old local costs cancel, leaving twice the sum of two distance changes.
+3. A candidate's cost slope changes only when the swept height crosses its neighbor interval bounds.
+4. Sorting candidates by height lets one sweep move each tree through three states: below, inside, above.
+5. A range query over ranks splits partners into below, inside and above cases.
+6. Three states times three height offsets give nine minima per tree node.
+7. End trees, adjacent pairs and swaps with either end use a direct O(1) check, so the nine-slot tree only handles non-adjacent inner pairs.
 
 | term | meaning |
 |---|---|
-| `distanceValue` | distance from a height to its neighbor interval |
-| `stateTrees` | nine range-minimum trees for states and offsets |
+| `distanceValue` | distance from one height to a neighbor interval |
+| `stateTrees` | one range-minimum tree with nine values per node |
 | `moveEvents` | neighbor-boundary crossings in sweep order |
 | `swapDelta` | direct cost change for one pair |
 
-The sweep finds the best inner partner while direct checks cover the boundary cases.
+The sweep finds the best inner partner, and the direct checks cover every boundary case.
 
 A traced example uses the sample row:
 
@@ -73,11 +75,9 @@ The sample reports the same minimum for each position.
 
 ## Code
 
-**Input reader, output buffer and numeric helpers.**
+**Input, output and small helpers.** The reader loads the whole stream, and one buffer carries all output.
 
 ```nim
-import algorithm
-
 const flushBlockBytes = 1 shl 17
 const treeInfinity: int64 = 1000000000000000000
 
@@ -106,14 +106,6 @@ proc appendOutput(text: string) =
     stdout.write outputBuffer
     outputBuffer.setLen 0
 
-```
-
-magnitude avoids signed overflow in differences.
-distanceToRange measures distance to a neighbor interval.
-
-**Range-minimum tree and sweep helpers.**
-
-```nim
 proc magnitude(value: int64): int64 =
   if value < 0:
     return -value
@@ -125,45 +117,79 @@ proc distanceToRange(value: int64, low: int64, high: int64): int64 =
   if value > high:
     return value - high
   return 0
+```
 
-type MinTree = object
+`magnitude` avoids signed overflow in differences, and `distanceToRange` measures distance to a neighbor interval.
+
+**Nine-slot range-minimum tree.** One node holds the nine minima, and one update writes only the three slots of one state.
+
+```nim
+type NineTree = object
   size: int
-  nodes: seq[int64]
+  nodes: seq[array[9, int64]]
 
-proc newMinTree(count: int): MinTree =
+proc newNineTree(count: int): NineTree =
   var size = 1
   while size < count:
     size = size * 2
-  var nodes = newSeq[int64](2 * size)
+  var nodes = newSeq[array[9, int64]](2 * size)
   for nodeIndex in 0 .. nodes.len - 1:
-    nodes[nodeIndex] = treeInfinity
-  return MinTree(size: size, nodes: nodes)
+    for slot in 0 .. 8:
+      nodes[nodeIndex][slot] = treeInfinity
+  return NineTree(size: size, nodes: nodes)
 
-proc setLeaf(tree: var MinTree, index: int, value: int64) =
+proc setTriple(tree: var NineTree, index: int, slotBase: int,
+               first: int64, second: int64, third: int64) =
   var position = index + tree.size
-  tree.nodes[position] = value
-  position = position div 2
+  if tree.nodes[position][slotBase] == first and
+      tree.nodes[position][slotBase + 1] == second and
+      tree.nodes[position][slotBase + 2] == third:
+    return
+  tree.nodes[position][slotBase] = first
+  tree.nodes[position][slotBase + 1] = second
+  tree.nodes[position][slotBase + 2] = third
+  position = position shr 1
   while position >= 1:
-    tree.nodes[position] = min(tree.nodes[position * 2], tree.nodes[position * 2 + 1])
-    position = position div 2
+    let leftNode = position * 2
+    let newFirst = min(tree.nodes[leftNode][slotBase], tree.nodes[leftNode + 1][slotBase])
+    let newSecond = min(tree.nodes[leftNode][slotBase + 1], tree.nodes[leftNode + 1][slotBase + 1])
+    let newThird = min(tree.nodes[leftNode][slotBase + 2], tree.nodes[leftNode + 1][slotBase + 2])
+    if tree.nodes[position][slotBase] == newFirst and
+        tree.nodes[position][slotBase + 1] == newSecond and
+        tree.nodes[position][slotBase + 2] == newThird:
+      return
+    tree.nodes[position][slotBase] = newFirst
+    tree.nodes[position][slotBase + 1] = newSecond
+    tree.nodes[position][slotBase + 2] = newThird
+    position = position shr 1
 
-proc queryRange(tree: MinTree, left: int, right: int): int64 =
+proc queryNine(tree: NineTree, left: int, right: int): array[9, int64] =
+  var result: array[9, int64]
+  for slot in 0 .. 8:
+    result[slot] = treeInfinity
   if left > right:
-    return treeInfinity
+    return result
   var lowCursor = left + tree.size
   var highCursor = right + tree.size
-  var best = treeInfinity
   while lowCursor <= highCursor:
-    if (lowCursor mod 2) == 1:
-      best = min(best, tree.nodes[lowCursor])
+    if (lowCursor and 1) == 1:
+      for slot in 0 .. 8:
+        result[slot] = min(result[slot], tree.nodes[lowCursor][slot])
       lowCursor += 1
-    if (highCursor mod 2) == 0:
-      best = min(best, tree.nodes[highCursor])
+    if (highCursor and 1) == 0:
+      for slot in 0 .. 8:
+        result[slot] = min(result[slot], tree.nodes[highCursor][slot])
       highCursor -= 1
-    lowCursor = lowCursor div 2
-    highCursor = highCursor div 2
-  return best
+    lowCursor = lowCursor shr 1
+    highCursor = highCursor shr 1
+  return result
+```
 
+`setTriple` stops as soon as no ancestor minimum changes. `queryNine` visits each canonical node once and keeps nine running minima.
+
+**Events and bounds.** The sweep needs sorted boundary crossings and binary searches over sorted heights.
+
+```nim
 type MoveEvent = object
   coordinate: int64
   treeIndex: int
@@ -204,14 +230,11 @@ proc upperBound(values: seq[int64], target: int64): int =
     else:
       high = middle
   return low
-
 ```
 
-Each tree stores minima over a power-of-two node array.
-Events carry a coordinate, a tree rank and a target state.
-lowerBound and upperBound split candidates by height.
+Events carry a height, a tree rank and a target state. The bounds split candidates into below, inside and above the neighbor interval.
 
-**Base disorder and local swap cost.**
+**Base disorder and local swap cost.** The direct checks cover the two ends and every adjacent pair.
 
 ```nim
 let treeCount = nextInt(inputData, scanPos)
@@ -259,16 +282,14 @@ for position in [1, treeCount]:
     if other != position:
       let change = if position < other: swapDelta(position, other) else: swapDelta(other, position)
       answers[position] = min(answers[position], baseDisorder + change)
-
-var interiorPositions = newSeq[int](treeCount - 2)
 ```
 
-Inner trees use a neighbor interval and twice its distance.
-Adjacent swaps recompute only the three touched edges.
+An inner tree stores its neighbor interval. An adjacent swap touches three edges, and a non-adjacent swap adds two independent local changes.
 
-**Height sweep and final answers.**
+**Height sweep.** Ranks order the inner trees, events move them between states, and queries read the best partner.
 
 ```nim
+var interiorPositions = newSeq[int](treeCount - 2)
 for position in 2 .. treeCount - 1:
   interiorPositions[position - 2] = position
 interiorPositions.sort(proc(left: int, right: int): int = ascendingHeight(heights, left, right))
@@ -279,17 +300,13 @@ for rank in 0 .. interiorPositions.len - 1:
   heightAtRank[rank] = heights[position]
   rankOfPosition[position] = rank
 
-var stateTrees: array[0 .. 2, array[0 .. 2, MinTree]]
-for state in 0 .. 2:
-  for offset in 0 .. 2:
-    stateTrees[state][offset] = newMinTree(interiorPositions.len)
+var stateTrees = newNineTree(interiorPositions.len)
 
 for position in 2 .. treeCount - 1:
   let rank = rankOfPosition[position]
   let firstValue = lowNeighbor[position] - distanceValue[position]
-  stateTrees[0][0].setLeaf(rank, firstValue - heights[position])
-  stateTrees[0][1].setLeaf(rank, firstValue)
-  stateTrees[0][2].setLeaf(rank, firstValue + heights[position])
+  stateTrees.setTriple(rank, 0, firstValue - heights[position], firstValue,
+                       firstValue + heights[position])
 
 var moveEvents = newSeq[MoveEvent](2 * interiorPositions.len)
 var eventCount = 0
@@ -317,9 +334,10 @@ for queryIndex in 0 .. interiorPositions.len - 1:
     else:
       baseValue = -highNeighbor[movedPosition] - distanceValue[movedPosition]
     var offsetValues = [-heights[movedPosition], 0, heights[movedPosition]]
-    for offset in 0 .. 2:
-      stateTrees[target][offset].setLeaf(moveEvent.treeIndex, baseValue + offsetValues[offset])
-      stateTrees[target - 1][offset].setLeaf(moveEvent.treeIndex, treeInfinity)
+    stateTrees.setTriple(moveEvent.treeIndex, target * 3, baseValue + offsetValues[0],
+                         baseValue + offsetValues[1], baseValue + offsetValues[2])
+    stateTrees.setTriple(moveEvent.treeIndex, (target - 1) * 3,
+                         treeInfinity, treeInfinity, treeInfinity)
     eventCursor += 1
 
   var excludedCount = 0
@@ -339,8 +357,7 @@ for queryIndex in 0 .. interiorPositions.len - 1:
       excludedRanks[excludedCount] = rank
       excludedPositions[excludedCount] = candidatePosition
       excludedCount += 1
-      for offset in 0 .. 2:
-        stateTrees[currentState][offset].setLeaf(rank, treeInfinity)
+      stateTrees.setTriple(rank, currentState * 3, treeInfinity, treeInfinity, treeInfinity)
     candidatePosition += 1
 
   let lowEnd = lowerBound(heightAtRank, lowNeighbor[position]) - 1
@@ -348,19 +365,23 @@ for queryIndex in 0 .. interiorPositions.len - 1:
   let middleEnd = upperBound(heightAtRank, highNeighbor[position]) - 1
   let highStart = middleEnd + 1
   var bestCross = treeInfinity
-  for state in 0 .. 2:
-    var common: int64 = 0
-    if state == 0:
-      common = -currentHeight
-    elif state == 2:
-      common = currentHeight
-    let lowValue = stateTrees[state][0].queryRange(0, lowEnd) + common +
-                   lowNeighbor[position] - distanceValue[position]
-    let middleValue = stateTrees[state][1].queryRange(middleStart, middleEnd) + common -
-                      distanceValue[position]
-    let highValue = stateTrees[state][2].queryRange(highStart, heightAtRank.len - 1) + common -
-                    highNeighbor[position] - distanceValue[position]
-    bestCross = min(bestCross, min(lowValue, min(middleValue, highValue)))
+  if lowEnd >= 0 or middleStart <= middleEnd or highStart <= heightAtRank.len - 1:
+    let lowValues = stateTrees.queryNine(0, lowEnd)
+    let middleValues = stateTrees.queryNine(middleStart, middleEnd)
+    let highValues = stateTrees.queryNine(highStart, heightAtRank.len - 1)
+    for state in 0 .. 2:
+      var common: int64 = 0
+      if state == 0:
+        common = -currentHeight
+      elif state == 2:
+        common = currentHeight
+      let lowValue = lowValues[state * 3] + common +
+                     lowNeighbor[position] - distanceValue[position]
+      let middleValue = middleValues[state * 3 + 1] + common -
+                        distanceValue[position]
+      let highValue = highValues[state * 3 + 2] + common -
+                      highNeighbor[position] - distanceValue[position]
+      bestCross = min(bestCross, min(lowValue, min(middleValue, highValue)))
   if bestCross < treeInfinity div 2:
     answers[position] = min(answers[position], baseDisorder + 2 * bestCross)
 
@@ -383,9 +404,15 @@ for queryIndex in 0 .. interiorPositions.len - 1:
     else:
       baseValue = -highNeighbor[excludedPosition] - distanceValue[excludedPosition]
     var offsetValues = [-heights[excludedPosition], 0, heights[excludedPosition]]
-    for offset in 0 .. 2:
-      stateTrees[excludedState][offset].setLeaf(rank, baseValue + offsetValues[offset])
+    stateTrees.setTriple(rank, excludedState * 3, baseValue + offsetValues[0],
+                         baseValue + offsetValues[1], baseValue + offsetValues[2])
+```
 
+Events move a tree from the low state to the inside state and then to the high state. Adjacent positions are hidden during the cross query, then restored from the saved values.
+
+**Final output.** Each answer is one line in the shared output buffer.
+
+```nim
 for position in 1 .. treeCount:
   appendOutput($answers[position])
   outputBuffer.add '\n'
@@ -394,27 +421,25 @@ stdout.write outputBuffer
 outputBuffer.setLen 0
 ```
 
-Nine trees hold candidate values for the three offsets.
-Events move a tree into its next state at each boundary.
-Excluded neighbors are removed, queried, then restored.
+The buffer flushes in blocks, so the 50 000-line output costs one stream pass.
 
 ## Complexity
 
-The sweep processes each tree once and each query once.
+The sweep touches each tree a constant number of times.
 
 | phase | time | space |
 |---|---|---|
-| input read | one pass over n heights | one input string |
-| setup | sort inner trees and build events | arrays of n values |
-| height sweep | n events and n queries | nine trees of size n |
-| direct checks | O(1) per boundary pair | none extra |
-| output | one buffered line per tree | block buffer |
-
-The nine range-minimum trees dominate the phase table.
+| input read | O(n) | O(n) |
+| sort and events | O(n log n) | O(n) |
+| height sweep | O(n log n), nine values per node | O(9 n) |
+| direct checks | O(1) per boundary pair | O(1) |
+| output | O(n) | block buffer |
 
 | measure | Big O |
 |---|---|
 | time | O(n log n) |
 | space | O(n) |
 
-Checking every pair would cost O(n^2) time.
+Here n is the number of trees. The nine-slot tree keeps the constant small: each event updates one path, and each position makes three range queries. Checking every pair instead costs O(n^2) time.
+
+Takeaway: the sweep turns a quadratic partner search into a logarithmic range query per position.
