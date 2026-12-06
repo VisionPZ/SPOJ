@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const flushBlockBytes = 1 shl 17
 const totalMinutes = 1440
 const digitSegments: array[10, array[7, int]] = [
