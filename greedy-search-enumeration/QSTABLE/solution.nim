@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 import hashes
 
 const flushBlockBytes = 1 shl 17
@@ -107,6 +110,7 @@ for edgeIndex in 0 .. notedRelationships - 1:
 
 var discovery = newSeq[int](vertexCount)
 var lowValue = newSeq[int](vertexCount)
+var componentRoot = newSeq[int](vertexCount)
 var treeParent = newSeq[int](vertexCount)
 var parentEdge = newSeq[int](vertexCount)
 var subtreeEnd = newSeq[int](vertexCount)
@@ -121,6 +125,7 @@ for rootVertex in 0 .. vertexCount - 1:
   var dfsStack = newSeq[int](0)
   discovery[rootVertex] = searchTimer + 1
   lowValue[rootVertex] = searchTimer + 1
+  componentRoot[rootVertex] = rootVertex
   searchTimer += 1
   dfsStack.add rootVertex
   while dfsStack.len > 0:
@@ -134,6 +139,7 @@ for rootVertex in 0 .. vertexCount - 1:
       if discovery[neighborVertex] == 0:
         treeParent[neighborVertex] = currentVertex
         parentEdge[neighborVertex] = currentEdge
+        componentRoot[neighborVertex] = rootVertex
         discovery[neighborVertex] = searchTimer + 1
         lowValue[neighborVertex] = searchTimer + 1
         searchTimer += 1
@@ -162,10 +168,11 @@ for queryIndex in 0 .. queryCount - 1:
   let personB = querySecond[queryIndex]
   let personC = queryThird[queryIndex]
   var stable = false
+  let originallyConnected = componentRoot[personA] == componentRoot[personB]
   if queryKinds[queryIndex] == 1:
     let personD = queryFourth[queryIndex]
     if not hasEdge(personC, personD):
-      stable = true
+      stable = originallyConnected
     else:
       var separatingChild = -1
       var bridgeParent = -1
@@ -176,13 +183,13 @@ for queryIndex in 0 .. queryCount - 1:
         separatingChild = personC
         bridgeParent = personD
       if separatingChild < 0 or lowValue[separatingChild] <= discovery[bridgeParent]:
-        stable = true
+        stable = originallyConnected
       else:
         let firstInside = discovery[personA] >= discovery[separatingChild] and discovery[personA] <= subtreeEnd[separatingChild]
         let secondInside = discovery[personB] >= discovery[separatingChild] and discovery[personB] <= subtreeEnd[separatingChild]
-        stable = firstInside == secondInside
+        stable = originallyConnected and firstInside == secondInside
   else:
-    if personA != personC and personB != personC:
+    if originallyConnected and personA != personC and personB != personC:
       stable = regionLabel(personA, personC) == regionLabel(personB, personC)
   if stable:
     appendOutput("STABLE\n")
