@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const firstDigitValue = 48
 const decimalBase = 1000000000
 const topDigitPlace = 100000000
