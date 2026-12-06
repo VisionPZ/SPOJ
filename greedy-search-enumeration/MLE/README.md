@@ -84,31 +84,37 @@ Sample output:
 
 ## Idea
 
-File points into sorted drawers, each with a label of its rectangle, and skip any drawer whose rectangle cannot beat the best distance found so far. The algorithm is a kd-tree with bounding boxes and branch-and-bound nearest-neighbor queries. Building sorts once and costs O(n log n); each query visits O(log n) nodes on typical data.
+Split the points like a deck of cards cut along its longer edge, then cut each half the same way. The result is a kd-tree: a binary tree that stores one point per node and separates each subtree with a line.
 
-Comparing every pair costs O(n^2), which is hopeless at 100000 points. Rectangle bounds discard whole subtrees before any point inside them is touched.
+A query walks down to the region that holds the point. On the way back it visits the other side only when the distance to the split line can still beat the best distance found so far. Building uses a median quickselect, so each level costs linear time. A query visits O(log n) nodes on typical data.
+
+Comparing every pair costs O(n²), which is hopeless at 100000 points. The split-line bound throws away whole subtrees before any point inside them is touched.
+
+Takeaway: a balanced tree plus one cheap lower bound turns a quadratic scan into a short walk.
 
 ## Why It Works
 
-1. Sorting by x and splitting at the median gives a balanced binary tree.
-2. Each node stores the rectangle covering every point in its subtree.
-3. The distance from the query point to that rectangle is a lower bound for the subtree.
-4. A subtree is skipped when its rectangle bound is at least the current best distance.
-5. The nearer child is searched first, so the best distance shrinks early.
-6. The search ignores the query point itself and keeps the smallest squared distance.
+1. Every point in a subtree lies on one side of the split line stored at the subtree root.
+2. The distance from the query to that line is a lower bound for every point in the far subtree.
+3. The near child is visited first, so the best distance shrinks before the far side is tested.
+4. A far subtree is skipped when its line bound is at least the current best distance.
+5. The median split balances the tree, and the wider axis keeps the boxes square.
+6. The original index skips the query point itself, so a point never answers with distance zero.
 
 The answer uses squared distance, so no square root appears.
 
 | term | meaning |
 |---|---|
-| `IndexedPoint` | coordinate pair plus its input position |
-| `boxDistance` | lower bound from the query to a node rectangle |
-| `bestDistance` | smallest squared distance found during a query |
-| `nodeOriginal` | input index stored at each tree node |
+| `pointX`, `pointY` | coordinates in input order |
+| `order` | point indices being partitioned by the current subtree |
+| `nodeAxis` | 0 for an x split, 1 for a y split |
+| `splitDelta` | signed distance from the query to the split line |
+| `best` | smallest squared distance found during a query |
+| `stackBound` | split-line bound stored with a pending subtree |
 
-Bounds and point data live in arrays indexed by tree node.
+The table names the values that drive the build and the query.
 
-A trace for the first sample point, at (17, 41):
+A trace of the first sample point, at (17, 41), shows the candidates that can improve the answer:
 
 ```
 candidate (27,31)   200    best = 200
@@ -120,15 +126,13 @@ answer              200
 
 The trace matches the first line of the sample output.
 
-Squared differences stay inside 64-bit integers even for large coordinates.
+Squared differences stay inside 64-bit integers even for large coordinates, and each coordinate fits a 32-bit integer.
 
 ## Code
 
 **Input and scanner.** All stdin is read once, with signs allowed.
 
 ```nim
-import algorithm
-
 const flushBlockBytes = 1 shl 17
 
 var inputData = ""
@@ -163,141 +167,189 @@ proc appendOutput(text: string) =
     outputBuffer.setLen 0
 ```
 
-The scanner handles minus signs. Distances and coordinates use 64-bit values. The buffer flushes in blocks.
+The scanner handles minus signs. Coordinates are narrowed to 32 bits, and distances use 64-bit values. The buffer flushes in blocks.
 
-**Point order.** Sorting by x prepares the balanced tree.
+**Point storage and order.** Flat arrays keep the hot data small.
 
 ```nim
-type
-  IndexedPoint = tuple[x: int64, y: int64, originalIndex: int]
+var pointX = newSeq[int32]()
+var pointY = newSeq[int32]()
+var order = newSeq[int]()
+var nodeX = newSeq[int32]()
+var nodeY = newSeq[int32]()
+var nodeOriginal = newSeq[int32]()
+var nodeAxis = newSeq[int8]()
+var nodeLeft = newSeq[int32]()
+var nodeRight = newSeq[int32]()
 
-proc comparePoints(left: IndexedPoint, right: IndexedPoint): int =
-  if left.x < right.x:
-    return -1
-  if left.x > right.x:
-    return 1
-  if left.y < right.y:
-    return -1
-  if left.y > right.y:
-    return 1
-  return 0
+proc lessByX(leftIndex, rightIndex: int): bool {.inline.} =
+  if pointX[leftIndex] != pointX[rightIndex]:
+    return pointX[leftIndex] < pointX[rightIndex]
+  if pointY[leftIndex] != pointY[rightIndex]:
+    return pointY[leftIndex] < pointY[rightIndex]
+  return leftIndex < rightIndex
+
+proc lessByY(leftIndex, rightIndex: int): bool {.inline.} =
+  if pointY[leftIndex] != pointY[rightIndex]:
+    return pointY[leftIndex] < pointY[rightIndex]
+  if pointX[leftIndex] != pointX[rightIndex]:
+    return pointX[leftIndex] < pointX[rightIndex]
+  return leftIndex < rightIndex
 ```
 
-The y coordinate breaks x ties. The input index travels with each point. One sort serves the whole case.
+The y coordinate breaks x ties, and the index breaks the last tie, so the order is total. One comparator pair serves the whole build.
 
-**Tree construction and search.** Rectangles guard every subtree walk.
+**Median selection.** Quickselect puts the median at its final position in linear time.
 
 ```nim
-var nodePointX = newSeq[int64]()
-var nodePointY = newSeq[int64]()
-var nodeOriginal = newSeq[int]()
-var leftChild = newSeq[int]()
-var rightChild = newSeq[int]()
-var boxMinX = newSeq[int64]()
-var boxMaxX = newSeq[int64]()
-var boxMinY = newSeq[int64]()
-var boxMaxY = newSeq[int64]()
+proc selectByX(lo, hi, kth: int) =
+  var left = lo
+  var right = hi
+  while left < right:
+    let middle = (left + right) shr 1
+    let first = order[left]
+    let second = order[middle]
+    let third = order[right]
+    var pivot = second
+    if lessByX(first, second):
+      if lessByX(second, third):
+        pivot = second
+      elif lessByX(first, third):
+        pivot = third
+      else:
+        pivot = first
+    else:
+      if lessByX(first, third):
+        pivot = first
+      elif lessByX(second, third):
+        pivot = third
+      else:
+        pivot = second
+    var i = left
+    var j = right
+    while i <= j:
+      while lessByX(order[i], pivot): i += 1
+      while lessByX(pivot, order[j]): j -= 1
+      if i <= j:
+        let temp = order[i]
+        order[i] = order[j]
+        order[j] = temp
+        i += 1
+        j -= 1
+    if kth <= j:
+      right = j
+    elif kth >= i:
+      left = i
+    else:
+      return
+```
 
-proc buildNode(leftBound: int, rightBound: int, points: seq[IndexedPoint]): int =
-  if leftBound > rightBound:
+The median of three anchors the pivot, which prevents the sorted and reversed shapes from degenerating. `selectByY` mirrors this code with `lessByY`.
+
+**Tree construction.** Each subtree scans its box, picks the wider axis, and stores its median point.
+
+```nim
+proc buildTree(lo, hi: int): int32 =
+  if lo > hi:
     return -1
-  let middle = (leftBound + rightBound) div 2
+  let firstIndex = order[lo]
+  var lowX = pointX[firstIndex]
+  var highX = lowX
+  var lowY = pointY[firstIndex]
+  var highY = lowY
+  for position in lo + 1 .. hi:
+    let index = order[position]
+    if pointX[index] < lowX: lowX = pointX[index]
+    if pointX[index] > highX: highX = pointX[index]
+    if pointY[index] < lowY: lowY = pointY[index]
+    if pointY[index] > highY: highY = pointY[index]
+  let middle = (lo + hi) shr 1
+  let useX = (highX - lowX) >= (highY - lowY)
+  if useX:
+    selectByX(lo, hi, middle)
+  else:
+    selectByY(lo, hi, middle)
   let nodeIndex = middle
-  nodePointX[nodeIndex] = points[middle].x
-  nodePointY[nodeIndex] = points[middle].y
-  nodeOriginal[nodeIndex] = points[middle].originalIndex
-  leftChild[nodeIndex] = buildNode(leftBound, middle - 1, points)
-  rightChild[nodeIndex] = buildNode(middle + 1, rightBound, points)
-  var lowX = nodePointX[nodeIndex]
-  var highX = nodePointX[nodeIndex]
-  var lowY = nodePointY[nodeIndex]
-  var highY = nodePointY[nodeIndex]
-  let nearChild = leftChild[nodeIndex]
-  let farChild = rightChild[nodeIndex]
-  if nearChild >= 0:
-    if boxMinX[nearChild] < lowX: lowX = boxMinX[nearChild]
-    if boxMaxX[nearChild] > highX: highX = boxMaxX[nearChild]
-    if boxMinY[nearChild] < lowY: lowY = boxMinY[nearChild]
-    if boxMaxY[nearChild] > highY: highY = boxMaxY[nearChild]
-  if farChild >= 0:
-    if boxMinX[farChild] < lowX: lowX = boxMinX[farChild]
-    if boxMaxX[farChild] > highX: highX = boxMaxX[farChild]
-    if boxMinY[farChild] < lowY: lowY = boxMinY[farChild]
-    if boxMaxY[farChild] > highY: highY = boxMaxY[farChild]
-  boxMinX[nodeIndex] = lowX
-  boxMaxX[nodeIndex] = highX
-  boxMinY[nodeIndex] = lowY
-  boxMaxY[nodeIndex] = highY
-  return nodeIndex
-
-proc boxDistance(queryX: int64, queryY: int64, nodeIndex: int): int64 =
-  var deltaX: int64 = 0
-  if queryX < boxMinX[nodeIndex]:
-    deltaX = boxMinX[nodeIndex] - queryX
-  elif queryX > boxMaxX[nodeIndex]:
-    deltaX = queryX - boxMaxX[nodeIndex]
-  var deltaY: int64 = 0
-  if queryY < boxMinY[nodeIndex]:
-    deltaY = boxMinY[nodeIndex] - queryY
-  elif queryY > boxMaxY[nodeIndex]:
-    deltaY = queryY - boxMaxY[nodeIndex]
-  return deltaX * deltaX + deltaY * deltaY
-
-proc searchNearest(nodeIndex: int, queryX: int64, queryY: int64,
-                   selfIndex: int, bestDistance: var int64,
-                   bestPoint: var int) =
-  if nodeIndex < 0:
-    return
-  if boxDistance(queryX, queryY, nodeIndex) >= bestDistance:
-    return
-  let deltaX = queryX - nodePointX[nodeIndex]
-  let deltaY = queryY - nodePointY[nodeIndex]
-  let candidateDistance = deltaX * deltaX + deltaY * deltaY
-  if nodeOriginal[nodeIndex] != selfIndex and candidateDistance < bestDistance:
-    bestDistance = candidateDistance
-    bestPoint = nodeOriginal[nodeIndex]
-  var nearChild = leftChild[nodeIndex]
-  var farChild = rightChild[nodeIndex]
-  if queryX >= nodePointX[nodeIndex]:
-    nearChild = rightChild[nodeIndex]
-    farChild = leftChild[nodeIndex]
-  searchNearest(nearChild, queryX, queryY, selfIndex, bestDistance, bestPoint)
-  searchNearest(farChild, queryX, queryY, selfIndex, bestDistance, bestPoint)
+  let pointIndex = order[nodeIndex]
+  nodeX[nodeIndex] = pointX[pointIndex]
+  nodeY[nodeIndex] = pointY[pointIndex]
+  nodeOriginal[nodeIndex] = int32(pointIndex)
+  nodeAxis[nodeIndex] = int8(if useX: 0 else: 1)
+  nodeLeft[nodeIndex] = buildTree(lo, middle - 1)
+  nodeRight[nodeIndex] = buildTree(middle + 1, hi)
+  return int32(nodeIndex)
 ```
 
-The median split keeps the tree shallow. The rectangle bound prunes a whole subtree. The nearer child is visited first.
+The scan costs linear time per level. The median split keeps the depth near log n.
 
-**Case loop.** Each point queries the tree and writes one line.
+**Nearest query.** An explicit stack replaces recursion, and each pending subtree carries its line bound.
+
+```nim
+proc nearestDistance(root: int32, queryX, queryY: int64, selfIndex: int32): int64 =
+  var best = high(int64)
+  var stackNode: array[128, int32]
+  var stackBound: array[128, int64]
+  var depth = 0
+  var node = root
+  while true:
+    if node >= 0:
+      let index = int(node)
+      let deltaX = queryX - int64(nodeX[index])
+      let deltaY = queryY - int64(nodeY[index])
+      let distance = deltaX * deltaX + deltaY * deltaY
+      if nodeOriginal[index] != selfIndex and distance < best:
+        best = distance
+      let splitDelta = if nodeAxis[index] == 0: deltaX else: deltaY
+      let planeDistance = splitDelta * splitDelta
+      var nearChild = nodeLeft[index]
+      var farChild = nodeRight[index]
+      if splitDelta > 0:
+        nearChild = nodeRight[index]
+        farChild = nodeLeft[index]
+      if farChild >= 0 and planeDistance < best:
+        stackNode[depth] = farChild
+        stackBound[depth] = planeDistance
+        depth += 1
+      node = nearChild
+    elif depth == 0:
+      break
+    else:
+      depth -= 1
+      let pending = stackNode[depth]
+      if stackBound[depth] < best:
+        node = pending
+      else:
+        node = -1
+  return best
+```
+
+The near child is visited first. A pending subtree is skipped when its bound no longer beats `best`.
+
+**Case loop.** Each case builds one tree and answers every point in input order.
 
 ```nim
 let testCount = int(nextInt(inputData, scanPos))
 for testIndex in 0 .. testCount - 1:
   let pointCount = int(nextInt(inputData, scanPos))
-  var pointX = newSeq[int64](pointCount)
-  var pointY = newSeq[int64](pointCount)
-  var points = newSeq[IndexedPoint](pointCount)
+  pointX.setLen pointCount
+  pointY.setLen pointCount
+  order.setLen pointCount
+  nodeX.setLen pointCount
+  nodeY.setLen pointCount
+  nodeOriginal.setLen pointCount
+  nodeAxis.setLen pointCount
+  nodeLeft.setLen pointCount
+  nodeRight.setLen pointCount
   for pointIndex in 0 .. pointCount - 1:
     let xValue = nextInt(inputData, scanPos)
     let yValue = nextInt(inputData, scanPos)
-    pointX[pointIndex] = xValue
-    pointY[pointIndex] = yValue
-    points[pointIndex] = (x: xValue, y: yValue, originalIndex: pointIndex)
-  points.sort(comparePoints)
-  nodePointX.setLen pointCount
-  nodePointY.setLen pointCount
-  nodeOriginal.setLen pointCount
-  leftChild.setLen pointCount
-  rightChild.setLen pointCount
-  boxMinX.setLen pointCount
-  boxMaxX.setLen pointCount
-  boxMinY.setLen pointCount
-  boxMaxY.setLen pointCount
-  let rootIndex = buildNode(0, pointCount - 1, points)
+    pointX[pointIndex] = int32(xValue)
+    pointY[pointIndex] = int32(yValue)
+    order[pointIndex] = pointIndex
+  let rootIndex = buildTree(0, pointCount - 1)
   for pointIndex in 0 .. pointCount - 1:
-    var bestDistance: int64 = high(int64)
-    var bestPoint = -1
-    searchNearest(rootIndex, pointX[pointIndex], pointY[pointIndex],
-                  pointIndex, bestDistance, bestPoint)
+    let bestDistance = nearestDistance(rootIndex, int64(pointX[pointIndex]),
+                                       int64(pointY[pointIndex]), int32(pointIndex))
     appendOutput($bestDistance)
     outputBuffer.add '\n'
 
@@ -305,25 +357,25 @@ stdout.write outputBuffer
 outputBuffer.setLen 0
 ```
 
-Coordinates are kept in input order for queries. Each answer is a squared distance. One line is written per point.
+Coordinates stay in input order for queries. Each answer is a squared distance. One line is written per point, and the buffer flushes once at the end.
 
 ## Complexity
 
-A case sorts once, builds once, and queries once per point.
+A case sorts by quickselect, builds the tree, and queries once per point.
 
 | phase | time | space |
 |---|---|---|
 | input read | one pass over coordinate tokens | input string |
-| sort and build | n log n sort, linear node setup | node arrays |
-| nearest queries | O(log n) nodes per point on typical data | recursion depth |
+| build | O(n log n) expected | five node arrays |
+| nearest queries | O(log n) nodes per point on typical data | stack of 128 entries |
 | output | one line per point | block buffer |
 
-Bounding boxes keep the query walk short.
+The node arrays keep 32-bit coordinates and indices, so the hot set stays in cache.
 
 | measure | Big O |
 |---|---|
-| build | O(n log n) |
+| build | O(n log n) expected |
 | query | O(log n) average per point |
 | space | O(n) |
 
-Checking all point pairs costs O(n^2), which cannot handle 100000 points. Tree pruning replaces that scan with a short walk.
+Checking all point pairs costs O(n²), which cannot handle 100000 points. The split-line bound replaces that scan with a short walk.
