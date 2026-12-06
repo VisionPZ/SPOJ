@@ -15,8 +15,9 @@ Neighboring entries satisfy a zero bitwise AND. Output one count per case.
 | test cases T | 1 to 10 |
 | sequence length N | 1 to 50 |
 | bits M | 1 to 15 |
-| divisor c_i | 1 to 2M |
+| divisor c_i | 1 to 2^M |
 | judge limit | 1000 ms, 1536 MB |
+| source limit | 5000 B |
 
 The bit width drives the state count, since 2^15 equals 32768 values.
 
@@ -66,13 +67,13 @@ Each array holds one count per state.
 A trace of the sample, with N = 2 and M = 2:
 
 ```
-states       0 1 2 3
-c1 = 3        0 1 1 1
-subset sums   0 1 1 2
-c2 = 2        0 1 0 0
-ways at 1     subset sums[2] = 1
-ways at 3     subset sums[0] = 0
-answer        1
+states            0 1 2 3
+c1 = 3 allowed    0 1 1 0
+subset sums       0 1 1 2
+c2 = 2 allowed    0 1 0 1
+ways at 1         subset sums[2] = 1
+ways at 3         subset sums[0] = 0
+answer            1
 ```
 
 The trace matches the sample answer of one sequence, namely 2 then 1.
@@ -81,7 +82,7 @@ Subset sums stay below 3.3e13, so 64-bit integers hold them before one modulo.
 
 ## Code
 
-**Input and divisor tables.** The reader loads cases and caches value flags.
+**Input and output buffers.** The reader loads cases and controls the flush block.
 
 ```nim
 const flushBlockBytes = 1 shl 17
@@ -113,11 +114,20 @@ proc appendOutput(text: string) =
     outputBuffer.setLen 0
 ```
 
-The scanner skips all spacing. One cached table serves each divisor. The buffer flushes in large blocks.
+The scanner skips all spacing. The buffer flushes in large blocks.
 
-**Subset sweep and output.** The transform feeds the next row of counts.
+**Divisor pass, subset sweep and output.** The divisor pass zeros forbidden values, and the transform feeds the next row of counts.
 
 ```nim
+proc zeroMultiples(ways: var seq[int64], divisor: int, stateCount: int) =
+  var step = divisor
+  if step < 1:
+    step = stateCount
+  var multiple = 0
+  while multiple < stateCount:
+    ways[multiple] = 0
+    multiple += step
+
 let caseCount = nextInt(inputData, scanPos)
 for caseIndex in 0 .. caseCount - 1:
   let sequenceLength = nextInt(inputData, scanPos)
@@ -130,34 +140,28 @@ for caseIndex in 0 .. caseCount - 1:
   var complementOf = newSeq[int](stateCount)
   for value in 0 .. stateCount - 1:
     complementOf[value] = fullMask xor value
-  var allowedByDivisor = newSeq[seq[bool]](2 * bitCount + 1)
-  for divisor in 1 .. 2 * bitCount:
-    var allowedHere = newSeq[bool](stateCount)
-    for value in 0 .. stateCount - 1:
-      allowedHere[value] = value mod divisor != 0
-    allowedByDivisor[divisor] = allowedHere
   var waysEnding = newSeq[int64](stateCount)
   var nextWays = newSeq[int64](stateCount)
   var subsetTotals = newSeq[int64](stateCount)
-  let firstAllowed = allowedByDivisor[forbiddenDivisors[0]]
   for value in 0 .. stateCount - 1:
-    if firstAllowed[value]:
-      waysEnding[value] = 1
+    waysEnding[value] = 1
+  zeroMultiples(waysEnding, forbiddenDivisors[0], stateCount)
   if sequenceLength > 1:
     for position in 1 .. sequenceLength - 1:
       for value in 0 .. stateCount - 1:
         subsetTotals[value] = waysEnding[value]
-      for bitIndex in 0 .. bitCount - 1:
-        let bitValue = 1 shl bitIndex
-        for value in 0 .. stateCount - 1:
-          if (value and bitValue) != 0:
-            subsetTotals[value] = subsetTotals[value] + subsetTotals[value - bitValue]
-      let allowedHere = allowedByDivisor[forbiddenDivisors[position]]
+      var bitValue = 1
+      while bitValue < stateCount:
+        var blockStart = 0
+        while blockStart < stateCount:
+          let upperStart = blockStart + bitValue
+          for offset in 0 .. bitValue - 1:
+            subsetTotals[upperStart + offset] = subsetTotals[upperStart + offset] + subsetTotals[blockStart + offset]
+          blockStart += bitValue * 2
+        bitValue *= 2
       for value in 0 .. stateCount - 1:
-        if allowedHere[value]:
-          nextWays[value] = subsetTotals[complementOf[value]] mod int64(modulusValue)
-        else:
-          nextWays[value] = 0
+        nextWays[value] = subsetTotals[complementOf[value]] mod int64(modulusValue)
+      zeroMultiples(nextWays, forbiddenDivisors[position], stateCount)
       swap waysEnding, nextWays
   var totalWays: int64 = 0
   for value in 0 .. stateCount - 1:
@@ -169,7 +173,7 @@ stdout.write outputBuffer
 outputBuffer.setLen 0
 ```
 
-The inner loop runs M times over all states. Divisibility filters each next row. One line is written per case.
+The transform touches each state once per bit. The divisor pass zeros its multiples. One line is written per case.
 
 ## Complexity
 
@@ -178,15 +182,15 @@ Every case performs M subset sweeps per position.
 | phase | time | space |
 |---|---|---|
 | input read | one pass over case tokens | input string |
-| divisor tables | 2M tables of 2^M flags | cached flags |
+| divisor pass | one pass over the multiples of c_i | none |
 | subset sweep | N times M times 2^M additions | three state arrays |
 | output | one line per case | block buffer |
 
-The cached divisor flags serve every position in a case.
+Divisor filtering touches only the forbidden multiples.
 
 | measure | Big O |
 |---|---|
 | time | O(T * N * M * 2^M) |
-| space | O(M * 2^M) |
+| space | O(2^M) |
 
 Pair checking would cost O(T * N * 4^M), far above this bound. Subset totals make the sweep scale with M instead of with 2^M squared.
