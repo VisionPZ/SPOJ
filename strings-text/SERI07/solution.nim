@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const primeLimit = 351000
 const termCount = 10000
 const flushBlockBytes = 1 shl 17
