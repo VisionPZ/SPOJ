@@ -59,7 +59,7 @@ A naive search revisits the same board through different move orders. The hash s
 1. A fling needs a target ball at least two cells away in a straight line.
 2. Every ball beyond the flinger in that direction moves one cell toward the flinger.
 3. The flinger itself leaves the board, so the ball count drops by exactly one.
-4. A board with at most one ball is a solved puzzle.
+4. A board with exactly one ball is a solved puzzle. An empty board is not.
 5. Memoizing failed boards is safe because the ball count fixes the remaining depth.
 6. Exhausting all moves without reaching one ball proves the puzzle unsolvable.
 
@@ -110,8 +110,10 @@ No comments appear in the source.
 
 ```nim
 proc solveBoard(board: var seq[char], remainingBalls: int): bool =
-  if remainingBalls <= 1:
+  if remainingBalls == 1:
     return true
+  if remainingBalls == 0:
+    return false
   var boardKey = ""
   for cell in board:
     boardKey.add cell
@@ -153,7 +155,8 @@ proc solveBoard(board: var seq[char], remainingBalls: int): bool =
           board = savedBoard
 ```
 
-The first line stops a solved board early.
+The first guard stops a solved board.
+The second guard rejects an empty board.
 The scan starts two cells away to enforce the gap.
 A fresh copy of the board allows exact backtracking.
 
