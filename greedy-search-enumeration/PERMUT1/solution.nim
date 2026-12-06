@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const flushBlockBytes = 1 shl 18
 const limbBase = 1000000000
 const firstDigitValue = 48
