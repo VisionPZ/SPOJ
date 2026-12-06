@@ -1,3 +1,8 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
+import algorithm
+
 const flushBlockBytes = 1 shl 17
 
 var inputData = ""
@@ -150,35 +155,27 @@ while true:
     members[memberIndex].secondScore = scoreLimit + 1 - secondScore
     members[memberIndex].thirdScore = scoreLimit + 1 - thirdScore
 
-  var sortIndex = 1
-  while sortIndex < memberCount:
-    let currentMember = members[sortIndex]
-    var previousIndex = sortIndex - 1
-    while previousIndex >= 0 and members[previousIndex].firstScore < currentMember.firstScore:
-      members[previousIndex + 1] = members[previousIndex]
-      previousIndex -= 1
-    members[previousIndex + 1] = currentMember
-    sortIndex += 1
+  members.sort(proc (leftMember, rightMember: EvilMember): int =
+    if leftMember.firstScore > rightMember.firstScore:
+      return -1
+    if leftMember.firstScore < rightMember.firstScore:
+      return 1
+    return 0)
 
   compressedY = @[]
   for member in members:
     compressedY.add(member.secondScore)
-  var sortEnd = 1
-  while sortEnd < compressedY.len:
-    let currentY = compressedY[sortEnd]
-    var previousIndex = sortEnd - 1
-    while previousIndex >= 0 and compressedY[previousIndex] > currentY:
-      compressedY[previousIndex + 1] = compressedY[previousIndex]
-      previousIndex -= 1
-    compressedY[previousIndex + 1] = currentY
-    sortEnd += 1
+  compressedY.sort(proc (leftValue, rightValue: int): int =
+    if leftValue < rightValue:
+      return -1
+    if leftValue > rightValue:
+      return 1
+    return 0)
   var uniqueCount = 0
-  sortIndex = 0
-  while sortIndex < compressedY.len:
-    if sortIndex == 0 or compressedY[sortIndex] != compressedY[sortIndex - 1]:
-      compressedY[uniqueCount] = compressedY[sortIndex]
+  for position in 0 ..< compressedY.len:
+    if position == 0 or compressedY[position] != compressedY[position - 1]:
+      compressedY[uniqueCount] = compressedY[position]
       uniqueCount += 1
-    sortIndex += 1
   compressedY.setLen(uniqueCount)
 
   bestZ = newSeq[int](uniqueCount)
