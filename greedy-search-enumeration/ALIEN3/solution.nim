@@ -1,5 +1,8 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const flushBlockBytes = 1 shl 17
-const unreachableCost = 1000
+const unreachablePosition = 1 shl 29
 
 var inputData = ""
 var inputLine = ""
@@ -41,54 +44,52 @@ for caseIndex in 0 .. caseTotal - 1:
     teleporterIndex += 1
   let destination = nextInt(inputData, scanPos)
   let visitLimit = nextInt(inputData, scanPos)
+
   let maskCount = 1 shl teleporterCount
-  let stationTotal = stationCount + 1
-  var visitCosts = newSeq[int16](maskCount * stationTotal)
-  var cellIndex = 0
-  while cellIndex < visitCosts.len:
-    visitCosts[cellIndex] = int16(unreachableCost)
-    cellIndex += 1
-  visitCosts[0] = 0
-  var adjustedCosts = newSeq[int](stationTotal)
-  var bestAnswer = unreachableCost
-  var usedMask = 0
-  while usedMask < maskCount:
-    var bestAdjusted = unreachableCost
-    var stationIndex = 0
-    while stationIndex < stationTotal:
-      let storedCost = int(visitCosts[usedMask * stationTotal + stationIndex])
-      if storedCost < unreachableCost:
-        let adjustedCost = storedCost - stationIndex
-        if adjustedCost < bestAdjusted:
-          bestAdjusted = adjustedCost
-      adjustedCosts[stationIndex] = bestAdjusted
-      stationIndex += 1
-    if bestAdjusted < unreachableCost div 2:
-      let walkingAnswer = destination + adjustedCosts[destination]
-      if walkingAnswer <= visitLimit and walkingAnswer < bestAnswer:
-        bestAnswer = walkingAnswer
+  var shiftSums = newSeq[int](maskCount)
+  var usedCounts = newSeq[int](maskCount)
+  var lowestStation = newSeq[int](maskCount)
+  var maskValue = 0
+  while maskValue < maskCount:
+    lowestStation[maskValue] = unreachablePosition
+    maskValue += 1
+  lowestStation[0] = 0
+  var bestAnswer = unreachablePosition
+  maskValue = 0
+  while maskValue < maskCount:
+    let currentPosition = lowestStation[maskValue]
+    if currentPosition < unreachablePosition:
+      if currentPosition <= destination:
+        let walkCount = destination - shiftSums[maskValue]
+        let moveCount = usedCounts[maskValue] + walkCount
+        if moveCount <= visitLimit and moveCount < bestAnswer:
+          bestAnswer = moveCount
       teleporterIndex = 0
       while teleporterIndex < teleporterCount:
-        if (usedMask and (1 shl teleporterIndex)) == 0:
-          let nextMask = usedMask or (1 shl teleporterIndex)
+        let bitValue = 1 shl teleporterIndex
+        if (maskValue and bitValue) == 0:
+          let nextMask = maskValue or bitValue
           let teleporterShift = teleporterValues[teleporterIndex]
-          stationIndex = 0
-          while stationIndex < stationTotal:
-            let adjustedCost = adjustedCosts[stationIndex]
-            if adjustedCost < unreachableCost div 2:
-              let arrivalCost = stationIndex + adjustedCost + 1
-              if arrivalCost <= visitLimit:
-                let landingStation = stationIndex + teleporterShift
-                if landingStation >= 0 and landingStation <= stationCount:
-                  let targetCell = nextMask * stationTotal + landingStation
-                  if arrivalCost < int(visitCosts[targetCell]):
-                    visitCosts[targetCell] = int16(arrivalCost)
-            stationIndex += 1
+          var landingStation = currentPosition + teleporterShift
+          var usableLanding = true
+          if landingStation < 0:
+            if -teleporterShift <= stationCount:
+              landingStation = 0
+            else:
+              usableLanding = false
+          elif landingStation > stationCount:
+            usableLanding = false
+          if usableLanding and landingStation < lowestStation[nextMask]:
+            lowestStation[nextMask] = landingStation
+            shiftSums[nextMask] = shiftSums[maskValue] + teleporterShift
+            usedCounts[nextMask] = usedCounts[maskValue] + 1
         teleporterIndex += 1
-    usedMask += 1
+    maskValue += 1
+
   var answer = -1
   if bestAnswer <= visitLimit:
     answer = bestAnswer
   appendOutput("Scenario #" & $(caseIndex + 1) & ": " & $answer & "\n")
+
 stdout.write outputBuffer
 outputBuffer.setLen 0
