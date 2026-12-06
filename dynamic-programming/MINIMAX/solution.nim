@@ -1,4 +1,5 @@
 {.push checks: off.}
+{.passC: "-O3".}
 
 const firstDigitValue = 48
 const largeSentinel = 1000000000
