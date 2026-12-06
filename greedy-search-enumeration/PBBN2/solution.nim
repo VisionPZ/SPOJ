@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const flushBlockBytes = 1 shl 17
 const limbBase = 1 shl 32
 const limbMask = limbBase - 1
