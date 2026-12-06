@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const flushBlockBytes = 1 shl 17
 
 var inputData = ""
@@ -16,9 +19,6 @@ proc nextInt(data: string, pos: var int): int =
     value = value * 10 + int(data[pos]) - 48
     pos += 1
   return value
-
-proc isLetterCharacter(value: char): bool =
-  return (value >= 'A' and value <= 'Z') or (value >= 'a' and value <= 'z')
 
 var nodeCount = 0
 var sourceNode = 0
@@ -70,17 +70,18 @@ proc pushFlow(atNode: int, availableFlow: int): int =
   if atNode == sinkNode:
     return availableFlow
   var pushedTotal = 0
-  while cursorEdges[atNode] != -1:
+  while cursorEdges[atNode] != -1 and pushedTotal < availableFlow:
     let edgeIndex = cursorEdges[atNode]
-    cursorEdges[atNode] = edgeNext[edgeIndex]
-    if edgeCapacity[edgeIndex] > 0 and levelValues[edgeTarget[edgeIndex]] == levelValues[atNode] + 1:
-      let nextFlow = pushFlow(edgeTarget[edgeIndex], min(availableFlow - pushedTotal, edgeCapacity[edgeIndex]))
+    let targetNode = edgeTarget[edgeIndex]
+    if edgeCapacity[edgeIndex] > 0 and levelValues[targetNode] == levelValues[atNode] + 1:
+      let nextFlow = pushFlow(targetNode, min(availableFlow - pushedTotal, edgeCapacity[edgeIndex]))
       if nextFlow > 0:
         edgeCapacity[edgeIndex] -= nextFlow
         edgeCapacity[edgeIndex xor 1] += nextFlow
         pushedTotal += nextFlow
-        if pushedTotal == availableFlow:
-          break
+        if edgeCapacity[edgeIndex] > 0:
+          continue
+    cursorEdges[atNode] = edgeNext[edgeIndex]
   return pushedTotal
 
 proc canAssign(capacityLimit: int, friendCount: int, groupCount: int): bool =
@@ -132,20 +133,41 @@ while scanPos < inputData.len:
     let forwardIndex = edgeTarget.len
     addEdge(groupBase + groupIndex, sinkNode, 1)
     groupEdgeIndex[groupIndex] = forwardIndex
+  var groupLoad = newSeq[int](groupCount)
+  var forcedLoad = newSeq[int](groupCount)
+  var greedyUpper = 0
   for friendIndex in 0 .. friendCount - 1:
     while scanPos < inputData.len and inputData[scanPos] != '\n':
       scanPos += 1
     if scanPos < inputData.len:
       scanPos += 1
-    while scanPos < inputData.len and isLetterCharacter(inputData[scanPos]):
+    while scanPos < inputData.len and
+          (inputData[scanPos] == ' ' or inputData[scanPos] == '\t' or
+           inputData[scanPos] == '\r'):
       scanPos += 1
+    while scanPos < inputData.len and inputData[scanPos] > ' ':
+      scanPos += 1
+    var allowedCount = 0
+    var chosenGroup = 0
+    var chosenLoad = high(int)
     while scanPos < inputData.len:
-      while scanPos < inputData.len and inputData[scanPos] == ' ':
+      while scanPos < inputData.len and
+            (inputData[scanPos] == ' ' or inputData[scanPos] == '\t' or
+             inputData[scanPos] == '\r'):
         scanPos += 1
       if scanPos >= inputData.len or inputData[scanPos] == '\n':
         break
       let groupLabel = nextInt(inputData, scanPos)
       addEdge(friendBase + friendIndex, groupBase + groupLabel, 1)
+      allowedCount += 1
+      if groupLoad[groupLabel] < chosenLoad:
+        chosenLoad = groupLoad[groupLabel]
+        chosenGroup = groupLabel
+    if allowedCount == 1:
+      forcedLoad[chosenGroup] += 1
+    groupLoad[chosenGroup] += 1
+    if groupLoad[chosenGroup] > greedyUpper:
+      greedyUpper = groupLoad[chosenGroup]
   baseCapacity = newSeq[int](edgeCapacity.len)
   for edgeIndex in 0 .. edgeCapacity.len - 1:
     baseCapacity[edgeIndex] = edgeCapacity[edgeIndex]
@@ -153,7 +175,10 @@ while scanPos < inputData.len:
   cursorEdges = newSeq[int](nodeCount)
   queueNodes = newSeq[int](nodeCount)
   var lowBound = (friendCount + groupCount - 1) div groupCount
-  var highBound = friendCount
+  for groupIndex in 0 .. groupCount - 1:
+    if forcedLoad[groupIndex] > lowBound:
+      lowBound = forcedLoad[groupIndex]
+  var highBound = greedyUpper
   while lowBound < highBound:
     let middleValue = (lowBound + highBound) div 2
     if canAssign(middleValue, friendCount, groupCount):

@@ -44,7 +44,7 @@ Sample output:
 
 Testing a fixed group size works like checking whether a set of equal-sized boxes can hold all items.
 
-Binary search the largest allowed group size. For a candidate size K, build a flow network. The source sends one unit to each friend. Each friend has unit edges to allowed groups. Each group sends capacity K to the sink. A flow that moves one unit per friend exists exactly when the assignment fits. Dinic's algorithm finds that flow in O(E sqrt V) steps for this bipartite network.
+Binary search the largest allowed group size. For a candidate size K, build a flow network. The source sends one unit to each friend. Each friend has unit edges to allowed groups. Each group sends capacity K to the sink. A flow that moves one unit per friend exists exactly when the assignment fits. Dinic's algorithm finds that flow in O(E sqrt V) steps for this bipartite network. A greedy assignment gives a feasible upper bound and single-choice friends give a lower bound, so the search often closes at once.
 
 ## Why It Works
 
@@ -96,12 +96,9 @@ proc nextInt(data: string, pos: var int): int =
     value = value * 10 + int(data[pos]) - 48
     pos += 1
   return value
-
-proc isLetterCharacter(value: char): bool =
-  return (value >= 'A' and value <= 'Z') or (value >= 'a' and value <= 'z')
 ```
 
-Names contain letters only, so digit scanning stops at the name.
+The reader skips the whole name token, so a digit inside a name cannot become a group label.
 The line loop ends each friend's group list.
 Trailing spaces on a line are skipped without crossing the newline.
 
@@ -166,17 +163,18 @@ proc pushFlow(atNode: int, availableFlow: int): int =
   if atNode == sinkNode:
     return availableFlow
   var pushedTotal = 0
-  while cursorEdges[atNode] != -1:
+  while cursorEdges[atNode] != -1 and pushedTotal < availableFlow:
     let edgeIndex = cursorEdges[atNode]
-    cursorEdges[atNode] = edgeNext[edgeIndex]
-    if edgeCapacity[edgeIndex] > 0 and levelValues[edgeTarget[edgeIndex]] == levelValues[atNode] + 1:
-      let nextFlow = pushFlow(edgeTarget[edgeIndex], min(availableFlow - pushedTotal, edgeCapacity[edgeIndex]))
+    let targetNode = edgeTarget[edgeIndex]
+    if edgeCapacity[edgeIndex] > 0 and levelValues[targetNode] == levelValues[atNode] + 1:
+      let nextFlow = pushFlow(targetNode, min(availableFlow - pushedTotal, edgeCapacity[edgeIndex]))
       if nextFlow > 0:
         edgeCapacity[edgeIndex] -= nextFlow
         edgeCapacity[edgeIndex xor 1] += nextFlow
         pushedTotal += nextFlow
-        if pushedTotal == availableFlow:
-          break
+        if edgeCapacity[edgeIndex] > 0:
+          continue
+    cursorEdges[atNode] = edgeNext[edgeIndex]
   return pushedTotal
 
 proc canAssign(capacityLimit: int, friendCount: int, groupCount: int): bool =
@@ -236,20 +234,41 @@ while scanPos < inputData.len:
     let forwardIndex = edgeTarget.len
     addEdge(groupBase + groupIndex, sinkNode, 1)
     groupEdgeIndex[groupIndex] = forwardIndex
+  var groupLoad = newSeq[int](groupCount)
+  var forcedLoad = newSeq[int](groupCount)
+  var greedyUpper = 0
   for friendIndex in 0 .. friendCount - 1:
     while scanPos < inputData.len and inputData[scanPos] != '\n':
       scanPos += 1
     if scanPos < inputData.len:
       scanPos += 1
-    while scanPos < inputData.len and isLetterCharacter(inputData[scanPos]):
+    while scanPos < inputData.len and
+          (inputData[scanPos] == ' ' or inputData[scanPos] == '\t' or
+           inputData[scanPos] == '\r'):
       scanPos += 1
+    while scanPos < inputData.len and inputData[scanPos] > ' ':
+      scanPos += 1
+    var allowedCount = 0
+    var chosenGroup = 0
+    var chosenLoad = high(int)
     while scanPos < inputData.len:
-      while scanPos < inputData.len and inputData[scanPos] == ' ':
+      while scanPos < inputData.len and
+            (inputData[scanPos] == ' ' or inputData[scanPos] == '\t' or
+             inputData[scanPos] == '\r'):
         scanPos += 1
       if scanPos >= inputData.len or inputData[scanPos] == '\n':
         break
       let groupLabel = nextInt(inputData, scanPos)
       addEdge(friendBase + friendIndex, groupBase + groupLabel, 1)
+      allowedCount += 1
+      if groupLoad[groupLabel] < chosenLoad:
+        chosenLoad = groupLoad[groupLabel]
+        chosenGroup = groupLabel
+    if allowedCount == 1:
+      forcedLoad[chosenGroup] += 1
+    groupLoad[chosenGroup] += 1
+    if groupLoad[chosenGroup] > greedyUpper:
+      greedyUpper = groupLoad[chosenGroup]
   baseCapacity = newSeq[int](edgeCapacity.len)
   for edgeIndex in 0 .. edgeCapacity.len - 1:
     baseCapacity[edgeIndex] = edgeCapacity[edgeIndex]
@@ -257,7 +276,10 @@ while scanPos < inputData.len:
   cursorEdges = newSeq[int](nodeCount)
   queueNodes = newSeq[int](nodeCount)
   var lowBound = (friendCount + groupCount - 1) div groupCount
-  var highBound = friendCount
+  for groupIndex in 0 .. groupCount - 1:
+    if forcedLoad[groupIndex] > lowBound:
+      lowBound = forcedLoad[groupIndex]
+  var highBound = greedyUpper
   while lowBound < highBound:
     let middleValue = (lowBound + highBound) div 2
     if canAssign(middleValue, friendCount, groupCount):
@@ -272,8 +294,8 @@ outputBuffer.setLen 0
 ```
 
 Friend and group nodes are numbered from the header values.
-The lower bound rounds the average load upward.
-Binary search stops after roughly ten flow tests.
+The lower bound rounds the average load upward and respects friends with a single allowed group.
+A greedy assignment supplies a feasible upper bound, so the gap is often zero and no flow test runs.
 
 ## Complexity
 
