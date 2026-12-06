@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 {.define: release.}
 
 const firstDigitValue = 48
