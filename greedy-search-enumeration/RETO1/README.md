@@ -41,12 +41,15 @@ Streaming `wordCount` timestamps in one pass costs `O(N)` time and `O(1)` extra 
 
 Comparing `currentTime - previousTime > delay` drives every update in constant time.
 
+The outer loop repeats the scan for every `(N, C)` pair in the stream. The single case in the statement prints one count; a packed stream prints one count per case.
+
 ## Why It Works
 
 1. The first word starts `remainingCount = 1` at `previousTime`.
 2. Whenever `currentTime - previousTime <= delay`, the screen retains all prior words and grows by `1`.
 3. Whenever `currentTime - previousTime > delay`, older words vanish and only the current word stays, resetting `remainingCount = 1`.
 4. After processing all `wordCount` timestamps, `remainingCount` equals the final word count on screen.
+5. Each case writes its count and restarts the scan, so no counter leaks into the next case.
 
 Key identifiers in the program:
 
@@ -57,27 +60,44 @@ Key identifiers in the program:
 | `previousTime` | timestamp of the last word seen |
 | `currentTime` | timestamp being processed |
 | `remainingCount` | words currently remaining on screen |
+| `outputBuffer` | answers waiting for the next block flush |
+| `flushBlockBytes` | output buffer size that triggers a write |
 
 Worked trace on `6 5` with `1 3 8 14 19 20`: `remainingCount` climbs `1 -> 2 -> 3`, resets to `1` at `14` (`14 - 8 > 5`), then climbs `1 -> 2 -> 3`.
 
 ## Code
 
-**Linear gap scan.** `main` compares each consecutive timestamp gap against `delay` and writes `remainingCount`.
+**Bulk-read gap scan.** `main` scans every packed case, compares each consecutive gap against `delay`, and flushes answers in blocks.
 
 ```cpp
-  int64_t wordCount = nextInt64(inputData, scanPos);
-  int64_t delay = nextInt64(inputData, scanPos);
-  int64_t remainingCount = 1;
-  int64_t previousTime = nextInt64(inputData, scanPos);
-
-  for (int64_t idx = 1; idx < wordCount; idx++) {
-    int64_t currentTime = nextInt64(inputData, scanPos);
-    if (currentTime - previousTime > delay) {
-      remainingCount = 1;
-    } else {
-      remainingCount++;
+  while (scanPos < inputData.size()) {
+    int64_t wordCount = nextInt64(inputData, scanPos);
+    if (scanPos >= inputData.size()) {
+      break;
     }
-    previousTime = currentTime;
+    int64_t delay = nextInt64(inputData, scanPos);
+    if (wordCount <= 0) {
+      break;
+    }
+
+    int64_t remainingCount = 1;
+    int64_t previousTime = nextInt64(inputData, scanPos);
+    for (int64_t idx = 1; idx < wordCount; idx++) {
+      int64_t currentTime = nextInt64(inputData, scanPos);
+      if (currentTime - previousTime > delay) {
+        remainingCount = 1;
+      } else {
+        remainingCount++;
+      }
+      previousTime = currentTime;
+    }
+
+    outputBuffer.append(std::to_string(remainingCount));
+    outputBuffer.push_back('\n');
+    if (outputBuffer.size() >= static_cast<size_t>(flushBlockBytes)) {
+      std::fwrite(outputBuffer.data(), 1, outputBuffer.size(), stdout);
+      outputBuffer.clear();
+    }
   }
 ```
 
@@ -85,7 +105,8 @@ Worked trace on `6 5` with `1 3 8 14 19 20`: `remainingCount` climbs `1 -> 2 -> 
 
 | metric | cost |
 |---|---|
-| time | O(N) |
-| space | O(1) |
+| time per case | O(N) |
+| time total | O(sum of all `N`) |
+| space | O(1) working memory plus the input buffer |
 
-Scanning all `N` timestamps once runs in linear time with constant working memory.
+Scanning all `N` timestamps once runs in linear time with constant working memory. Packing cases into one stream adds no extra passes.
