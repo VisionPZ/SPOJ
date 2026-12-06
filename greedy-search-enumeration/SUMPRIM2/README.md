@@ -31,363 +31,304 @@ The second statement sample uses `S = 24739512092254535` and output `999999937`.
 
 ## Idea
 
-Estimate the answer by area, then verify it locally, like finding a shelf from the total shelf length. The prime sum grows like `x^2 / (2 ln x)`. Inverting that curve lands within a million of the answer. A sieve over that small window fixes the exact value.
+Estimate the answer by area, then verify it locally, like finding a shelf from the total shelf length. The prime sum grows like `x^2 / (2 ln x)`. Inverting that curve lands within half a million of the answer, and an odd-only segmented sieve over that short window finds the exact prime.
 
-Computing `PS(x)` by sieving all numbers to `x` is impossible at `10^12`. A Meissel-Lehmer style sweep keeps sums only at values `x / i` and at small values up to square root of `x`. Each prime removes the composites it owns. The sweep costs about `x^(3/4)` steps and needs a 128-bit style accumulator, since sums exceed 64 bits.
+Computing `PS(x)` by sieving all numbers to `x` is impossible at `10^12`. An odd-only Lucy sweep keeps sums only at odd divisors `x / d` and odd values up to square root of `x`, skipping composite divisors once their smallest prime factor passes and handling primes above `x^(1/4)` directly over prime pairs. Native 128-bit integers hold sums near `10^22` without software limbs.
 
 Binary search over `x` would call the sweep about 40 times. One call plus a local sieve finishes here.
 
-The takeaway: invert the smooth curve first, then spend one exact sweep and a short sieve.
+The takeaway: invert the smooth curve first, then spend one odd-only sweep and a short sieve.
 
 ## Why It Works
 
-1. `PS(x)` equals the sum of integers from 2 to `x` minus the sum of composites up to `x`.
-2. Every composite has one smallest prime factor `p`, and it equals `p * q` with `q >= p`.
-3. After processing primes below `p`, the stored sum at `x` holds numbers with no smaller factor, including primes below `p`.
-4. Subtracting `PS(p - 1)` from the stored sum at `x / p` leaves exactly the valid `q` values.
-5. Processing primes in order and values from large to small keeps every sub-sum in its pre-update state.
-6. After all primes up to square root of `x`, only primes remain, so `largeSum[1]` is `PS(x)`.
+1. `PS(x)` equals 2 plus the sum of odd integers from 3 to `x` minus the sum of odd composites up to `x`.
+2. Every odd composite has one smallest odd prime factor `p`, and equals `p * q` with `q >= p` odd.
+3. Because `d = 1` is odd and every `p` is odd, `largeSum` only ever needs odd divisors `d` whose prime factors are all at least `p`.
+4. Compacting `activeIndices` drops every odd divisor divisible by a processed prime, avoiding redundant work on later primes.
+5. Once `p^2 > sqrt(x)`, `smallSum` is frozen and the only active divisors are `1` and primes `q >= p`, so the second stage loops over primes directly.
+6. After all primes up to `sqrt(x)`, `largeSum[0] + 2` equals `PS(x)`.
 
 | term | meaning |
 |---|---|
-| `largeSum` | running sum at each value `x / i` |
-| `smallSum` | running sum at each value up to square root of `x` |
-| `primePrefix` | prime sums below each small bound |
-| `beforePrime` | `PS(p - 1)`, excluded when removing composites |
-| `candidate` | estimated location of `P` |
+| `largeSum` | running odd sum at each odd divisor `limit / (2 * index + 1)` |
+| `smallSum` | running odd sum at each odd value `2 * index + 1 <= sqrt(limit)` |
+| `activeIndices` | compact list of odd divisor indices with no factor below `prime` |
+| `beforePrime` | sum of odd primes strictly below `prime` |
+| `candidate` | Newton estimate of `P` from the asymptotic prime sum |
 
-Worked sweep for `x = 10`, where primes up to square root of 10 are 2 and 3:
+Worked odd-only sweep for `x = 10` (`sqrt(10) = 3`, only odd prime `p = 3`):
 
-| stage | `largeSum[1]` | cells changed |
+| stage | `largeSum[0]` | update |
 |---|---|---|
-| start | 54 | all sums `2 + 3 + ... + v` |
-| after `p = 2` | 26 | remove `2 * (1 + 2 + 3 + 4 + 5) = 30` |
-| after `p = 3` | 17 | remove `3 * 3 = 9` |
+| start | 24 (`3 + 5 + 7 + 9`) | `((10 + 1) / 2)^2 - 1 = 24` |
+| after `p = 3` | 15 (`3 + 5 + 7`) | remove `3 * 3 = 9` |
+| add prime 2 | 17 | `15 + 2 = 17` |
 
 The result 17 is `2 + 3 + 5 + 7`, as required. Walking the local sieve down from 17 reaches `S = 10` at prime 5 and `S = 7` at prime 3.
 
-A `Wide` value uses two 64-bit limbs, so it holds sums near `10^22` with exact carries.
-
 ## Code
 
-**Input and wide arithmetic.** The decimal sum is parsed digit by digit into two limbs.
+**Parsing and odd prime sieve.** Native `unsigned __int128` parses `S`, and an odd-only sieve generates primes up to `sqrt(limit)`.
 
-```nim
-import math
+```cpp
+#include <algorithm>
+#include <cmath>
+#include <cstdint>
+#include <iostream>
+#include <string>
+#include <vector>
 
-{.push checks: off.}
+using namespace std;
 
-const flushBlockBytes = 1 shl 17
-const limbMask = 4294967295'u64
-const windowRadius = 1000000'i64
+using Wide = unsigned __int128;
 
-type Wide = object
-  lo: uint64
-  hi: uint64
+static constexpr int64_t windowRadius = 500000;
 
-var inputData = ""
-var inputLine = ""
-while readLine(stdin, inputLine):
-  inputData.add inputLine
-  inputData.add '\n'
+static Wide parseWide(const string& inputData) {
+  Wide value = 0;
+  for (char ch : inputData) {
+    if (ch >= '0' && ch <= '9') {
+      value = value * 10 + static_cast<unsigned>(ch - '0');
+    }
+  }
+  return value;
+}
 
-var scanPos = 0
+static int64_t integerSqrt(int64_t limit) {
+  int64_t root = static_cast<int64_t>(sqrt(static_cast<long double>(limit)));
+  while ((root + 1) * (root + 1) <= limit) {
+    ++root;
+  }
+  while (root * root > limit) {
+    --root;
+  }
+  return root;
+}
+
+static vector<int64_t> oddPrimesUpTo(int64_t limit) {
+  vector<int64_t> primes;
+  if (limit < 3) {
+    return primes;
+  }
+  int64_t halfLimit = (limit - 1) >> 1;
+  vector<uint8_t> composite(static_cast<size_t>(halfLimit + 1), 0);
+  int64_t root = integerSqrt(limit);
+  for (int64_t index = 1; (index << 1) + 1 <= root; ++index) {
+    if (!composite[index]) {
+      int64_t prime = (index << 1) + 1;
+      for (int64_t multiple = (prime * prime) >> 1; multiple <= halfLimit; multiple += prime) {
+        composite[multiple] = 1;
+      }
+    }
+  }
+  primes.reserve(static_cast<size_t>(limit / max(1.0, log(static_cast<double>(limit))) * 1.1));
+  for (int64_t index = 1; index <= halfLimit; ++index) {
+    if (!composite[index]) {
+      primes.push_back((index << 1) + 1);
+    }
+  }
+  return primes;
+}
 ```
 
-The limbs `lo` and `hi` hold the low and high 64-bit parts.
+Storing only odd numbers halves sieve memory and work.
+`integerSqrt` corrects any floating-point rounding by stepping up or down.
 
-**Arithmetic helpers.** Subtraction borrows and multiplication carries across limbs.
+**Two-stage odd-only prime sum.** Stage one compacts active odd divisors and updates `smallSum` in constant-delta blocks; stage two sweeps remaining primes directly.
 
-```nim
-proc makeWide(value: int64): Wide =
-  Wide(lo: uint64(value), hi: 0'u64)
+```cpp
+static Wide oddSquareSum(int64_t bound) {
+  Wide count = static_cast<Wide>((bound + 1) >> 1);
+  return count * count - 1;
+}
 
-proc addWide(first: Wide, second: Wide): Wide =
-  let lowPart = first.lo + second.lo
-  var carry = 0'u64
-  if lowPart < first.lo: carry = 1
-  Wide(lo: lowPart, hi: first.hi + second.hi + carry)
+static Wide primeSum(int64_t limit) {
+  if (limit < 2) {
+    return 0;
+  }
+  if (limit == 2) {
+    return 2;
+  }
+  int64_t root = integerSqrt(limit);
+  int64_t halfRoot = (root - 1) >> 1;
+  vector<int64_t> primes = oddPrimesUpTo(root);
 
-proc subWide(first: Wide, second: Wide): Wide =
-  let lowPart = first.lo - second.lo
-  var borrow = 0'u64
-  if first.lo < second.lo: borrow = 1
-  Wide(lo: lowPart, hi: first.hi - second.hi - borrow)
+  vector<uint64_t> smallSum(static_cast<size_t>(halfRoot + 1));
+  for (int64_t index = 0; index <= halfRoot; ++index) {
+    uint64_t count = static_cast<uint64_t>(index + 1);
+    smallSum[index] = count * count - 1;
+  }
 
-proc cmpWide(first: Wide, second: Wide): int =
-  if first.hi != second.hi:
-    if first.hi < second.hi: return -1
-    return 1
-  if first.lo < second.lo: return -1
-  if first.lo > second.lo: return 1
-  return 0
+  vector<Wide> largeSum(static_cast<size_t>(halfRoot + 1));
+  vector<double> invDivisor(static_cast<size_t>(halfRoot + 1));
+  for (int64_t index = 0; index <= halfRoot; ++index) {
+    int64_t divisor = (index << 1) + 1;
+    largeSum[index] = oddSquareSum(limit / divisor);
+    invDivisor[index] = 1.0 / static_cast<double>(divisor);
+  }
 
-proc toFloatWide(value: Wide): float =
-  return float(value.hi) * 18446744073709551616.0 + float(value.lo)
+  vector<uint8_t> skipped(static_cast<size_t>(halfRoot + 1), 0);
+  vector<int32_t> activeIndices(static_cast<size_t>(halfRoot + 1));
+  for (int64_t index = 0; index <= halfRoot; ++index) {
+    activeIndices[index] = static_cast<int32_t>(index);
+  }
+  uint64_t beforePrime = 0;
+  size_t primeIndex = 0;
+  for (; primeIndex < primes.size(); ++primeIndex) {
+    int64_t prime = primes[primeIndex];
+    int64_t square = prime * prime;
+    if (square > root) {
+      break;
+    }
+    uint64_t scaledBefore = static_cast<uint64_t>(prime) * beforePrime;
+    int64_t maxDivisor = min(root, limit / square);
+    int64_t maxDivisorIndex = (maxDivisor - 1) >> 1;
+    int64_t splitDivisor = min(maxDivisor, root / prime);
+    int64_t splitIndex = splitDivisor >= 1 ? ((splitDivisor - 1) >> 1) : -1;
+
+    double limitOverPrime = static_cast<double>(limit / prime);
+    size_t writePos = 0;
+    for (size_t pos = 0; pos < activeIndices.size(); ++pos) {
+      int64_t index = activeIndices[pos];
+      if (skipped[index]) {
+        continue;
+      }
+      activeIndices[writePos++] = static_cast<int32_t>(index);
+      if (index <= splitIndex) {
+        int64_t divisor = (index << 1) + 1;
+        int64_t nextIndex = (divisor * prime) >> 1;
+        largeSum[index] -= static_cast<Wide>(prime) * (largeSum[nextIndex] - beforePrime);
+      } else if (index <= maxDivisorIndex) {
+        int64_t quotient = static_cast<int64_t>(limitOverPrime * invDivisor[index] + 1e-9);
+        uint64_t quotientSum = smallSum[(quotient - 1) >> 1];
+        largeSum[index] -= static_cast<uint64_t>(prime) * quotientSum - scaledBefore;
+      }
+    }
+    activeIndices.resize(writePos);
+
+    for (int64_t multiple = prime >> 1; multiple <= halfRoot; multiple += prime) {
+      skipped[multiple] = 1;
+    }
+
+    int64_t minIndex = square >> 1;
+    int64_t maxOdd = (halfRoot << 1) + 1;
+    int64_t topM = ((maxOdd / prime) - 1) >> 1;
+    int64_t minM = prime >> 1;
+    for (int64_t m = topM; m >= minM; --m) {
+      uint64_t delta = static_cast<uint64_t>(prime) * (smallSum[m] - beforePrime);
+      int64_t lo = max(minIndex, ((2 * m + 1) * prime) >> 1);
+      int64_t hi = min(halfRoot, ((2 * m + 3) * prime - 2) >> 1);
+      for (int64_t index = lo; index <= hi; ++index) {
+        smallSum[index] -= delta;
+      }
+    }
+    beforePrime += static_cast<uint64_t>(prime);
+  }
+
+  for (; primeIndex < primes.size(); ++primeIndex) {
+    int64_t prime = primes[primeIndex];
+    uint64_t scaledBefore = static_cast<uint64_t>(prime) * beforePrime;
+    largeSum[0] -= static_cast<Wide>(prime) * (largeSum[prime >> 1] - beforePrime);
+    int64_t maxDivisor = limit / (prime * prime);
+    if (maxDivisor >= prime) {
+      double limitOverPrime = static_cast<double>(limit / prime);
+      for (size_t qIndex = primeIndex; qIndex < primes.size(); ++qIndex) {
+        int64_t secondPrime = primes[qIndex];
+        if (secondPrime > maxDivisor) {
+          break;
+        }
+        int64_t divisorIndex = secondPrime >> 1;
+        int64_t quotient = static_cast<int64_t>(limitOverPrime * invDivisor[divisorIndex] + 1e-9);
+        uint64_t quotientSum = smallSum[(quotient - 1) >> 1];
+        largeSum[divisorIndex] -= static_cast<uint64_t>(prime) * quotientSum - scaledBefore;
+      }
+    }
+    beforePrime += static_cast<uint64_t>(prime);
+  }
+
+  return largeSum[0] + 2;
+}
 ```
 
-The float form is used only for the initial estimate.
+Precomputed floating reciprocals avoid 64-bit integer division in the hot loop.
+The `smallSum` block loop subtracts one constant `delta` across `prime` consecutive entries.
 
-**Decimal parsing and products.** Products of two bounds use 32-bit halves and shifts.
+**Asymptotic inversion and local window search.** Newton's method locates `P`, and an odd-only segmented sieve walks to the exact match.
 
-```nim
-proc addDigit(value: var Wide, digit: int64) =
-  let newLow = value.lo + uint64(digit)
-  if newLow < value.lo: value.hi += 1
-  value.lo = newLow
+```cpp
+static long double liApproximation(long double value) {
+  long double logarithm = log(value);
+  long double denominator = 2.0L * logarithm;
+  long double power = 1.0L;
+  long double total = 1.0L;
+  long double factorial = 1.0L;
+  for (int order = 1; order <= 14; ++order) {
+    factorial *= static_cast<long double>(order);
+    power /= denominator;
+    total += factorial * power;
+  }
+  return value * value / denominator * total;
+}
 
-proc mulSmall(value: Wide, factor: int64): Wide =
-  let factorValue = uint64(factor)
-  let lowHalf = value.lo and limbMask
-  let highHalf = value.lo shr 32
-  let bottomPart = lowHalf * factorValue
-  let topPart = highHalf * factorValue
-  let newLow = bottomPart + (topPart shl 32)
-  var carry = topPart shr 32
-  if newLow < bottomPart: carry += 1
-  Wide(lo: newLow, hi: value.hi * factorValue + carry)
+static int64_t estimateRoot(long double target) {
+  long double guess = sqrt(2.0L * target * log(max(target, 2.0L)));
+  for (int iteration = 0; iteration < 10; ++iteration) {
+    long double safeGuess = max(guess, 2.0L);
+    guess = safeGuess - (liApproximation(safeGuess) - target) * log(safeGuess) / safeGuess;
+    if (guess < 2.0L) {
+      guess = 2.0L;
+    }
+  }
+  return static_cast<int64_t>(guess);
+}
 
-proc productWide(first: int64, second: int64): Wide =
-  let firstValue = uint64(first)
-  let secondValue = uint64(second)
-  let firstLow = firstValue and limbMask
-  let firstHigh = firstValue shr 32
-  let secondLow = secondValue and limbMask
-  let secondHigh = secondValue shr 32
-  let bottomPart = firstLow * secondLow
-  let crossPart = firstLow * secondHigh + firstHigh * secondLow
-  let newLow = bottomPart + (crossPart shl 32)
-  var carry = crossPart shr 32
-  if newLow < bottomPart: carry += 1
-  Wide(lo: newLow, hi: firstHigh * secondHigh + carry)
-
-proc triangleWide(value: int64): Wide =
-  if value < 2: return makeWide(0)
-  let half = if value mod 2 == 0: value div 2 else: (value + 1) div 2
-  let other = if value mod 2 == 0: value + 1 else: value
-  return subWide(productWide(half, other), makeWide(1))
-
-proc parseWide(data: string, pos: var int): Wide =
-  while pos < data.len and (data[pos] < '0' or data[pos] > '9'):
-    pos += 1
-  result = makeWide(0)
-  while pos < data.len and data[pos] >= '0' and data[pos] <= '9':
-    result = mulSmall(result, 10)
-    addDigit(result, int64(int(data[pos]) - 48))
-    pos += 1
+static vector<int64_t> nearbyPrimes(int64_t center) {
+  int64_t low = max<int64_t>(2, center - windowRadius);
+  int64_t high = center + windowRadius;
+  vector<int64_t> primes;
+  if (low <= 2 && 2 <= high) {
+    primes.push_back(2);
+  }
+  int64_t oddLow = (low <= 3) ? 3 : (low | 1);
+  if (oddLow > high) {
+    return primes;
+  }
+  int64_t oddCount = ((high - oddLow) >> 1) + 1;
+  vector<uint8_t> composite(static_cast<size_t>(oddCount), 0);
+  vector<int64_t> basePrimes = oddPrimesUpTo(integerSqrt(high));
+  for (int64_t prime : basePrimes) {
+    int64_t square = prime * prime;
+    int64_t start = ((oddLow + prime - 1) / prime) * prime;
+    if (start < square) {
+      start = square;
+    }
+    if ((start & 1) == 0) {
+      start += prime;
+    }
+    for (int64_t multiple = start; multiple <= high; multiple += prime << 1) {
+      composite[(multiple - oddLow) >> 1] = 1;
+    }
+  }
+  for (int64_t index = 0; index < oddCount; ++index) {
+    if (!composite[index]) {
+      primes.push_back(oddLow + (index << 1));
+    }
+  }
+  return primes;
+}
 ```
 
-Parsing never converts the whole sum into one machine integer.
-
-**Prime sieve.** Base primes are shared by the sweep and the local window.
-
-```nim
-proc smallPrimes(limit: int64): seq[int64] =
-  var composite = newSeq[bool](int(limit) + 1)
-  result = newSeq[int64](0)
-  for value in 2 .. int(limit):
-    if not composite[value]:
-      result.add int64(value)
-      var multiple = value * value
-      while multiple <= int(limit):
-        composite[multiple] = true
-        multiple += value
-```
-
-Marking starts at the square of each prime.
-
-**Summatory sweep.** One exact `PS` evaluation.
-
-```nim
-proc primeSum(limit: int64): Wide =
-  if limit < 2: return makeWide(0)
-  var root = int64(sqrt(float(limit)))
-  while (root + 1) * (root + 1) <= limit: root += 1
-  while root * root > limit: root -= 1
-  let primes = smallPrimes(root)
-  var smallSum = newSeq[int64](int(root) + 1)
-  for value in 2 .. int(root):
-    smallSum[value] = value * (value + 1) div 2 - 1
-  var largeSum = newSeq[Wide](int(root) + 1)
-  for divisor in 1 .. int(root):
-    largeSum[divisor] = triangleWide(limit div int64(divisor))
-  var primePrefix = newSeq[int64](int(root) + 1)
-  var running = 0'i64
-  var primeIndex = 0
-  for value in 0 .. int(root):
-    while primeIndex < primes.len and primes[primeIndex] <= int64(value):
-      running += primes[primeIndex]
-      primeIndex += 1
-    primePrefix[value] = running
-  for prime in primes:
-    let square = prime * prime
-    let beforePrime = primePrefix[int(prime) - 1]
-    let beforeWide = makeWide(beforePrime)
-    let maxDivisor = min(root, limit div square)
-    let primeValue = int(prime)
-    let splitDivisor = min(int(maxDivisor), int(root) div primeValue)
-    if splitDivisor >= 1:
-      for divisor in 1 .. splitDivisor:
-        let quotientSum = largeSum[divisor * primeValue]
-        let removed = mulSmall(subWide(quotientSum, beforeWide), prime)
-        largeSum[divisor] = subWide(largeSum[divisor], removed)
-    if splitDivisor < int(maxDivisor):
-      for divisor in splitDivisor + 1 .. int(maxDivisor):
-        let quotientIndex = int64(divisor) * prime
-        let quotientSum = makeWide(int64(smallSum[int(limit div quotientIndex)]))
-        let removed = mulSmall(subWide(quotientSum, beforeWide), prime)
-        largeSum[divisor] = subWide(largeSum[divisor], removed)
-    var value = int(root)
-    while int64(value) >= square:
-      let quotient = value div primeValue
-      smallSum[value] -= primeValue * (smallSum[quotient] - beforePrime)
-      value -= 1
-  return largeSum[1]
-```
-
-Large values run in increasing divisor order, which is decreasing value order.
-
-**Estimate and local sieve.** The smooth curve places the window, and primes inside it are listed.
-
-```nim
-proc liApproximation(value: float): float =
-  let logarithm = ln(value)
-  let denominator = 2.0 * logarithm
-  var power = 1.0
-  var total = 1.0
-  var factorial = 1.0
-  for order in 1 .. 14:
-    factorial *= float(order)
-    power /= denominator
-    total += factorial * power
-  return value * value / denominator * total
-
-proc estimateRoot(target: float): int64 =
-  var guess = sqrt(2.0 * target * ln(max(target, 2.0)))
-  for iteration in 0 .. 9:
-    let safeGuess = max(guess, 2.0)
-    guess = safeGuess - (liApproximation(safeGuess) - target) * ln(safeGuess) / safeGuess
-    if guess < 2.0: guess = 2.0
-  return int64(guess)
-
-proc nearbyPrimes(center: int64): seq[int64] =
-  let low = max(2'i64, center - windowRadius)
-  let high = center + windowRadius
-  let span = int(high - low + 1)
-  var marked = newSeq[bool](span)
-  let root = int64(sqrt(float(high))) + 1
-  let basePrimes = smallPrimes(root)
-  for prime in basePrimes:
-    if prime * prime > high: break
-    let square = prime * prime
-    var start = ((low + prime - 1) div prime) * prime
-    if start < square: start = square
-    var multiple = start
-    while multiple <= high:
-      marked[int(multiple - low)] = true
-      multiple += prime
-  result = newSeq[int64](0)
-  for offset in 0 .. span - 1:
-    if not marked[offset]:
-      result.add low + int64(offset)
-```
-
-The window radius is one million, which covers the estimate error at the top bound.
-
-**Walk to the answer.** Each step adds or removes exactly one prime.
-
-```nim
-let targetSum = parseWide(inputData, scanPos)
-var candidate = estimateRoot(toFloatWide(targetSum))
-if candidate < 2: candidate = 2
-var sumAtCandidate = primeSum(candidate)
-var answer = 0'i64
-
-proc searchWindow(center: int64, startingSum: Wide): int64 =
-  let localPrimes = nearbyPrimes(center)
-  var anchor = -1
-  for primeIndex in 0 .. localPrimes.len - 1:
-    if localPrimes[primeIndex] <= center: anchor = primeIndex
-  if anchor < 0: return 0
-  var runningSum = startingSum
-  if cmpWide(runningSum, targetSum) == 0:
-    return localPrimes[anchor]
-  var upward = anchor + 1
-  while upward < localPrimes.len:
-    runningSum = addWide(runningSum, makeWide(localPrimes[upward]))
-    if cmpWide(runningSum, targetSum) == 0:
-      return localPrimes[upward]
-    upward += 1
-  runningSum = startingSum
-  var downward = anchor - 1
-  while downward >= 0:
-    runningSum = subWide(runningSum, makeWide(localPrimes[downward + 1]))
-    if cmpWide(runningSum, targetSum) == 0:
-      return localPrimes[downward]
-    downward -= 1
-  return 0
-
-answer = searchWindow(candidate, sumAtCandidate)
-```
-
-If the window misses, a correction and then a binary search act as guards.
-
-```nim
-if answer == 0:
-  let difference = toFloatWide(targetSum) - toFloatWide(sumAtCandidate)
-  let corrected = float(candidate) + difference * ln(float(candidate)) / float(candidate)
-  candidate = int64(max(2.0, corrected))
-  sumAtCandidate = primeSum(candidate)
-  answer = searchWindow(candidate, sumAtCandidate)
-
-if answer == 0:
-  var lower = 2'i64
-  var upper = candidate * 2
-  if upper < 4: upper = 4
-  while lower < upper:
-    let middle = (lower + upper) div 2
-    if cmpWide(primeSum(middle), targetSum) < 0:
-      lower = middle + 1
-    else:
-      upper = middle
-  candidate = lower
-  sumAtCandidate = primeSum(candidate)
-  answer = searchWindow(candidate, sumAtCandidate)
-```
-
-The binary search always brackets `P`, because `PS` increases at every prime.
-
-**Output.** The single line goes through the shared buffer.
-
-```nim
-var outputBuffer = ""
-
-proc appendOutput(text: string) =
-  outputBuffer.add text
-  if outputBuffer.len >= flushBlockBytes:
-    stdout.write outputBuffer
-    outputBuffer.setLen 0
-
-appendOutput($answer)
-outputBuffer.add '\n'
-stdout.write outputBuffer
-outputBuffer.setLen 0
-```
+A fallback Newton correction and binary search guarantee an exact answer even on tiny inputs.
 
 ## Complexity
 
+Let `P` be the answer (up to `10^12`).
+
 | phase | time | space |
 |---|---|---|
-| input parse | one pass over digits | one input string |
-| estimate | fixed 14-term series | constant |
-| summatory sweep | about `limit^(3/4)` updates | two arrays of square root of limit |
-| local sieve | about `2 * radius * log log` marks | window plus base primes |
-| output | one line | 128 KiB buffer |
+| root estimate | O(1) | O(1) |
+| odd-only prime sum | O(P^(3/4) / log P) with active compaction | O(sqrt(P)) |
+| local segmented sieve | O(window * log log P) | O(window) |
+| total | O(P^(3/4) / log P) | O(sqrt(P) + window) |
 
-| measure | Big O |
-|---|---|
-| time per input | O(x^(3/4)) with x near P |
-| space | O(sqrt(x)) plus the window |
-| wide operations | exact in two limbs |
-
-Sieving every number to `10^12` costs O(x log log x) time and O(x) space. The sweep keeps only the floor-division values and finishes in a few seconds at the top bound.
+Direct sieving to `P` takes O(P log log P) time and O(P) space, while the odd-only two-stage sweep keeps both well inside the judge limits.
