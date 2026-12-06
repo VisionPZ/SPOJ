@@ -1,4 +1,4 @@
-# Strings & text (124)
+# Strings & text (134)
 
 KMP, borders, tries and rolling hashes keep matching linear. Expression parsing and text rewriting add one stack pass. DP over all substrings is the only quadratic corner.
 
@@ -24,7 +24,10 @@ KMP, borders, tries and rolling hashes keep matching linear. Expression parsing 
 | [CRYPTO2](CRYPTO2/README.md) | Add one to undo the shift, like turning a page number forward by one. The program reads all input into one buffer, scans digits by hand, and writes one buffered answer. | O(L + K) |
 | [CRYPTO3](CRYPTO3/README.md) | Print twice the input, like doubling a price written on paper one digit at a time. The hidden number is exactly double the count the cryptographer revealed. | O(d) |
 | [CRYPTO4](CRYPTO4/README.md) | Turn each known letter pair into a clue on a 26-hour clock, like matching repeated stripes on two rolls of wallpaper. Positions that share a key position must show the same clock offset. | O(m × L) |
+| [DELCOMM](DELCOMM/README.md) | Build the tightest wildcard that covers every file to delete, then loosen positions that still separate the kept files. Think of it as cutting a stencil to fit the deleted names, then widening holes where the kept names cannot slip through. | Time |
 | [DHRODDMX](DHRODDMX/README.md) | Prefix counting is like reading an odometer at two road markers and subtracting. You never walk the road between them. | O(R - L + 1) |
+| [DISUBSTR](DISUBSTR/README.md) | Build a suffix automaton. | O(n) per case |
+| [DNA](DNA/README.md) | A DNA strand can appear in four orientations. | Time |
 | [DPRSDCDR](DPRSDCDR/README.md) | Think of a lunch tray with fourteen open slots after the meal is set aside. Fill slots with classes, tests, and reports. If three or more slots stay empty, Tinni can program. | O(1) |
 | [DYZIO](DYZIO/README.md) | Parse the word into a cut tree, and give each subtree three numbers: total cuts, deepest leaf, and cuts to the first deepest leaf. Each node costs constant work, since the two child reports combine in one step. The naive way cuts pieces one at a time and cannot know which leaf is shortest until every cut is done. | O(n) |
 | [EDIT](EDIT/README.md) | Checking a word against an alternating pattern is like laying two checkerboard strips over a row of tiles and counting mismatches. Count uppercase-first mismatches in one pass; the other pattern disagrees at the remaining positions. | O(N) |
@@ -45,12 +48,15 @@ KMP, borders, tries and rolling hashes keep matching linear. Expression parsing 
 | [HOTLINE](HOTLINE/README.md) | Treat each sentence as an index card with a subject, a verb, an object, and a sign. | O(S) |
 | [HS12HDPW](HS12HDPW/README.md) | Think of a lock with six dials. Each dial contributes one bit to each of two numbers. | O(input bytes) |
 | [ILOVEYOU](ILOVEYOU/README.md) | Filling a blank on a form works the same way: copy the entered number into one fixed sentence. The real work is reading digits and joining them with two text pieces. | O(L), where L is input length |
+| [INDEXGEN](INDEXGEN/README.md) | Treat each marker as a note card with three fields (text, optional primary, optional secondary). | Time |
+| [JAVAC](JAVAC/README.md) | Decide which style the identifier belongs to by checking its character set and placement rules. | Time |
 | [JEWELS](JEWELS/README.md) | Treat each half as a line of stones; keeping matching stones means choosing a common subsequence (letters kept in order, with gaps allowed). | O(n^3) |
 | [KAMOL](KAMOL/README.md) | A farewell card carries the same words every time, no matter who opens it. The program writes its fixed card and ignores stdin. The real algorithm is a constant string write. | O(I) for I input bytes |
 | [LONGCS](LONGCS/README.md) | Index every substring of the first string once, then read each other string through that index, like using one map to check several travelers. A suffix automaton stores all those substrings in a small graph. | O(1) |
 | [M1101](M1101/README.md) | A constant greeting is like a stamped envelope: every run gets the same words. The algorithm is one string write, so the cost per input item is zero. | O(1) |
 | [MANIP001](MANIP001/README.md) | Treat each marker as a signpost, like stops on a bus route. The algorithm jumps from signpost to signpost, reads a number when one is present, and takes the remaining text as the detail field. | O(L) |
-| [MATCHSTR](MATCHSTR/README.md) | Slide a window over the text and reuse what already matched, like a zipper that backs up only as far as needed. The Knuth–Morris–Pratt algorithm builds a prefix table for the pattern, then walks the text once. | O(|S| + |T|) |
+| [MARKUP](MARKUP/README.md) | The problem asks for a one-pass state machine, like a scanner that reads a telegram ribbon and snips out the control codes. | O(N) |
+| [MATCHSTR](MATCHSTR/README.md) | Slide a window over the text and reuse what already matched, like a zipper that backs up only as far as needed. The Knuth–Morris–Pratt algorithm builds a prefix table for the pattern, then walks the text once. | O(\|S\| + \|T\|) |
 | [MAYA](MAYA/README.md) | Count the marks on each row, then multiply by that row's weight. | O(input bytes + one block) |
 | [MEANSTRIC](MEANSTRIC/README.md) | Treat the three means as three ways to summarize one list, like averaging prices, growth rates and speeds. The three-accumulator algorithm sums values, sums logarithms and sums reciprocals in one pass. | O(n) per case |
 | [MORSE](MORSE/README.md) | Convert each word into dots and dashes, then walk a trie along the signal. Think of following the signal path and noting every point where a dictionary word ends. | O(Morse length + trie nodes) |
@@ -69,11 +75,14 @@ KMP, borders, tries and rolling hashes keep matching linear. Expression parsing 
 | [MOZSATSK](MOZSATSK/README.md) | Think of each position as a room whose doors depend on the digit you carry. At each minute, the doors open to four nearby positions whose digits differ by at most one around the clock. | O(n) |
 | [MOZSLM](MOZSLM/README.md) | Count unfinished patterns while walking the string once. | O(n³) |
 | [MUJDONLT](MUJDONLT/README.md) | Counting coprime rolls one by one is like checking every guest at a door, while factoring n is like reading the guest list once. Remove each distinct prime factor p of n and scale the count by (p-1)/p. | O(sqrt n) worst case |
+| [MWORDS](MWORDS/README.md) | A path that stays on one side of the diagonal follows Catalan restrictions — it can step right freely but can only step down when it would stay on or above the diagonal, or vice versa. | Time |
 | [NHAY](NHAY/README.md) | Build the KMP failure table for the needle once, then walk the haystack character by character keeping only the length of the currently matched prefix. | O(h) |
 | [NIT241A](NIT241A/README.md) | A fixed greeting is like a sign nailed to a wall: it reads the same every time. The algorithm is one string write, so the cost per input item is zero. | O(1) |
+| [NUMQDW](NUMQDW/README.md) | Think of stacking colored blocks. If two colors occur in the same order in both stacks, a two-letter subsequence appears. So shared letters must stack in opposite orders. | Time per case |
 | [ONP](ONP/README.md) | Scan the expression once. Send letters straight to the answer. | O(n^2) |
 | [PALIN](PALIN/README.md) | A palindrome is fixed by its first half. So copy the left half onto the right half. That copy is the closest palindrome with the same left half. It is the answer unless it is not bigger than `K`. In that case raise the left half by one and mirror again. | O(total digits) |
 | [PALSEC](PALSEC/README.md) | Build the palindrome from both ends inward. Think of pairing letters from the two ends as if folding the joined words in half. | O(n^2 * L) |
+| [PARTPALI](PARTPALI/README.md) | A palindrome is like a license plate: choose the left half, and the right half is forced. So count choices for the first half, not for all digits. | Time per case |
 | [PCC15D](PCC15D/README.md) | Like adding a six percent service charge to each line of a paper receipt, compute the charged price of each item. Then add those prices up. Prices have two decimals, so store them as integer cents instead of floating point numbers. | O(input bytes) |
 | [PCROSS1](PCROSS1/README.md) | Think of drawing a plus sign on squared paper by filling one whole row and one whole column. The cell-membership test writes each character directly. | O(m times n) |
 | [PERIOD](PERIOD/README.md) | Measure how much of each prefix echoes at its end, then read off the repeat count. Picture comparing each prefix with the preceding text and noting the longest ending that matches the start. | O(N²) |
@@ -86,6 +95,7 @@ KMP, borders, tries and rolling hashes keep matching linear. Expression parsing 
 | [PRF04STRING04](PRF04STRING04/README.md) | Treat a run of whitespace like a closed door: it opens the way to the next word, but only one space passes through. Scan the text once and keep a flag that says a space is waiting. | O(L) for input length L |
 | [PRF04STRING05](PRF04STRING05/README.md) | Think of a ten-slot shelf: you load characters until the shelf is full, then ignore the rest. Find where the first line ends, copy at most ten characters from its start, and print them. | O(L) to read input of length L |
 | [REDIRECT](REDIRECT/README.md) | Think of the board as a one-way street with one allowed U-turn, like a bus route that can loop only at one terminal. If the player can reach the charged tile and travel from its backward landing spot back to it, the route repeats forever and every value of m wins. | O(n) |
+| [REPEATS](REPEATS/README.md) | A repeated substring is a block pattern: the seed t repeats side by side. | O(n log n) |
 | [RG11_2](RG11_2/README.md) | Treat the word as a sequence of traffic lights. | O(I) |
 | [ROMAN](ROMAN/README.md) | Read each word by its first letter, then print each decimal digit as a fixed Roman fragment. Think of a translator with two small lookup tables: one for word-to-digit, one for digit-to-symbols. | O(1) |
 | [RPNEVAL](RPNEVAL/README.md) | Think of a pile of plates: a number adds a plate, and an operator removes the top two plates and puts one result back. | O(D) |
@@ -94,6 +104,7 @@ KMP, borders, tries and rolling hashes keep matching linear. Expression parsing 
 | [SCYPHER](SCYPHER/README.md) | Neighboring words reveal one letter order each. At the first difference, the earlier word carries the smaller plain letter, so add one edge. Uniqueness needs a total order; closure checks it in A^3 steps, and trying all permutations costs A! steps. | O(A!) |
 | [SEC01](SEC01/README.md) | A fixed sign needs no input; the program hangs the same sign on every run. The algorithm prints one constant string, so it performs no parsing. The output buffer collects the line and writes it once. | O(1) |
 | [SEGSI](SEGSI/README.md) | Count matches in one copy, like counting windows on one repeating strip of wallpaper. A window that fits inside a copy appears k times; one that crosses a seam appears k minus one times. | O(n) |
+| [SEQUENCE](SEQUENCE/README.md) | Slide a window of length one through five over each uninterrupted run of letters. | Time |
 | [SERI07](SERI07/README.md) | Think of cooking a large batch once, then serving it by the spoonful. The sieve and all term strings are prepared before any query is read. | O(L + total terms) |
 | [SHOCCUR](SHOCCUR/README.md) | Store one running count per letter and per string prefix. Think of 26 tally sheets: each position adds one mark to a single sheet. A range count is the difference between two sheet rows. Scanning the whole range for every query costs O(nq). Prefix differences answer each query in fixed time. | O(nq) |
 | [SIMPACR](SIMPACR/README.md) | Treat each word as a ticket at a gate, like guests whose names are on a skip list. Trim the ticket, lower it before checking the list, then take its first character. | O(total input characters) |
@@ -111,20 +122,19 @@ KMP, borders, tries and rolling hashes keep matching linear. Expression parsing 
 | [STARJUST](STARJUST/README.md) | Think of hanging a picture on a wall, then filling the empty space with equal stacks of stars on each side. The leftover star goes on the left when the gap is odd. | O(total output characters) |
 | [STRHH](STRHH/README.md) | Pick alternate characters from the first half, like taking every other bead from the left half of a necklace. The program halves the string length and walks even positions up to that bound. | O(input bytes) |
 | [STRMATCH](STRMATCH/README.md) | Build a suffix automaton once, like a compressed map of every substring, and walk each query through it in linear time. Each state stores the number of end positions of its substrings, which is exactly the occurrence count. | O(N alphabet + total query length) |
+| [SUBS](SUBS/README.md) | Treat X^M as a long shopping list that Y must fill in order. Check off the next needed letter whenever Y offers it. | Time per case |
+| [SUBST1](SUBST1/README.md) | Think of writing every substring on a slip of paper and crossing off duplicates. | O(n × 26) |
+| [TCNUMFL](TCNUMFL/README.md) | Group digits into limbs, like carrying in column arithmetic on paper. Each limb holds j input digits in base r^j; each output chunk holds k digits in base s^k. | Integer parse |
 | [TESTPASS](TESTPASS/README.md) | Scan each password once for character classes, then once more for repeated blocks. Think of a bouncer checking a guest list, then checking for a repeated dance move. | O(1) |
 | [TIMORSE](TIMORSE/README.md) | Add durations like filling a timeline with blocks, like stacking tiles of length one and three. Each letter contributes its symbols plus the small gaps between them. A new letter after letters adds three; a new letter after spaces adds seven. | O(total input characters) |
 | [TOANDFRO](TOANDFRO/README.md) | Compute each character's grid slot with index arithmetic instead of building a 2D table, like reading seats row by row along a switchback theater aisle. | O(L) |
+| [TRANSL](TRANSL/README.md) | Treat each phrase as an arrow between two words. The two sorted lists are the same arrow diagram with the vertex names erased. Finding the translation is matching the two diagrams. | Time per set |
 | [TRCSTRPR](TRCSTRPR/README.md) | Treat primality like a pre-stamped checklist: mark every composite once before reading names. | O(P log log P + L * K), where P = 30 000 and K is name length |
 | [TSMIVIOLET](TSMIVIOLET/README.md) | Think of a seven-page address book: you flip to the one page that matches the name in your hand. | O(1) |
 | [UC_OLAMUNDO](UC_OLAMUNDO/README.md) | Copy the fixed greeting around the name, like filling a blank on a printed form. Read the first line once, then write the greeting with that line inserted between its two fixed parts. | O(input bytes) |
 | [URJC2_D](URJC2_D/README.md) | Charge 50 ms for every character, then add the extra 100 ms once per newly learned letter. Think of a cover charge at a door: everyone pays the base fee, and first-time guests pay extra. Two 26-entry tables track known and already seen letters. | O(B) |
+| [VOCV](VOCV/README.md) | A junction either holds a light or depends on every neighbor holding one. Like a foreman checking a family tree bottom-up, the program settles children before parents. | Adjacency build |
 | [WORDEQ](WORDEQ/README.md) | Treat each bit of each variable as a separate cell, then merge cells that must match. Think of connecting dots that must carry the same number, then counting the free dots left over. | O(2^M · N) |
 | [WOWTALENT](WOWTALENT/README.md) | Think of a receptionist writing the same greeting around each name on a list. The program holds the whole input in one buffer and walks to each line break. | O(1) |
-| [DELCOMM](DELCOMM/README.md) | Build the tightest wildcard that covers every file to delete, then loosen positions that still separate the kept files. Think of it as cutting a stencil to fit the deleted names, then widening holes where the kept names cannot slip through. | Time |
-| [NUMQDW](NUMQDW/README.md) | Think of stacking colored blocks. If two colors occur in the same order in both stacks, a two-letter subsequence appears. So shared letters must stack in opposite orders. | Time per case |
-| [PARTPALI](PARTPALI/README.md) | A palindrome is like a license plate: choose the left half, and the right half is forced. So count choices for the first half, not for all digits. | Time per case |
-| [SUBS](SUBS/README.md) | Treat X^M as a long shopping list that Y must fill in order. Check off the next needed letter whenever Y offers it. | Time per case |
-| [TCNUMFL](TCNUMFL/README.md) | Group digits into limbs, like carrying in column arithmetic on paper. Each limb holds j input digits in base r^j; each output chunk holds k digits in base s^k. | Integer parse |
-| [TRANSL](TRANSL/README.md) | Treat each phrase as an arrow between two words. The two sorted lists are the same arrow diagram with the vertex names erased. Finding the translation is matching the two diagrams. | Time per set |
-| [VOCV](VOCV/README.md) | A junction either holds a light or depends on every neighbor holding one. Like a foreman checking a family tree bottom-up, the program settles children before parents. | Adjacency build |
 | [WPUZZLES](WPUZZLES/README.md) | Read each grid line once with a word list in hand, instead of hunting for each word. That is the aha moment. | Time per case |
+| [WSCIPHER](WSCIPHER/README.md) | Each group of letters is an independent circle. | O(N * k) |
