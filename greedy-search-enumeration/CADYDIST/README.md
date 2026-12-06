@@ -41,28 +41,28 @@ The second case pairs 109 students with the price of 6.
 
 ## Idea
 
-Give the cheapest candy to the largest class, like fitting the biggest box into the smallest slot.
+Match the largest class with the cheapest candy, like fitting the biggest box into the smallest slot. The exchange argument says any crossed pair can be swapped without raising the cost, so this pairing is optimal.
 
-The algorithm sorts class sizes upward and candy prices downward, then sums aligned products. Sorting costs O(N log N) and the sum costs O(N).
+The implementation does not sort. Values stay between 1 and 100000, so two counting arrays record how many classes and prices have each value. A bit per value finds the next nonempty size and the next nonempty price. Each pair is consumed in one pass over the set bits.
 
-Trying every assignment would cost N factorial pairings. The rearrangement inequality proves that the sorted pairing is optimal.
+Sorting would cost O(N log N) per case. Counting costs O(N + V) per case, where V is the value range. A shared bit table also avoids clearing 200000 counters after every case, which is what made many small cases slow.
 
-One pair of sorts settles the case.
+One pass over the occupied values settles the case.
 
 ## Why It Works
 
-1. Take two classes with sizes a and b, where a is at least b.
-2. Take two prices p and q, where p is at least q.
-3. The crossed cost a times q plus b times p exceeds the sorted cost by (a - b) times (p - q).
+1. Take two classes with sizes `a` and `b`, where `a` is at least `b`.
+2. Take two prices `p` and `q`, where `p` is at least `q`.
+3. The crossed cost `a*q + b*p` exceeds the sorted cost by `(a - b) * (p - q)`.
 4. Swapping any inverted pair never raises the cost.
-5. Repeating the swaps ends at sizes rising and prices falling.
-
-The table names the arrays and the total.
+5. Repeating the swaps ends with sizes rising and prices falling.
 
 | term | meaning |
 |---|---|
-| `classSizes` | student counts, sorted upward |
-| `candyPrices` | candy prices, sorted downward |
+| `sizeCounts` | how many classes have each size |
+| `priceCounts` | how many candies have each price |
+| `sizeBits` | one bit per size value that is still present |
+| `priceBits` | one bit per price value that is still present |
 | `totalCost` | accumulated product sum |
 
 The accumulator uses `int64` because a single product reaches 10 to the 10th power.
@@ -71,23 +71,32 @@ In the second sample case, sizes become 10, 22, 37, 80, 109. Prices become 20, 1
 
 The sum is 200 plus 330 plus 296 plus 640 plus 654, which is 2120.
 
-The comparator returns -1, 0, or 1 explicitly. Nim 0.19.4 needs an explicit comparator for a sequence sort.
+The bit scan reads the lowest set bit of a size word and the highest set bit of a price word. Clearing a bit when its count reaches zero keeps the next case free of stale values.
 
 ## Code
 
-**Input and comparators.** The reader takes the case size and both arrays.
+**Reading and bit tables.** One buffered read feeds a digit scanner, and the two bit tables start empty.
 
 ```nim
-import algorithm
+import bitops
 
 const flushBlockBytes = 1 shl 17
+const maximumValue = 100000
+const bucketCount = (maximumValue + 63) div 64
 
-var inputData = ""
-var inputLine = ""
-while readLine(stdin, inputLine):
-  inputData.add inputLine
-  inputData.add '\n'
+proc readStreamBytes(): string =
+  var resultText = ""
+  var chunk = newString(1 shl 16)
+  while true:
+    let got = readBuffer(stdin, addr chunk[0], chunk.len)
+    if got <= 0:
+      break
+    let oldLength = resultText.len
+    resultText.setLen(oldLength + got)
+    copyMem(addr resultText[oldLength], addr chunk[0], got)
+  return resultText
 
+var inputData = readStreamBytes()
 var scanPos = 0
 
 proc nextInt(data: string, pos: var int): int =
@@ -99,25 +108,10 @@ proc nextInt(data: string, pos: var int): int =
     pos += 1
   return value
 
-proc compareAscending(leftValue: int64, rightValue: int64): int =
-  if leftValue < rightValue:
-    return -1
-  if leftValue > rightValue:
-    return 1
-  return 0
-
-proc compareDescending(leftValue: int64, rightValue: int64): int =
-  return compareAscending(rightValue, leftValue)
-
-```
-
-The zero case ends the loop. One comparator sorts upward and the other downward.
-
-Both use `int64` values.
-
-**Sorted pairing.** Two sorts align the largest class with the cheapest candy.
-
-```nim
+var sizeCounts = newSeq[int32](maximumValue + 1)
+var priceCounts = newSeq[int32](maximumValue + 1)
+var sizeBits = newSeq[uint64](bucketCount)
+var priceBits = newSeq[uint64](bucketCount)
 var outputBuffer = ""
 
 proc appendOutput(text: string) =
@@ -125,31 +119,74 @@ proc appendOutput(text: string) =
   if outputBuffer.len >= flushBlockBytes:
     stdout.write outputBuffer
     outputBuffer.setLen 0
+```
 
+The scanner reads all whitespace as a separator. The two bit tables hold 1563 words each. The output buffer flushes at 128 KiB.
+
+**Counting and pairing.** Each case sets bits while reading, then walks the set bits from opposite ends.
+
+```nim
 while true:
   let classCount = nextInt(inputData, scanPos)
   if classCount == 0:
     break
-  var classSizes = newSeq[int64](classCount)
-  var candyPrices = newSeq[int64](classCount)
+  var firstSizeWord = bucketCount - 1
+  var lastSizeWord = 0
+  var firstPriceWord = bucketCount - 1
+  var lastPriceWord = 0
   for indexValue in 0 .. classCount - 1:
-    classSizes[indexValue] = int64(nextInt(inputData, scanPos))
+    let value = nextInt(inputData, scanPos)
+    sizeCounts[value] += 1
+    let wordIndex = value shr 6
+    sizeBits[wordIndex] = sizeBits[wordIndex] or (1'u64 shl (value and 63))
+    if wordIndex < firstSizeWord:
+      firstSizeWord = wordIndex
+    if wordIndex > lastSizeWord:
+      lastSizeWord = wordIndex
   for indexValue in 0 .. classCount - 1:
-    candyPrices[indexValue] = int64(nextInt(inputData, scanPos))
-  classSizes.sort(compareAscending)
-  candyPrices.sort(compareDescending)
+    let value = nextInt(inputData, scanPos)
+    priceCounts[value] += 1
+    let wordIndex = value shr 6
+    priceBits[wordIndex] = priceBits[wordIndex] or (1'u64 shl (value and 63))
+    if wordIndex < firstPriceWord:
+      firstPriceWord = wordIndex
+    if wordIndex > lastPriceWord:
+      lastPriceWord = wordIndex
+  var sizeWord = firstSizeWord
+  var priceWord = lastPriceWord
   var totalCost: int64 = 0
-  for indexValue in 0 .. classCount - 1:
-    totalCost = totalCost + classSizes[indexValue] * candyPrices[indexValue]
+  while sizeWord <= lastSizeWord and priceWord >= firstPriceWord:
+    while sizeWord <= lastSizeWord and sizeBits[sizeWord] == 0'u64:
+      sizeWord += 1
+    while priceWord >= firstPriceWord and priceBits[priceWord] == 0'u64:
+      priceWord -= 1
+    if sizeWord > lastSizeWord or priceWord < firstPriceWord:
+      break
+    let sizeValue = (sizeWord shl 6) + countTrailingZeroBits(sizeBits[sizeWord])
+    let priceValue = (priceWord shl 6) + 63 - countLeadingZeroBits(priceBits[priceWord])
+    let sharedCount = min(sizeCounts[sizeValue], priceCounts[priceValue])
+    totalCost += int64(sharedCount) * int64(sizeValue) * int64(priceValue)
+    sizeCounts[sizeValue] -= sharedCount
+    priceCounts[priceValue] -= sharedCount
+    if sizeCounts[sizeValue] == 0:
+      sizeBits[sizeWord] = sizeBits[sizeWord] and not (1'u64 shl (sizeValue and 63))
+    if priceCounts[priceValue] == 0:
+      priceBits[priceWord] = priceBits[priceWord] and not (1'u64 shl (priceValue and 63))
+```
+
+The size scan moves upward from the smallest occupied word. The price scan moves downward from the largest. `sharedCount` consumes both sides at once. A zero count clears the bit so the next case starts clean.
+
+**Output.** One line per case leaves through the block buffer.
+
+```nim
   appendOutput($totalCost)
-  outputBuffer.add '\n'
+  appendOutput("\n")
+
 stdout.write outputBuffer
 outputBuffer.setLen 0
 ```
 
-Each case reads sizes before prices. The product sum stays in `int64`.
-
-The buffer writes one line per case.
+`totalCost` is formatted only once per case. The final write emits the last partial block.
 
 ## Complexity
 
@@ -157,16 +194,16 @@ The table shows the work in each phase.
 
 | phase | time | space |
 |---|---|---|
-| input read | 2N numbers per case | one input string |
-| sort | two sorts of N values | two arrays |
-| sum | N products | one accumulator |
+| input read | 2N values per case | one input string |
+| counting | 2N increments | two count arrays and two bit tables |
+| pairing | one pass over occupied words | one accumulator |
 | output | one line per case | block buffer |
 
-N is the case size.
+N is the case size and V is the value range.
 
 | measure | Big O |
 |---|---|
-| time | O(N log N) per case |
-| space | O(N) per case |
+| time | O(N + V) per case |
+| space | O(V) |
 
-Enumerating assignments would cost N factorial pairings. The sorted pairing gives the optimum in two sorts.
+Enumerating assignments would cost N factorial pairings. The sorted pairing gives the optimum in one counting pass, and the bit tables keep many small cases cheap.
