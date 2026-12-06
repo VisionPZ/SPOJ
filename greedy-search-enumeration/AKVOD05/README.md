@@ -4,21 +4,21 @@
 
 ## Problem
 
-Ross writes N numbers. The first K numbers are given. Every later number is the smallest non-negative integer absent from the previous K numbers. Report the Nth number.
+Ross writes a list of N non-negative integers. The first K values are given. Every later value is the smallest non-negative integer that does not appear among the K values before it. The task is the N-th value of the list.
 
-Input starts with T, the number of cases. Each case gives N and K, then K integers on the next line. Output prints one integer per case.
+Input starts with T, the number of cases. Each case has a line with N and K, then a line with the K known values. Output prints one integer per case.
 
-| item | bound |
+| Item | Bound |
 |---|---|
-| test cases T | 1 to 10 |
-| known values K | 1 to 100000 |
-| target position N | K+1 to 100000000 |
-| known value | 0 to 100000000 |
-| judge limit | 2000 ms, 1536 MB |
+| Test cases T | 1 to 10 |
+| Known values K | 1 to 100000 |
+| Target position N | K + 1 to 100000000 |
+| Known value | 0 to 100000000 |
+| Judge limit | 2000 ms, 1536 MB |
 
-The previous K numbers form a sliding window. A generated value is at most K, since the window holds only K entries.
+A known value can be far above K, but the answer is always at most K. A value above K can never be the smallest missing number, so the program ignores it.
 
-Sample input:
+The sample case:
 
 ```
 2
@@ -28,8 +28,6 @@ Sample input:
 4 7 2 3 0
 ```
 
-Sample output:
-
 ```
 4
 5
@@ -37,33 +35,50 @@ Sample output:
 
 ## Idea
 
-After K+1 generated values the sliding window holds K+1 different numbers, like a full set of numbered tickets with one ticket missing. That window then repeats every K+1 steps, so remote positions need only one lookup. Generate 2K+1 values, use a frequency table to track the smallest missing value, and map large N into one stored period. Simulating up to N would take too long, since N reaches 1e8.
+Think of the K most recent values as a set of numbered tickets. The next number is the lowest number missing from the set, so the missing ticket number gets written next.
+
+A window of K values can hide at most K numbers, so the missing value is at most K. Write the next value, drop the oldest one, and repeat. After at most 2K+1 steps the window holds K different numbers, which is every number from 0 to K except one. From that point the window rotates: the number that left is the next one missing, so the sequence repeats every K+1 steps.
+
+The program stores 3K+3 values, remembers where the period starts, and maps a large N into the stored period with one modulo. A tree over the value range answers "smallest missing value" in O(log K) per step. A plain rescan from zero costs up to K per step, which becomes K squared per case at K=100000 and is too slow.
 
 ## Why It Works
 
-1. The mex of a window never exceeds K, because the window has K entries.
-2. The window for position t contains positions t-K through t-1.
-3. Compute the mex, then slide the window by removing position t-K and adding the new value.
-4. When a value below the current mex disappears, it becomes the new mex.
-5. By position 2K+1 the last K+1 values form one full period of length K+1.
-6. Any later position maps into that period with one modulo operation.
+1. The window holds K values, so at most K numbers are present and the smallest missing value is at most K.
+2. The window for position t holds positions t-K through t-1, so one update drops the oldest value and adds the new one.
+3. When the K window values are all different, they are K of the K+1 numbers 0..K, so exactly one number is missing.
+4. The value that leaves the window becomes the next missing number, so the windows rotate with period K+1.
+5. Every known value has left by index 2K+1, and the window is all different by then, so the period runs from index 2K+1.
+6. A target index at or after 2K+1 maps to the stored value at 2K+1 plus (targetIndex - 2K - 1) mod (K+1).
 
-| term | meaning |
+| Term | Meaning |
 |---|---|
-| `windowSize` | K, the number of previous values in the window |
-| `frequency` | count of each value from 0 to K inside the window |
-| `currentMex` | smallest value with zero count |
-| `sequence` | generated values stored up to one full period past `periodStart` |
-| `periodStart` | index 2K+1, where repetition has begun |
+| K | window size, the number of previous values that decide the next one |
+| periodStart | index 2K+1, where the repeating part begins |
+| periodLength | K+1, the number of values in one full rotation |
+| targetIndex | N-1, the zero-based position asked for |
+| withinPeriod | offset inside one rotation, targetIndex minus periodStart mod periodLength |
 
-With K=4 and values 0 4 3 2, the mex sequence starts 1, 0, 4, 3, 2. The window at index 9 again holds 1, 0, 4, 3, 2, so position 7 has value 4 and position 100000000 maps into that same cycle. Values above K are ignored by the frequency table because no mex can equal them.
+A script generated the sequence for K=4 and the known values 0 4 3 2:
+
+```
+index   0  1  2  3  4  5  6  7  8  9 10 11 12 13 14
+value   0  4  3  2  1  0  4  3  2  1  0  4  3  2  1
+                                      ^
+                                      period starts at 9, length 5
+```
+
+N=7 is index 6, before the period, so the answer is 4. N=100000000 is index 99999999, and (99999999 - 9) mod 5 = 0, so the answer is the value at index 9, which is 1.
 
 ## Code
 
-**Input and scanner.** The reader loads all input and parses integers by hand.
+**Input and scanner.** The program reads all of standard input once and parses integers by hand.
 
 ```nim
+import bitops
+
 const flushBlockBytes = 1 shl 17
+const wordBits = 64
+const allBitsOn = not uint64(0)
 
 var inputData = ""
 var inputLine = ""
@@ -83,11 +98,9 @@ proc nextInt(data: string, pos: var int): int =
   return value
 ```
 
-The scanner skips whitespace and line breaks.
-It builds each integer one digit at a time.
-The buffer flushes only after a large block.
+The read loop copies every line into one buffer, so the parser never touches the stream again. The scanner skips every non-digit, which covers spaces, tabs and line breaks. The construction cost is one pass over the input bytes.
 
-**Generation and lookup.** Each case slides the window up to one period past the start.
+**Output buffer.** Answers collect in one buffer and leave in 128 KiB blocks.
 
 ```nim
 var outputBuffer = ""
@@ -97,34 +110,92 @@ proc appendOutput(text: string) =
   if outputBuffer.len >= flushBlockBytes:
     stdout.write outputBuffer
     outputBuffer.setLen 0
+```
 
+One write per block replaces one write per answer. The buffer is reused with `setLen 0`, so no new string is allocated.
+
+**Missing-value tree.** One bit per value marks which values are present. A tree over 64-bit words marks which word still holds a missing value.
+
+```nim
+proc storeWordState(presentBits: seq[uint64], blockTree: var seq[int32], blockBase: int, wordIndex: int) =
+  var node = blockBase + wordIndex
+  if presentBits[wordIndex] == allBitsOn:
+    blockTree[node] = 0
+  else:
+    blockTree[node] = 1
+  node = node div 2
+  while node >= 1:
+    blockTree[node] = blockTree[2 * node] + blockTree[2 * node + 1]
+    node = node div 2
+
+proc firstAbsentValue(presentBits: seq[uint64], blockTree: seq[int32], blockBase: int): int =
+  var node = 1
+  while node < blockBase:
+    if blockTree[2 * node] > 0:
+      node = 2 * node
+    else:
+      node = 2 * node + 1
+  let wordIndex = node - blockBase
+  return wordIndex * wordBits + countTrailingZeroBits(not presentBits[wordIndex])
+```
+
+A tree leaf is 1 when its word has a zero bit, so the descent lands on the leftmost word with a missing value. `countTrailingZeroBits` then picks the first zero bit inside that word, which is the smallest missing value. `storeWordState` runs only when a word becomes full or stops being full, so a normal update changes one bit.
+
+**Simulation and lookup.** Each case builds the window, generates up to the end of one full period, then answers in constant time.
+
+```nim
 let testCount = nextInt(inputData, scanPos)
 for caseIndex in 0 .. testCount - 1:
   let targetPosition = nextInt(inputData, scanPos)
   let windowSize = nextInt(inputData, scanPos)
   let periodStart = 2 * windowSize + 1
   let simulationEnd = periodStart + windowSize + 1
+  let valueCount = windowSize + 2
+  let wordCount = (valueCount + wordBits - 1) div wordBits
   var sequence = newSeq[int](simulationEnd + 1)
-  var frequency = newSeq[int](windowSize + 2)
+  var frequency = newSeq[int](valueCount)
   for position in 0 .. windowSize - 1:
     let knownValue = nextInt(inputData, scanPos)
     sequence[position] = knownValue
-    if knownValue >= 0 and knownValue <= windowSize:
+    if knownValue <= windowSize:
       frequency[knownValue] += 1
-  var currentMex = 0
-  while frequency[currentMex] > 0:
-    currentMex += 1
+  var blockBase = 1
+  while blockBase < wordCount:
+    blockBase = blockBase * 2
+  var presentBits = newSeq[uint64](wordCount)
+  var blockTree = newSeq[int32](2 * blockBase)
+  for value in 0 .. valueCount - 1:
+    if frequency[value] > 0:
+      presentBits[value div wordBits] = presentBits[value div wordBits] or (uint64(1) shl (value mod wordBits))
+  for bit in (valueCount - (wordCount - 1) * wordBits) .. wordBits - 1:
+    presentBits[wordCount - 1] = presentBits[wordCount - 1] or (uint64(1) shl bit)
+  for wordIndex in 0 .. wordCount - 1:
+    if presentBits[wordIndex] != allBitsOn:
+      blockTree[blockBase + wordIndex] = 1
+  for node in countdown(blockBase - 1, 1):
+    blockTree[node] = blockTree[2 * node] + blockTree[2 * node + 1]
+  var currentMex = firstAbsentValue(presentBits, blockTree, blockBase)
   for position in windowSize .. simulationEnd:
     let generatedValue = currentMex
     sequence[position] = generatedValue
     let expiredValue = sequence[position - windowSize]
-    if expiredValue >= 0 and expiredValue <= windowSize:
+    if expiredValue <= windowSize:
       frequency[expiredValue] -= 1
-      if frequency[expiredValue] == 0 and expiredValue < currentMex:
-        currentMex = expiredValue
-    frequency[generatedValue] += 1
-    while frequency[currentMex] > 0:
-      currentMex += 1
+      if frequency[expiredValue] == 0:
+        let expiredWord = expiredValue div wordBits
+        let wasFull = presentBits[expiredWord] == allBitsOn
+        presentBits[expiredWord] = presentBits[expiredWord] and not (uint64(1) shl (expiredValue mod wordBits))
+        if wasFull:
+          storeWordState(presentBits, blockTree, blockBase, expiredWord)
+        if expiredValue < currentMex:
+          currentMex = expiredValue
+    frequency[generatedValue] = 1
+    let generatedWord = generatedValue div wordBits
+    presentBits[generatedWord] = presentBits[generatedWord] or (uint64(1) shl (generatedValue mod wordBits))
+    if presentBits[generatedWord] == allBitsOn:
+      storeWordState(presentBits, blockTree, blockBase, generatedWord)
+    if frequency[currentMex] > 0:
+      currentMex = firstAbsentValue(presentBits, blockTree, blockBase)
   let targetIndex = targetPosition - 1
   if targetIndex < periodStart:
     appendOutput($sequence[targetIndex])
@@ -137,24 +208,21 @@ stdout.write outputBuffer
 outputBuffer.setLen 0
 ```
 
-The mex is read before the window slides.
-Removing a small value can lower the mex immediately.
-The final modulo maps large positions into the stored period.
+The frequency array covers values 0 to K only, because no answer can be larger. When the expired value was the last copy of a number below `currentMex`, the mex drops to it at once and no search runs. In the other case the tree finds the next missing value. The padding bits of the last word are set to present, so a full word always means "no missing value here".
 
 ## Complexity
 
-Generation runs once per case and stops after three K values.
-
-| phase | time | space |
+| Phase | Time | Space |
 |---|---|---|
-| read input | one scan of all tokens | one input string |
-| build frequency | K increments | array of K+2 counters |
-| generate period | 2K+2 steps | array of 3K+2 values |
-| answer lookup | constant time | none extra |
+| Read input | one pass over all bytes | one input string |
+| Build window and tree | O(K) | K+2 counters, one bit per value, a tree over K/64 words |
+| Generate 2K+3 values | O(K log K) | 3K+3 stored values |
+| Answer lookup | O(1) | none extra |
 
-| measure | Big O |
+| Measure | Value |
 |---|---|
-| time per case | O(K) |
-| space per case | O(K) |
+| Time per case | O(K log K) |
+| Space per case | O(K) |
+| Time in N | none, N only enters the modulo |
 
-Simulating each step up to N would cost O(N) per case and fail for N=1e8. The period removes that dependence on N.
+The tree descent costs at most log2(K) steps per generated value, and the bit update is constant time. A rescan from zero would cost up to K per step and O(K squared) per case. Simulating all the way to N would cost O(N) per case and fail at N=100000000.
