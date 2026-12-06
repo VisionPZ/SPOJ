@@ -4,19 +4,17 @@
 
 ## Problem
 
-Every bullet must be fired once, and every target must receive at least one bullet. A target's counter starts at one and is multiplied by each bullet value it receives. The score is the sum of all target counters, and we want the highest possible score.
+Fire every bullet once and hit every target at least once. A target hit by bullets with values `x1 ... xk` ends with counter `1 * x1 * ... * xk`, and the score is the sum of the `m` counters. Return the largest possible score.
 
-Input starts with the number of test cases. Each case gives `n m`, then n bullet values. Output one integer per case: the maximum final score.
+Input starts with the number of test cases. Each case gives `n m`, then the `n` bullet values on the next line. Output one integer per case.
 
 | item | bound |
 |---|---|
 | bullets n | 1 to 2000 |
 | targets m | 1 to n |
 | bullet value | absolute value below 10000 |
-| test cases | up to 50 |
+| test cases | at most 50 |
 | judge limit | 10000 ms, 1536 MB |
-
-The value of `m` drives the search because it fixes the number of groups.
 
 Sample input:
 
@@ -40,152 +38,205 @@ Sample output:
 
 ## Idea
 
-Treat each target as a box that multiplies every bullet placed inside it, like stacking weights whose effects compound. We need to split all bullets into `m` boxes and choose the split with the largest summed product.
+Treat the targets as boxes that multiply their bullets: a box with many large bullets is worth far more than many small boxes. So give one target the valuable bullets and fill the other targets with the cheapest leftovers.
 
-The algorithm is subset dynamic programming. For every subset of bullets it stores the best score for each possible number of boxes, then extends a subset by forming one new box at a time.
+The program sorts the positive bullets and the magnitudes of the negative bullets. It then enumerates two cut points: how many of the smallest positive bullets and how many of the smallest-magnitude negative bullets stay outside the big target. Every such shape is scored exactly, and the best score wins.
 
-Enumerating all assignments directly would try `m^n` arrangements, which is far slower than the subset table.
+The leftovers become single targets, pairs of negatives, and zero targets. A zero target absorbs any number of leftovers at score zero. A pair of negatives makes a positive counter, and a single 1 makes a counter of 1.
+
+A bullet with value 9999 repeated 2000 times gives an answer with 8000 digits, so the program multiplies big integers in base one billion. Fitting the result in 64 bits is impossible, and that is why this solution is C++ with a small big-integer type.
+
+The shape count is quadratic in `n`, and exact big products are computed only for the few shapes that can still win.
 
 ## Why It Works
 
-1. A complete play is a partition of the bullets into exactly `m` nonempty groups.
-2. A group's contribution is the product of its bullet values.
-3. Every partition has a first group; the remaining groups form a smaller independent subproblem.
-4. A subset table records the best score for each subset and each group count.
-5. Taking the maximum over all choices of the first group gives the optimal score by induction on subset size.
+1. Each target contributes the product of its bullets, and the score is the sum over targets.
+2. Two positive blocks with products at least 2 can merge without lowering the sum: `p * q >= p + q`.
+3. Therefore one block holds the valuable bullets, and every other block is a singleton, a pair of negative bullets, or a zero block.
+4. Moving a bullet out of the big target costs its factor. The cheapest bullets to remove are the smallest positive values and the smallest negative magnitudes.
+5. The count of negative bullets left in the big target decides its sign, and the program tries both parities.
+6. A zero block can swallow leftover bullets at score zero, so zeros are free blocks.
+7. Every partition in this family is visited, so the largest score found is the true optimum.
 
 | term | meaning |
 |---|---|
-| `missingScore` | sentinel for an unreachable subset and group count |
-| `groupMask` | bit pattern of bullets assigned to one target |
-| `leftoverMask` | bullets still available for remaining targets |
-| `groupProduct` | product of bullet values in one target |
-| `bestScores` | table of best scores by subset and group count |
+| `positivePrefix` | sum of the smallest positive bullets taken out |
+| `negativePrefix` | sum of the negative magnitudes used as single targets |
+| `pairSum` | sum of products of adjacent negative pairs |
+| `positiveCapSuffix` | product of the remaining positives, capped for comparison |
+| `positiveLogSuffix` | base-10 logarithm of the same product |
+| `Big` | exact big integer used for the final answer |
 
-For the first sample, grouping both zeroes together scores zero. The other eight bullets multiply to 240, so the answer is 240.
+For the first sample, the big target takes `-1, -2, 1, 2, 3, 2, 10, 1`. Its product is `240`. The other target takes `0, 0` and scores `0`. The total is `240`.
 
 ## Code
 
-**Input and scanner.** The scanner handles negative bullet values and builds one case at a time.
+**Big integer scaling.** Suffix products grow by one small factor at a time.
 
-```nim
-const flushBlockBytes = 1 shl 17
-const missingScore = -(1 shl 60)
-
-var inputData = ""
-var inputLine = ""
-while readLine(stdin, inputLine):
-  inputData.add inputLine
-  inputData.add '\n'
-
-var scanPos = 0
-
-proc nextInt(data: string, pos: var int): int =
-  while pos < data.len and (data[pos] < '0' or data[pos] > '9') and data[pos] != '-':
-    pos += 1
-  var signValue = 1
-  if pos < data.len and data[pos] == '-':
-    signValue = -1
-    pos += 1
-  var value = 0
-  while pos < data.len and data[pos] >= '0' and data[pos] <= '9':
-    value = value * 10 + int(data[pos]) - 48
-    pos += 1
-  return signValue * value
+```cpp
+    void multiplySmall(long long factor) {
+        if (factor == 0 || digit.empty()) {
+            digit.clear();
+            return;
+        }
+        unsigned long long carry = 0;
+        for (size_t i = 0; i < digit.size(); i++) {
+            unsigned __int128 current = (unsigned __int128)(unsigned int)digit[i] * (unsigned long long)factor + carry;
+            digit[i] = (int)(current % (unsigned __int128)BASE);
+            carry = (unsigned long long)(current / (unsigned __int128)BASE);
+        }
+        while (carry) {
+            digit.push_back((int)(carry % (unsigned long long)BASE));
+            carry /= (unsigned long long)BASE;
+        }
+        trim();
+    }
 ```
 
-The minus branch reads negative bullets.
-All input arrives in one string before parsing.
-Each case keeps its own value array.
+The carry stays inside 128 bits.
+Each suffix product is built from the right.
+The base is one billion, so printing is easy later.
 
-**Subset dynamic program.** Each state chooses one group and combines it with a smaller state.
+**Big integer product.** Two large suffix products are multiplied only for candidate shapes that can win.
 
-```nim
-proc solveCase(values: seq[int64], targetGroups: int): int64 =
-  let bulletCount = values.len
-  let totalMasks = 1 shl bulletCount
-  var bestScores = newSeq[seq[int64]](totalMasks)
-  for maskIndex in 0 ..< totalMasks:
-    bestScores[maskIndex] = newSeq[int64](targetGroups + 1)
-    for groupCount in 0 .. targetGroups:
-      bestScores[maskIndex][groupCount] = missingScore
-  bestScores[0][0] = 0
-
-  for maskIndex in 1 ..< totalMasks:
-    var firstBit = 0
-    while (maskIndex and (1 shl firstBit)) == 0:
-      firstBit += 1
-    let remainingMask = maskIndex and not (1 shl firstBit)
-    var companion = remainingMask
-    while true:
-      let groupMask = companion or (1 shl firstBit)
-      let leftoverMask = remainingMask and not companion
-      var groupProduct: int64 = 1
-      var bitIndex = 0
-      while bitIndex < bulletCount:
-        if (groupMask and (1 shl bitIndex)) != 0:
-          groupProduct = groupProduct * values[bitIndex]
-        bitIndex += 1
-      for groupCount in 1 .. targetGroups:
-        if bestScores[leftoverMask][groupCount - 1] == missingScore:
-          continue
-        let candidate = bestScores[leftoverMask][groupCount - 1] + groupProduct
-        if candidate > bestScores[maskIndex][groupCount]:
-          bestScores[maskIndex][groupCount] = candidate
-      if companion == 0:
-        break
-      companion = (companion - 1) and remainingMask
-  return bestScores[totalMasks - 1][targetGroups]
+```cpp
+    static Big multiply(const Big &left, const Big &right) {
+        Big result;
+        if (left.digit.empty() || right.digit.empty()) return result;
+        result.digit.assign(left.digit.size() + right.digit.size(), 0);
+        for (size_t i = 0; i < left.digit.size(); i++) {
+            unsigned long long carry = 0;
+            unsigned long long currentLeft = (unsigned long long)(unsigned int)left.digit[i];
+            for (size_t j = 0; j < right.digit.size(); j++) {
+                unsigned __int128 current = (unsigned __int128)currentLeft * (unsigned int)right.digit[j]
+                                          + (unsigned int)result.digit[i + j] + carry;
+                result.digit[i + j] = (int)(current % (unsigned __int128)BASE);
+                carry = (unsigned long long)(current / (unsigned __int128)BASE);
+            }
+            size_t position = i + right.digit.size();
+            while (carry) {
+                unsigned __int128 current = (unsigned __int128)(unsigned int)result.digit[position] + carry;
+                result.digit[position] = (int)(current % (unsigned __int128)BASE);
+                carry = (unsigned long long)(current / (unsigned __int128)BASE);
+                position++;
+            }
+        }
+        result.trim();
+        return result;
+    }
 ```
 
-The lowest set bit anchors each first group.
-Companion submasks enumerate every possible group.
-Products and sums stay in int64 for the stated values.
+The inner loop multiplies one digit of the left operand by every digit of the right one.
+The carry runs to the next digit.
+The result length is the sum of the operand lengths.
 
-**Driver.** One line of output is appended per case.
+**Shape enumeration.** Each shape is one big target plus small targets. Zeros give free blocks, and negative pairs give positive blocks.
 
-```nim
-var outputBuffer = ""
-
-proc appendOutput(text: string) =
-  outputBuffer.add text
-  if outputBuffer.len >= flushBlockBytes:
-    stdout.write outputBuffer
-    outputBuffer.setLen 0
-
-let caseCount = nextInt(inputData, scanPos)
-for caseIndex in 0 .. caseCount - 1:
-  let bulletCount = nextInt(inputData, scanPos)
-  let targetGroups = nextInt(inputData, scanPos)
-  var bulletValues = newSeq[int64](bulletCount)
-  for bulletIndex in 0 .. bulletCount - 1:
-    bulletValues[bulletIndex] = int64(nextInt(inputData, scanPos))
-  appendOutput($solveCase(bulletValues, targetGroups))
-  outputBuffer.add '\n'
-
-stdout.write outputBuffer
-outputBuffer.setLen 0
+```cpp
+    template <typename Emit>
+    void enumerateCandidates(Emit emit) const {
+        int extraGroups = targetGroups - 1;
+        if (extraGroups == 0) {
+            if (zeroCount == 0) {
+                bool negativeSign = (negativeCount & 1) != 0;
+                emit(0, 0, 0, negativeSign);
+            }
+            return;
+        }
+        if (zeroCount == 0) {
+            int blockBudget = extraGroups;
+            int maxPositives = min(positiveCount, blockBudget);
+            for (int takenPositives = 0; takenPositives <= maxPositives; takenPositives++) {
+                int low = max(0, blockBudget - takenPositives);
+                int high = min(negativeCount, 2 * (blockBudget - takenPositives));
+                for (int takenNegatives = low; takenNegatives <= high; takenNegatives++) {
+                    if (takenPositives >= positiveCount && takenNegatives >= negativeCount) continue;
+                    int singleNegatives = 2 * (blockBudget - takenPositives) - takenNegatives;
+                    long long smallScore = positivePrefix[takenPositives] - negativePrefix[singleNegatives]
+                                         + pairSum(singleNegatives, takenNegatives);
+                    bool negativeSign = ((negativeCount - takenNegatives) & 1) != 0;
+                    emit(takenPositives, takenNegatives, smallScore, negativeSign);
+                }
+            }
+        } else {
+            int maxPositives = min(positiveCount, extraGroups - 1);
+            for (int takenPositives = 0; takenPositives <= maxPositives; takenPositives++) {
+                int maxBlockNegatives = min(negativeCount, 2 * (extraGroups - takenPositives));
+                for (int blockNegatives = 0; blockNegatives <= maxBlockNegatives; blockNegatives++) {
+                    int halfCount = (blockNegatives + 1) / 2;
+                    int nonzeroBlocks = max(extraGroups - zeroCount, takenPositives + halfCount);
+                    if (nonzeroBlocks > extraGroups - 1) continue;
+                    int singleNegatives = 2 * (nonzeroBlocks - takenPositives) - blockNegatives;
+                    if (singleNegatives < 0 || singleNegatives > blockNegatives) continue;
+                    for (int absorbed = 0; absorbed <= 1; absorbed++) {
+                        int takenNegatives = blockNegatives + absorbed;
+                        if (takenNegatives > negativeCount) continue;
+                        if (takenPositives >= positiveCount && takenNegatives >= negativeCount) continue;
+                        long long blockScore;
+                        if (absorbed == 0) {
+                            blockScore = -negativePrefix[singleNegatives] + pairSum(singleNegatives, takenNegatives);
+                        } else {
+                            blockScore = -negativePrefix[singleNegatives] + pairSum(singleNegatives + 1, takenNegatives);
+                        }
+                        long long smallScore = positivePrefix[takenPositives] + blockScore;
+                        bool negativeSign = ((negativeCount - takenNegatives) & 1) != 0;
+                        emit(takenPositives, takenNegatives, smallScore, negativeSign);
+                    }
+                }
+            }
+        }
+    }
 ```
 
-Each case is solved independently.
-The answer is written once per case.
-The buffer flushes in blocks, then once at the end.
+`takenPositives` counts the smallest positives that leave the big target.
+`takenNegatives` counts the negative magnitudes that leave, and `singleNegatives` counts the unpaired ones.
+The remaining negatives form pairs, and `pairSum` adds their products.
+
+**Final choice.** Shapes with a moderate main product are compared in 128 bits, and huge products use the big integers.
+
+```cpp
+        __int128 bestScore = 0;
+        bool haveBest = false;
+        if (havePositiveExact) { bestScore = positiveBestExact; haveBest = true; }
+        if (haveNegativeExact) {
+            if (!haveBest || negativeBestExact > bestScore) {
+                bestScore = negativeBestExact;
+                haveBest = true;
+            }
+        }
+        if (haveSmallCase) {
+            __int128 candidate = (__int128)smallCaseScore;
+            if (!haveBest || candidate > bestScore) {
+                bestScore = candidate;
+                haveBest = true;
+            }
+        }
+        if (!haveBest) return "0";
+        if (bestScore < 0) {
+            unsigned __int128 magnitude = (unsigned __int128)(-(bestScore + 1)) + 1;
+            return "-" + Big::fromUnsigned128(magnitude).toText();
+        }
+        return Big::fromUnsigned128((unsigned __int128)bestScore).toText();
+```
+
+`positiveBestExact` and `negativeBestExact` hold the best scores that fit in 128 bits.
+Huge positive and huge negative shapes were already resolved with `Big` before this point.
+The winner is converted to text once.
 
 ## Complexity
 
-The table has one row per subset and one column per target count.
-
 | phase | time | space |
 |---|---|---|
-| input read | one pass over bullets | one input string |
-| subset table | three to the power of n transitions | two to the power of n rows |
-| output | one line per case | block buffer |
+| reading and sorting | O(n log n) | O(n) |
+| shape enumeration | O(n^2) shape checks | O(n) tables |
+| exact scoring | K big products of D digits | O(n D) digits |
+| output | O(D) per case | O(D) |
 
-The subset table dominates the running time.
+The total is O(n^2) shape checks plus K big multiplications on numbers of up to D digits, and the space is O(n D) digits. K counts the near-maximum shapes that still need an exact product.
 
 | measure | Big O |
 |---|---|
-| time | O(3^n * m) |
-| space | O(2^n * m) |
+| time | O(n^2 + K * M(D)) |
+| space | O(n D) |
 
-Direct enumeration of assignments would cost O(m^n) per case.
+The naive subset dynamic program uses 3 to the power of n transitions and cannot run for n = 2000.
