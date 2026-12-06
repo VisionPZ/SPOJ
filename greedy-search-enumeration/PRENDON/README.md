@@ -1,4 +1,5 @@
 # PRENDON — Prendonians (SPOJ)
+
 <https://www.spoj.com/problems/PRENDON/>
 
 ## Problem
@@ -34,13 +35,11 @@ YES
 
 ## Idea
 
-Treat each record like a card in a genealogy box, then check the family rules while sorting the cards.
+Treat each record like a card in a genealogy box, then check the family rules while sorting the cards. The key move is to give every name, listed or not, one integer id, so the checks run on arrays instead of repeated string lookups.
 
-The algorithm strips each suffix to recover parents and gender. It stores partners in a hash table, builds parent-to-child links for a cycle check, and uses union-find to test relatedness. Sibling marriages are caught by comparing sorted parent pairs.
+The algorithm strips each suffix to recover the two parents and the child's gender. One hash table assigns the ids. Partner pairs, parent pairs, the cycle check, and the relatedness check all work on those ids. A parent without a record still gets an id, because two records can share that parent and become related through it.
 
-Checking every pair of people would cost O(N^2) per case. Hashing and linear scans keep each case near O(N), which fits the tight limit.
-
-Stop as soon as any rule fails, because later checks need no work.
+Checking every pair of people would cost O(N²) per case. One hash pass plus linear scans keep each case near O(N), which fits the tight limit.
 
 ## Why It Works
 
@@ -53,9 +52,11 @@ Stop as soon as any rule fails, because later checks need no work.
 
 | term | meaning |
 |---|---|
-| `extractedParent` | parent name after removing the gender suffix |
-| `partnerOf` | maps each person to their single partner |
-| `childLinks` | parent-to-child edges for cycle detection |
+| `getNameId` | returns the integer id of a name, creating one on first use |
+| `genderOf` | gender of every listed person, by id |
+| `partnerOf` | the single partner id of each name |
+| `ownPairKey` | sorted parent pair of each listed person, as one integer |
+| `firstChild` | head of the parent-to-child edge list |
 | `unionParent` | union-find parents over all names seen |
 
 Unlisted parents still receive an id, since two records can share such a parent and become related through them.
@@ -72,48 +73,25 @@ For the sample, docs is female with parents afe and fe. Draw is male with parent
 
 All rules hold, so the answer is `YES`.
 
-Cycle detection uses colors 0, 1, and 2. A link to a gray node marks a cycle. Union-find ids are set to themselves when created, which keeps component roots valid.
+The cycle check peels parents with no listed parent, one layer at a time. If any listed person remains, a cycle exists.
 
 ## Code
 
-**Input and helpers.** The reader loads words, and the suffix helper recovers each parent name.
+**Word scanner and id map.** The scanner returns slices of the one input buffer, and the id helper maps a name to a dense integer.
 
 ```nim
-import tables
-
-const flushBlockBytes = 1 shl 17
-const maleGender = 1
-const femaleGender = 2
-const noGender = 0
-
-var inputData = ""
-var inputLine = ""
-while readLine(stdin, inputLine):
-  inputData.add inputLine
-  inputData.add '\n'
-
-var scanPos = 0
-
-proc nextInt(data: string, pos: var int): int =
-  while pos < data.len and (data[pos] < '0' or data[pos] > '9'):
-    pos += 1
-  var value = 0
-  while pos < data.len and data[pos] >= '0' and data[pos] <= '9':
-    value = value * 10 + int(data[pos]) - 48
-    pos += 1
-  return value
-
 proc isLowerLetter(character: char): bool =
   return character >= 'a' and character <= 'z'
 
 proc nextWord(data: string, pos: var int): string =
   while pos < data.len and not isLowerLetter(data[pos]):
     pos += 1
-  var word = ""
+  let wordStart = pos
   while pos < data.len and isLowerLetter(data[pos]):
-    word.add data[pos]
     pos += 1
-  return word
+  if pos == wordStart:
+    return ""
+  return data[wordStart ..< pos]
 
 var outputBuffer = ""
 
@@ -123,211 +101,176 @@ proc appendOutput(text: string) =
     stdout.write outputBuffer
     outputBuffer.setLen 0
 
-proc extractedParent(word: string, suffixLength: var int): string =
-  if word.len >= 2 and word[word.len - 2] == 'j' and word[word.len - 1] == 'k':
-    suffixLength = 2
-    return word[0 .. word.len - 3]
-  if word.len >= 3 and word[word.len - 3] == 'g' and word[word.len - 2] == 'v' and word[word.len - 1] == 'w':
-    suffixLength = 3
-    return word[0 .. word.len - 4]
-  suffixLength = 0
-  return ""
 ```
 
-The word reader accepts lowercase letters only.
-The suffix length tells the gender of the child.
-A zero suffix length marks an invalid record.
-
-**Graph helpers.** A depth-first pass finds cycles, and union-find tracks relatedness.
+**Name ids and union-find roots.** Both helpers walk small integer arrays.
 
 ```nim
-var childLinks: seq[seq[int]]
-var visitColors: seq[int]
+proc getNameId(nameIds: var Table[string, int], nameCount: var int,
+               name: string): int =
+  if nameIds.hasKey(name):
+    return nameIds[name]
+  let freshId = nameCount
+  nameIds[name] = freshId
+  nameCount += 1
+  return freshId
 
-proc hasParentCycle(node: int): bool =
-  visitColors[node] = 1
-  for childNode in childLinks[node]:
-    if visitColors[childNode] == 1:
-      return true
-    if visitColors[childNode] == 0 and hasParentCycle(childNode):
-      return true
-  visitColors[node] = 2
-  return false
-
-var allNames = initTable[string, int]()
-var allNameCount = 0
-var unionParent: seq[int]
-
-proc getNameId(name: string): int =
-  if not allNames.hasKey(name):
-    allNames[name] = allNameCount
-    unionParent[allNameCount] = allNameCount
-    allNameCount += 1
-  return allNames[name]
-
-proc findRoot(node: int): int =
+proc findRoot(unionParent: var seq[int], node: int): int =
   var current = node
   while unionParent[current] != current:
     current = unionParent[current]
+  var compress = node
+  while unionParent[compress] != compress:
+    let nextNode = unionParent[compress]
+    unionParent[compress] = current
+    compress = nextNode
   return current
 
-proc uniteNames(firstNode: int, secondNode: int) =
-  let firstRoot = findRoot(firstNode)
-  let secondRoot = findRoot(secondNode)
-  if firstRoot != secondRoot:
-    unionParent[secondRoot] = firstRoot
 ```
 
-A gray node revisited during traversal closes a cycle.
-Every new name starts as its own component root.
-Uniting a child with both parents links whole families.
-
-**Record checks.** Each record yields parents, gender, and a partner entry.
+**Reading one case.** Each record is parsed once; the suffix decides the child's gender.
 
 ```nim
-let caseCount = nextInt(inputData, scanPos)
-for caseIndex in 0 .. caseCount - 1:
-  let personCount = nextInt(inputData, scanPos)
-  var ownNames = newSeq[string](personCount)
-  var firstParents = newSeq[string](personCount)
-  var secondParents = newSeq[string](personCount)
-  var genders = newSeq[int](personCount)
-  var nameToIndex = initTable[string, int]()
-  var isValid = true
   for personIndex in 0 .. personCount - 1:
-    ownNames[personIndex] = nextWord(inputData, scanPos)
+    let ownWord = nextWord(inputData, scanPos)
     let firstWord = nextWord(inputData, scanPos)
     let secondWord = nextWord(inputData, scanPos)
     var firstSuffixLength = 0
     var secondSuffixLength = 0
-    firstParents[personIndex] = extractedParent(firstWord, firstSuffixLength)
-    secondParents[personIndex] = extractedParent(secondWord, secondSuffixLength)
-    if firstSuffixLength == 0 or secondSuffixLength == 0 or firstSuffixLength != secondSuffixLength:
+    let firstParent = parentName(firstWord, firstSuffixLength)
+    let secondParent = parentName(secondWord, secondSuffixLength)
+    if firstSuffixLength == 0 or secondSuffixLength == 0 or
+       firstSuffixLength != secondSuffixLength:
       isValid = false
-    if firstParents[personIndex].len == 0 or secondParents[personIndex].len == 0:
+    if firstParent.len == 0 or secondParent.len == 0 or firstParent == secondParent:
       isValid = false
-    if firstParents[personIndex] == secondParents[personIndex]:
+    let ownId = getNameId(nameIds, nameCount, ownWord)
+    if listed[ownId]:
       isValid = false
+    listed[ownId] = true
     if firstSuffixLength == 2:
-      genders[personIndex] = maleGender
+      genderOf[ownId] = int8(maleGender)
+    elif firstSuffixLength == 3:
+      genderOf[ownId] = int8(femaleGender)
     else:
-      genders[personIndex] = femaleGender
-    nameToIndex[ownNames[personIndex]] = personIndex
-  var partnerOf = initTable[string, string]()
-  if isValid:
+      genderOf[ownId] = int8(noGender)
+    ownIds[personIndex] = ownId
+    firstParentIds[personIndex] = getNameId(nameIds, nameCount, firstParent)
+    secondParentIds[personIndex] = getNameId(nameIds, nameCount, secondParent)
+
+```
+
+**Partner and gender checks.** A partner conflict or two known males stop the case early.
+
+```nim
+    var partnerOf = newSeq[int](nameLimit)
+    for nameIndex in 0 .. nameLimit - 1:
+      partnerOf[nameIndex] = -1
     for personIndex in 0 .. personCount - 1:
-      let firstParent = firstParents[personIndex]
-      let secondParent = secondParents[personIndex]
-      if partnerOf.hasKey(firstParent) and partnerOf[firstParent] != secondParent:
+      let firstParent = firstParentIds[personIndex]
+      let secondParent = secondParentIds[personIndex]
+      if partnerOf[firstParent] != -1 and partnerOf[firstParent] != secondParent:
         isValid = false
         break
-      if partnerOf.hasKey(secondParent) and partnerOf[secondParent] != firstParent:
+      if partnerOf[secondParent] != -1 and partnerOf[secondParent] != firstParent:
         isValid = false
         break
       partnerOf[firstParent] = secondParent
       partnerOf[secondParent] = firstParent
-      var firstGender = noGender
-      var secondGender = noGender
-      if nameToIndex.hasKey(firstParent):
-        firstGender = genders[nameToIndex[firstParent]]
-      if nameToIndex.hasKey(secondParent):
-        secondGender = genders[nameToIndex[secondParent]]
-      if firstGender == maleGender and secondGender == maleGender:
+      if listed[firstParent] and listed[secondParent] and
+         genderOf[firstParent] == int8(maleGender) and
+         genderOf[secondParent] == int8(maleGender):
         isValid = false
         break
-  if isValid:
-    for personIndex in 0 .. personCount - 1:
-      let firstParent = firstParents[personIndex]
-      let secondParent = secondParents[personIndex]
-      var firstKey = ""
-      var secondKey = ""
-      if nameToIndex.hasKey(firstParent):
-        let parentIndex = nameToIndex[firstParent]
-        var leftParent = firstParents[parentIndex]
-        var rightParent = secondParents[parentIndex]
-        if leftParent > rightParent:
-          swap leftParent, rightParent
-        firstKey = leftParent & "|" & rightParent
-      if nameToIndex.hasKey(secondParent):
-        let parentIndex = nameToIndex[secondParent]
-        var leftParent = firstParents[parentIndex]
-        var rightParent = secondParents[parentIndex]
-        if leftParent > rightParent:
-          swap leftParent, rightParent
-        secondKey = leftParent & "|" & rightParent
-      if firstKey != "" and firstKey == secondKey:
-        isValid = false
-        break
+
 ```
 
-Both parent words must carry the same suffix.
-A partner table rejects a second spouse.
-Equal sorted parent pairs reveal a sibling marriage.
-
-**Tree checks and answer.** Cycles and disconnection finish the validation.
+**Cycle check.** The queue peels people whose listed parents are already gone.
 
 ```nim
-  if isValid:
-    childLinks = newSeq[seq[int]](personCount)
+    var firstChild = newSeq[int](nameLimit)
+    var nextEdge = newSeq[int](2 * personCount + 2)
+    var edgeTarget = newSeq[int](2 * personCount + 2)
+    var indegree = newSeq[int](nameLimit)
+    for nameIndex in 0 .. nameLimit - 1:
+      firstChild[nameIndex] = -1
+    var edgeCount = 0
     for personIndex in 0 .. personCount - 1:
-      let firstParent = firstParents[personIndex]
-      let secondParent = secondParents[personIndex]
-      if nameToIndex.hasKey(firstParent):
-        childLinks[nameToIndex[firstParent]].add personIndex
-      if nameToIndex.hasKey(secondParent):
-        childLinks[nameToIndex[secondParent]].add personIndex
-    visitColors = newSeq[int](personCount)
+      let ownId = ownIds[personIndex]
+      for parentIndex in 0 .. 1:
+        var parentId = firstParentIds[personIndex]
+        if parentIndex == 1:
+          parentId = secondParentIds[personIndex]
+        if listed[parentId]:
+          edgeTarget[edgeCount] = ownId
+          nextEdge[edgeCount] = firstChild[parentId]
+          firstChild[parentId] = edgeCount
+          indegree[ownId] += 1
+          edgeCount += 1
+    var queue = newSeq[int](personCount)
+    var queueHead = 0
+    var queueTail = 0
     for personIndex in 0 .. personCount - 1:
-      if visitColors[personIndex] == 0 and hasParentCycle(personIndex):
-        isValid = false
-        break
-  if isValid:
-    allNames = initTable[string, int]()
-    allNameCount = 0
-    unionParent = newSeq[int](3 * personCount + 2)
-    for personIndex in 0 .. personCount - 1:
-      let childId = getNameId(ownNames[personIndex])
-      let firstId = getNameId(firstParents[personIndex])
-      let secondId = getNameId(secondParents[personIndex])
-      uniteNames(childId, firstId)
-      uniteNames(childId, secondId)
-    let baseRoot = findRoot(getNameId(ownNames[0]))
-    for personIndex in 1 .. personCount - 1:
-      if findRoot(getNameId(ownNames[personIndex])) != baseRoot:
-        isValid = false
-        break
-  if isValid:
-    appendOutput("YES")
-  else:
-    appendOutput("NO")
-  outputBuffer.add '\n'
-stdout.write outputBuffer
-outputBuffer.setLen 0
+      if indegree[ownIds[personIndex]] == 0:
+        queue[queueTail] = ownIds[personIndex]
+        queueTail += 1
+    var processedCount = 0
+    while queueHead < queueTail:
+      let currentId = queue[queueHead]
+      queueHead += 1
+      processedCount += 1
+      var edgeIndex = firstChild[currentId]
+      while edgeIndex != -1:
+        let childId = edgeTarget[edgeIndex]
+        indegree[childId] -= 1
+        if indegree[childId] == 0:
+          queue[queueTail] = childId
+          queueTail += 1
+        edgeIndex = nextEdge[edgeIndex]
+    if processedCount != personCount:
+      isValid = false
+
 ```
 
-Only listed parents create edges, since unlisted names have no records.
-Every listed person must share one component root.
-One line per case reports the verdict.
+**Relatedness check.** Union-find connects every child to both parents, then compares roots.
+
+```nim
+    var unionParent = newSeq[int](nameLimit)
+    for nameIndex in 0 .. nameLimit - 1:
+      unionParent[nameIndex] = nameIndex
+
+    for personIndex in 0 .. personCount - 1:
+      let ownRoot = findRoot(unionParent, ownIds[personIndex])
+      let firstRoot = findRoot(unionParent, firstParentIds[personIndex])
+      if ownRoot != firstRoot:
+        unionParent[firstRoot] = ownRoot
+      let secondRoot = findRoot(unionParent, secondParentIds[personIndex])
+      let mergedRoot = findRoot(unionParent, ownIds[personIndex])
+      if mergedRoot != secondRoot:
+        unionParent[secondRoot] = mergedRoot
+    let baseRoot = findRoot(unionParent, ownIds[0])
+    for personIndex in 1 .. personCount - 1:
+      if findRoot(unionParent, ownIds[personIndex]) != baseRoot:
+        isValid = false
+        break
+
+```
 
 ## Complexity
 
-Hashing gives expected constant-time name lookups, and each person contributes two parent links.
+Every phase is linear in the number of names plus the word bytes.
 
 | phase | time | space |
 |---|---|---|
-| parse records | O(total word length) | arrays of N strings |
-| partner and sibling checks | O(N) | hash tables of N entries |
-| cycle detection | O(N) | adjacency of 2N links |
-| relatedness | O(N) | union-find over at most 3N names |
-| output | one line per case | block buffer |
-
-At most 3N distinct names appear, counting both parents of every listed person.
+| read and id names | O(total word bytes) | O(names) |
+| partner and gender checks | O(N) | O(names) |
+| parent-pair keys | O(N) | O(names) |
+| cycle check | O(N) | O(N) |
+| union-find | O(N α(N)) | O(names) |
 
 | measure | Big O |
 |---|---|
-| time per case | O(total word length + N) |
-| space per case | O(N + total word length) |
+| time | O(total word bytes + N α(N)) |
+| space | O(names) |
 
-Pairwise relationship checks would cost O(N^2) and waste the tight limit.
-
-Hash tables and linear graph passes keep validation fast for every case.
+Comparing every pair of people would cost O(N²); the integer ids remove that factor.
