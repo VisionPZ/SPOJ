@@ -14,7 +14,7 @@ The first line holds the test count `T`. Each later line holds one starting numb
 | starting number n | up to 1000000 |
 | judge limit | 500 ms, 1536 MB |
 
-The product `n` times the square root of `n` drives the precomputation design.
+The largest query sets the table size, and the losing numbers set the marking work.
 
 Sample input:
 
@@ -35,16 +35,16 @@ Win
 
 ## Idea
 
-A number is winning when one move reaches a losing number, like finding a safe rung below you on a ladder. Dynamic programming classifies every number from zero up to the largest query.
+A number is losing when every square move lands on a winning number, like safe rungs of a ladder that never sit a square apart. The program walks the numbers upward once. Each losing number marks every number one square above it as winning, like crossing names off a list.
 
-Each number tries squares in order and stops at the first losing target. Solving each query alone would repeat the same states many times. Precompute once, then answer every query by table lookup.
+The walk costs one store per losing number and square pair, about 10 million stores at the largest bound. The earlier way tested each number against every square, over ten times more work at the same bound. Precompute once, then answer every query by table lookup.
 
 ## Why It Works
 
 1. Zero is losing because no square can be subtracted.
-2. A number is winning exactly when some square leads to a losing number.
-3. Squares increase with their roots, so the scan needs only squares up to the number.
-4. The scan stops early at the first losing target, which settles the state.
+2. If a number is losing, every number one square above it is winning, because one move reaches it.
+3. Walking upward, a number not yet marked has no square move to a smaller losing number, so it is losing.
+4. Marking every losing number once leaves every winning number marked by its smallest losing predecessor.
 5. Every query reads the finished table in constant time.
 
 | term | meaning |
@@ -127,13 +127,13 @@ while squareRoot * squareRoot <= largestNumber:
   squareRoot += 1
 
 var isWinning = newSeq[bool](largestNumber + 1)
-for numberValue in 1 .. largestNumber:
-  for squareValue in squareValues:
-    if squareValue > numberValue:
-      break
-    if not isWinning[numberValue - squareValue]:
-      isWinning[numberValue] = true
-      break
+for numberValue in 0 .. largestNumber:
+  if not isWinning[numberValue]:
+    for squareValue in squareValues:
+      let target = numberValue + squareValue
+      if target > largestNumber:
+        break
+      isWinning[target] = true
 
 for queryIndex in 0 .. caseCount - 1:
   if isWinning[numberQueries[queryIndex]]:
@@ -146,7 +146,8 @@ outputBuffer.setLen 0
 ```
 
 The table ends at the largest query, so no unused states are built.
-The inner loop stops at the first winning move.
+An unmarked number is losing, and its square shifts become winning.
+The inner loop stops once the target passes the table end.
 Every query then costs one lookup and one buffered write.
 
 ## Complexity
@@ -156,14 +157,16 @@ The sweep builds a table once, and queries only read it.
 | phase | time | space |
 |---|---|---|
 | input read | one pass over all numbers | one input string |
-| table build | square scans up to the largest number | boolean table and square list |
+| table build | one store per losing number and square pair | boolean table and square list |
 | answer loop | one lookup per query | block buffer |
 
 The build dominates the total work.
 
 | measure | Big O |
 |---|---|
-| time | O(M sqrt M + T), M is the largest number |
+| time | O(M + K sqrt M + T), M is the largest number and K the losing count below it |
 | space | O(M) |
+
+About 14 thousand numbers below one million are losing, and the build makes about 10 million stores. A scan of every square for every number instead costs about M sqrt M.
 
 A per-query recursive search would revisit the same states for every test case. The shared table removes that repeated work.

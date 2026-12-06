@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const flushBlockBytes = 1 shl 17
 
 var inputData = ""
@@ -40,13 +43,13 @@ while squareRoot * squareRoot <= largestNumber:
   squareRoot += 1
 
 var isWinning = newSeq[bool](largestNumber + 1)
-for numberValue in 1 .. largestNumber:
-  for squareValue in squareValues:
-    if squareValue > numberValue:
-      break
-    if not isWinning[numberValue - squareValue]:
-      isWinning[numberValue] = true
-      break
+for numberValue in 0 .. largestNumber:
+  if not isWinning[numberValue]:
+    for squareValue in squareValues:
+      let target = numberValue + squareValue
+      if target > largestNumber:
+        break
+      isWinning[target] = true
 
 for queryIndex in 0 .. caseCount - 1:
   if isWinning[numberQueries[queryIndex]]:
