@@ -1,4 +1,7 @@
-const modulus = 1111111111
+{.push checks: off.}
+{.passC: "-O3".}
+
+const modulus = 1111111111'i64
 const flushBlockBytes = 1 shl 17
 
 var inputData = ""
@@ -18,93 +21,78 @@ proc nextInt(data: string, pos: var int): int =
     pos += 1
   return value
 
-proc normMod(value: int64): int64 =
-  let remainder = value mod modulus
-  if remainder < 0:
-    return remainder + modulus
-  return remainder
-
-proc evaluatePolynomial(coefficients: seq[int64], argument: int): int64 =
-  var value: int64 = 0
-  for indexValue in countDown(coefficients.len - 1, 0):
-    value = (value * int64(argument) + coefficients[indexValue]) mod modulus
-  return value
-
-proc multiplyPoly(firstPoly, secondPoly, reduction: seq[int64], order: int): seq[int64] =
-  var productTerms = newSeq[int64](2 * order - 1)
-  for firstIndex in 0 .. order - 1:
-    if firstPoly[firstIndex] == 0:
-      continue
-    for secondIndex in 0 .. order - 1:
-      let position = firstIndex + secondIndex
-      productTerms[position] = normMod(productTerms[position] +
-          firstPoly[firstIndex] * secondPoly[secondIndex])
-  for degree in countDown(2 * order - 2, order):
-    let highValue = productTerms[degree]
-    if highValue == 0:
-      continue
-    for shift in 1 .. order:
-      let position = degree - shift
-      productTerms[position] = normMod(productTerms[position] - highValue * reduction[shift])
-  return productTerms[0 .. order - 1]
-
-var outputBuffer = ""
-
-proc appendOutput(text: string) =
-  outputBuffer.add text
-  if outputBuffer.len >= flushBlockBytes:
-    stdout.write outputBuffer
-    outputBuffer.setLen 0
-
-let targetIndex = nextInt(inputData, scanPos)
+let targetIndex = int64(nextInt(inputData, scanPos))
 let degreeValue = nextInt(inputData, scanPos)
 var coefficients = newSeq[int64](degreeValue + 1)
 for coefficientIndex in 0 .. degreeValue:
   coefficients[coefficientIndex] = int64(nextInt(inputData, scanPos))
 
-let recurrenceOrder = degreeValue + 3
+proc evaluatePolynomial(argument: int64): int64 =
+  var value: int64 = 0
+  var coefficientIndex = coefficients.len - 1
+  while coefficientIndex >= 0:
+    value = (value * argument + coefficients[coefficientIndex]) mod modulus
+    coefficientIndex -= 1
+  return value
 
-var polynomialPart = newSeq[int64](1)
-polynomialPart[0] = 1
-for stepIndex in 0 .. degreeValue:
-  var expanded = newSeq[int64](polynomialPart.len + 1)
-  for indexValue in 0 .. polynomialPart.len - 1:
-    let termValue = polynomialPart[indexValue]
-    expanded[indexValue] = normMod(expanded[indexValue] + termValue)
-    expanded[indexValue + 1] = normMod(expanded[indexValue + 1] - termValue)
-  polynomialPart = expanded
+proc fibonacciPair(indexValue: int64): (int64, int64) =
+  if indexValue == 0:
+    return (0'i64, 1'i64)
+  let (earlierValue, laterValue) = fibonacciPair(indexValue shr 1)
+  let doubledValue = (earlierValue * ((2 * laterValue - earlierValue + modulus) mod modulus)) mod modulus
+  let squaredValue = (earlierValue * earlierValue + laterValue * laterValue) mod modulus
+  if (indexValue and 1) == 1:
+    return (squaredValue, (doubledValue + squaredValue) mod modulus)
+  return (doubledValue, squaredValue)
 
-var reduction = newSeq[int64](recurrenceOrder + 1)
-for indexValue in 0 .. polynomialPart.len - 1:
-  let termValue = polynomialPart[indexValue]
-  reduction[indexValue] = normMod(reduction[indexValue] + termValue)
-  reduction[indexValue + 1] = normMod(reduction[indexValue + 1] - termValue)
-  reduction[indexValue + 2] = normMod(reduction[indexValue + 2] - termValue)
+var sequenceValues = newSeq[int64](degreeValue + 3)
+sequenceValues[0] = 1
+sequenceValues[1] = 1
+for stepIndex in 2 .. degreeValue + 2:
+  sequenceValues[stepIndex] = (sequenceValues[stepIndex - 1] +
+      sequenceValues[stepIndex - 2] + evaluatePolynomial(int64(stepIndex))) mod modulus
 
-var initialValues = newSeq[int64](recurrenceOrder)
-initialValues[0] = 1 mod modulus
-initialValues[1] = 1 mod modulus
-for indexValue in 2 .. recurrenceOrder - 1:
-  let forcingValue = evaluatePolynomial(coefficients, indexValue)
-  initialValues[indexValue] = normMod(initialValues[indexValue - 1] +
-      initialValues[indexValue - 2] + forcingValue)
+var differenceRow = sequenceValues
+while differenceRow.len > 2:
+  for indexValue in 0 .. differenceRow.len - 2:
+    var difference = differenceRow[indexValue + 1] - differenceRow[indexValue]
+    if difference < 0:
+      difference = difference + modulus
+    differenceRow[indexValue] = difference
+  differenceRow.setLen(differenceRow.len - 1)
+let startDifferenceZero = differenceRow[0]
+let startDifferenceOne = differenceRow[1]
 
-var powerPoly = newSeq[int64](recurrenceOrder)
-powerPoly[0] = 1
-var basePoly = newSeq[int64](recurrenceOrder)
-basePoly[1] = 1
-var remainingSteps = int64(targetIndex)
-while remainingSteps > 0:
-  if (remainingSteps and 1) == 1:
-    powerPoly = multiplyPoly(powerPoly, basePoly, reduction, recurrenceOrder)
-  remainingSteps = remainingSteps div 2
-  if remainingSteps > 0:
-    basePoly = multiplyPoly(basePoly, basePoly, reduction, recurrenceOrder)
+let shiftedIndex = targetIndex + int64(degreeValue) + 1
+let laterFibonacci = fibonacciPair(shiftedIndex)
+let earlierFibonacci = fibonacciPair(shiftedIndex - 1)
+let homogeneousValue = (startDifferenceZero * earlierFibonacci[0] +
+    startDifferenceOne * laterFibonacci[0]) mod modulus
 
-var answerValue: int64 = 0
-for indexValue in 0 .. recurrenceOrder - 1:
-  answerValue = normMod(answerValue + powerPoly[indexValue] * initialValues[indexValue])
-appendOutput($answerValue)
+let valueCount = 2 * degreeValue + 1
+var polynomialValues = newSeq[int64](valueCount)
+for indexValue in 0 .. valueCount - 1:
+  polynomialValues[indexValue] = evaluatePolynomial(targetIndex + 2 + int64(indexValue))
+
+var forcingSum: int64 = 0
+var activeWidth = valueCount
+for orderValue in 0 .. degreeValue:
+  forcingSum = forcingSum + polynomialValues[orderValue]
+  if forcingSum >= modulus:
+    forcingSum = forcingSum - modulus
+  for indexValue in 0 .. activeWidth - 2:
+    var difference = polynomialValues[indexValue + 1] - polynomialValues[indexValue]
+    if difference < 0:
+      difference = difference + modulus
+    polynomialValues[indexValue] = difference
+  activeWidth -= 1
+
+var answerValue = homogeneousValue - forcingSum
+if answerValue < 0:
+  answerValue = answerValue + modulus
+
+var outputBuffer = ""
+outputBuffer.add $answerValue
 outputBuffer.add '\n'
 stdout.write outputBuffer
 outputBuffer.setLen 0
