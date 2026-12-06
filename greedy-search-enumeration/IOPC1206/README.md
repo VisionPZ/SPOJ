@@ -4,19 +4,17 @@
 
 ## Problem
 
-Sum the number of fair bases over every integer in a range [a, b]. A base K is fair for N when the padded base-K writings of 0 through N-1 all earn the same score. A digit's score is how often it appears in its position.
+For a fixed integer `N`, write every number from `0` to `N-1` in base `K` with the same digit length, and score each digit by how often that digit appears in its own decimal position across the list. A base `K` is fair for `N` when every one of those `N` scores is equal. The task is to sum the number of fair bases over every integer in a range `[a, b]`.
 
-Input starts with T, the number of cases, where T ≤ 20. Each case gives a and b with 2 ≤ a ≤ b ≤ 10^12. Output one line per case with the sum of fairness factors over that range.
+Input starts with `T`. Each of the next `T` lines holds `a` and `b`. Output has one line per case with the summed fairness count.
 
 | item | bound |
 |---|---|
-| cases T | up to 20 |
-| range endpoints a, b | 2 to 10^12 |
+| cases `T` | up to 20 |
+| endpoints `a`, `b` | 2 to 10^12, with `a <= b` |
 | judge limit | 1000 ms, 1536 MB |
 
-The huge range makes per-integer checking impossible, so the answer comes from an aggregated count.
-
-The sample case has two queries and two replies.
+The statement sample is reproduced below.
 
 ```
 2
@@ -29,52 +27,47 @@ The sample case has two queries and two replies.
 27
 ```
 
-The first range has nine fair bases in total.
-
 ## Idea
 
-The trick is to count base-power pairs instead of inspecting integers. That is like counting stack heights instead of every coin. Each pair contributes a simple range of multipliers.
+Count base-power pairs instead of inspecting integers one by one. That is like counting stack heights instead of every coin in the stack. For a base `K` and a power `e`, a fair contribution is a multiple `m * K^e` with `1 <= m < K`.
 
-The algorithm uses a prefix count F(X) over all integers up to X. It rewrites F(X) as a sum over bases and powers, with a floor-sum grouping for the first power and short loops for higher powers. Computing F(b) minus F(a-1) answers each case.
+The program evaluates a prefix function `F(X)` for the two endpoints of each case. It sums, over every exponent `e`, how many multipliers `m` satisfy `m * (m+1)^e <= X`, and adds the number of bases between `m+1` and the integer `e`-th root of `X / m`. The `e = 1` loop runs to about `sqrt(X)`; higher powers contribute far fewer terms. Computing `F(b) - F(a-1)` answers a case, and repeated endpoints are cached. Checking each integer in the range would cost `O(b-a)`, which is unusable at 10^12.
 
-Aggregate once per endpoint, then subtract two prefix values.
+The takeaway: aggregate over base powers, then subtract two prefixes.
 
 ## Why It Works
 
-1. Write N in base K and let e be the last digit position of N-1.
-2. If K^e divides N, every position below the top has a whole number of digit cycles, so each digit there appears equally often.
+1. Write `N` in base `K` and let `e` be the last digit position of `N-1`.
+2. If `K^e` divides `N`, every lower position holds a whole number of digit cycles, so each digit there appears equally often.
 3. The top digits that occur all gain the same extra count, so every number has the same score.
-4. If K^e does not divide N, some lower position favours small digits, and the scores differ.
-5. Hence K is fair exactly when N equals m times K^e with e at least 1 and m from 1 to K-1.
-6. For a fixed base and power, the count of multipliers up to X is the smaller of K-1 and floor(X / K^e).
+4. If `K^e` does not divide `N`, some lower position favors small digits, and the scores differ.
+5. Hence `K` is fair exactly when `N = m * K^e` with `e >= 1` and `1 <= m < K`.
+6. For a fixed exponent and multiplier, the legal bases are `m+1` through `floor((X/m)^(1/e))`.
 
 | term | meaning |
 |---|---|
 | `fairnessPrefix` | total fair-base count over integers from 2 to the limit |
-| `integerRoot` | largest integer whose power stays within the limit |
-| `powerLimited` | a power that stops early once it passes the limit |
-| `squareRoot` | split point between the two floor-sum forms |
+| `integerRoot` | largest integer whose `e`-th power stays within a value |
+| `powerLimited` | an early-stopping power that avoids overflow |
+| `multiplier` | the coefficient `m` in `m * K^e` |
+| `maximumBase` | largest legal base for one multiplier |
 
-The table gives a prefix count from integer roots and grouped quotients.
+A script trace for `X = 8` gives the terms below.
 
-The generator counts fair bases directly for small N and cross-checks the prefix.
+| exponent `e` | multiplier `m` | legal bases | added |
+|---|---|---|---|
+| 1 | 1 | 2 to 8 | 7 |
+| 1 | 2 | 3 to 4 | 2 |
+| 2 | 1 | 2 to 2 | 1 |
+| 3 | 1 | 2 to 2 | 1 |
 
-```
-F(3) = 2
-F(8) = 11
-F(8) - F(3) = 9
-```
-
-The nine fair bases from N=4 through N=8 match the first sample answer.
+The total is `F(8) = 11`. The same trace gives `F(3) = 2`, so the range `[4, 8]` has `11 - 2 = 9` fair bases, matching the sample.
 
 ## Code
 
-**Input and helpers.** The reader loads all tokens, and two helpers bound integer powers.
+**Input and buffered output.** All tokens are read once, and answers are flushed in blocks.
 
 ```nim
-const flushBlockBytes = 1 shl 17
-const rootSearchHigh = 1000000
-
 var inputData = ""
 var inputLine = ""
 while readLine(stdin, inputLine):
@@ -83,12 +76,12 @@ while readLine(stdin, inputLine):
 
 var scanPos = 0
 
-proc nextInt(data: string, pos: var int): int =
+proc nextInt(data: string, pos: var int): int64 =
   while pos < data.len and (data[pos] < '0' or data[pos] > '9'):
     pos += 1
-  var value = 0
+  var value = 0'i64
   while pos < data.len and data[pos] >= '0' and data[pos] <= '9':
-    value = value * 10 + int(data[pos]) - 48
+    value = value * 10 + int64(int(data[pos]) - 48)
     pos += 1
   return value
 
@@ -101,13 +94,11 @@ proc appendOutput(text: string) =
     outputBuffer.setLen 0
 ```
 
-The scanner handles endpoints up to 10^12 in 64-bit `int`.
+The scanner accepts endpoints up to 10^12 in a signed 64-bit value.
 
-`appendOutput` is present for the shared program shape.
+`appendOutput` flushes one block when the buffer reaches `flushBlockBytes`.
 
-`powerLimited` stops multiplying once the product passes the limit.
-
-**Root search.** Binary search finds each integer root without floating point.
+**Roots and powers.** A float estimate is corrected with exact multiplication, so no rounding error survives.
 
 ```nim
 proc powerLimited(baseValue: int64, exponentCount: int, limitValue: int64): int64 =
@@ -118,96 +109,107 @@ proc powerLimited(baseValue: int64, exponentCount: int, limitValue: int64): int6
       return result
 
 proc integerRoot(targetValue: int64, exponentCount: int): int64 =
-  var lowValue: int64 = 1
-  var highValue: int64 = rootSearchHigh
-  while lowValue <= highValue:
-    let middleValue = (lowValue + highValue) div 2
-    if powerLimited(middleValue, exponentCount, targetValue) <= targetValue:
-      lowValue = middleValue + 1
-    else:
-      highValue = middleValue - 1
-  return highValue
+  if exponentCount == 1:
+    return targetValue
+  var rootValue = int64(sqrt(float64(targetValue)))
+  if exponentCount > 2:
+    rootValue = int64(pow(float64(targetValue), 1.0 / float64(exponentCount)))
+  while powerLimited(rootValue + 1, exponentCount, targetValue) <= targetValue:
+    rootValue += 1
+  while rootValue > 1 and powerLimited(rootValue, exponentCount, targetValue) > targetValue:
+    rootValue -= 1
+  return rootValue
 ```
 
-The early return keeps every intermediate product bounded.
+`powerLimited` stops as soon as the product passes the limit, so no 64-bit overflow occurs.
 
-Integer arithmetic avoids rounding at powers near 10^12.
+`integerRoot` returns the exact floor of the `e`-th root after the two correction loops.
 
-The search upper bound covers the square root of the largest endpoint.
-
-**Prefix count.** The first power uses floor-sum grouping, and higher powers use short loops.
+**Prefix count.** The outer loop walks exponents; the inner loop walks multipliers.
 
 ```nim
 proc fairnessPrefix(limitValue: int64): int64 =
   if limitValue < 2:
     return 0
-  result = 0
-  let squareRoot = integerRoot(limitValue, 2)
-  result += squareRoot * (squareRoot - 1) div 2
-  var baseValue = squareRoot + 1
-  while baseValue <= limitValue:
-    let quotient = limitValue div baseValue
-    let lastBase = min(limitValue div quotient, limitValue)
-    result += quotient * (lastBase - baseValue + 1)
-    baseValue = lastBase + 1
-  var exponentCount = 2
+  var exponentCount = 1
   while true:
-    let maxBase = integerRoot(limitValue, exponentCount)
-    if maxBase < 2:
+    var multiplier = 1'i64
+    var foundMultiplier = false
+    while true:
+      let nextBase = multiplier + 1
+      let quotient = limitValue div multiplier
+      if powerLimited(nextBase, exponentCount, quotient) > quotient:
+        break
+      let maximumBase = integerRoot(quotient, exponentCount)
+      if maximumBase > multiplier:
+        result += maximumBase - multiplier
+        foundMultiplier = true
+      multiplier += 1
+    if exponentCount > 1 and not foundMultiplier:
       break
-    let smallBase = integerRoot(limitValue, exponentCount + 1)
-    if smallBase >= 2:
-      result += smallBase * (smallBase - 1) div 2
-    baseValue = smallBase + 1
-    if baseValue < 2:
-      baseValue = 2
-    while baseValue <= maxBase:
-      let powerValue = powerLimited(baseValue, exponentCount, limitValue)
-      result += limitValue div powerValue
-      baseValue += 1
     exponentCount += 1
 ```
 
-Grouping jumps over equal quotients instead of visiting each base.
+The `e = 1` pass does the `sqrt(X)` work and dominates the run.
 
-The small-base sum covers multipliers up to K-1 in one formula.
+Higher exponents stop once no multiplier reaches a base of two.
 
-Higher powers stop when their integer root falls below two.
-
-**Case answers.** Each case subtracts two prefix values.
+**Cached case answers.** At most 40 distinct endpoints exist, so a linear cache is enough.
 
 ```nim
 let caseCount = nextInt(inputData, scanPos)
-for caseIndex in 1 .. caseCount:
-  let rangeStart = int64(nextInt(inputData, scanPos))
-  let rangeEnd = int64(nextInt(inputData, scanPos))
-  let answer = fairnessPrefix(rangeEnd) - fairnessPrefix(rangeStart - 1)
+var cachedLimits: array[64, int64]
+var cachedValues: array[64, int64]
+var cachedCount = 0
+for caseIndex in 0 .. int(caseCount) - 1:
+  let rangeStart = nextInt(inputData, scanPos)
+  let rangeEnd = nextInt(inputData, scanPos)
+  var upperValue = 0'i64
+  var lowerValue = 0'i64
+  var upperFound = false
+  var lowerFound = false
+  for cacheIndex in 0 .. cachedCount - 1:
+    if cachedLimits[cacheIndex] == rangeEnd:
+      upperValue = cachedValues[cacheIndex]
+      upperFound = true
+    if cachedLimits[cacheIndex] == rangeStart - 1:
+      lowerValue = cachedValues[cacheIndex]
+      lowerFound = true
+  if not upperFound:
+    upperValue = fairnessPrefix(rangeEnd)
+    cachedLimits[cachedCount] = rangeEnd
+    cachedValues[cachedCount] = upperValue
+    cachedCount += 1
+  if not lowerFound:
+    lowerValue = fairnessPrefix(rangeStart - 1)
+    cachedLimits[cachedCount] = rangeStart - 1
+    cachedValues[cachedCount] = lowerValue
+    cachedCount += 1
+  let answer = upperValue - lowerValue
   appendOutput($answer)
   outputBuffer.add '\n'
 stdout.write outputBuffer
 outputBuffer.setLen 0
 ```
 
-The lower endpoint uses a-1 so the range includes a.
+The lower endpoint uses `a - 1` so the range includes `a`.
 
-Each answer fits in a 64-bit signed value.
+Repeated endpoints reuse one prefix value instead of recomputing it.
 
 ## Complexity
 
-Two prefix evaluations answer each case, with no per-integer work.
+The `e = 1` pass dominates each distinct prefix.
 
 | phase | time | space |
 |---|---|---|
-| input read | one pass over 2T endpoints | one input string |
-| first power | grouped quotients up to the square root | a few integers |
-| higher powers | short base loops | a few integers |
-| output | one line per case | one output block |
-
-All phases use constant working space.
+| input | one pass over `2T` endpoints | one input string |
+| `e = 1` | about `sqrt(X)` multipliers | a few integers |
+| `e >= 2` | at most `X^(1/3)` multipliers | a few integers |
+| output | one line per case | one block buffer |
 
 | measure | Big O |
 |---|---|
-| time | O(T * sqrt(b)) |
-| space | O(1) excluding input |
+| time | `O(T sqrt(b))` with at most `2T` cached prefixes |
+| space | `O(1)` besides input and output |
 
-Checking every integer and every base would cost O(range * b), so the prefix formula is the decisive gain.
+Checking each integer and each base would cost `O(range * b)`, so the prefix aggregation is the decisive gain.

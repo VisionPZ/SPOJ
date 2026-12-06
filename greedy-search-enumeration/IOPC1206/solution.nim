@@ -1,5 +1,9 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
+import math
+
 const flushBlockBytes = 1 shl 17
-const rootSearchHigh = 1000000
 
 var inputData = ""
 var inputLine = ""
@@ -9,12 +13,12 @@ while readLine(stdin, inputLine):
 
 var scanPos = 0
 
-proc nextInt(data: string, pos: var int): int =
+proc nextInt(data: string, pos: var int): int64 =
   while pos < data.len and (data[pos] < '0' or data[pos] > '9'):
     pos += 1
-  var value = 0
+  var value = 0'i64
   while pos < data.len and data[pos] >= '0' and data[pos] <= '9':
-    value = value * 10 + int(data[pos]) - 48
+    value = value * 10 + int64(int(data[pos]) - 48)
     pos += 1
   return value
 
@@ -34,50 +38,67 @@ proc powerLimited(baseValue: int64, exponentCount: int, limitValue: int64): int6
       return result
 
 proc integerRoot(targetValue: int64, exponentCount: int): int64 =
-  var lowValue: int64 = 1
-  var highValue: int64 = rootSearchHigh
-  while lowValue <= highValue:
-    let middleValue = (lowValue + highValue) div 2
-    if powerLimited(middleValue, exponentCount, targetValue) <= targetValue:
-      lowValue = middleValue + 1
-    else:
-      highValue = middleValue - 1
-  return highValue
+  if exponentCount == 1:
+    return targetValue
+  var rootValue = int64(sqrt(float64(targetValue)))
+  if exponentCount > 2:
+    rootValue = int64(pow(float64(targetValue), 1.0 / float64(exponentCount)))
+  while powerLimited(rootValue + 1, exponentCount, targetValue) <= targetValue:
+    rootValue += 1
+  while rootValue > 1 and powerLimited(rootValue, exponentCount, targetValue) > targetValue:
+    rootValue -= 1
+  return rootValue
 
 proc fairnessPrefix(limitValue: int64): int64 =
   if limitValue < 2:
     return 0
-  result = 0
-  let squareRoot = integerRoot(limitValue, 2)
-  result += squareRoot * (squareRoot - 1) div 2
-  var baseValue = squareRoot + 1
-  while baseValue <= limitValue:
-    let quotient = limitValue div baseValue
-    let lastBase = min(limitValue div quotient, limitValue)
-    result += quotient * (lastBase - baseValue + 1)
-    baseValue = lastBase + 1
-  var exponentCount = 2
+  var exponentCount = 1
   while true:
-    let maxBase = integerRoot(limitValue, exponentCount)
-    if maxBase < 2:
+    var multiplier = 1'i64
+    var foundMultiplier = false
+    while true:
+      let nextBase = multiplier + 1
+      let quotient = limitValue div multiplier
+      if powerLimited(nextBase, exponentCount, quotient) > quotient:
+        break
+      let maximumBase = integerRoot(quotient, exponentCount)
+      if maximumBase > multiplier:
+        result += maximumBase - multiplier
+        foundMultiplier = true
+      multiplier += 1
+    if exponentCount > 1 and not foundMultiplier:
       break
-    let smallBase = integerRoot(limitValue, exponentCount + 1)
-    if smallBase >= 2:
-      result += smallBase * (smallBase - 1) div 2
-    baseValue = smallBase + 1
-    if baseValue < 2:
-      baseValue = 2
-    while baseValue <= maxBase:
-      let powerValue = powerLimited(baseValue, exponentCount, limitValue)
-      result += limitValue div powerValue
-      baseValue += 1
     exponentCount += 1
 
 let caseCount = nextInt(inputData, scanPos)
-for caseIndex in 1 .. caseCount:
-  let rangeStart = int64(nextInt(inputData, scanPos))
-  let rangeEnd = int64(nextInt(inputData, scanPos))
-  let answer = fairnessPrefix(rangeEnd) - fairnessPrefix(rangeStart - 1)
+var cachedLimits: array[64, int64]
+var cachedValues: array[64, int64]
+var cachedCount = 0
+for caseIndex in 0 .. int(caseCount) - 1:
+  let rangeStart = nextInt(inputData, scanPos)
+  let rangeEnd = nextInt(inputData, scanPos)
+  var upperValue = 0'i64
+  var lowerValue = 0'i64
+  var upperFound = false
+  var lowerFound = false
+  for cacheIndex in 0 .. cachedCount - 1:
+    if cachedLimits[cacheIndex] == rangeEnd:
+      upperValue = cachedValues[cacheIndex]
+      upperFound = true
+    if cachedLimits[cacheIndex] == rangeStart - 1:
+      lowerValue = cachedValues[cacheIndex]
+      lowerFound = true
+  if not upperFound:
+    upperValue = fairnessPrefix(rangeEnd)
+    cachedLimits[cachedCount] = rangeEnd
+    cachedValues[cachedCount] = upperValue
+    cachedCount += 1
+  if not lowerFound:
+    lowerValue = fairnessPrefix(rangeStart - 1)
+    cachedLimits[cachedCount] = rangeStart - 1
+    cachedValues[cachedCount] = lowerValue
+    cachedCount += 1
+  let answer = upperValue - lowerValue
   appendOutput($answer)
   outputBuffer.add '\n'
 stdout.write outputBuffer
