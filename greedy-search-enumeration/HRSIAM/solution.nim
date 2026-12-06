@@ -1,35 +1,64 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 import algorithm
 
 const flushBlockBytes = 1 shl 17
+const hilbertBits = 17
 
 type QueryRecord = object
   leftEnd: int
   rightEnd: int
   timeIndex: int
   answerIndex: int
-  leftBlock: int
-  rightBlock: int
+  orderKey: int64
+
+proc hilbertDistance(first, second, third: int): int64 =
+  var a = first
+  var b = second
+  var c = third
+  var q = 1 shl (hilbertBits - 1)
+  while q > 1:
+    let mask = q - 1
+    if (a and q) != 0:
+      a = a xor mask
+    if (b and q) != 0:
+      a = a xor mask
+    else:
+      var swap = (a xor b) and mask
+      a = a xor swap
+      b = b xor swap
+    if (c and q) != 0:
+      a = a xor mask
+    else:
+      var swapOther = (a xor c) and mask
+      a = a xor swapOther
+      c = c xor swapOther
+    q = q shr 1
+  b = b xor a
+  c = c xor b
+  var flip = 0
+  q = 1 shl (hilbertBits - 1)
+  while q > 1:
+    if (c and q) != 0:
+      flip = flip xor (q - 1)
+    q = q shr 1
+  a = a xor flip
+  b = b xor flip
+  c = c xor flip
+  var key: int64 = 0
+  var bit = 0
+  while bit < hilbertBits:
+    key = key or (int64((a shr bit) and 1) shl (3 * bit + 2))
+    key = key or (int64((b shr bit) and 1) shl (3 * bit + 1))
+    key = key or (int64((c shr bit) and 1) shl (3 * bit))
+    bit += 1
+  return key
 
 proc compareQueryRecords(leftQuery, rightQuery: QueryRecord): int =
-  if leftQuery.leftBlock != rightQuery.leftBlock:
-    if leftQuery.leftBlock < rightQuery.leftBlock:
-      return -1
-    return 1
-  if leftQuery.rightBlock != rightQuery.rightBlock:
-    if (leftQuery.leftBlock and 1) == 0:
-      if leftQuery.rightBlock < rightQuery.rightBlock:
-        return -1
-      return 1
-    if leftQuery.rightBlock > rightQuery.rightBlock:
-      return -1
-    return 1
-  if leftQuery.timeIndex != rightQuery.timeIndex:
-    if (leftQuery.leftBlock and 1) == 0:
-      if leftQuery.timeIndex < rightQuery.timeIndex:
-        return -1
-      return 1
-    if leftQuery.timeIndex > rightQuery.timeIndex:
-      return -1
+  if leftQuery.orderKey < rightQuery.orderKey:
+    return -1
+  if leftQuery.orderKey > rightQuery.orderKey:
     return 1
   return 0
 
@@ -86,7 +115,7 @@ for operationIndex in 0 .. operationCount - 1:
   let secondValue = nextInt(inputData, scanPos)
   if operationType == 1:
     queryRecords.add QueryRecord(leftEnd: firstValue, rightEnd: secondValue, timeIndex: updateCount,
-                                 answerIndex: queryRecords.len, leftBlock: 0, rightBlock: 0)
+                                 answerIndex: queryRecords.len, orderKey: 0)
   else:
     updateCount += 1
     modificationPositions.add firstValue
@@ -100,10 +129,11 @@ var workValues = newSeq[int](problemCount + 1)
 for position in 1 .. problemCount:
   workValues[position] = initialValues[position]
 
-let blockWidth = 3000
 for queryIndex in 0 .. queryRecords.len - 1:
-  queryRecords[queryIndex].leftBlock = (queryRecords[queryIndex].leftEnd - 1) div blockWidth
-  queryRecords[queryIndex].rightBlock = (queryRecords[queryIndex].rightEnd - 1) div blockWidth
+  queryRecords[queryIndex].orderKey = hilbertDistance(
+    queryRecords[queryIndex].leftEnd - 1,
+    queryRecords[queryIndex].rightEnd - 1,
+    queryRecords[queryIndex].timeIndex)
 queryRecords.sort(compareQueryRecords)
 
 var occurrenceCounts = newSeq[int](maxDifficulty + 1)
@@ -112,17 +142,18 @@ var activeLeft = 1
 var activeRight = 0
 var activeTime = 0
 
-proc addPosition(position: int) =
+{.push checks: off.}
+proc addPosition(position: int) {.inline.} =
   let difficulty = workValues[position]
   occurrenceCounts[difficulty] += 1
   activeSum = activeSum + int64(difficulty) * int64(angerValues[occurrenceCounts[difficulty]])
 
-proc removePosition(position: int) =
+proc removePosition(position: int) {.inline.} =
   let difficulty = workValues[position]
   occurrenceCounts[difficulty] -= 1
   activeSum = activeSum - int64(difficulty) * int64(angerValues[occurrenceCounts[difficulty] + 1])
 
-proc applyModification(timeIndex: int) =
+proc applyModification(timeIndex: int) {.inline.} =
   let position = modificationPositions[timeIndex]
   let replacement = modificationNewValues[timeIndex]
   if position >= activeLeft and position <= activeRight:
@@ -132,7 +163,7 @@ proc applyModification(timeIndex: int) =
   else:
     workValues[position] = replacement
 
-proc revertModification(timeIndex: int) =
+proc revertModification(timeIndex: int) {.inline.} =
   let position = modificationPositions[timeIndex]
   let previous = modificationOldValues[timeIndex]
   if position >= activeLeft and position <= activeRight:
@@ -142,30 +173,34 @@ proc revertModification(timeIndex: int) =
   else:
     workValues[position] = previous
 
-var answerValues = newSeq[int64](queryRecords.len)
-for queryRecord in queryRecords:
-  while activeTime < queryRecord.timeIndex:
-    activeTime += 1
-    applyModification(activeTime)
-  while activeTime > queryRecord.timeIndex:
-    revertModification(activeTime)
-    activeTime -= 1
-  while activeLeft > queryRecord.leftEnd:
-    activeLeft -= 1
-    addPosition(activeLeft)
-  while activeRight < queryRecord.rightEnd:
-    activeRight += 1
-    addPosition(activeRight)
-  while activeLeft < queryRecord.leftEnd:
-    removePosition(activeLeft)
-    activeLeft += 1
-  while activeRight > queryRecord.rightEnd:
-    removePosition(activeRight)
-    activeRight -= 1
-  answerValues[queryRecord.answerIndex] = activeSum
+proc runSweep() =
+  var answerValues = newSeq[int64](queryRecords.len)
+  for queryRecord in queryRecords:
+    while activeTime < queryRecord.timeIndex:
+      activeTime += 1
+      applyModification(activeTime)
+    while activeTime > queryRecord.timeIndex:
+      revertModification(activeTime)
+      activeTime -= 1
+    while activeLeft > queryRecord.leftEnd:
+      activeLeft -= 1
+      addPosition(activeLeft)
+    while activeRight < queryRecord.rightEnd:
+      activeRight += 1
+      addPosition(activeRight)
+    while activeLeft < queryRecord.leftEnd:
+      removePosition(activeLeft)
+      activeLeft += 1
+    while activeRight > queryRecord.rightEnd:
+      removePosition(activeRight)
+      activeRight -= 1
+    answerValues[queryRecord.answerIndex] = activeSum
+  for answerValue in answerValues:
+    appendOutput($answerValue)
+    appendOutput("\n")
 
-for answerValue in answerValues:
-  appendOutput($answerValue)
-  appendOutput("\n")
+{.pop.}
+
+runSweep()
 stdout.write outputBuffer
 outputBuffer.setLen 0
