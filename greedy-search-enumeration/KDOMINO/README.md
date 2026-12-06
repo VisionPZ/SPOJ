@@ -4,21 +4,19 @@
 
 ## Problem
 
-For each query range `[l, r]` and factor `k`, decide whether some value occurs often enough to make `occurrence x k` at least the range length. Answer `YES` or `NO` per query, in input order.
+A subarray of length `L` is `k`-dominant when some value occurs at least `ceil(L/k)` times. For each query range and factor, answer `YES` or `NO` in input order.
 
-The input starts with `N` and `Q`. The next line holds `N` array values. Each of the following `Q` lines holds `l`, `r`, and `k`, with `1 <= l <= r <= N`. All values are positive 32-bit integers, and the sum of all `k` values is at most 500000.
+Input starts with `N` and `Q`, then the array of `N` values, then `Q` lines of `l`, `r`, and `k`. Output has one answer per query.
 
 | item | bound |
 |---|---|
-| elements N | 1 to 200000 |
-| queries Q | 1 to 200000 |
-| factor k | positive 32-bit integer |
-| sum of k over queries | at most 500000 |
+| elements `N` | 1 to 200000 |
+| queries `Q` | 1 to 200000 |
+| values | positive 32-bit integers |
+| sum of `k` | at most 500000 |
 | judge limit | 2000 ms, 1536 MB |
 
-Both `N` and `Q` drive the design: scanning the range for every query is too costly.
-
-Sample input:
+The sample is reproduced below.
 
 ```
 8 3
@@ -28,8 +26,6 @@ Sample input:
 1 8 3
 ```
 
-Sample output:
-
 ```
 YES
 NO
@@ -38,60 +34,36 @@ YES
 
 ## Idea
 
-Ordering the queries to keep both window edges nearby is like a waiter serving tables in one sweep instead of crossing the room for every order. The algorithm is Mo's algorithm over the query ranges. Each endpoint move changes one frequency in O(1), so the sweep costs O((N + Q) sqrt N). A fresh count for every query costs up to O(N Q), which is far slower. Keep one live window, track its largest frequency, and read every answer from that value.
+Sweep the queries in an order that keeps both window edges nearby, like a waiter serving tables in one pass instead of crossing the room for every order. This is Mo's algorithm. Each edge move adds or removes one value, and a live frequency table answers the query immediately.
+
+The program compresses large values into small ids, sorts queries by left block with alternating right direction, and moves one window through all of them. A `countOfCounts` array keeps the largest frequency current, so no scan of the frequency table is needed. Recomputing a range from scratch for every query would cost `O(NQ)`, which is far too slow.
+
+The takeaway: one moving window turns a pile of independent range scans into one sweep.
 
 ## Why It Works
 
 1. A range of length `L` is dominant exactly when some value occurs at least `ceil(L / k)` times.
-2. That required count is `requiredCount` in the code; a count of one always succeeds.
-3. Mo's algorithm sorts queries by left block, then by right endpoint in alternating direction.
-4. Adding or removing one element changes a single frequency, and `countOfCounts` keeps the current maximum.
-5. The answer is `YES` when `maxFrequency` reaches `requiredCount`, and `NO` otherwise.
+2. That required count is `requiredCount`; a required count of one is always true.
+3. Mo's order keeps left endpoints in blocks and sweeps right endpoints in alternating directions.
+4. Adding or removing one array element changes one frequency by one.
+5. `countOfCounts` records how many values have each frequency, so the maximum frequency rises in O(1) and falls only when its bucket empties.
+6. The answer is `YES` when `maxFrequency` reaches `requiredCount`, and `NO` otherwise.
 
 | term | meaning |
 |---|---|
-| `requiredCount` | needed occurrences, computed as `ceil(L / k)` |
+| `requiredCount` | `ceil(spanLength / k)` |
 | `occurrenceCounts` | frequency of each compressed value in the live window |
-| `countOfCounts` | how many values have each frequency |
+| `countOfCounts` | how many values currently have each frequency |
 | `maxFrequency` | largest frequency in the live window |
-| `blockSize` | left-endpoint block width used for sorting queries |
+| `blockSize` | left-endpoint block width used for sorting |
 
-For the sample, query `2 6 2` spans five values `4 2 3 2 2`, needs three occurrences, and value `2` occurs three times, so the answer is `YES`. Query `1 8 2` needs four occurrences and the best value has three, so the answer is `NO`. Query `1 8 3` needs three and value `2` has three, so the answer is `YES`.
+For the sample, query `2 6 2` spans five values and needs three occurrences; value 2 has three, so the answer is `YES`. Query `1 8 2` needs four and the best value has three, so `NO`. Query `1 8 3` needs three and value 2 has three, so `YES`.
 
 ## Code
 
-**Input and helpers.** The reader loads the array and queries, and binary search compresses large values into small ids.
+**Compression and queries.** Values are sorted once, then each array slot is mapped to a small id.
 
 ```nim
-import algorithm
-
-const flushBlockBytes = 1 shl 17
-
-var inputData = ""
-var inputLine = ""
-while readLine(stdin, inputLine):
-  inputData.add inputLine
-  inputData.add '\n'
-
-var scanPos = 0
-
-proc nextInt(data: string, pos: var int): int =
-  while pos < data.len and (data[pos] < '0' or data[pos] > '9'):
-    pos += 1
-  var value = 0
-  while pos < data.len and data[pos] >= '0' and data[pos] <= '9':
-    value = value * 10 + int(data[pos]) - 48
-    pos += 1
-  return value
-
-var outputBuffer = ""
-
-proc appendOutput(text: string) =
-  outputBuffer.add text
-  if outputBuffer.len >= flushBlockBytes:
-    stdout.write outputBuffer
-    outputBuffer.setLen 0
-
 type QueryRecord = object
   leftPos: int
   rightPos: int
@@ -115,48 +87,13 @@ proc findValueId(sortedValues: seq[int], target: int): int =
   return lowIndex
 ```
 
-Compression keeps the frequency arrays sized by distinct values, not by 32-bit values.
-The answer index restores input order after sorting.
-The scanner ignores line breaks and spacing.
+`answerIndex` restores input order after sorting.
 
-**Query setup.** Each query stores its required count and its sorted order key.
+The binary search maps a raw value to its compressed id.
+
+**Sort order.** Left blocks are ordered, and the right edge alternates direction.
 
 ```nim
-let elementCount = nextInt(inputData, scanPos)
-let queryCount = nextInt(inputData, scanPos)
-
-var rawValues = newSeq[int](elementCount)
-var sortedValues = newSeq[int](elementCount)
-for elementIndex in 0 .. elementCount - 1:
-  let currentValue = nextInt(inputData, scanPos)
-  rawValues[elementIndex] = currentValue
-  sortedValues[elementIndex] = currentValue
-sortedValues.sort(compareNumbers)
-
-var distinctValues = newSeq[int]()
-for sortedValue in sortedValues:
-  if distinctValues.len == 0 or distinctValues[distinctValues.len - 1] != sortedValue:
-    distinctValues.add sortedValue
-
-var compressedValues = newSeq[int](elementCount)
-for elementIndex in 0 .. elementCount - 1:
-  compressedValues[elementIndex] = findValueId(distinctValues, rawValues[elementIndex])
-
-var blockSize = 1
-while blockSize * blockSize < elementCount:
-  blockSize += 1
-
-var queryRecords = newSeq[QueryRecord](queryCount)
-for queryIndex in 0 .. queryCount - 1:
-  let leftBound = nextInt(inputData, scanPos)
-  let rightBound = nextInt(inputData, scanPos)
-  let dominanceFactor = nextInt(inputData, scanPos)
-  let spanLength = rightBound - leftBound + 1
-  queryRecords[queryIndex].leftPos = leftBound - 1
-  queryRecords[queryIndex].rightPos = rightBound - 1
-  queryRecords[queryIndex].requiredCount = (spanLength + dominanceFactor - 1) div dominanceFactor
-  queryRecords[queryIndex].answerIndex = queryIndex
-
 proc compareQueries(leftQuery: QueryRecord, rightQuery: QueryRecord): int =
   let leftBlock = leftQuery.leftPos div blockSize
   let rightBlock = rightQuery.leftPos div blockSize
@@ -165,21 +102,15 @@ proc compareQueries(leftQuery: QueryRecord, rightQuery: QueryRecord): int =
   if (leftBlock and 1) == 1:
     return rightQuery.rightPos - leftQuery.rightPos
   return leftQuery.rightPos - rightQuery.rightPos
-
-queryRecords.sort(compareQueries)
 ```
 
-Integer division rounds the required count up without floats.
-Alternating right-endpoint order reduces pointer travel between blocks.
-The block width is the integer square root of the array length.
+Alternating direction avoids a full right-edge reset between blocks.
 
-**Mo sweep.** Two pointers maintain one live window and answer every query in sorted order.
+The comparator is a strict ordering, so the sort is deterministic.
+
+**Window updates.** One add changes one frequency and one bucket count.
 
 ```nim
-var occurrenceCounts = newSeq[int](distinctValues.len)
-var countOfCounts = newSeq[int](elementCount + 1)
-var maxFrequency = 0
-
 proc addOccurrence(valueId: int) =
   let oldCount = occurrenceCounts[valueId]
   if oldCount > 0:
@@ -198,10 +129,15 @@ proc removeOccurrence(valueId: int) =
   countOfCounts[newCount] += 1
   if oldCount == maxFrequency and countOfCounts[oldCount] == 0:
     maxFrequency -= 1
+```
 
-var answers = newSeq[string](queryCount)
-var currentLeft = 0
-var currentRight = -1
+A frequency bucket is decremented before the value moves.
+
+The maximum falls only when the old top bucket becomes empty.
+
+**Sweep.** The four edge loops move the window to each sorted query.
+
+```nim
 for query in queryRecords:
   while currentRight < query.rightPos:
     currentRight += 1
@@ -219,33 +155,27 @@ for query in queryRecords:
     answers[query.answerIndex] = "YES\n"
   else:
     answers[query.answerIndex] = "NO\n"
-
-for answerText in answers:
-  appendOutput(answerText)
-stdout.write outputBuffer
-outputBuffer.setLen 0
 ```
 
-Each pointer step updates one frequency in constant time.
-Removing the last value at the maximum lowers the maximum by one.
-Output is restored to input order before it reaches the buffer.
+The order of the four loops keeps the window valid at every step.
+
+An empty window is never queried, because `l <= r`.
 
 ## Complexity
 
-Sorting the queries and moving the two pointers dominate the running time.
+The sweep dominates.
 
 | phase | time | space |
 |---|---|---|
-| compression | `O(N log N)` | `N` values |
-| query sort | `O(Q log Q)` | `Q` records |
-| Mo sweep | `O((N + Q) sqrt N)` | frequency arrays |
-| output | one pass over answers | block buffer |
-
-The sweep sets the total cost for large inputs.
+| sort values | `O(N log N)` | one sorted array |
+| compress | `O(N log N)` | one id array |
+| sort queries | `O(Q log Q)` | one query array |
+| sweep | `O((N + Q) sqrt N)` | frequency arrays |
+| output | one line per query | one answer array |
 
 | measure | Big O |
 |---|---|
-| time | `O((N + Q) log(N + Q) + (N + Q) sqrt N)` |
+| time | `O((N + Q) sqrt N + N log N + Q log Q)` |
 | space | `O(N + Q)` |
 
-Recounting each range from scratch would cost `O(N Q)`, so the shared sweep is the deciding gain. Answering from one live window keeps every query cheap.
+Recomputing every range would cost `O(NQ)`, which is about 4 * 10^10 steps at the maximum.
