@@ -38,22 +38,22 @@ Sample output:
 
 ## Idea
 
-Squared distance is not a true metric, so stopping at a shop on the way can cost less than flying straight. Compute shortest travel costs between all stops first, like planning the cheapest leg between every pair of stations. Then try every subset and order of shops, keeping the cheapest trip that supplies all sets.
+Squared distance is not a true metric, so stopping at an unvisited shop along the way can cost less than flying straight, even if that shop adds no missing parts. Because each leg goes directly from one stop to an unvisited shop, every valid route is a simple path through a subset of shops. Try every subset and ending shop with dynamic programming, keeping the cheapest trip that supplies all sets.
 
-The shop count is at most ten, so subset dynamic programming replaces factorial order enumeration. Legendre-style brute force over every full permutation would repeat many identical tails.
+The shop count is at most ten, so subset dynamic programming replaces factorial order enumeration. Brute force over every full permutation would repeat many identical prefixes.
 
 ## Why It Works
 
-1. Passing through a shop collects its parts, so a visit never needs repeating for parts.
-2. All leg costs are positive, so a shortest leg uses any useful intermediate shop.
-3. Repeated relaxation over all node pairs gives those shortest legs.
-4. A subset state records which shops have supplied parts, and a last shop records the current position.
-5. Extending a state by one unvisited shop adds the precomputed leg cost.
+1. A trip visits a sequence of distinct shops directly from the starting position.
+2. If visiting an unvisited intermediate shop reduces squared travel cost, the subset DP already considers that longer subset and collects its parts too.
+3. Direct pairwise squared distances prevent illegal detours through the starting point or already-visited shops.
+4. A subset state records which shops have been visited, and a last shop records the current position.
+5. Extending a state by one unvisited shop adds the direct squared cost between those two shops.
 6. The cheapest finished state whose part totals reach N is the answer.
 
 | term | meaning |
 |---|---|
-| `travelCosts` | shortest squared cost between any two nodes |
+| `travelCosts` | direct squared cost between any two nodes |
 | `bestCosts` | cheapest trip reaching a subset and ending at one shop |
 | `monitorTotals` | capped monitor count for each shop subset |
 
@@ -93,20 +93,38 @@ Each shop occupies one token pair of lines.
 Coordinates and costs use wide integers.
 The start is node zero in the distance table.
 
-**Shortest legs.** Repeated relaxation lets intermediate shops shorten every leg.
+**Direct leg costs.** Pairwise squared distances fill the cost table directly.
 
 ```nim
-for viaNode in 0 .. nodeCount - 1:
-  for firstNode in 0 .. nodeCount - 1:
-    for secondNode in 0 .. nodeCount - 1:
-      let candidateCost = travelCosts[firstNode][viaNode] + travelCosts[viaNode][secondNode]
-      if candidateCost < travelCosts[firstNode][secondNode]:
-        travelCosts[firstNode][secondNode] = candidateCost
+let nodeCount = shopCount + 1
+var travelCosts = newSeq[seq[int64]](nodeCount)
+for firstNode in 0 .. nodeCount - 1:
+  travelCosts[firstNode] = newSeq[int64](nodeCount)
+  for secondNode in 0 .. nodeCount - 1:
+    if firstNode == secondNode:
+      travelCosts[firstNode][secondNode] = 0
+    else:
+      var deltaX = int64(0)
+      var deltaY = int64(0)
+      var deltaZ = int64(0)
+      if firstNode == 0:
+        deltaX = shopX[secondNode - 1] - startX
+        deltaY = shopY[secondNode - 1] - startY
+        deltaZ = shopZ[secondNode - 1] - startZ
+      elif secondNode == 0:
+        deltaX = shopX[firstNode - 1] - startX
+        deltaY = shopY[firstNode - 1] - startY
+        deltaZ = shopZ[firstNode - 1] - startZ
+      else:
+        deltaX = shopX[firstNode - 1] - shopX[secondNode - 1]
+        deltaY = shopY[firstNode - 1] - shopY[secondNode - 1]
+        deltaZ = shopZ[firstNode - 1] - shopZ[secondNode - 1]
+      travelCosts[firstNode][secondNode] = deltaX * deltaX + deltaY * deltaY + deltaZ * deltaZ
 ```
 
 At most eleven nodes take part.
 The diagonal stays zero.
-Every leg becomes the cheapest possible route.
+Each entry is the direct squared Euclidean cost between two stops.
 
 **Subset search.** Each state extends to every shop not yet in its subset.
 
@@ -136,7 +154,7 @@ The cost table and the subset search are the two large phases.
 | phase | time | space |
 |---|---|---|
 | input read | one pass over shop tokens | shop arrays |
-| shortest legs | three loops over at most eleven nodes | node distance table |
+| leg costs | two loops over at most eleven nodes | node distance table |
 | subset search | subsets times last shop times next shop | state table |
 | answer scan | one pass over subsets | three subset total arrays |
 
@@ -144,7 +162,7 @@ The shop bound keeps the subset table tiny.
 
 | measure | Big O |
 |---|---|
-| time | O(M^3 + 2^M M^2) |
+| time | O(2^M M^2) |
 | space | O(2^M M + M^2) |
 
 Enumerating every shop permutation would take factorial time for the largest shop count. Subset dynamic search reuses each partial trip once.
