@@ -1,86 +1,233 @@
-import tables
+{.push checks: off.}
+{.passC: "-O3".}
 
 const flushBlockBytes = 1 shl 17
 const moduloValue = 1000000007
+const emptyKey = -1'i64
+const slotFieldMask = 0xFFFFFFFF'i64
+const markerFieldMask = 0xFFFFFFFF00000000'i64
+const idHashBits = 16
+const idHashSize = 1 shl idHashBits
+const contextCount = 128
+const transitionStride = 5
 
-proc encodeState(slots: array[8, int], markers: array[2, int], width: int): int64 =
-  var key = int64(markers[0])
-  key = key * 9 + int64(markers[1])
-  for indexValue in 0 .. width:
-    key = key * 9 + int64(slots[indexValue])
-  return key
+type RouteSolver = object
+  stateKeys: seq[int64]
+  hashKeys: seq[int64]
+  hashIds: seq[int32]
+  currentWays: seq[int64]
+  followingWays: seq[int64]
+  currentIds: seq[int32]
+  followingIds: seq[int32]
+  touchStamp: seq[int32]
+  generation: int32
+  transitionBlocks: array[contextCount, seq[int32]]
+  activeContexts: seq[int]
+  shiftTargets: seq[int32]
 
-proc decodeState(key: int64, width: int, slots: var array[8, int], markers: var array[2, int]) =
-  var remaining = key
-  for indexValue in countdown(width, 0):
-    slots[indexValue] = int(remaining mod 9)
-    remaining = remaining div 9
-  markers[1] = int(remaining mod 9)
-  markers[0] = int(remaining div 9)
+proc putSlot(key: int64, slotIndex: int, label: int): int64 {.inline.} =
+  let shift = 4 * slotIndex
+  return (key and not (15'i64 shl shift)) or (int64(label) shl shift)
 
-proc canonicalKey(slots: array[8, int], markers: array[2, int], width: int): int64 =
-  var labelMap: array[9, int]
-  var nextLabel = 1
-  for indexValue in 0 .. width:
-    let label = slots[indexValue]
-    if label != 0 and labelMap[label] == 0:
-      labelMap[label] = nextLabel
-      nextLabel += 1
-  var normalizedSlots: array[8, int]
-  for indexValue in 0 .. width:
-    normalizedSlots[indexValue] = labelMap[slots[indexValue]]
-  var normalizedMarkers = [0, 0]
-  var markerIndex = 0
-  for sourceIndex in 0 .. 1:
-    let oldMarker = markers[sourceIndex]
-    if oldMarker != 0 and labelMap[oldMarker] != 0:
-      let mapped = labelMap[oldMarker]
-      if mapped != normalizedMarkers[0] and mapped != normalizedMarkers[1]:
-        normalizedMarkers[markerIndex] = mapped
-        markerIndex += 1
-  if normalizedMarkers[0] > normalizedMarkers[1]:
-    swap normalizedMarkers[0], normalizedMarkers[1]
-  return encodeState(normalizedSlots, normalizedMarkers, width)
-
-proc addMarker(markers: array[2, int], label: int): array[2, int] =
-  result = markers
-  if result[0] == 0:
-    result[0] = label
-  elif result[1] == 0:
-    result[1] = label
-
-proc removeMarker(markers: array[2, int], label: int): array[2, int] =
-  result = markers
-  for indexValue in 0 .. 1:
-    if result[indexValue] == label:
-      result[indexValue] = 0
-
-proc hasMarker(markers: array[2, int], label: int): bool =
-  return markers[0] == label or markers[1] == label
-
-proc markerCount(markers: array[2, int]): int =
+proc markerCount(key: int64): int {.inline.} =
   var count = 0
-  if markers[0] != 0:
+  if ((key shr 32) and 15) != 0:
     count += 1
-  if markers[1] != 0:
+  if ((key shr 36) and 15) != 0:
     count += 1
   return count
 
-proc slotsAreEmpty(slots: array[8, int], width: int): bool =
-  for indexValue in 0 .. width:
-    if slots[indexValue] != 0:
-      return false
-  return true
+proc markerPresent(key: int64, label: int): bool {.inline.} =
+  return ((key shr 32) and 15) == int64(label) or ((key shr 36) and 15) == int64(label)
 
-proc largestLabel(slots: array[8, int], width: int): int =
-  var largest = 0
-  for indexValue in 0 .. width:
-    if slots[indexValue] > largest:
-      largest = slots[indexValue]
-  return largest
+proc addMarker(key: int64, label: int): int64 {.inline.} =
+  if ((key shr 32) and 15) == 0:
+    return key or (int64(label) shl 32)
+  if ((key shr 36) and 15) == 0:
+    return key or (int64(label) shl 36)
+  return key
 
-proc addState(states: var Table[int64, int64], key: int64, ways: int64) =
-  states[key] = (states.getOrDefault(key) + ways) mod moduloValue
+proc removeMarker(key: int64, label: int): int64 {.inline.} =
+  let first = int((key shr 32) and 15)
+  let second = int((key shr 36) and 15)
+  if first == label:
+    return (key and not (15'i64 shl 32)) or (int64(second) shl 32)
+  if second == label:
+    return key and not (15'i64 shl 36)
+  return key
+
+proc canonicalKey(key: int64): int64 {.inline.} =
+  var labelMap: uint64 = 0
+  var nextLabel = 0
+  var normalized: int64 = 0
+  var scanKey = key
+  for slotIndex in 0 .. 7:
+    let label = int(scanKey and 15)
+    scanKey = scanKey shr 4
+    if label != 0:
+      var mapped = int((labelMap shr (4 * label)) and 15)
+      if mapped == 0:
+        nextLabel += 1
+        mapped = nextLabel
+        labelMap = labelMap or (uint64(mapped) shl (4 * label))
+      normalized = normalized or (int64(mapped) shl (4 * slotIndex))
+  var firstOut = 0
+  var secondOut = 0
+  let markerOne = int((key shr 32) and 15)
+  if markerOne != 0:
+    firstOut = int((labelMap shr (4 * markerOne)) and 15)
+  let markerTwo = int((key shr 36) and 15)
+  if markerTwo != 0:
+    let mapped = int((labelMap shr (4 * markerTwo)) and 15)
+    if mapped != firstOut:
+      secondOut = mapped
+  if firstOut > secondOut:
+    swap firstOut, secondOut
+  return normalized or (int64(firstOut) shl 32) or (int64(secondOut) shl 36)
+
+proc nextStates(key: int64, columnIndex: int, rightAvailable: bool, downAvailable: bool,
+                blocked: bool, isLastFree: bool, outKeys: var array[4, int64]): int =
+  let leftShift = 4 * (columnIndex - 1)
+  let upShift = 4 * columnIndex
+  let leftUpMask = not ((15'i64 shl leftShift) or (15'i64 shl upShift))
+  let upPlug = int((key shr upShift) and 15)
+  let leftPlug = int((key shr leftShift) and 15)
+  if blocked:
+    if leftPlug == 0 and upPlug == 0:
+      outKeys[0] = key
+      return 1
+    return 0
+  if upPlug != 0 and upPlug == leftPlug:
+    return 0
+  let workKey = key and leftUpMask
+  var count = 0
+  if upPlug == 0 and leftPlug == 0:
+    let freshLabel = 15
+    if rightAvailable and downAvailable:
+      outKeys[count] = canonicalKey(putSlot(putSlot(workKey, columnIndex - 1, freshLabel), columnIndex, freshLabel))
+      count += 1
+    if rightAvailable and markerCount(key) < 2:
+      outKeys[count] = canonicalKey(addMarker(putSlot(workKey, columnIndex, freshLabel), freshLabel))
+      count += 1
+    if downAvailable and markerCount(key) < 2:
+      outKeys[count] = canonicalKey(addMarker(putSlot(workKey, columnIndex - 1, freshLabel), freshLabel))
+      count += 1
+  elif upPlug == 0 or leftPlug == 0:
+    let plugLabel = if upPlug != 0: upPlug else: leftPlug
+    if downAvailable:
+      outKeys[count] = canonicalKey(putSlot(workKey, columnIndex - 1, plugLabel))
+      count += 1
+    if rightAvailable:
+      outKeys[count] = canonicalKey(putSlot(workKey, columnIndex, plugLabel))
+      count += 1
+    if markerPresent(key, plugLabel):
+      let clearedKey = removeMarker(workKey, plugLabel)
+      if isLastFree and (workKey and slotFieldMask) == 0 and markerCount(clearedKey) == 0:
+        outKeys[count] = canonicalKey(clearedKey)
+        count += 1
+    elif markerCount(key) < 2:
+      outKeys[count] = canonicalKey(addMarker(workKey, plugLabel))
+      count += 1
+  else:
+    var rebuilt: int64 = 0
+    var scanKey = workKey
+    var slotIndex = 0
+    while slotIndex <= 7:
+      let label = int(scanKey and 15)
+      let mapped = if label == leftPlug: upPlug else: label
+      rebuilt = rebuilt or (int64(mapped) shl (4 * slotIndex))
+      scanKey = scanKey shr 4
+      slotIndex += 1
+    let candidateSlots = rebuilt or (workKey and markerFieldMask)
+    if markerPresent(key, upPlug) and markerPresent(key, leftPlug):
+      if isLastFree and (candidateSlots and slotFieldMask) == 0:
+        outKeys[count] = canonicalKey(candidateSlots and slotFieldMask)
+        count += 1
+    else:
+      var candidateMarkers = candidateSlots and markerFieldMask
+      if ((candidateMarkers shr 32) and 15) == int64(leftPlug):
+        candidateMarkers = (candidateMarkers and not (15'i64 shl 32)) or (int64(upPlug) shl 32)
+      if ((candidateMarkers shr 36) and 15) == int64(leftPlug):
+        candidateMarkers = (candidateMarkers and not (15'i64 shl 36)) or (int64(upPlug) shl 36)
+      outKeys[count] = canonicalKey((candidateSlots and slotFieldMask) or candidateMarkers)
+      count += 1
+  return count
+
+proc initialStateHash(key: int64): int {.inline.} =
+  return int((uint64(key) * 0x9E3779B97F4A7C15'u64) shr (64 - idHashBits))
+
+proc initRouteSolver(): RouteSolver =
+  result.hashKeys = newSeq[int64](idHashSize)
+  for slotIndex in 0 .. idHashSize - 1:
+    result.hashKeys[slotIndex] = emptyKey
+  result.hashIds = newSeq[int32](idHashSize)
+  result.stateKeys = newSeq[int64](0)
+  result.currentWays = newSeq[int64](0)
+  result.followingWays = newSeq[int64](0)
+  result.currentIds = newSeq[int32](0)
+  result.followingIds = newSeq[int32](0)
+  result.touchStamp = newSeq[int32](0)
+  result.shiftTargets = newSeq[int32](0)
+  result.activeContexts = newSeq[int](0)
+  result.generation = 0
+
+proc internState(solver: var RouteSolver, key: int64): int32 =
+  var slotIndex = initialStateHash(key)
+  while true:
+    let storedKey = solver.hashKeys[slotIndex]
+    if storedKey == key:
+      return solver.hashIds[slotIndex]
+    if storedKey == emptyKey:
+      let stateId = int32(solver.stateKeys.len)
+      solver.hashKeys[slotIndex] = key
+      solver.hashIds[slotIndex] = stateId
+      solver.stateKeys.add key
+      solver.currentWays.add 0
+      solver.followingWays.add 0
+      solver.touchStamp.add 0
+      solver.shiftTargets.add -1
+      for activeIndex in 0 .. solver.activeContexts.len - 1:
+        let activeContext = solver.activeContexts[activeIndex]
+        for blockIndex in 0 .. transitionStride - 1:
+          solver.transitionBlocks[activeContext].add -1
+      return stateId
+    slotIndex = (slotIndex + 1) and (idHashSize - 1)
+
+proc materializeContext(solver: var RouteSolver, context: int) =
+  if solver.transitionBlocks[context].len > 0:
+    return
+  let blockLength = solver.stateKeys.len * transitionStride
+  solver.transitionBlocks[context] = newSeq[int32](blockLength)
+  for blockIndex in 0 .. blockLength - 1:
+    solver.transitionBlocks[context][blockIndex] = -1
+  solver.activeContexts.add context
+
+proc transitionOffset(solver: var RouteSolver, context: int, stateId: int32): int =
+  let blockStart = int(stateId) * transitionStride
+  if solver.transitionBlocks[context][blockStart] >= 0:
+    return blockStart
+  let key = solver.stateKeys[int(stateId)]
+  let columnIndex = context and 7
+  let rightAvailable = (context and 8) != 0
+  let downAvailable = (context and 16) != 0
+  let isLastFree = (context and 32) != 0
+  let blocked = context >= 64
+  var outKeys: array[4, int64]
+  let count = nextStates(key, columnIndex, rightAvailable, downAvailable, blocked, isLastFree, outKeys)
+  solver.transitionBlocks[context][blockStart] = int32(count)
+  for outIndex in 0 .. count - 1:
+    let targetId = internState(solver, outKeys[outIndex])
+    solver.transitionBlocks[context][blockStart + 1 + outIndex] = targetId
+  return blockStart
+
+proc shiftTarget(solver: var RouteSolver, stateId: int32): int32 =
+  result = solver.shiftTargets[int(stateId)]
+  if result >= 0:
+    return
+  let key = solver.stateKeys[int(stateId)]
+  let shiftedKey = (((key and slotFieldMask) shl 4) and slotFieldMask) or (key and markerFieldMask)
+  result = internState(solver, canonicalKey(shiftedKey))
+  solver.shiftTargets[int(stateId)] = result
 
 var inputData = ""
 var inputLine = ""
@@ -116,7 +263,18 @@ proc appendOutput(text: string) =
     stdout.write outputBuffer
     outputBuffer.setLen 0
 
-proc countRoutes(grid: seq[string], rowCount: int, columnCount: int): int64 =
+proc expandState(solver: var RouteSolver, stateId: int32, ways: int64) {.inline.} =
+  if solver.touchStamp[int(stateId)] != solver.generation:
+    solver.touchStamp[int(stateId)] = solver.generation
+    solver.followingWays[int(stateId)] = ways
+    solver.followingIds.add stateId
+  else:
+    var total = solver.followingWays[int(stateId)] + ways
+    if total >= moduloValue:
+      total -= moduloValue
+    solver.followingWays[int(stateId)] = total
+
+proc countRoutes(solver: var RouteSolver, grid: seq[string], rowCount: int, columnCount: int): int64 =
   var rowsBefore = newSeq[int](rowCount + 1)
   var rowPrefix = newSeq[seq[int]](rowCount)
   for rowIndex in 0 .. rowCount - 1:
@@ -132,95 +290,56 @@ proc countRoutes(grid: seq[string], rowCount: int, columnCount: int): int64 =
     return 0
   if totalFree == 1:
     return 1
-  var states = initTable[int64, int64]()
-  var followingStates = initTable[int64, int64]()
-  var shiftedStates = initTable[int64, int64]()
-  states[0] = 1
+  solver.currentIds.setLen 0
+  let startId = internState(solver, 0)
+  solver.currentIds.add startId
+  solver.currentWays[int(startId)] = 1
   for rowIndex in 0 .. rowCount - 1:
     for columnIndex in 1 .. columnCount:
-      followingStates.clear()
       let processedBefore = rowsBefore[rowIndex] + rowPrefix[rowIndex][columnIndex - 1]
       let isLastFree = totalFree - processedBefore - 1 == 0
       let rightAvailable = columnIndex < columnCount and grid[rowIndex][columnIndex] == '.'
       let downAvailable = rowIndex + 1 < rowCount and grid[rowIndex + 1][columnIndex - 1] == '.'
-      for stateKey, ways in states:
-        var baseSlots: array[8, int]
-        var baseMarkers: array[2, int]
-        decodeState(stateKey, columnCount, baseSlots, baseMarkers)
-        if grid[rowIndex][columnIndex - 1] == '*':
-          if baseSlots[columnIndex - 1] == 0 and baseSlots[columnIndex] == 0:
-            addState(followingStates, stateKey, ways)
-          continue
-        let upPlug = baseSlots[columnIndex]
-        let leftPlug = baseSlots[columnIndex - 1]
-        if upPlug != 0 and leftPlug != 0 and upPlug == leftPlug:
-          continue
-        let incomingCount = (if upPlug != 0: 1 else: 0) + (if leftPlug != 0: 1 else: 0)
-        var workSlots = baseSlots
-        workSlots[columnIndex] = 0
-        workSlots[columnIndex - 1] = 0
-        let freshLabel = largestLabel(workSlots, columnCount) + 1
-        if incomingCount == 0:
-          if rightAvailable and downAvailable:
-            var candidateSlots = workSlots
-            candidateSlots[columnIndex - 1] = freshLabel
-            candidateSlots[columnIndex] = freshLabel
-            addState(followingStates, canonicalKey(candidateSlots, baseMarkers, columnCount), ways)
-          if rightAvailable:
-            var candidateSlots = workSlots
-            candidateSlots[columnIndex] = freshLabel
-            if markerCount(baseMarkers) < 2:
-              addState(followingStates, canonicalKey(candidateSlots, addMarker(baseMarkers, freshLabel), columnCount), ways)
-          if downAvailable:
-            var candidateSlots = workSlots
-            candidateSlots[columnIndex - 1] = freshLabel
-            if markerCount(baseMarkers) < 2:
-              addState(followingStates, canonicalKey(candidateSlots, addMarker(baseMarkers, freshLabel), columnCount), ways)
-        elif incomingCount == 1:
-          let plugLabel = if upPlug != 0: upPlug else: leftPlug
-          if downAvailable:
-            var candidateSlots = workSlots
-            candidateSlots[columnIndex - 1] = plugLabel
-            addState(followingStates, canonicalKey(candidateSlots, baseMarkers, columnCount), ways)
-          if rightAvailable:
-            var candidateSlots = workSlots
-            candidateSlots[columnIndex] = plugLabel
-            addState(followingStates, canonicalKey(candidateSlots, baseMarkers, columnCount), ways)
-          if hasMarker(baseMarkers, plugLabel):
-            let clearedMarkers = removeMarker(baseMarkers, plugLabel)
-            if isLastFree and slotsAreEmpty(workSlots, columnCount) and markerCount(clearedMarkers) == 0:
-              addState(followingStates, canonicalKey(workSlots, clearedMarkers, columnCount), ways)
-          elif markerCount(baseMarkers) < 2:
-            addState(followingStates, canonicalKey(workSlots, addMarker(baseMarkers, plugLabel), columnCount), ways)
-        else:
-          var candidateSlots = workSlots
-          for slotIndex in 0 .. columnCount:
-            if candidateSlots[slotIndex] == leftPlug:
-              candidateSlots[slotIndex] = upPlug
-          if hasMarker(baseMarkers, upPlug) and hasMarker(baseMarkers, leftPlug):
-            if isLastFree and slotsAreEmpty(candidateSlots, columnCount):
-              var clearedMarkers = [0, 0]
-              addState(followingStates, canonicalKey(candidateSlots, clearedMarkers, columnCount), ways)
-          else:
-            var candidateMarkers = baseMarkers
-            for markerIndex in 0 .. 1:
-              if candidateMarkers[markerIndex] == leftPlug:
-                candidateMarkers[markerIndex] = upPlug
-            addState(followingStates, canonicalKey(candidateSlots, candidateMarkers, columnCount), ways)
-      swap states, followingStates
-    shiftedStates.clear()
-    for stateKey, stateValue in states:
-      var oldSlots: array[8, int]
-      var oldMarkers: array[2, int]
-      decodeState(stateKey, columnCount, oldSlots, oldMarkers)
-      var newSlots: array[8, int]
-      newSlots[0] = 0
-      for slotIndex in 1 .. columnCount:
-        newSlots[slotIndex] = oldSlots[slotIndex - 1]
-      addState(shiftedStates, canonicalKey(newSlots, oldMarkers, columnCount), stateValue)
-    swap states, shiftedStates
-  return (states.getOrDefault(0) * 2) mod moduloValue
+      let blockedCell = grid[rowIndex][columnIndex - 1] == '*'
+      var context = 0
+      if blockedCell:
+        context = 64 + columnIndex
+      else:
+        context = columnIndex
+        if rightAvailable:
+          context += 8
+        if downAvailable:
+          context += 16
+        if isLastFree:
+          context += 32
+      materializeContext(solver, context)
+      solver.generation += 1
+      solver.followingIds.setLen 0
+      for activeIndex in 0 .. solver.currentIds.len - 1:
+        let stateId = solver.currentIds[activeIndex]
+        let ways = solver.currentWays[int(stateId)]
+        let blockStart = transitionOffset(solver, context, stateId)
+        let count = int(solver.transitionBlocks[context][blockStart])
+        for outIndex in 1 .. count:
+          expandState(solver, solver.transitionBlocks[context][blockStart + outIndex], ways)
+      swap solver.currentIds, solver.followingIds
+      swap solver.currentWays, solver.followingWays
+    solver.generation += 1
+    solver.followingIds.setLen 0
+    for activeIndex in 0 .. solver.currentIds.len - 1:
+      let stateId = solver.currentIds[activeIndex]
+      let ways = solver.currentWays[int(stateId)]
+      expandState(solver, shiftTarget(solver, stateId), ways)
+    swap solver.currentIds, solver.followingIds
+    swap solver.currentWays, solver.followingWays
+  var answer: int64 = 0
+  for activeIndex in 0 .. solver.currentIds.len - 1:
+    let stateId = solver.currentIds[activeIndex]
+    if solver.stateKeys[int(stateId)] == 0:
+      answer = solver.currentWays[int(stateId)]
+  return (answer * 2) mod moduloValue
 
+var routeSolver = initRouteSolver()
 while true:
   let rowCount = nextInt(inputData, scanPos)
   let columnCount = nextInt(inputData, scanPos)
@@ -229,7 +348,7 @@ while true:
   var grid = newSeq[string](rowCount)
   for rowIndex in 0 .. rowCount - 1:
     grid[rowIndex] = nextToken(inputData, scanPos)
-  appendOutput($(countRoutes(grid, rowCount, columnCount)))
+  appendOutput($(countRoutes(routeSolver, grid, rowCount, columnCount)))
   outputBuffer.add '\n'
 stdout.write outputBuffer
 outputBuffer.setLen 0
