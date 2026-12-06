@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const maxPermutationSize = 100000
 const flushBlockBytes = 1 shl 17
 
