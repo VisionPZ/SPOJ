@@ -37,7 +37,11 @@ Sample output:
 
 ## Idea
 
-Replace a huge factorial with its missing tail, like balancing a scale by weighing only the few weights that were left off. Wilson's theorem gives (P-1)! ≡ -1 modulo P. The numbers from N+1 to P-1 are the negatives of 1 through d, where d = P-1-N. Their product is (-1)^d × d!, so N! is minus the inverse of that short factorial. Base-10^9 limbs carry the large values. Multiplying from 1 to N is impossible at 100 digits. Use Wilson's tail, a binary inverse, and a small limb library.
+Replace a huge factorial with its missing tail, like balancing a scale by weighing only the few weights that were left off. Wilson's theorem gives (P-1)! ≡ -1 modulo P. The numbers from N+1 to P-1 are the negatives of 1 through d, where d = P-1-N. Their product is (-1)^d × d!, so N! is minus the inverse of that short factorial.
+
+The program stores each big number as an array of 64-bit limbs. It groups the longest run of consecutive tail factors that fits one 64-bit word, then multiplies and reduces the running residue in one division-free 1-word Montgomery step. Initializing the residue to `2^(64 × steps) mod P` cancels every Montgomery factor automatically, so the loop ends with exact `d! mod P`. The group products depend only on the factor values, so one table serves every test, and a binary extended Euclid inverts the residue.
+
+Multiplying from 1 to N needs about 10^100 steps. Multiplying the short tail costs at most 10^6 steps per case, and the shared group table keeps each step near one machine multiply.
 
 ## Why It Works
 
@@ -45,231 +49,105 @@ Replace a huge factorial with its missing tail, like balancing a scale by weighi
 2. When N < P, the identity (P-1)! = N! × (N+1) × … × (P-1) holds.
 3. Each missing factor P-j equals -j, for j from 1 to d = P-1-N.
 4. The missing product equals (-1)^d × d!, and d < 10^6 because N stays positive.
-5. Small factors are grouped into int64 chunks before each modular reduction.
-6. Binary extended Euclid inverts d! with halvings and subtractions, and needs no power of P-2.
-7. An odd d keeps the inverse; an even d negates it modulo P.
+5. Three consecutive factors fit one 64-bit word, so one Montgomery step clears three factors with no hardware division.
+6. Initializing `R = 2^(64 × totalSteps) mod P` cancels the `2^(-64)` factor from each step, leaving exact `d! mod P`.
+7. Binary extended Euclid inverts d! with halvings and subtractions, and needs no power of P-2.
+8. An odd d keeps the inverse; an even d negates it modulo P.
+
+The main terms and formulas:
 
 | term | meaning |
 |---|---|
-| `parseBig` | converts a decimal token into base-10^9 limbs |
-| `moduloBig` | reduces a limb array modulo the prime using normalized long division |
-| `inverseMod` | binary extended Euclid returning a modular inverse |
-| `chunkProduct` | product of small factors that still fits an int64 |
+| `montInv64` | `-P[0]^(-1) mod 2^64` for Montgomery reduction |
+| `pow2StepsMod` | computes `2^(64 × totalSteps) mod P` via CIOS Montgomery exponentiation |
+| `montRunChunks` | fused 1-word Montgomery multiply-reduce loop over all chunk products |
+| `inverseMod` | binary extended Euclid modular inverse |
 | `missingCount` | d = P - 1 - N, read from the low limb of the difference |
 
 For N = 5 and P = 11, d = 5. The tail factors read 1, 2, 3, 4, 5, and 120 mod 11 = 10. The inverse of 10 modulo 11 is 10. Since d is odd, the answer stays 10. For N = 2 and P = 5, d = 2 and the inverse of 2 is 3, so the answer is 5 - 3 = 2.
 
-Normalization in `moduloBig` scales the divisor so its top limb is at least half the base. Without that step, the quotient estimate can be far too large and the correction loop becomes slow.
+The scale keeps the divisor's top limb high. Without it a quotient estimate can run one limb too large and the correction step repeats.
 
 ## Code
 
-**Input and limb basics.** The reader loads tokens, and the first limb helpers handle decimal values.
+**Limbs and 128-bit primitives.** Each big number is a fixed array of 64-bit limbs.
 
 ```nim
+{.push checks: off.}
+{.push stackTrace: off.}
+{.push lineTrace: off.}
+{.passC: "-O3".}
+
 const flushBlockBytes = 1 shl 17
-const decimalBase = 1000000000
+const maxLimbs = 8
+const chunkLimit = 1000000
 
-var inputData = ""
-var inputLine = ""
-while readLine(stdin, inputLine):
-  inputData.add inputLine
-  inputData.add '\n'
+type
+  BigNum = object
+    limb: array[0 .. maxLimbs, uint64]
+    len: int
+```
 
-var scanPos = 0
+Nine limbs cover a 100-digit prime, its scaled form, and the product of a residue with one 64-bit word.
+The emitted helpers return both halves of a 128-bit product.
 
-proc nextInt(data: string, pos: var int): int =
-  while pos < data.len and (data[pos] < '0' or data[pos] > '9'):
-    pos += 1
-  var value = 0
-  while pos < data.len and data[pos] >= '0' and data[pos] <= '9':
-    value = value * 10 + int(data[pos]) - 48
-    pos += 1
-  return value
+```nim
+proc mulHigh(leftValue, rightValue: uint64, lowValue: var uint64): uint64 {.inline.} =
+  {.emit: """
+  unsigned __int128 product = (unsigned __int128)`leftValue` * (unsigned __int128)`rightValue`;
+  *`lowValue` = (unsigned long long)product;
+  `result` = (unsigned long long)(product >> 64);
+  """.}
 
-proc nextToken(data: string, pos: var int): string =
-  while pos < data.len and data[pos] <= ' ':
-    pos += 1
-  let startPos = pos
-  while pos < data.len and data[pos] > ' ':
-    pos += 1
-  return data[startPos .. pos - 1]
+proc divMod128(highValue, lowValue, divisorValue: uint64, remainderValue: var uint64): uint64 {.inline.} =
+  {.emit: """
+  unsigned __int128 dividend = ((unsigned __int128)`highValue` << 64) | (unsigned __int128)`lowValue`;
+  `result` = (unsigned long long)(dividend / (unsigned __int128)`divisorValue`);
+  *`remainderValue` = (unsigned long long)(dividend % (unsigned __int128)`divisorValue`);
+  """.}
+```
 
-var outputBuffer = ""
+Two machine words give the product, and one instruction pair gives the quotient and remainder.
+The compiler emits a single multiply and a single divide for both helpers.
 
-proc appendOutput(text: string) =
-  outputBuffer.add text
-  if outputBuffer.len >= flushBlockBytes:
-    stdout.write outputBuffer
-    outputBuffer.setLen 0
+**Parsing and Montgomery helpers.** Decimal text becomes limbs, and `montInv64` computes `-P[0]^(-1) mod 2^64`.
 
-proc trimBig(value: var seq[int]) =
-  while value.len > 1 and value[value.len - 1] == 0:
-    value.setLen(value.len - 1)
+```nim
+proc montInv64(p0: uint64): uint64 {.inline.} =
+  var x = 1'u64
+  for i in 0 .. 5:
+    x = x * (2'u64 - p0 * x)
+  return 0'u64 - x
 
-proc parseBig(text: string): seq[int] =
-  result = @[0]
+proc parseDecimal(text: string): BigNum =
+  result.len = 1
+  result.limb[0] = 0
   for characterIndex in 0 .. text.len - 1:
-    let digitValue = int(text[characterIndex]) - 48
-    var carry = digitValue
+    var carry = uint64(int(text[characterIndex]) - 48)
     for limbIndex in 0 .. result.len - 1:
-      let limbValue = result[limbIndex] * 10 + carry
-      result[limbIndex] = limbValue mod decimalBase
-      carry = limbValue div decimalBase
-    if carry > 0:
-      result.add carry
-  trimBig(result)
-
-proc compareBig(left: seq[int], right: seq[int]): int =
-  if left.len != right.len:
-    return if left.len < right.len: -1 else: 1
-  for limbIndex in countdown(left.len - 1, 0):
-    if left[limbIndex] != right[limbIndex]:
-      return if left[limbIndex] < right[limbIndex]: -1 else: 1
-  return 0
-
-proc subtractBig(left: seq[int], right: seq[int]): seq[int] =
-  result = newSeq[int](left.len)
-  var borrow = 0
-  for limbIndex in 0 .. left.len - 1:
-    var difference = left[limbIndex] - borrow
-    if limbIndex < right.len:
-      difference -= right[limbIndex]
-    if difference < 0:
-      difference += decimalBase
-      borrow = 1
-    else:
-      borrow = 0
-    result[limbIndex] = difference
-  trimBig(result)
-
-proc addBig(left: seq[int], right: seq[int]): seq[int] =
-  result = @[]
-  var carry = 0
-  for limbIndex in 0 .. max(left.len, right.len) - 1:
-    var limbValue = carry
-    if limbIndex < left.len:
-      limbValue += left[limbIndex]
-    if limbIndex < right.len:
-      limbValue += right[limbIndex]
-    result.add(limbValue mod decimalBase)
-    carry = limbValue div decimalBase
-  if carry > 0:
-    result.add carry
-  return result
+      var lowValue: uint64
+      let highValue = mulHigh(result.limb[limbIndex], 10'u64, lowValue)
+      let sumValue = lowValue + carry
+      result.limb[limbIndex] = sumValue
+      carry = highValue + (if sumValue < lowValue: 1'u64 else: 0'u64)
+    if carry != 0:
+      result.limb[result.len] = carry
+      result.len += 1
+  trim(result)
 ```
 
-Each limb stores nine decimal digits.
 Parsing multiplies the growing value by ten per digit.
-Compare, add, and subtract walk limbs from low to high.
+Six Newton steps invert the low limb modulo 2^64.
 
-**Small multiplication and division.** Normalized long division reduces a limb array to a residue.
-
-```nim
-proc multiplyBySmall(value: seq[int], factor: int64): seq[int] =
-  var factorDigits: array[0 .. 2, int64]
-  var factorLength = 0
-  var remaining = factor
-  while remaining > 0:
-    factorDigits[factorLength] = remaining mod decimalBase
-    remaining = remaining div decimalBase
-    factorLength += 1
-  result = newSeq[int](value.len + factorLength)
-  for indexValue in 0 .. value.len - 1:
-    var innerCarry = 0'i64
-    for indexFactor in 0 .. factorLength - 1:
-      let limbPosition = indexValue + indexFactor
-      let limbValue = int64(result[limbPosition]) + int64(value[indexValue]) * factorDigits[indexFactor] + innerCarry
-      result[limbPosition] = int(limbValue mod decimalBase)
-      innerCarry = limbValue div decimalBase
-    var carryPosition = indexValue + factorLength
-    while innerCarry > 0:
-      let carryValue = int64(result[carryPosition]) + innerCarry
-      result[carryPosition] = int(carryValue mod decimalBase)
-      innerCarry = carryValue div decimalBase
-      carryPosition += 1
-  trimBig(result)
-
-proc compareWindow(remainder: seq[int], shift: int, productValue: seq[int], windowLength: int): int =
-  for index in countdown(windowLength - 1, 0):
-    let leftLimb = remainder[shift + index]
-    let rightLimb = if index < productValue.len: productValue[index] else: 0
-    if leftLimb != rightLimb:
-      return if leftLimb < rightLimb: -1 else: 1
-  return 0
-
-proc divideBySmall(value: seq[int], divisorValue: int): seq[int] =
-  result = newSeq[int](value.len)
-  var carry = 0'i64
-  for index in countdown(value.len - 1, 0):
-    let limbValue = carry * decimalBase + int64(value[index])
-    result[index] = int(limbValue div int64(divisorValue))
-    carry = limbValue mod int64(divisorValue)
-  trimBig(result)
-
-proc moduloBig(dividend: seq[int], divisor: seq[int]): seq[int] =
-  let scale = decimalBase div (divisor[divisor.len - 1] + 1)
-  let scaledDividend = multiplyBySmall(dividend, int64(scale))
-  let scaledDivisor = multiplyBySmall(divisor, int64(scale))
-  var remainder = newSeq[int](scaledDividend.len + 1)
-  for index in 0 .. scaledDividend.len - 1:
-    remainder[index] = scaledDividend[index]
-  let divisorLength = scaledDivisor.len
-  if scaledDividend.len < divisorLength:
-    return divideBySmall(remainder, scale)
-  for shift in countdown(scaledDividend.len - divisorLength, 0):
-    let topPair = int64(remainder[shift + divisorLength]) * decimalBase + int64(remainder[shift + divisorLength - 1])
-    var estimate = topPair div int64(scaledDivisor[divisorLength - 1])
-    if estimate >= decimalBase:
-      estimate = decimalBase - 1
-    var productValue = multiplyBySmall(scaledDivisor, estimate)
-    while compareWindow(remainder, shift, productValue, divisorLength + 1) < 0:
-      estimate -= 1
-      productValue = multiplyBySmall(scaledDivisor, estimate)
-    var borrow = 0
-    for index in 0 .. divisorLength:
-      let subLimb = if index < productValue.len: productValue[index] else: 0
-      var difference = remainder[shift + index] - subLimb - borrow
-      if difference < 0:
-        difference += decimalBase
-        borrow = 1
-      else:
-        borrow = 0
-      remainder[shift + index] = difference
-  return divideBySmall(remainder, scale)
-```
-
-The factor splits into at most three base-10^9 digits.
-The divisor is scaled up before each long-division step.
-The final division by that scale restores the true residue.
-
-**Binary inverse.** Halvings and subtractions build the inverse without exponentiation.
+**Inverse and decimal output.** Halvings and subtractions build the inverse, then base-10^9 groups print it.
 
 ```nim
-proc isEven(value: seq[int]): bool =
-  return (value[0] and 1) == 0
-
-proc shiftRightOne(value: seq[int]): seq[int] =
-  result = newSeq[int](value.len)
-  var carryDown = 0
-  for index in countdown(value.len - 1, 0):
-    result[index] = value[index] div 2 + carryDown
-    if (value[index] and 1) == 1:
-      carryDown = decimalBase div 2
-    else:
-      carryDown = 0
-  trimBig(result)
-
-proc subtractMod(left: seq[int], right: seq[int], modulus: seq[int]): seq[int] =
-  if compareBig(left, right) >= 0:
-    return subtractBig(left, right)
-  return subtractBig(addBig(modulus, left), right)
-
-proc inverseMod(value: seq[int], modulus: seq[int]): seq[int] =
-  let oneValue = @[1]
+proc inverseMod(value, modulus: BigNum): BigNum =
+  let oneValue = makeSmall(1)
   var upper = value
   var lower = modulus
-  var upperCoefficient: seq[int] = @[1]
-  var lowerCoefficient: seq[int] = @[0]
+  var upperCoefficient = makeSmall(1)
+  var lowerCoefficient = makeSmall(0)
   while compareBig(upper, oneValue) != 0 and compareBig(lower, oneValue) != 0:
     while isEven(upper):
       upper = shiftRightOne(upper)
@@ -301,58 +179,45 @@ An odd limb passes half a base to the limb below it.
 Each coefficient stays reduced modulo the prime.
 The loop ends when one side reaches one.
 
-**Tail product and report.** The program builds d! in chunks, inverts it, and writes the answer.
+**Montgomery chunk loop and driver.** Each case initializes `R = 2^(64 × totalSteps) mod P`, runs all 64-bit chunks in registers, and inverts the final residue.
 
 ```nim
-proc appendBigDecimal(value: seq[int]) =
-  var highest = value.len - 1
-  appendOutput($value[highest])
-  var position = highest - 1
-  while position >= 0:
-    var limbText = $value[position]
-    while limbText.len < 9:
-      limbText = "0" & limbText
-    appendOutput(limbText)
-    position -= 1
-
-let testCount = nextInt(inputData, scanPos)
-for caseNumber in 1 .. testCount:
-  let limitText = nextToken(inputData, scanPos)
-  let primeText = nextToken(inputData, scanPos)
-  let factorialIndex = parseBig(limitText)
-  let primeModulus = parseBig(primeText)
-  if compareBig(factorialIndex, primeModulus) >= 0:
-    appendOutput("0\n")
-    continue
-  let missingValue = subtractBig(subtractBig(primeModulus, factorialIndex), @[1])
-  let missingCount = int64(missingValue[0])
-  var chunkProduct = 1'i64
-  var factorialResidue: seq[int] = @[1]
-  var factorValue = 1'i64
-  while factorValue <= missingCount:
-    if chunkProduct <= high(int64) div factorValue:
-      chunkProduct = chunkProduct * factorValue
+  var lo = 0
+  var hi = chunkTotal
+  while lo < hi:
+    let mid = (lo + hi) shr 1
+    if int(chunkEnd[mid]) <= missingCount:
+      lo = mid + 1
     else:
-      factorialResidue = moduloBig(multiplyBySmall(factorialResidue, chunkProduct), primeModulus)
-      chunkProduct = factorValue
-    factorValue += 1
-  factorialResidue = moduloBig(multiplyBySmall(factorialResidue, chunkProduct), primeModulus)
-  if compareBig(factorialResidue, @[0]) == 0:
+      hi = mid
+  let fullChunks = lo
+  let startFactor = if fullChunks > 0: int(chunkEnd[fullChunks - 1]) + 1 else: 1
+  var tailProd = 1'u64
+  for fv in startFactor .. missingCount:
+    tailProd = tailProd * uint64(fv)
+  let totalSteps = fullChunks + (if tailProd > 1'u64: 1 else: 0)
+  let L = primeModulus.len
+  let invP = montInv64(primeModulus.limb[0])
+  var residue = pow2StepsMod(totalSteps, primeModulus.limb, L, invP)
+  montRunChunks(addr residue[0], unsafeAddr primeModulus.limb[0], L, invP, addr chunkProduct[0], fullChunks, tailProd)
+  var tailValue = BigNum()
+  tailValue.len = L
+  for i in 0 ..< L:
+    tailValue.limb[i] = residue[i]
+  trim(tailValue)
+  if tailValue.len == 1 and tailValue.limb[0] == 0'u64:
     appendOutput("0\n")
     continue
-  let inverseValue = inverseMod(factorialResidue, primeModulus)
-  if (missingCount and 1'i64) == 0:
-    appendBigDecimal(subtractBig(primeModulus, inverseValue))
+  let inverseValue = inverseMod(tailValue, primeModulus)
+  if (missingCount and 1) == 0:
+    appendBigDecimal(subtractBig(primeModulus, inverseValue), outputBuffer)
   else:
-    appendBigDecimal(inverseValue)
+    appendBigDecimal(inverseValue, outputBuffer)
   outputBuffer.add '\n'
-stdout.write outputBuffer
-outputBuffer.setLen 0
 ```
 
-Cases with N at least P write zero at once.
-The guard flushes a chunk before an int64 multiply overflows.
-The parity of missingCount selects the final sign.
+Cases with N at least P write zero at once, and `P = 2` is handled before Montgomery reduction.
+The table holds each exact group product, and each group costs only multiplications with zero divisions.
 
 ## Complexity
 
@@ -360,14 +225,17 @@ Each case multiplies at most 10^6 small factors and inverts one 100-digit residu
 
 | phase | time | space |
 |---|---|---|
-| input read | one pass over tokens | one input string |
-| tail product | d small factor steps | one limb array |
+| input and parsing | one pass over tokens | one limb array per number |
+| triple table | one pass over the largest tail | about 2.6 MB |
+| tail product | d steps in 64-bit groups | two limb arrays |
 | inversion | about 330 halving rounds | a few limb arrays |
 | output | one line per case | block buffer |
 
 | measure | Big O |
 |---|---|
 | time per case | O(d + L^2) |
-| space | O(L) |
+| space | O(L + d) |
 
-Here L is the limb count of P, about 12 for 100 digits. Multiplying from 1 to N needs about 10^100 steps. Wilson's tail reduces that to at most 10^6 steps.
+L is the limb count of P, about 6 for 100 digits.
+
+Multiplying from 1 to N needs about 10^100 steps. Wilson's tail reduces that to at most 10^6 steps, folded into 64-bit groups.
