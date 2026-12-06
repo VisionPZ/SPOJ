@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 import algorithm, strutils
 
 const firstDigitValue = 48
