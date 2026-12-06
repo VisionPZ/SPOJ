@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const flushBlockBytes = 1 shl 17
 
 var inputData = ""
@@ -33,11 +36,11 @@ proc joinNodes(parent: var seq[int], leftNode: int, rightNode: int) =
 
 proc acceptsRight(cell: char): bool =
   result = cell == '-' or cell == '+' or cell == '=' or cell == 'o' or cell == '#' or
-           cell == '0' or cell == '1'
+           cell == 'x' or cell == '0' or cell == '1'
 
 proc acceptsLeft(cell: char): bool =
   result = cell == '-' or cell == '+' or cell == '=' or cell == 'o' or cell == '#' or
-           (cell >= 'A' and cell <= 'Z')
+           cell == 'x' or (cell >= 'A' and cell <= 'Z')
 
 proc acceptsDown(cell: char): bool =
   result = cell == '|' or cell == '+' or cell == 'x'
@@ -103,6 +106,10 @@ proc solvePicture(rows: seq[string]) =
       let leftCell = grid[rowIndex][columnIndex]
       let rightCell = grid[rowIndex][columnIndex + 1]
       if leftCell == '#' or rightCell == '#':
+        continue
+      if (leftCell == '0' or leftCell == '1') and rightCell != '=':
+        continue
+      if (rightCell >= 'A' and rightCell <= 'Z') and leftCell != '=':
         continue
       if acceptsRight(leftCell) and acceptsLeft(rightCell):
         let leftNode = if leftCell == 'x': crossNodes[leftIndex] else: mainNodes[leftIndex]
@@ -205,7 +212,7 @@ proc solvePicture(rows: seq[string]) =
   while changed:
     changed = false
     for gateInfo in gates:
-      var allKnown = gateInfo.inputNodes.len > 0
+      var allKnown = true
       for inputNode in gateInfo.inputNodes:
         if not known[findRoot(parent, inputNode)]:
           allKnown = false
