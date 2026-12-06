@@ -42,15 +42,15 @@ Sample output:
 
 ## Idea
 
-Picture the beam walking diagonally across square floor tiles, one tile per second. Mark each tile by the direction of the diagonal it used, so a later crossing catches the earlier path.
+Picture the beam walking diagonally across square floor tiles, one tile per second, after stamping all boxes onto the floor with a 2D difference grid (four corner marks per box, swept once). Mark each tile with bit flags for occupancy, visited corners, and diagonal direction, so a later crossing catches the earlier path in constant time.
 
-The algorithm is a discrete billiard simulation on integer lattice points. Each step checks the three cells around the current corner to choose a straight move, a reflection, or a head-on stop. Two visited diagonals of the same tile cross at its center, which gives a half-second collision. Revisiting a lattice point gives an integer-time collision. A naive check of every earlier segment for every new step costs quadratic time, while the orientation marks make each step constant.
+A naive nested loop over each box's cells costs O(N * W * H), which times out when 10000 large boxes overlap. A 2D difference array builds the union grid in O(N + W * H), and the discrete billiard simulation takes O(1) per step.
 
 ## Why It Works
 
 1. A rectangle covers unit cells with x from min(x1, x2) to max(x1, x2) − 1, and similarly for y.
-2. From corner (x, y) with step (dx, dy), the beam crosses the cell (x + min(0, dx), y + min(0, dy)).
-3. Moving one diagonal takes √2 units at speed √2, so it takes exactly one second.
+2. Adding +1 at (lowerX, lowerY) and (upperX, upperY) and −1 at (lowerX, upperY) and (upperX, lowerY) turns a 2D prefix sum into each cell's coverage count.
+3. From corner (x, y) with step (dx, dy), the beam crosses the cell (x + min(0, dx), y + min(0, dy)) in one second.
 4. At a corner, the beam continues only when the forward cell and both side cells lie in the union.
 5. One missing side cell reflects the matching component: stepX flips for a vertical edge, stepY for a horizontal edge.
 6. Two missing side cells, or a missing forward cell with both sides present, make a head-on corner and stop the beam.
@@ -59,9 +59,8 @@ The algorithm is a discrete billiard simulation on integer lattice points. Each 
 
 | term | meaning |
 |---|---|
-| `occupiedCells` | one byte per unit cell, set when a box covers it |
-| `visitedPoints` | marks lattice points already reached by the beam |
-| `visitedOrientations` | two bits per cell, one for each diagonal direction |
+| `diffGrid` | 16-bit 2D difference table for O(1) box stamping |
+| `gridFlags` | packed byte per cell holding occupancy, corner visit, and diagonal bits |
 | `headOn` | true when the corner reverses the beam and ends the trace |
 | `formatHalf` | prints twice an integer as a one-decimal string |
 
@@ -79,8 +78,6 @@ t=12 ( 0, 0) revisited
 
 The trace ends at the first revisit, so the output is 12.0 and 0.0 0.0.
 
-The step cap returns “Time limit exceeded” when no collision appears within the simulation budget. Every collision coordinate uses doubled integers, so the printed decimal never rounds incorrectly.
-
 ## Code
 
 **Input and formatting.** The scanner accepts negative coordinates and the formatter prints halves exactly.
@@ -90,7 +87,10 @@ const flushBlockBytes = 1 shl 17
 const firstDigitValue = 48
 const initialStepX = 1
 const initialStepY = -1
-const maxSimulationSteps = 12000000
+const flagOccupied = 1'u8
+const flagVisitedPoint = 2'u8
+const flagDiagPos = 4'u8
+const flagDiagNeg = 8'u8
 
 var inputData = ""
 var inputLine = ""
@@ -134,11 +134,11 @@ proc formatHalf(doubledValue: int): string =
   result = (if negative: "-" else: "") & $wholePart & (if halfPart == 1: ".5" else: ".0")
 ```
 
-The scanner reads a leading minus before the digits.
-The buffer writes in large blocks.
-Doubled values make the decimal output exact.
+Four bit constants pack all per-cell state into one byte.
+The scanner handles negative coordinates without allocating tokens.
+Doubled integers keep `.0` and `.5` formatting exact.
 
-**Union grid.** Box corners define a tight grid, and occupied cells are marked once.
+**2D difference union grid.** Four corner updates per box and one prefix-sum sweep build the occupied mask.
 
 ```nim
 let boxCount = nextInt(inputData, scanPos)
@@ -154,14 +154,14 @@ for boxIndex in 0 .. boxCount - 1:
   let firstY = nextInt(inputData, scanPos)
   let secondX = nextInt(inputData, scanPos)
   let secondY = nextInt(inputData, scanPos)
-  boxCorners[boxIndex * 4] = firstX
-  boxCorners[boxIndex * 4 + 1] = firstY
-  boxCorners[boxIndex * 4 + 2] = secondX
-  boxCorners[boxIndex * 4 + 3] = secondY
   let lowerX = min(firstX, secondX)
   let upperX = max(firstX, secondX)
   let lowerY = min(firstY, secondY)
   let upperY = max(firstY, secondY)
+  boxCorners[boxIndex * 4] = lowerX
+  boxCorners[boxIndex * 4 + 1] = lowerY
+  boxCorners[boxIndex * 4 + 2] = upperX
+  boxCorners[boxIndex * 4 + 3] = upperY
   if boxIndex == 0:
     minCellX = lowerX
     maxCellX = upperX
@@ -176,40 +176,47 @@ for boxIndex in 0 .. boxCount - 1:
 let gridWidth = maxCellX - minCellX + 1
 let gridHeight = maxCellY - minCellY + 1
 let gridSize = gridWidth * gridHeight
-var occupiedCells = newSeq[int8](gridSize)
-var visitedPoints = newSeq[int8](gridSize)
-var visitedOrientations = newSeq[int8](gridSize)
+var diffGrid = newSeq[int16](gridSize)
+var gridFlags = newSeq[uint8](gridSize)
 
-proc cellIndex(cellX, cellY: int): int =
+proc cellIndex(cellX, cellY: int): int {.inline.} =
   return (cellY - minCellY) * gridWidth + (cellX - minCellX)
 
-proc isOccupied(cellX, cellY: int): bool =
+proc isOccupied(cellX, cellY: int): bool {.inline.} =
   if cellX < minCellX or cellX >= maxCellX or cellY < minCellY or cellY >= maxCellY:
     return false
-  return occupiedCells[cellIndex(cellX, cellY)] == 1
+  return (gridFlags[cellIndex(cellX, cellY)] and flagOccupied) != 0'u8
 
 for boxIndex in 0 .. boxCount - 1:
-  let lowerX = min(boxCorners[boxIndex * 4], boxCorners[boxIndex * 4 + 2])
-  let upperX = max(boxCorners[boxIndex * 4], boxCorners[boxIndex * 4 + 2])
-  let lowerY = min(boxCorners[boxIndex * 4 + 1], boxCorners[boxIndex * 4 + 3])
-  let upperY = max(boxCorners[boxIndex * 4 + 1], boxCorners[boxIndex * 4 + 3])
-  var cellX = lowerX
-  while cellX < upperX:
-    var cellY = lowerY
-    while cellY < upperY:
-      occupiedCells[cellIndex(cellX, cellY)] = 1
-      cellY += 1
-    cellX += 1
+  let lowerX = boxCorners[boxIndex * 4] - minCellX
+  let lowerY = boxCorners[boxIndex * 4 + 1] - minCellY
+  let upperX = boxCorners[boxIndex * 4 + 2] - minCellX
+  let upperY = boxCorners[boxIndex * 4 + 3] - minCellY
+  if lowerX < upperX and lowerY < upperY:
+    diffGrid[lowerY * gridWidth + lowerX] += 1'i16
+    diffGrid[lowerY * gridWidth + upperX] -= 1'i16
+    diffGrid[upperY * gridWidth + lowerX] -= 1'i16
+    diffGrid[upperY * gridWidth + upperX] += 1'i16
+
+var colAccum = newSeq[int32](gridWidth)
+for row in 0 .. gridHeight - 2:
+  let rowBase = row * gridWidth
+  var activeCount = 0'i32
+  for col in 0 .. gridWidth - 2:
+    colAccum[col] += int32(diffGrid[rowBase + col])
+    activeCount += colAccum[col]
+    if activeCount > 0'i32:
+      gridFlags[rowBase + col] = flagOccupied
+diffGrid.setLen 0
 ```
 
-The grid spans only the box bounding rectangle.
-Overlapping boxes set the same cell byte more than once.
-Cell lookup rejects indices outside that rectangle.
+At most 10000 boxes overlap, so `int16` holds every corner delta without overflow.
+`colAccum` sweeps the 2D prefix sum in one pass and frees `diffGrid` immediately afterward.
 
-**Reflection choice.** Three neighboring cells decide the next step direction.
+**Reflection and collision simulation.** Each step checks three neighbor cells, records the diagonal bit, and tests for revisits.
 
 ```nim
-visitedPoints[cellIndex(laserX, laserY)] = 1
+gridFlags[cellIndex(laserX, laserY)] = gridFlags[cellIndex(laserX, laserY)] or flagVisitedPoint
 var currentX = laserX
 var currentY = laserY
 var stepX = initialStepX
@@ -218,7 +225,7 @@ var timeValue = 0
 var simulationStep = 0
 var finished = false
 
-while simulationStep < maxSimulationSteps and not finished:
+while simulationStep <= gridSize and not finished:
   let forwardX = currentX + min(0, stepX)
   let forwardY = currentY + min(0, stepY)
   let sideBelowX = currentX + min(0, -stepX)
@@ -247,22 +254,13 @@ while simulationStep < maxSimulationSteps and not finished:
       appendOutput("\n")
       finished = true
       break
-```
-
-The laser point is marked before the first step.
-A missing side cell flips one step component.
-A corner that reverses the beam ends the trace at that corner.
-
-**Collision checks.** Cell diagonals and lattice points reveal the first meeting.
-
-```nim
   let travelledX = currentX + min(0, stepX)
   let travelledY = currentY + min(0, stepY)
-  let orientation = if stepX == stepY: 0 else: 1
+  let diagFlag = if stepX == stepY: flagDiagPos else: flagDiagNeg
+  let oppositeFlag = if stepX == stepY: flagDiagNeg else: flagDiagPos
   let travelledIndex = cellIndex(travelledX, travelledY)
-  let previousMask = visitedOrientations[travelledIndex]
-  let oppositeMask: int8 = int8(1 shl (1 - orientation))
-  if (previousMask and oppositeMask) != 0:
+  let cellState = gridFlags[travelledIndex]
+  if (cellState and oppositeFlag) != 0'u8:
     appendOutput(formatHalf(timeValue * 2 + 1))
     appendOutput("\n")
     appendOutput(formatHalf(travelledX * 2 + 1))
@@ -271,7 +269,7 @@ A corner that reverses the beam ends the trace at that corner.
     appendOutput("\n")
     finished = true
     break
-  visitedOrientations[travelledIndex] = previousMask or int8(1 shl orientation)
+  gridFlags[travelledIndex] = cellState or diagFlag
   let nextX = currentX + stepX
   let nextY = currentY + stepY
   let nextTime = timeValue + 1
@@ -283,7 +281,7 @@ A corner that reverses the beam ends the trace at that corner.
     finished = true
     break
   let nextIndex = cellIndex(nextX, nextY)
-  if visitedPoints[nextIndex] == 1:
+  if (gridFlags[nextIndex] and flagVisitedPoint) != 0'u8:
     appendOutput(formatHalf(nextTime * 2))
     appendOutput("\n")
     appendOutput(formatHalf(nextX * 2))
@@ -292,7 +290,7 @@ A corner that reverses the beam ends the trace at that corner.
     appendOutput("\n")
     finished = true
     break
-  visitedPoints[nextIndex] = 1
+  gridFlags[nextIndex] = gridFlags[nextIndex] or flagVisitedPoint
   currentX = nextX
   currentY = nextY
   timeValue = nextTime
@@ -306,27 +304,17 @@ stdout.write outputBuffer
 outputBuffer.setLen 0
 ```
 
-Opposite diagonal bits mean the two segments cross at the tile center.
-A revisited lattice point ends the trace at integer time.
-The final flush writes the one or two output lines.
+Each cell and lattice point is visited at most once per diagonal or corner, so the trace ends in at most W * H steps.
 
 ## Complexity
 
-Each step reads three neighboring cells and updates two marks.
+Let W and H be the bounding-box width and height (at most 6001).
 
 | phase | time | space |
 |---|---|---|
-| input read | one pass over box corners | one input string |
-| grid build | one write per covered unit cell | three byte grids |
-| beam trace | constant work per step | same three grids |
-| output | one or two lines | block buffer |
+| box stamping | O(N) | O(W * H) |
+| 2D prefix sweep | O(W * H) | O(W * H) |
+| laser trace | O(W * H) | O(W * H) |
+| total | O(N + W * H) | O(W * H) |
 
-The three grids are the only large allocations, and each holds one byte per lattice point.
-
-| measure | Big O |
-|---|---|
-| time | O(N × area + steps) |
-| space | O(width × height) |
-
-Here width and height span the box bounding rectangle, each at most 6001.
-Checking every earlier segment at every step would cost O(steps^2) time instead of constant time per step.
+Direct cell painting takes O(N * W * H), whereas the 2D difference sweep keeps total work linear in the grid area.
