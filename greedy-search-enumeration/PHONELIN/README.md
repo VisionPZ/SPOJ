@@ -4,20 +4,18 @@
 
 ## Problem
 
-Choose which towers accept connections to maximize total city payments minus tower costs. Each city starts at the nearest tower to its left and, after each success, skips three towers and tries the fourth tower further left. A tower pays D minus the distance, and a city stops at the first tower that is out of range or not selected.
+Cities and towers sit on one line. Making a tower connection-accepting costs money; a city then pays `D - distance` for every tower it reaches, following a fixed rule: start at the nearest tower on its left, and after each success skip three towers and try the fourth one further left. The first tower that is out of range or not accepting stops the city. Choose towers to maximize total payments minus setup costs.
 
-Input holds several test cases. Each starts with D, C, T, followed by C city positions and T lines of tower location and cost. The line `-1 -1 -1` ends the input. Output one profit per test case.
+Input holds several cases. Each case starts with `D`, `C`, `T`, followed by `C` city positions and `T` lines of tower location and cost. The line `-1 -1 -1` ends the input. Output has one profit per case.
 
 | item | bound |
 |---|---|
-| cities C | at most 100 |
-| towers T | at most 100 |
-| D, positions, costs | statement gives no numeric cap |
+| cities `C` | up to 100 |
+| towers `T` | up to 100 |
+| points | no two share an x-coordinate |
 | judge limit | 100 ms, 1536 MB |
 
-Tower count drives the design, since each tower becomes one choice.
-
-Sample input:
+The sample is reproduced below.
 
 ```
 4 9 6
@@ -39,107 +37,70 @@ Sample input:
 -1 -1 -1
 ```
 
-Sample output:
-
 ```
 5
 ```
 
 ## Idea
 
-Imagine each tower as a box with a price tag and coins from cities placed inside. Picking a box collects its coins and pays its tag, but picking a later box first is forbidden. That is a maximum weight closure problem, solved by one min-cut. Sorting towers puts each city chain on a simple arithmetic path with step four. Trying every subset would take two to the T choices, while the cut takes polynomial time.
+Model every payment as its own item, like a coupon that can be collected only after the previous coupon on the same city's route. Selecting a tower costs money, while a payment at that tower adds `D - distance`; the payment also requires the earlier tower on that city's chain. This is a maximum weight closure problem, solved by one minimum cut.
+
+The program creates one node per tower and one node per city-chain step. A payment node points to its tower and to the previous payment node; both links have infinite capacity. Positive payment nodes connect from the source, and tower costs connect to the sink. The maximum profit is the total positive payment minus the minimum cut. Trying every subset of towers would take `2^T` choices, while the cut is polynomial.
+
+The takeaway: make each city's dependency explicit instead of folding it into one tower weight.
 
 ## Why It Works
 
-1. Sorting towers by location makes the nearest left tower easy to find.
-2. A city chain uses tower indices k, k-4, k-8, while each distance stays within D.
-3. A tower on the chain earns D minus its distance only if every earlier chain tower is selected.
-4. Put each tower's total earnings minus its cost on one node.
-5. An infinite arc from a later chain tower to an earlier one forbids selecting the later without the earlier.
-6. The maximum closed set equals total positive node weight minus the minimum cut.
+1. Sort towers by position; a city's route is the nearest tower to its left, then every fourth tower further left.
+2. A payment at chain position `j` happens exactly when every tower at positions `0..j` is selected and inside range `D`.
+3. Give each payment node weight `D - distance`; give each tower node weight minus its setup cost.
+4. Add an infinite arc from a payment node to its tower and to the previous payment node.
+5. A closed set of nodes then contains a payment only when all its prerequisites are present.
+6. The maximum closed weight equals total positive weight minus the minimum cut.
+7. Selecting nothing is legal, so the answer is never negative.
 
 | term | meaning |
 |---|---|
-| `nodeWeight` | city payments minus cost for one tower |
-| `laterTowers` | chain tower that needs its predecessor |
-| `earlierTowers` | predecessor tower in the chain |
-| `positiveTotal` | sum of positive node weights |
+| `paymentTower` | tower used by one city-chain step |
+| `paymentPrevious` | previous step of the same city, or `-1` |
+| `paymentWeight` | `D - distance` earned by that step |
+| `positiveTotal` | sum of all positive payment weights |
+| `flowInfinity` | capacity larger than any possible total payment |
 
-The cut removes exactly the weight of the towers that cannot be kept.
+A script trace of the sample gives the chain payments below.
 
-A script trace for the sample gives:
+| tower | cost | city payments | node weight |
+|---|---|---|---|
+| 26 | 0 | city 29 gives 1 | +1 |
+| 38 | 1 | cities 40 and 41 give 2 and 1 | +2 |
+| 48 | 0 | city 50 gives 2 | +2 |
 
-```
-sorted towers  26(0) 32(2) 38(1) 46(7) 48(0) 50(3)
-node weights   +1    -2    +2    -7    +2    -3
-chains         city 29 -> 26, city 41/40 -> 38, city 50 -> 48
-choose         26, 38, 48
-profit         1 + 2 + 2 = 5
-out            5
-```
-
-Every sampled city has a chain of length one, so no closure arc is needed.
+Selecting towers 26, 38, and 48 costs 1 and earns 6, so the profit is 5, matching the sample.
 
 ## Code
 
-**Input helpers.** All lines are read once; the scanner also reads the negative sentinel.
+**Graph types and input.** One edge record stores the target, the next edge in the adjacency list, and the residual capacity.
 
 ```nim
-const flushBlockBytes = 1 shl 17
-const flowInfinity: int64 = 1 shl 60
-
 type FlowEdge = object
   target: int
   nextEdge: int
   capacity: int64
-
-var inputData = ""
-var inputLine = ""
-while readLine(stdin, inputLine):
-  inputData.add inputLine
-  inputData.add '\n'
-
-var scanPos = 0
-
-proc nextSignedInt(data: string, pos: var int): int =
-  while pos < data.len and data[pos] != '-' and (data[pos] < '0' or data[pos] > '9'):
-    pos += 1
-  var negative = false
-  if pos < data.len and data[pos] == '-':
-    negative = true
-    pos += 1
-  var value = 0
-  while pos < data.len and data[pos] >= '0' and data[pos] <= '9':
-    value = value * 10 + int(data[pos]) - 48
-    pos += 1
-  if negative:
-    return -value
-  return value
-
-var outputBuffer = ""
-
-proc appendOutput(text: string) =
-  outputBuffer.add text
-  if outputBuffer.len >= flushBlockBytes:
-    stdout.write outputBuffer
-    outputBuffer.setLen 0
 ```
 
-`nextSignedInt` detects `-1 -1 -1` without a special line check.
-`appendOutput` flushes by block, not by test case.
-One final flush ends the stream.
+`nextEdge` links edges that leave the same node.
 
-**Weights and closure arcs.** Each city chain adds payments and one direction per step.
+Residual capacity is updated in place during the flow.
+
+**Payment nodes.** Every city-chain step becomes a separate node with its own prerequisites.
 
 ```nim
 proc bestProfit(rangeLimit: int, cityPositions: seq[int], towerLocations: seq[int],
                 towerCosts: seq[int]): int64 =
   let towerCount = towerLocations.len
-  var nodeWeight = newSeq[int64](towerCount)
-  for towerIndex in 0 .. towerCount - 1:
-    nodeWeight[towerIndex] = -int64(towerCosts[towerIndex])
-  var laterTowers = newSeq[int](0)
-  var earlierTowers = newSeq[int](0)
+  var paymentTower = newSeq[int](0)
+  var paymentPrevious = newSeq[int](0)
+  var paymentWeight = newSeq[int64](0)
   for cityIndex in 0 .. cityPositions.len - 1:
     let cityX = cityPositions[cityIndex]
     var nearestIndex = -1
@@ -149,60 +110,52 @@ proc bestProfit(rangeLimit: int, cityPositions: seq[int], towerLocations: seq[in
       else:
         break
     var chainIndex = nearestIndex
+    var previousPayment = -1
     while chainIndex >= 0:
       let distance = cityX - towerLocations[chainIndex]
       if distance > rangeLimit:
         break
-      nodeWeight[chainIndex] = nodeWeight[chainIndex] + int64(rangeLimit - distance)
-      let nextIndex = chainIndex - 4
-      if nextIndex >= 0 and cityX - towerLocations[nextIndex] <= rangeLimit:
-        laterTowers.add nextIndex
-        earlierTowers.add chainIndex
-      chainIndex = nextIndex
+      paymentTower.add chainIndex
+      paymentPrevious.add previousPayment
+      paymentWeight.add int64(rangeLimit - distance)
+      previousPayment = paymentTower.len - 1
+      chainIndex -= 4
+  let paymentCount = paymentTower.len
+  let sourceNode = towerCount + paymentCount
+  let sinkNode = sourceNode + 1
+  let nodeCount = sinkNode + 1
 ```
 
-Costs start as negative weights.
-Each reachable chain tower adds its payment.
-A step inside range creates one closure arc.
+The chain index jumps by four, exactly as the statement says.
 
-**Flow network and Dinic.** Positive weights go from the source, negative weights to the sink.
+The loop stops at the first tower outside range `D`; farther towers are also outside.
+
+**Network build.** Positive payments feed from the source, tower costs drain to the sink, and infinite arcs carry the dependencies.
 
 ```nim
-  let sourceNode = towerCount
-  let sinkNode = towerCount + 1
-  let nodeCount = towerCount + 2
-  var edgeHead = newSeq[int](nodeCount)
-  for nodeIndex in 0 .. nodeCount - 1:
-    edgeHead[nodeIndex] = -1
-  var edges = newSeq[FlowEdge](0)
-  proc addDirected(frm: int, to: int, capacity: int64) =
-    edges.add FlowEdge(target: to, nextEdge: edgeHead[frm], capacity: capacity)
-    edgeHead[frm] = edges.len - 1
-  proc addLink(frm: int, to: int, capacity: int64) =
-    addDirected(frm, to, capacity)
-    addDirected(to, frm, 0)
-  var positiveTotal: int64 = 0
   for towerIndex in 0 .. towerCount - 1:
-    if nodeWeight[towerIndex] > 0:
-      positiveTotal = positiveTotal + nodeWeight[towerIndex]
-      addLink(sourceNode, towerIndex, nodeWeight[towerIndex])
-    elif nodeWeight[towerIndex] < 0:
-      addLink(towerIndex, sinkNode, -nodeWeight[towerIndex])
-  for linkIndex in 0 .. laterTowers.len - 1:
-    addLink(laterTowers[linkIndex], earlierTowers[linkIndex], flowInfinity)
+    if towerCosts[towerIndex] > 0:
+      addLink(towerIndex, sinkNode, int64(towerCosts[towerIndex]))
+  for paymentIndex in 0 .. paymentCount - 1:
+    let paymentNode = towerCount + paymentIndex
+    addLink(paymentNode, paymentTower[paymentIndex], flowInfinity)
+    if paymentPrevious[paymentIndex] >= 0:
+      addLink(paymentNode, towerCount + paymentPrevious[paymentIndex], flowInfinity)
+    if paymentWeight[paymentIndex] > 0:
+      positiveTotal = positiveTotal + paymentWeight[paymentIndex]
+      addLink(sourceNode, paymentNode, paymentWeight[paymentIndex])
 ```
 
-Each directed link also gets a zero reverse edge.
-The infinite links carry no real payment.
-The answer starts from the sum of all positive weights.
+A payment node cannot stay in the source side unless its tower and earlier payment are also there.
+
+A zero-weight payment still exists so the next step has a prerequisite.
+
+**Maximum flow.** Dinic sends blocking flows level by level.
 
 ```nim
-  var level = newSeq[int](nodeCount)
-  var iteratorEdge = newSeq[int](nodeCount)
   proc breadthFirst(): bool =
     for nodeIndex in 0 .. nodeCount - 1:
       level[nodeIndex] = -1
-    var queue = newSeq[int](nodeCount)
     var queueHead = 0
     var queueTail = 0
     level[sourceNode] = 0
@@ -234,6 +187,15 @@ The answer starts from the sum of all positive weights.
           return accepted
       iteratorEdge[currentNode] = edges[edgeIndex].nextEdge
     return 0
+```
+
+The level graph is rebuilt after each blocking flow.
+
+The reverse edge is the neighbor at `edgeIndex xor 1`.
+
+**Answer.** The profit is the positive total minus the cut.
+
+```nim
   var totalFlow: int64 = 0
   while breadthFirst():
     for nodeIndex in 0 .. nodeCount - 1:
@@ -246,61 +208,24 @@ The answer starts from the sum of all positive weights.
   return positiveTotal - totalFlow
 ```
 
-Breadth-first search builds the level graph.
-The edge iterator resumes each node where it stopped.
-Subtracting the cut gives the best profit.
+Every unit of cut capacity is either an abandoned payment or a paid tower cost.
 
-**Driver.** Towers are sorted, then each case is solved and written once.
-
-```nim
-while true:
-  let rangeLimit = nextSignedInt(inputData, scanPos)
-  let cityCount = nextSignedInt(inputData, scanPos)
-  let towerCount = nextSignedInt(inputData, scanPos)
-  if rangeLimit == -1 and cityCount == -1 and towerCount == -1:
-    break
-  var cityPositions = newSeq[int](cityCount)
-  for cityIndex in 0 .. cityCount - 1:
-    cityPositions[cityIndex] = nextSignedInt(inputData, scanPos)
-  var towerLocations = newSeq[int](towerCount)
-  var towerCosts = newSeq[int](towerCount)
-  for towerIndex in 0 .. towerCount - 1:
-    towerLocations[towerIndex] = nextSignedInt(inputData, scanPos)
-    towerCosts[towerIndex] = nextSignedInt(inputData, scanPos)
-  for towerIndex in 1 .. towerCount - 1:
-    var earlierIndex = towerIndex
-    while earlierIndex > 0 and towerLocations[earlierIndex - 1] > towerLocations[earlierIndex]:
-      swap towerLocations[earlierIndex - 1], towerLocations[earlierIndex]
-      swap towerCosts[earlierIndex - 1], towerCosts[earlierIndex]
-      earlierIndex -= 1
-  let profit = bestProfit(rangeLimit, cityPositions, towerLocations, towerCosts)
-  appendOutput($profit)
-  appendOutput("\n")
-
-stdout.write outputBuffer
-outputBuffer.setLen 0
-```
-
-Insertion sort keeps locations and costs aligned.
-The sentinel ends the loop before any work.
-Each answer is appended as one line.
+The result is the best closed set, including the empty set.
 
 ## Complexity
 
-The graph has one node per tower plus a source and sink.
+The graph has one node per tower and one per city-chain step.
 
 | phase | time | space |
 |---|---|---|
-| input read | one pass over numbers | one input string |
-| chain scan | up to C chains of at most T/4 steps | node weights and arc lists |
-| min cut | Dinic on T+2 nodes | one edge array |
-| output | one line per case | block buffer |
-
-The chain scan is small because each step skips three towers.
+| sorting towers | `O(T^2)` with insertion sort | tower arrays |
+| payment building | `O(C * T)` positions checked | at most `C * ceil(T/4)` nodes |
+| max flow | Dinic on at most 2600 nodes and 5000 edges | residual graph |
+| output | one line per case | one block buffer |
 
 | measure | Big O |
 |---|---|
-| time | O(C*T + T^3) worst case per case |
-| space | O(C*T) worst case |
+| time | polynomial in `C` and `T`, with at most about 2600 nodes |
+| space | `O(C + T)` towers and payment nodes |
 
-Enumerating all tower subsets would take exponential time; the closure cut stays polynomial.
+Trying all `2^T` tower subsets would be far slower for `T = 100`.
