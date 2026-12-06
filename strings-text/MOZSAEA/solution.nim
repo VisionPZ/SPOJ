@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const firstLowerCode = 97
 const alphabetSize = 26
 const flushBlockBytes = 1 shl 17
