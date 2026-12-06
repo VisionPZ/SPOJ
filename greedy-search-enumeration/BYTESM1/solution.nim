@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const flushBlockBytes = 1 shl 17
 const trunkLimit = 100002000
 const riverSeeds: array[3, int] = [1, 3, 9]
