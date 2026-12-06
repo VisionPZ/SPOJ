@@ -101,13 +101,17 @@ while readLine(stdin, inputLine):
 var scanPos = 0
 
 proc nextInt(data: string, pos: var int): int =
-  while pos < data.len and (data[pos] < '0' or data[pos] > '9'):
+  while pos < data.len and data[pos] != '-' and (data[pos] < '0' or data[pos] > '9'):
+    pos += 1
+  var sign = 1
+  if pos < data.len and data[pos] == '-':
+    sign = -1
     pos += 1
   var value = 0
   while pos < data.len and data[pos] >= '0' and data[pos] <= '9':
     value = value * 10 + int(data[pos]) - 48
     pos += 1
-  return value
+  return sign * value
 
 var outputBuffer = ""
 
