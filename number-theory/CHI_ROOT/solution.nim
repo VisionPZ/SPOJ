@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 import math
 
 const limbBase = 1000000000
@@ -523,10 +526,17 @@ for caseIndex in 1 .. caseCount:
   var parsed = parseDecimal(argumentToken)
   if degree == 1:
     parsed = roundedDigits380(parsed.digits, parsed.exponent)
+  if degree > 1 and degree <= 100000:
+    let exponentSteps = floorDivide(parsed.exponent + degree div 2, degree)
+    parsed.exponent = parsed.exponent - exponentSteps * degree
   let neededDigits = requiredFractionDigits(parsed.digits, parsed.exponent, degree)
   fractionalDigits = ((neededDigits + 8) div 9) * 9
   fixedUnit = powerOfTen(fractionalDigits)
-  let exactAnswer = exactIntegerAnswer(parsed.digits, parsed.exponent, degree)
+  var exactAnswer = ""
+  if degree <= 340:
+    exactAnswer = exactIntegerAnswer(parsed.digits, parsed.exponent, degree)
+  elif parsed.digits == "1" and parsed.exponent == 0:
+    exactAnswer = "1"
   if exactAnswer.len > 0:
     outputBuffer.add exactAnswer
   else:
