@@ -9,7 +9,7 @@ One problem directory contains exactly one source file plus its harness:
 ```
 CODE/
   solution.nim   driver and all helpers in one file, no comments
-  gen.py         independent oracle and the twelve hard-case classes
+  gen.py         independent oracle and the twenty hard-case classes
   test.sh        auto-detect language, compile, diff, manifest audit, time and output gates
   README.md      five fixed explanation sections
   in/  out/      generated test data plus MANIFEST.tsv and MANIFEST.json
@@ -19,6 +19,7 @@ Create a new problem with `bin/new.sh CODE LIMIT_MS`, then copy `solution.nim`, 
 
 ## Program shape
 
+- Start the file with `{.push checks: off.}` and `{.passC: "-O3".}`. The judge compiles without `-d:release`, so these pragmas keep the generated C optimized and drop runtime checks.
 - Read all of stdin once by looping `readLine(stdin, line)` into one `inputData` string, appending `'\n'` each time.
 - Parse with a hand scanner. `nextInt(data, position)` skips non-digits and builds the value with `int(data[position]) - 48`. Add a minus branch only when the statement allows negative numbers.
 - Keep one `outputBuffer`. `appendOutput(text)` adds text and flushes with `stdout.write` followed by `setLen 0` once the buffer reaches `flushBlockBytes`. Flush once more after the main loop.
@@ -30,7 +31,7 @@ Create a new problem with `bin/new.sh CODE LIMIT_MS`, then copy `solution.nim`, 
 
 - `gen.py` imports `skills/spoj/tools/spoj_hardcases.py`. The library owns the classes, the manifest and the coverage check; `gen.py` supplies the oracle and the problem-specific builders.
 - The oracle must use a genuinely different method from the solution. Cross-check it with brute force on small inputs and assert 2-4 known values.
-- Emit every class: `01_sample` (byte-exact statement sample), `02_tiny`, `03_boundary`, `04_structured`, `05_adversarial`, `06_random` (at least 16 seeds), `07_exhaustive`, `08_max_input`, `09_max_output`, `10_format`, `11_state`, `12_numeric`. Use `suite.skip(cls, reason)` only when the statement makes a class impossible; the manifest records the skip.
+- Emit every class: `01_sample` (byte-exact statement sample), `02_tiny`, `03_boundary`, `04_structured`, `05_adversarial`, `06_random` (at least 32 seeds), `07_exhaustive`, `08_max_input`, `09_max_output`, `10_format`, `11_state`, `12_numeric`, then `13_long_run`, `14_extreme`, `15_envelope`. Classes `16_recursion` through `20_heuristic_trap` are conditional. Use `suite.skip(cls, reason)` only when the statement makes a class impossible; the manifest records the skip and `13` through `15` cannot be skipped.
 - `08_max_input` and `09_max_output` use the legal maximum under the statement bounds. Keep spec-breaking stress files in `/tmp/<CODE>_big.txt` and friends, out of the kit.
 - `suite.write()` produces `in/<class>_<label>.txt`, `out/<class>_<label>.out`, `in/MANIFEST.tsv` and `in/MANIFEST.json`. Do not edit generated data by hand and do not add duplicate inputs to fake coverage.
 

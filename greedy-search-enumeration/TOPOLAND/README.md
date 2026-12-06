@@ -6,7 +6,7 @@
 
 A journey has N parts, each needing a minimum number of balloons. We track the balloons currently carried and answer range queries that ask how many balloons must be added or removed for a stretch of parts. Updates change one part's requirement or the carried total.
 
-The first input line holds the testcase count T. Each testcase starts with N and the initial balloon count M, followed by N required values. The next line holds the query count Q. Q lines follow. A K changes the carried count by K. B J K sets requirement J to K. C I J prints the carried count minus the largest requirement in range I to J, inclusive. Print a header line Testcase X: for each case, then each C answer on its own line, then one blank line.
+The first input line holds the testcase count T. Each testcase starts with N and the initial balloon count M, followed by N required values. The next line holds the query count Q. Q lines follow. A K changes the carried count by K. B J K sets requirement J to K. C I J prints the absolute difference between the carried count and the largest requirement in range I to J, inclusive. Print a header line Testcase X: for each case, then each C answer on its own line, then one blank line.
 
 | item | bound |
 |---|---|
@@ -14,6 +14,8 @@ The first input line holds the testcase count T. Each testcase starts with N and
 | parts N | 1 to 100000 |
 | queries Q | 1 to 100000 per testcase |
 | requirement value | 0 to 1000000000 |
+| initial balloons M | 0 to 1000 |
+| balloon change K | -1000 to 1000 per A query |
 | judge limit | 106 ms, 1536 MB |
 
 The query count drives the need for logarithmic range queries.
@@ -43,8 +45,8 @@ Testcase 0:
 6
 
 Testcase 1:
--6
--8
+6
+8
 7
 
 ```
@@ -64,7 +66,7 @@ One tree serves every query in a testcase.
 5. It takes the left node whenever that node sits at an odd index.
 6. It takes the right node whenever that node sits at an even index.
 7. Both pointers then move to their parent, which halves the remaining interval.
-8. A carried count may exceed or fall below the maximum, so answers can be negative.
+8. The answer is the absolute difference between the carried count and the range maximum, so it is never negative.
 
 | term | meaning |
 |---|---|
@@ -98,11 +100,19 @@ Unused leaves stay zero, and all real requirements are non-negative, so padding 
 const flushBlockBytes = 1 shl 17
 const firstDigitValue = 48
 
-var inputData = ""
-var inputLine = ""
-while readLine(stdin, inputLine):
-  inputData.add inputLine
-  inputData.add '\n'
+proc readStreamBytes(): string =
+  var resultText = ""
+  var chunk = newString(1 shl 16)
+  while true:
+    let got = readBuffer(stdin, addr chunk[0], chunk.len)
+    if got <= 0:
+      break
+    let oldLength = resultText.len
+    resultText.setLen(oldLength + got)
+    copyMem(addr resultText[oldLength], addr chunk[0], got)
+  return resultText
+
+var inputData = readStreamBytes()
 
 var scanPos = 0
 
@@ -199,7 +209,7 @@ for caseIndex in 0 .. testCount - 1:
           rightNode -= 1
         leftNode = leftNode div 2
         rightNode = rightNode div 2
-      appendOutput($(houseBalloons - bestValue))
+      appendOutput($(abs(houseBalloons - bestValue)))
       outputBuffer.add '\n'
   outputBuffer.add '\n'
 

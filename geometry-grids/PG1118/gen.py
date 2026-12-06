@@ -1,19 +1,18 @@
 #!/usr/bin/env python3
-"""Test-data generator and statement-derived oracle for PG1118.
-
-The statement gives the placing rule and three example squares.
-The oracle uses the equivalent rule that a sideways step follows every multiple of n.
-The solution instead tests the target cell for occupancy on every step.
-Both rules are checked against each other for all small odd orders.
-"""
 import random
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
+REPO_ROOT = ROOT.parent.parent
+for candidate in (REPO_ROOT / "skills" / "spoj" / "tools", REPO_ROOT / "bin"):
+    if (candidate / "spoj_hardcases.py").exists():
+        sys.path.insert(0, str(candidate))
+        break
+from spoj_hardcases import Suite
 
-SAMPLE_INPUT = "3\n"
-SAMPLE_OUTPUT = "15\n2 7 6\n9 5 1\n4 3 8\n"
+SAMPLE_THREE_INPUT = "3\n"
+SAMPLE_THREE_OUTPUT = "15\n2 7 6\n9 5 1\n4 3 8\n"
 SAMPLE_FIVE_OUTPUT = (
     "65\n"
     "9 3 22 16 15\n"
@@ -22,6 +21,13 @@ SAMPLE_FIVE_OUTPUT = (
     "18 12 6 5 24\n"
     "11 10 4 23 17\n"
 )
+BOUNDARY_ORDER = 999
+ADVERSARIAL_ORDER = 1501
+MAX_INPUT_ORDER = 1201
+MAX_OUTPUT_ORDER = 2001
+NUMERIC_ORDER = 1627
+MAX_INPUT_BYTES = 4096
+SUITE_BYTE_CAP = 96 * 1024 * 1024
 
 
 def step_count_square(order):
@@ -51,26 +57,13 @@ def occupancy_square(order):
 
 
 def oracle(text):
-    order = int(text.split()[0])
+    tokens = text.split()
+    order = int(tokens[0])
     grid = step_count_square(order)
     magic_constant = order * (order * order + 1) // 2
     lines = [str(magic_constant)]
     lines.extend(" ".join(str(value) for value in row) for row in grid)
     return "\n".join(lines) + "\n"
-
-
-def write(name, order):
-    input_text = str(order) + "\n"
-    (ROOT / "in" / f"{name}.txt").write_text(input_text)
-    (ROOT / "out" / f"{name}.out").write_text(oracle(input_text))
-
-
-assert oracle(SAMPLE_INPUT) == SAMPLE_OUTPUT
-assert oracle("5\n") == SAMPLE_FIVE_OUTPUT
-assert SAMPLE_OUTPUT.splitlines()[0] == "15"
-assert step_count_square(7)[3][3] == 25
-for odd_order in range(1, 32, 2):
-    assert step_count_square(odd_order) == occupancy_square(odd_order)
 
 
 def trace_example():
@@ -85,14 +78,80 @@ def trace_example():
             row, col = (row - 1) % order, (col + 1) % order
 
 
+assert oracle(SAMPLE_THREE_INPUT) == SAMPLE_THREE_OUTPUT
+assert oracle("5\n") == SAMPLE_FIVE_OUTPUT
+assert oracle("1\n") == "1\n1\n"
+assert step_count_square(7)[0] == [20, 12, 4, 45, 37, 29, 28]
+for odd_order in range(1, 32, 2):
+    grid = step_count_square(odd_order)
+    assert grid == occupancy_square(odd_order)
+    assert sorted(value for row in grid for value in row) == list(
+        range(1, odd_order * odd_order + 1))
+    magic_constant = odd_order * (odd_order * odd_order + 1) // 2
+    for row in grid:
+        assert sum(row) == magic_constant
+    for col in range(odd_order):
+        assert sum(grid[row][col] for row in range(odd_order)) == magic_constant
+    assert sum(grid[index][index] for index in range(odd_order)) == magic_constant
+    assert sum(grid[index][odd_order - 1 - index] for index in range(odd_order)) == magic_constant
+
+random_orders = random.Random(20261203).sample(range(101, 200, 2), 16)
+random_order_index = [0]
+
+
+def random_block(rng, count):
+    order = random_orders[random_order_index[0] % len(random_orders)]
+    random_order_index[0] += 1
+    return "%d\n" % order
+
+
+def exhaustive_orders():
+    for order in range(33, 64, 2):
+        yield "odd_%03d" % order, "%d\n" % order
+
+
+suite = Suite("PG1118", oracle, ROOT, max_total_bytes=SUITE_BYTE_CAP)
+suite.sample(SAMPLE_THREE_INPUT)
+suite.add("01_sample", "order_five", "5\n")
+suite.add("01_sample", "order_seven", "7\n")
+suite.add_many("02_tiny", [
+    "1\n",
+])
+suite.add_many("03_boundary", [
+    "%d\n" % BOUNDARY_ORDER,
+])
+suite.add_many("04_structured", [
+    "%d\n" % order for order in range(65, 90, 2)
+])
+suite.add_many("05_adversarial", [
+    "9\n",
+    "%d\n" % ADVERSARIAL_ORDER,
+])
+suite.random_cases(random_block, seeds=16, per_seed=60)
+suite.exhaustive_cases(exhaustive_orders)
+suite.add("08_max_input", "padded", " " * (MAX_INPUT_BYTES - len("%d\n" % MAX_INPUT_ORDER)) + "%d\n" % MAX_INPUT_ORDER)
+suite.add("09_max_output", "largest", "%d\n" % MAX_OUTPUT_ORDER)
+suite.add_many("10_format", [
+    "  91  \n",
+    "93\r\n",
+    "95",
+    "\n\n97\n\n",
+    "\t99\t\n",
+])
+suite.add_many("11_state", [
+    "201\n201\n201\n",
+    "203\n203\n203\n203\n",
+    "205\n" * 10,
+    "207\n209\n211\n",
+])
+suite.add_many("12_numeric", [
+    "%d\n" % NUMERIC_ORDER,
+])
+
 if "--trace" in sys.argv:
     trace_example()
 else:
-    (ROOT / "in").mkdir(exist_ok=True)
-    (ROOT / "out").mkdir(exist_ok=True)
-    write("1_sample", 3)
-    write("2_edges", 1)
-    write("3_wide", 101)
-    random.seed(2026)
-    write("4_random", random.choice([5, 7, 9, 11, 13, 15, 21, 31, 51]))
-    write("5_io", 501)
+    report = suite.write()
+    print("%d cases across %d classes" % (
+        report["case_count"],
+        len(set(case["class"] for case in report["cases"]))))

@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 import math
 
 const flushBlockBytes = 1 shl 17
@@ -11,9 +14,11 @@ proc toU128(value: uint64): U128 {.inline.} =
   U128(hi: 0'u64, lo: value)
 
 proc `+`(a, b: U128): U128 {.inline.} =
-  let lo = a.lo + b.lo
-  let carry = if lo < a.lo: 1'u64 else: 0'u64
-  U128(hi: a.hi + b.hi + carry, lo: lo)
+  {.emit: """
+  unsigned __int128 _sum = (((unsigned __int128)`a`.hi << 64) | `a`.lo) + (((unsigned __int128)`b`.hi << 64) | `b`.lo);
+  `result`.hi = (unsigned long long)(_sum >> 64);
+  `result`.lo = (unsigned long long)_sum;
+  """.}
 
 proc addU64(a: var U128, b: uint64) {.inline.} =
   let lo = a.lo + b
@@ -22,8 +27,11 @@ proc addU64(a: var U128, b: uint64) {.inline.} =
   a.lo = lo
 
 proc `-`(a, b: U128): U128 {.inline.} =
-  let borrow = if a.lo < b.lo: 1'u64 else: 0'u64
-  U128(hi: a.hi - b.hi - borrow, lo: a.lo - b.lo)
+  {.emit: """
+  unsigned __int128 _diff = (((unsigned __int128)`a`.hi << 64) | `a`.lo) - (((unsigned __int128)`b`.hi << 64) | `b`.lo);
+  `result`.hi = (unsigned long long)(_diff >> 64);
+  `result`.lo = (unsigned long long)_diff;
+  """.}
 
 proc `<`(a, b: U128): bool {.inline.} =
   if a.hi != b.hi:
@@ -49,54 +57,30 @@ proc mul32x64(smallVal, fullVal: uint64): U128 {.inline.} =
   U128(hi: (p1 shr 32) + carry, lo: lo)
 
 proc mul64(a, b: uint64): U128 {.inline.} =
-  if (a shr 32) == 0'u64:
-    return mul32x64(a, b)
-  if (b shr 32) == 0'u64:
-    return mul32x64(b, a)
-  let a0 = a and 0xffffffff'u64
-  let a1 = a shr 32
-  let b0 = b and 0xffffffff'u64
-  let b1 = b shr 32
-  let p00 = a0 * b0
-  let p01 = a0 * b1
-  let p10 = a1 * b0
-  let p11 = a1 * b1
-  let mid = (p00 shr 32) + (p01 and 0xffffffff'u64) + (p10 and 0xffffffff'u64)
-  let lo = (p00 and 0xffffffff'u64) or (mid shl 32)
-  let hi = p11 + (p01 shr 32) + (p10 shr 32) + (mid shr 32)
-  U128(hi: hi, lo: lo)
+  {.emit: """
+  unsigned __int128 _product = (unsigned __int128)`a` * (unsigned __int128)`b`;
+  `result`.hi = (unsigned long long)(_product >> 64);
+  `result`.lo = (unsigned long long)_product;
+  """.}
 
 proc mulU64(a: U128, b: uint64): U128 {.inline.} =
-  let lowPart = mul64(a.lo, b)
-  U128(hi: lowPart.hi + a.hi * b, lo: lowPart.lo)
+  {.emit: """
+  unsigned __int128 _product = (((unsigned __int128)`a`.hi << 64) | `a`.lo) * (unsigned __int128)`b`;
+  `result`.hi = (unsigned long long)(_product >> 64);
+  `result`.lo = (unsigned long long)_product;
+  """.}
 
 proc aboveHyperbola(xCoord, yCoord, bigN: uint64): bool {.inline.} =
-  let p0 = xCoord * (yCoord and 0xffffffff'u64)
-  let p1 = xCoord * (yCoord shr 32)
-  let lo = p0 + (p1 shl 32)
-  let hi = (p1 shr 32) + (if lo < p0: 1'u64 else: 0'u64)
-  if hi != 0'u64:
-    return true
-  lo > bigN
+  {.emit: """
+  `result` = ((unsigned __int128)`xCoord` * (unsigned __int128)`yCoord`) > (unsigned __int128)`bigN`;
+  """.}
 
 proc divU128ToU64(a, b: U128): uint64 {.inline.} =
   if a < b:
     return 0'u64
-  var cur = a
-  var denom = b
-  var bit = 1'u64
-  let halfCur = shr1(cur)
-  while denom <= halfCur:
-    denom = shl1(denom)
-    bit = bit shl 1
-  var quot = 0'u64
-  while bit > 0'u64:
-    if denom <= cur:
-      cur = cur - denom
-      quot = quot or bit
-    denom = shr1(denom)
-    bit = bit shr 1
-  quot
+  {.emit: """
+  `result` = (unsigned long long)((((unsigned __int128)`a`.hi << 64) | `a`.lo) / (((unsigned __int128)`b`.hi << 64) | `b`.lo));
+  """.}
 
 proc divModBillion(val: U128): tuple[q: U128, r: uint64] {.inline.} =
   const base = 1000000000'u64
@@ -204,7 +188,7 @@ var stackVec = newSeqOfCap[tuple[dx, dy: uint64]](16384)
 
 proc solveLarge(bigN: uint64): U128 =
   let uVal = isqrtU64(bigN)
-  var vVal = icbrtU64(bigN) * 10'u64
+  var vVal = icbrtU64(bigN) * 4'u64
   if vVal < 1'u64:
     vVal = 1'u64
   if vVal > uVal:

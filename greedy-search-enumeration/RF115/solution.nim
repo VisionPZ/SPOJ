@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const flushBlockBytes = 1 shl 17
 
 var inputData = ""
@@ -33,25 +36,27 @@ proc appendOutput(text: string) =
     stdout.write outputBuffer
     outputBuffer.setLen 0
 
-let dimensionValue = nextInt(inputData, scanPos)
-let categoryValue = nextInt(inputData, scanPos)
-let dimension = int(dimensionValue)
-var totalSum: int64 = 0
-var largestValue: int64 = -1000000000000
-var smallestValue: int64 = 1000000000000
-for rowIndex in 0 .. dimension - 1:
-  for columnIndex in 0 .. dimension - 1:
-    if columnIndex != 0:
-      appendOutput(" ")
-    let cellValue = int64(rowIndex) + int64(columnIndex) - categoryValue
-    appendOutput($cellValue)
-    totalSum += cellValue
-    if cellValue > largestValue:
-      largestValue = cellValue
-    if cellValue < smallestValue:
-      smallestValue = cellValue
-  appendOutput("\n")
-if dimension > 0:
+while scanPos < inputData.len:
+  let dimensionValue = nextInt(inputData, scanPos)
+  if dimensionValue <= 0:
+    break
+  let categoryValue = nextInt(inputData, scanPos)
+  let dimension = int(dimensionValue)
+  var totalSum: int64 = 0
+  var largestValue: int64 = -1000000000000
+  var smallestValue: int64 = 1000000000000
+  for rowIndex in 0 .. dimension - 1:
+    for columnIndex in 0 .. dimension - 1:
+      if columnIndex != 0:
+        appendOutput(" ")
+      let cellValue = int64(rowIndex) + int64(columnIndex) - categoryValue
+      appendOutput($cellValue)
+      totalSum += cellValue
+      if cellValue > largestValue:
+        largestValue = cellValue
+      if cellValue < smallestValue:
+        smallestValue = cellValue
+    appendOutput("\n")
   appendOutput($totalSum)
   appendOutput("\n")
   appendOutput($largestValue)

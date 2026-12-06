@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 import tables
 
 const countModulus = 1000000000

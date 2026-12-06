@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 import strutils
 
 const flushBlockBytes = 1 shl 17
@@ -43,7 +46,6 @@ proc appendCrossRow(leftColumn: int, leftCharacter: char, rightColumn: int, righ
   appendOutput("\n")
 
 var scanPos = 0
-var setNumber = 0
 while scanPos < inputData.len:
   var lineStart = scanPos
   while scanPos < inputData.len and inputData[scanPos] != '\n':
@@ -53,6 +55,8 @@ while scanPos < inputData.len:
     scanPos += 1
   while lineEnd > lineStart and (inputData[lineEnd - 1] == '\r' or inputData[lineEnd - 1] == ' ' or inputData[lineEnd - 1] == '\t'):
     lineEnd -= 1
+  while lineStart < lineEnd and (inputData[lineStart] == ' ' or inputData[lineStart] == '\t'):
+    lineStart += 1
   if lineEnd == lineStart:
     continue
   if lineEnd - lineStart == 1 and inputData[lineStart] == '#':
@@ -72,16 +76,20 @@ while scanPos < inputData.len:
   if words.len != 4:
     continue
 
-  if setNumber > 0:
-    appendOutput("\n")
-  setNumber += 1
-  appendOutput(inputData[lineStart ..< lineEnd])
+  appendOutput(words[0])
+  appendOutput(" ")
+  appendOutput(words[1])
+  appendOutput(" ")
+  appendOutput(words[2])
+  appendOutput(" ")
+  appendOutput(words[3])
   appendOutput("\n")
 
   let firstCross = findCrossIndex(words[0], words[1])
   let secondCross = findCrossIndex(words[2], words[3])
   if firstCross[0] < 0 or secondCross[0] < 0:
     appendOutput("Unable to make two crosses\n")
+    appendOutput("\n")
     continue
 
   let firstColumn = firstCross[0]
@@ -116,5 +124,6 @@ while scanPos < inputData.len:
     let rightCharacter = if secondIndex < words[3].len: words[3][secondIndex] else: chr(0)
     appendCrossRow(firstColumn, leftCharacter, rightColumn, rightCharacter)
     rowOffset += 1
+  appendOutput("\n")
 stdout.write outputBuffer
 outputBuffer.setLen 0

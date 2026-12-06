@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const flushBlockBytes = 1 shl 17
 const coefficientDenominators = [1, 4, 5, 6]
 const coefficientValues = [4.0, -2.0, -1.0, -1.0]

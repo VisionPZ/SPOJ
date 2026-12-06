@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const firstDigitValue = 48
 const firstLetterValue = 97
 const flushBlockBytes = 1 shl 18

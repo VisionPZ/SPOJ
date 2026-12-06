@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const flushBlockBytes = 1 shl 17
 const precisionScale = 10000.0
 const decisionCoins = [1, 4, 9, 16]

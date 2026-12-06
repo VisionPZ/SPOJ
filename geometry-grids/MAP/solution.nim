@@ -1,4 +1,4 @@
-{.passC: "-O2".}
+{.passC: "-O3".}
 {.push checks: off.}
 import algorithm
 

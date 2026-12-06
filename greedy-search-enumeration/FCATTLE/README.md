@@ -46,7 +46,7 @@ The sample output:
 
 ## Idea
 
-Think of each herb type as a queue of days it must serve. If a rectangle holds `c` herbs of a type, it can reach the day preceding that type's `(c+1)`-th need. The weakest type sets the survival length, like the shortest board in a barrel. A min segment tree tracks that weakest type while a rectangle grows column by column.
+Think of each herb type as a queue of days it must serve. If a rectangle holds `c` herbs of a type, it can reach the day preceding that type's `(c+1)`-th need. The weakest type sets the survival length, like the shortest board in a barrel. A min segment tree tracks that weakest type while a rectangle grows column by column. Before any scan, the program cuts the sequence at the first medicine type that appears nowhere in the grid, because no rectangle can pass that day.
 
 ## Why It Works
 
@@ -57,6 +57,7 @@ Think of each herb type as a queue of days it must serve. If a rectangle holds `
 5. Extending a rectangle only adds herbs, so the survival length never falls while the right column moves right.
 6. Iterating top row, then bottom row, then left column, then right column, and comparing explicit tie-break keys yields the required lexicographically smallest rectangle.
 7. Resetting only the types touched during one left-column scan keeps the tree state consistent between scans.
+8. A medicine type that is absent from the whole grid caps survival before its first use, so later days cannot change the best answer.
 
 | term | meaning |
 |---|---|
@@ -111,6 +112,33 @@ proc nextInt(data: string, pos: var int): int =
 The minus branch reads the -1 that ends the medicine line.
 Herb values are read as plain non-negative tokens.
 
+**Value lookup.** Grid herbs are sorted once so an absent medicine type is detected with a binary search.
+
+```nim
+proc compareHerbs(first: int, second: int): int =
+  if first < second:
+    return -1
+  if first > second:
+    return 1
+  return 0
+
+proc herbPresent(sortedHerbs: seq[int], value: int): bool =
+  var lowIndex = 0
+  var highIndex = sortedHerbs.len - 1
+  while lowIndex <= highIndex:
+    let middleIndex = (lowIndex + highIndex) div 2
+    if sortedHerbs[middleIndex] == value:
+      return true
+    elif sortedHerbs[middleIndex] < value:
+      lowIndex = middleIndex + 1
+    else:
+      highIndex = middleIndex - 1
+  return false
+```
+
+A sorted copy of the grid answers each medicine value in logarithmic time.
+The check only decides how much of the sequence can matter.
+
 **Buffered output.** A single string batches result lines into block writes.
 
 ```nim
@@ -126,20 +154,39 @@ proc appendOutput(text: string) =
 `appendOutput` avoids one write per case.
 The final write flushes any remaining bytes.
 
-**Medicine types and need days.** Distinct types map to compact indices, and each index records when it is next needed.
+**Case loop and medicine truncation.** The loop reads the grid, drops medicine days that no rectangle can supply, and compacts the surviving types.
 
 ```nim
-var rowCount = nextInt(inputData, scanPos)
-var columnCount = nextInt(inputData, scanPos)
-var areaLimit = nextInt(inputData, scanPos)
+var rowCount = 0
+var columnCount = 0
+var areaLimit = 0
 
-while not (rowCount == 0 and columnCount == 0 and areaLimit == 0):
+while true:
+  rowCount = nextInt(inputData, scanPos)
+  columnCount = nextInt(inputData, scanPos)
+  areaLimit = nextInt(inputData, scanPos)
+  if rowCount == 0 and columnCount == 0 and areaLimit == 0:
+    break
   var medicines = newSeq[int]()
   var medicineValue = nextInt(inputData, scanPos)
   while medicineValue != -1:
     medicines.add medicineValue
     medicineValue = nextInt(inputData, scanPos)
+  var gridValues = newSeq[int](rowCount * columnCount)
+  for cellIndex in 0 .. rowCount * columnCount - 1:
+    gridValues[cellIndex] = nextInt(inputData, scanPos)
+  var sortedHerbs = gridValues
+  sortedHerbs.sort(compareHerbs)
+  var supportedLength = medicines.len
+  for dayIndex in 0 .. medicines.len - 1:
+    if not herbPresent(sortedHerbs, medicines[dayIndex]):
+      supportedLength = dayIndex
+      break
+  medicines.setLen supportedLength
   let medicineLength = medicines.len
+  if medicineLength == 0:
+    appendOutput("0 1 1 1 1\n")
+    continue
 
   var typeValues = newSeq[int]()
   var medicineTypes = newSeq[int](medicineLength)
@@ -154,25 +201,11 @@ while not (rowCount == 0 and columnCount == 0 and areaLimit == 0):
       typeValues.add medicines[dayIndex]
     medicineTypes[dayIndex] = found
   let typeCount = typeValues.len
-
-  var occurrences = newSeq[seq[int]](typeCount)
-  for dayIndex in 0 .. medicineLength - 1:
-    occurrences[medicineTypes[dayIndex]].add dayIndex + 1
-  var nextDays = newSeq[seq[int]](typeCount)
-  var occurrenceCounts = newSeq[int](typeCount)
-  var initialSupport = newSeq[int](typeCount)
-  for typeIndex in 0 .. typeCount - 1:
-    let count = occurrences[typeIndex].len
-    occurrenceCounts[typeIndex] = count
-    nextDays[typeIndex] = newSeq[int](count + 1)
-    for occurrenceIndex in 0 .. count - 1:
-      nextDays[typeIndex][occurrenceIndex] = occurrences[typeIndex][occurrenceIndex]
-    nextDays[typeIndex][count] = medicineLength + 1
-    initialSupport[typeIndex] = nextDays[typeIndex][0] - 1
 ```
 
-A final need day of `medicineLength + 1` means the type never runs out.
-The initial support is the day before its first need.
+The grid is read once before the type tables, so the presence check needs no second pass.
+`medicines.setLen supportedLength` cuts the sequence at the first globally absent type.
+A zero-length sequence prints the default rectangle and continues.
 
 **Minimum segment tree.** One leaf per type holds its support day, and the root holds the weakest one.
 
@@ -212,7 +245,7 @@ The tree is padded to a power of two, so unused leaves stay large.
   var gridTypes = newSeq[int](rowCount * columnCount)
   for rowIndex in 0 .. rowCount - 1:
     for columnIndex in 0 .. columnCount - 1:
-      let herb = nextInt(inputData, scanPos)
+      let herb = gridValues[rowIndex * columnCount + columnIndex]
       var found = -1
       for typeIndex in 0 .. typeCount - 1:
         if typeValues[typeIndex] == herb:
@@ -280,14 +313,11 @@ The generation marks types so each one is reset once per left column.
 The width limit is `A div height`, which enforces the area bound.
 The tie-break comparison keeps the first rectangle when survival lengths match.
 
-**Case output.** The best rectangle is written and the next header is read.
+**Case output.** The best rectangle is written, then the loop reads the next header.
 
 ```nim
   appendOutput($bestDays & " " & $bestTopRow & " " & $bestLeftColumn & " " &
                $bestBottomRow & " " & $bestRightColumn & "\n")
-  rowCount = nextInt(inputData, scanPos)
-  columnCount = nextInt(inputData, scanPos)
-  areaLimit = nextInt(inputData, scanPos)
 
 stdout.write outputBuffer
 outputBuffer.setLen 0

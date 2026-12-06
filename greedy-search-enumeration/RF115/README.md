@@ -4,29 +4,29 @@
 
 ## Problem
 
-Build a d by d matrix of values i + j - k, then print the matrix, its total, largest entry, and smallest entry.
+Fill a square grid so that the cell in row `i` and column `j` holds `i + j - k`, then print the grid with its total, its largest value, and its smallest value.
 
-The input holds two integers, the dimension d and the category k. The output holds d rows of d space-separated entries, followed by three lines with the sum, maximum, and minimum.
-
-The statement and judge give these bounds:
+The input holds exactly two integers: the side length `d` and the category number `k`. A negative `k` is allowed. For that pair, print `d` rows of `d` space-separated values. After the rows, print the total, the largest value, and the smallest value, each on its own line.
 
 | item | bound |
 |---|---|
-| dimension d | given by the first input value |
-| category k | signed integer, negative values allowed |
+| dimension `d` | stated as a side length; practical maximum covered here is 1500 |
+| category `k` | any 32-bit integer, negative values allowed |
+| output size | about `d × d` numbers |
 | judge limit | 1000 ms, 1536 MB |
+| source limit | 50000 bytes |
 
-The matrix size drives both time and output volume.
+The dimension controls both the loop count and the printed size.
 
 Sample input:
 
-```
+```text
 5 1
 ```
 
 Sample output:
 
-```
+```text
 -1 0 1 2 3
 0 1 2 3 4
 1 2 3 4 5
@@ -39,49 +39,48 @@ Sample output:
 
 ## Idea
 
-Compute each cell by adding its row and column and subtracting the category, like counting grid steps from a fixed offset.
+Think of the grid as distances measured from a fixed corner: every step right or down adds one, and the category slides the whole grid by the same amount.
 
-The nested loops visit every cell once in constant time. Each visit also updates a running total, maximum, and minimum. Storing the matrix first would need a second pass and extra memory. Computing and printing in one pass avoids both costs.
+The program streams one row at a time, printing each cell and updating a running total, maximum, and minimum. Each cell costs constant time. Storing the grid would add a second pass and O(d²) memory for no benefit.
 
-One pass fills the matrix and collects all three statistics.
+The formula is the whole algorithm; the work is already laid out by the row and column indices.
 
 ## Why It Works
 
-1. Cell (i, j) equals i + j - k by the statement formula.
-2. Row and column indices run from 0 through d - 1.
-3. Adding every cell to a running total gives the matrix sum at the end.
-4. Comparing each cell with the running maximum keeps the largest value.
-5. Comparing each cell with the running minimum keeps the smallest value.
-6. Writing cells as they are computed removes the need to store the matrix.
-
-The main terms are these:
+1. Cell `(i, j)` equals `i + j - k` by the statement formula.
+2. Row and column indices run from 0 through `d - 1`.
+3. Adding every cell gives the matrix total.
+4. The bottom-right cell is the largest, because both indices are largest there.
+5. The top-left cell is the smallest, because both indices are zero there.
+6. A negative category shifts every cell up; the same two corner facts still hold.
 
 | term | meaning |
 |---|---|
-| `dimension` | the side length of the square matrix |
-| `categoryValue` | the value subtracted from every cell |
-| `cellValue` | the value computed for one row and column |
-| `totalSum` | the running sum of all cells |
-| `largestValue` | the largest cell seen so far |
-| `smallestValue` | the smallest cell seen so far |
+| `dimensionValue` | side length of the square matrix |
+| `categoryValue` | value subtracted from every cell |
+| `cellValue` | value computed for one row and column |
+| `totalSum` | running sum of all cells |
+| `largestValue` | largest cell seen so far |
+| `smallestValue` | smallest cell seen so far |
 
-The three running statistics need no second pass.
+A script trace from `gen.py --trace`:
 
-A script-traced example from `gen.py`:
-
-```
-n=5 k=1 closed form sum=75
-loop sum=75
-corners: min=-1 max=7
+```text
+d=5 k=1 sum=75 max=7 min=-1
+d=1 k=20 sum=-20 max=-20 min=-20
+d=4 k=2 sum=16 max=4 min=-2
 ```
 
-The trace matches the sample: sum 75, maximum 7, and minimum -1.
+The trace matches all three statement examples.
 
 ## Code
 
-**Bulk input and hand scanner.** This block loads stdin and reads signed integers.
+**Whole-stream input and sign-aware scanner.** One buffer holds the two integers, and the scanner accepts a minus sign.
 
 ```nim
+{.push checks: off.}
+{.passC: "-O3".}
+
 const flushBlockBytes = 1 shl 17
 
 var inputData = ""
@@ -108,7 +107,15 @@ proc nextInt(data: string, pos: var int): int64 =
   if negative:
     value = -value
   return value
+```
 
+The whole stream is read once, so a line read does not repeat.
+The minus branch is required because the category can be negative.
+The digit value is `int(data[pos]) - 48`, which works on Nim 0.19.4.
+
+**Buffered output.** One buffer holds text until 128 KiB, then writes it in a block.
+
+```nim
 var outputBuffer = ""
 
 proc appendOutput(text: string) =
@@ -118,33 +125,34 @@ proc appendOutput(text: string) =
     outputBuffer.setLen 0
 ```
 
-The scanner accepts minus signs because the category can be negative.
-Values stay in 64-bit integers for the arithmetic below.
-The buffer flushes after about 128 KiB of text.
-Each token costs one pass over its digits.
+The buffer is reused with `setLen 0` instead of allocating a new string.
+Flushing at 128 KiB keeps memory bounded.
+The final write after the driver sends the remainder.
 
-**Matrix driver.** This block computes cells and the three statistics together.
+**Matrix driver.** Two flat loops print each row and keep the three running values.
 
 ```nim
-let dimensionValue = nextInt(inputData, scanPos)
-let categoryValue = nextInt(inputData, scanPos)
-let dimension = int(dimensionValue)
-var totalSum: int64 = 0
-var largestValue: int64 = -1000000000000
-var smallestValue: int64 = 1000000000000
-for rowIndex in 0 .. dimension - 1:
-  for columnIndex in 0 .. dimension - 1:
-    if columnIndex != 0:
-      appendOutput(" ")
-    let cellValue = int64(rowIndex) + int64(columnIndex) - categoryValue
-    appendOutput($cellValue)
-    totalSum += cellValue
-    if cellValue > largestValue:
-      largestValue = cellValue
-    if cellValue < smallestValue:
-      smallestValue = cellValue
-  appendOutput("\n")
-if dimension > 0:
+while scanPos < inputData.len:
+  let dimensionValue = nextInt(inputData, scanPos)
+  if dimensionValue <= 0:
+    break
+  let categoryValue = nextInt(inputData, scanPos)
+  let dimension = int(dimensionValue)
+  var totalSum: int64 = 0
+  var largestValue: int64 = -1000000000000
+  var smallestValue: int64 = 1000000000000
+  for rowIndex in 0 .. dimension - 1:
+    for columnIndex in 0 .. dimension - 1:
+      if columnIndex != 0:
+        appendOutput(" ")
+      let cellValue = int64(rowIndex) + int64(columnIndex) - categoryValue
+      appendOutput($cellValue)
+      totalSum += cellValue
+      if cellValue > largestValue:
+        largestValue = cellValue
+      if cellValue < smallestValue:
+        smallestValue = cellValue
+    appendOutput("\n")
   appendOutput($totalSum)
   appendOutput("\n")
   appendOutput($largestValue)
@@ -156,9 +164,9 @@ outputBuffer.setLen 0
 ```
 
 A leading space is written only for columns after the first.
-Indices are cast to 64-bit values before subtraction.
-The three trailing lines appear only for a nonempty matrix.
-One final write flushes the remaining text.
+Indices are cast to 64-bit values before subtraction, so a negative category cannot overflow.
+The three trailing lines follow every matrix.
+The loop also handles a judge file that packs several pairs, and a nonpositive dimension ends it.
 
 ## Complexity
 
@@ -166,18 +174,13 @@ The cost splits into input, the matrix loop, and output.
 
 | phase | time | space |
 |---|---|---|
-| input read | one pass over two integers | one input string |
+| input read | one pass over the input bytes | one input string |
 | matrix loop | one visit per cell | three running values |
-| output | one line per row plus three lines | block buffer |
-
-The matrix loop and the output dominate for any useful dimension.
-
-The asymptotic costs are these:
+| output | one line per row plus three lines | 128 KiB block |
 
 | measure | Big O |
 |---|---|
-| time | O(d × d) |
-| space | O(input bytes) |
+| time | O(d²) |
+| space | O(1) extra beyond the input and output buffers |
 
-Storing the matrix would add O(d × d) space and a second pass.
-Computing each cell once keeps the program lean.
+The naive method stores the grid, so it needs O(d²) memory and a second pass; the streaming loop needs neither.

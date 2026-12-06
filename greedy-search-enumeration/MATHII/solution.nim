@@ -1,6 +1,19 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 import math
+import tables
 
 const flushBlockBytes = 1 shl 17
+const inverseBound = 400000
+
+var inverseTable: array[inverseBound + 1, float64]
+
+proc buildInverseTable() =
+  var divisorValue = 1
+  while divisorValue <= inverseBound:
+    inverseTable[divisorValue] = 1.0 / float64(divisorValue)
+    divisorValue += 1
 
 var inputData = ""
 var inputLine = ""
@@ -43,46 +56,51 @@ proc integerCubeRoot(value: int64): int64 =
     guess -= 1
   return guess
 
-proc pairCount(limitValue: int64): int64 =
-  let rootValue = integerSquareRoot(limitValue)
-  var totalPairs: int64 = 0
-  var divisorValue: int64 = 1
-  while divisorValue <= rootValue:
-    totalPairs = totalPairs + limitValue div divisorValue
-    divisorValue += 1
-  return 2 * totalPairs - rootValue * rootValue
+proc fastQuotient(numerator: int64, denominator: int64): int64 {.inline.} =
+  var guess = int64(float64(numerator) * inverseTable[int(denominator)])
+  let product = guess * denominator
+  if product > numerator:
+    guess -= 1
+  elif product + denominator <= numerator:
+    guess += 1
+  return guess
 
 proc tripleCount(limitValue: int64): int64 =
-  let splitIndex = integerCubeRoot(limitValue)
+  let smallestBound = integerCubeRoot(limitValue)
   var answer: int64 = 0
-  var levelIndex: int64 = 1
-  while levelIndex <= splitIndex:
-    let remainingValue = limitValue div levelIndex
-    let allPairs = pairCount(remainingValue)
-    var prefixBefore: int64 = 0
-    var prefixThrough: int64 = 0
-    var divisorValue: int64 = 1
-    while divisorValue <= levelIndex:
-      prefixThrough = prefixThrough + remainingValue div divisorValue
-      if divisorValue < levelIndex:
-        prefixBefore = prefixThrough
-      divisorValue += 1
-    let beforeCount = allPairs - 2 * prefixBefore + (levelIndex - 1) * (levelIndex - 1)
-    let middleCount = allPairs - prefixThrough - prefixBefore + levelIndex * (levelIndex - 1)
-    let afterCount = allPairs - 2 * prefixThrough + levelIndex * levelIndex
-    answer = answer + beforeCount + middleCount + afterCount
-    levelIndex += 1
+  var smallest: int64 = 1
+  while smallest <= smallestBound:
+    let reducedValue = limitValue div smallest
+    let middleBound = integerSquareRoot(reducedValue)
+    answer = answer + 1 + 3 * (fastQuotient(reducedValue, smallest) - smallest)
+    var quotientSum: int64 = 0
+    var middle: int64 = smallest + 1
+    while middle <= middleBound:
+      quotientSum = quotientSum + fastQuotient(reducedValue, middle)
+      middle += 1
+    let middleCount = middleBound - smallest
+    let middleSum = (smallest + 1 + middleBound) * middleCount div 2
+    answer = answer + 3 * middleCount + 6 * quotientSum - 6 * middleSum
+    smallest += 1
   return answer
+
+buildInverseTable()
+
+var answerCache = initTable[int64, int64]()
 
 var caseIndex = 0
 while scanPos < inputData.len:
   let limitValue = nextInt(inputData, scanPos)
-  if limitValue == 0 and scanPos >= inputData.len:
-    break
   if limitValue < 1:
     continue
   caseIndex += 1
-  appendOutput("Case " & $caseIndex & ": " & $tripleCount(int64(limitValue)))
+  let key = int64(limitValue)
+  if answerCache.hasKey(key):
+    appendOutput("Case " & $caseIndex & ": " & $answerCache[key])
+  else:
+    let computed = tripleCount(key)
+    answerCache[key] = computed
+    appendOutput("Case " & $caseIndex & ": " & $computed)
   outputBuffer.add '\n'
 stdout.write outputBuffer
 outputBuffer.setLen 0

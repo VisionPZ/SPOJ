@@ -76,6 +76,7 @@ A `Wide` value uses two 64-bit limbs, so it holds sums near `10^22` with exact c
 import math
 
 {.push checks: off.}
+{.passC: "-O3".}
 
 const flushBlockBytes = 1 shl 17
 const limbMask = 4294967295'u64
@@ -205,16 +206,17 @@ proc primeSum(limit: int64): Wide =
   while (root + 1) * (root + 1) <= limit: root += 1
   while root * root > limit: root -= 1
   let primes = smallPrimes(root)
-  var smallSum = newSeq[int64](int(root) + 1)
-  for value in 2 .. int(root):
+  let rootCount = int(root)
+  var smallSum = newSeq[int64](rootCount + 1)
+  for value in 2 .. rootCount:
     smallSum[value] = value * (value + 1) div 2 - 1
-  var largeSum = newSeq[Wide](int(root) + 1)
-  for divisor in 1 .. int(root):
+  var largeSum = newSeq[Wide](rootCount + 1)
+  for divisor in 1 .. rootCount:
     largeSum[divisor] = triangleWide(limit div int64(divisor))
-  var primePrefix = newSeq[int64](int(root) + 1)
+  var primePrefix = newSeq[int64](rootCount + 1)
   var running = 0'i64
   var primeIndex = 0
-  for value in 0 .. int(root):
+  for value in 0 .. rootCount:
     while primeIndex < primes.len and primes[primeIndex] <= int64(value):
       running += primes[primeIndex]
       primeIndex += 1
@@ -223,9 +225,10 @@ proc primeSum(limit: int64): Wide =
     let square = prime * prime
     let beforePrime = primePrefix[int(prime) - 1]
     let beforeWide = makeWide(beforePrime)
+    let scaledBefore = prime * beforePrime
     let maxDivisor = min(root, limit div square)
     let primeValue = int(prime)
-    let splitDivisor = min(int(maxDivisor), int(root) div primeValue)
+    let splitDivisor = min(int(maxDivisor), rootCount div primeValue)
     if splitDivisor >= 1:
       for divisor in 1 .. splitDivisor:
         let quotientSum = largeSum[divisor * primeValue]
@@ -234,14 +237,21 @@ proc primeSum(limit: int64): Wide =
     if splitDivisor < int(maxDivisor):
       for divisor in splitDivisor + 1 .. int(maxDivisor):
         let quotientIndex = int64(divisor) * prime
-        let quotientSum = makeWide(int64(smallSum[int(limit div quotientIndex)]))
-        let removed = mulSmall(subWide(quotientSum, beforeWide), prime)
-        largeSum[divisor] = subWide(largeSum[divisor], removed)
-    var value = int(root)
+        let quotientSum = smallSum[int(limit div quotientIndex)]
+        let delta = prime * quotientSum - scaledBefore
+        let borrow = if largeSum[divisor].lo < uint64(delta): 1'u64 else: 0'u64
+        largeSum[divisor].lo = largeSum[divisor].lo - uint64(delta)
+        largeSum[divisor].hi = largeSum[divisor].hi - borrow
+    var value = rootCount
+    var quotient = rootCount div primeValue
+    var remainder = rootCount - quotient * primeValue
     while int64(value) >= square:
-      let quotient = value div primeValue
       smallSum[value] -= primeValue * (smallSum[quotient] - beforePrime)
       value -= 1
+      remainder -= 1
+      if remainder < 0:
+        quotient -= 1
+        remainder += primeValue
   return largeSum[1]
 ```
 
@@ -390,4 +400,4 @@ outputBuffer.setLen 0
 | space | O(sqrt(x)) plus the window |
 | wide operations | exact in two limbs |
 
-Sieving every number to `10^12` costs O(x log log x) time and O(x) space. The sweep keeps only the floor-division values and finishes in a few seconds at the top bound.
+Sieving every number to `10^12` costs O(x log log x) time and O(x) space. The sweep keeps only the floor-division values, so the top bound needs about `x^(3/4)` updates instead.

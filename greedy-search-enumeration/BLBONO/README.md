@@ -13,6 +13,8 @@ Input begins with `T` games. Each game gives `N`, then `N` nine-character binary
 | Games T | up to 1000 |
 | Boards per game N | up to 1000 |
 | Board cells | 9 per board |
+| Total boards in one file | up to 1,000,000 |
+| Input size at that maximum | about 10 MB |
 | Judge limit | 1000 ms, 1536 MB |
 
 Each board has only 512 possible states.
@@ -43,13 +45,15 @@ Two equal boards cancel, so the second and third games go to the second player.
 
 ## Idea
 
-Treat each board like a pile in Nim: the piles add by XOR, so equal piles cancel. Compute a Grundy number for every one of the 512 board states by working backward from full boards. XOR the numbers for all boards in a game; a nonzero result means the first player wins.
+Treat each board like a pile in Nim: the piles add by XOR, so equal piles cancel. Compute a Grundy number for every one of the 512 board states once, at compile time, then XOR the numbers of the boards in each game. A nonzero result means the first player wins.
+
+The board table is fixed, so the program pays for it once. Each board then costs one nine-character read and one table lookup. Replaying every possible game tree would grow exponentially, so Grundy numbers replace search.
 
 ## Why It Works
 
 1. A board with a completed line has no legal move, so its Grundy number is zero.
 2. Every other move adds one cell, so successors have a larger bit mask.
-3. Scanning masks from 511 down to 0 leaves every successor value ready.
+3. Scanning masks from 511 down to 0 leaves every successor value ready, and the compiler runs that scan while building the program.
 4. The Mexican permutation of successor values gives the board's Grundy number.
 5. Disjoint games add by XOR, and zero means the previous player wins.
 
@@ -57,7 +61,7 @@ Treat each board like a pile in Nim: the piles add by XOR, so equal piles cancel
 |---|---|
 | `boardMask` | nine bits describing filled cells |
 | `winningLines` | the eight rows, columns, and diagonals |
-| `grundyValues` | Grundy number for each mask |
+| `grundyValues` | Grundy number for each mask, fixed at compile time |
 | `combinedValue` | XOR of all boards in one game |
 
 The table lists every value the program needs.
@@ -75,113 +79,117 @@ The two equal values give XOR zero, which matches the third sample game.
 
 ## Code
 
-**Input and scanning.** Two hand readers load counts and nine-bit board strings.
+**Compile-time Grundy table.** A completed line ends a board. The table builder walks masks downward so every successor is ready.
 
 ```nim
-const flushBlockBytes = 1 shl 17
 const boardCellCount = 9
+const stateCount = 1 shl boardCellCount
+const firstDigitValue = 48
+const flushBlockBytes = 1 shl 17
+const readBlockBytes = 1 shl 16
 const winningLines = [7, 56, 448, 73, 146, 292, 273, 84]
 
-var inputData = ""
-var inputLine = ""
-while readLine(stdin, inputLine):
-  inputData.add inputLine
-  inputData.add '\n'
-
-var scanPos = 0
-
-proc nextInt(data: string, pos: var int): int =
-  while pos < data.len and (data[pos] < '0' or data[pos] > '9'):
-    pos += 1
-  var value = 0
-  while pos < data.len and data[pos] >= '0' and data[pos] <= '9':
-    value = value * 10 + int(data[pos]) - 48
-    pos += 1
-  return value
-
-proc nextBoardMask(data: string, pos: var int): int =
-  while pos < data.len and data[pos] != '0' and data[pos] != '1':
-    pos += 1
-  var maskValue = 0
-  var bitsRead = 0
-  while pos < data.len and bitsRead < boardCellCount and (data[pos] == '0' or data[pos] == '1'):
-    maskValue = maskValue * 2 + int(data[pos]) - 48
-    pos += 1
-    bitsRead += 1
-  return maskValue
-```
-
-The board reader consumes exactly nine bits.
-It does not lose leading zeros as an integer parser would.
-The eight line masks are constants.
-
-**Terminal test and output buffer.** A completed line ends that board immediately.
-
-```nim
 proc hasWinningLine(boardMask: int): bool =
   for lineMask in winningLines:
     if (boardMask and lineMask) == lineMask:
       return true
   return false
 
-var outputBuffer = ""
+proc buildGrundyValues(): array[stateCount, int] =
+  for boardMask in countdown(stateCount - 1, 0):
+    if hasWinningLine(boardMask):
+      result[boardMask] = 0
+    else:
+      var seenValues = 0
+      for cellIndex in 0 .. boardCellCount - 1:
+        if (boardMask and (1 shl cellIndex)) == 0:
+          let nextMask = boardMask or (1 shl cellIndex)
+          var nextValue = 0
+          if not hasWinningLine(nextMask):
+            nextValue = result[nextMask]
+          seenValues = seenValues or (1 shl nextValue)
+      var mexValue = 0
+      while (seenValues and (1 shl mexValue)) != 0:
+        mexValue += 1
+      result[boardMask] = mexValue
 
-proc appendOutput(text: string) =
-  outputBuffer.add text
-  if outputBuffer.len >= flushBlockBytes:
-    stdout.write outputBuffer
-    outputBuffer.setLen 0
-```
-
-The test checks all eight lines with bit masks.
-A destroyed board contributes zero to the game.
-Names collect in the block buffer before writing.
-
-**Grundy table.** Working downward makes every successor value available.
-
-```nim
-var grundyValues = newSeq[int](1 shl boardCellCount)
-var boardMask = (1 shl boardCellCount) - 1
-while boardMask >= 0:
-  if hasWinningLine(boardMask):
-    grundyValues[boardMask] = 0
-  else:
-    var seenValues = 0
-    for cellIndex in 0 .. boardCellCount - 1:
-      if (boardMask and (1 shl cellIndex)) == 0:
-        let nextMask = boardMask or (1 shl cellIndex)
-        var nextValue = 0
-        if not hasWinningLine(nextMask):
-          nextValue = grundyValues[nextMask]
-        seenValues = seenValues or (1 shl nextValue)
-    var mexValue = 0
-    while (seenValues and (1 shl mexValue)) != 0:
-      mexValue += 1
-    grundyValues[boardMask] = mexValue
-  boardMask -= 1
+const grundyValues = buildGrundyValues()
 ```
 
 The loop visits 512 masks once.
 A bit set marks each reachable Grundy value.
 The lowest clear bit is the mex.
+`const` moves the whole table into the binary, so startup does no work.
 
-**Game resolution.** XOR across boards decides the winner.
+**Bulk input.** One buffer grows by doubling and reads the whole stream in large blocks.
 
 ```nim
-let gameCount = nextInt(inputData, scanPos)
-for gameIndex in 0 .. gameCount - 1:
-  let boardCount = nextInt(inputData, scanPos)
-  var combinedValue = 0
-  for boardIndex in 0 .. boardCount - 1:
-    let startMask = nextBoardMask(inputData, scanPos)
-    combinedValue = combinedValue xor grundyValues[startMask]
-  if combinedValue != 0:
-    appendOutput("Kang")
-  else:
-    appendOutput("Kung")
-  outputBuffer.add '\n'
-stdout.write outputBuffer
-outputBuffer.setLen 0
+proc readAllInput(): string =
+  result = newString(readBlockBytes)
+  var filled = 0
+  while true:
+    if filled == result.len:
+      result.setLen(result.len * 2)
+    let bytesRead = readBuffer(stdin, addr result[filled], result.len - filled)
+    if bytesRead <= 0:
+      break
+    inc filled, bytesRead
+  result.setLen(filled)
+```
+
+`readBuffer` fills a large block per call instead of one line.
+Doubling the buffer keeps total copying linear.
+The final `setLen` releases the unused tail.
+
+**Scanner.** Two readers walk the buffer by pointer, so no bounds check runs per byte.
+
+```nim
+  proc nextInt(): int =
+    while scanPos < inputLength and (data[scanPos] < '0' or data[scanPos] > '9'):
+      inc scanPos
+    var value = 0
+    while scanPos < inputLength and data[scanPos] >= '0' and data[scanPos] <= '9':
+      value = value * 10 + (int(data[scanPos]) - firstDigitValue)
+      inc scanPos
+    return value
+
+  proc nextBoardMask(): int =
+    while scanPos < inputLength and data[scanPos] != '0' and data[scanPos] != '1':
+      inc scanPos
+    var maskValue = 0
+    if scanPos + boardCellCount <= inputLength:
+      for _ in 0 .. boardCellCount - 1:
+        maskValue = (maskValue shl 1) or (int(data[scanPos]) - firstDigitValue)
+        inc scanPos
+    else:
+      while scanPos < inputLength and data[scanPos] >= '0' and data[scanPos] <= '1':
+        maskValue = (maskValue shl 1) or (int(data[scanPos]) - firstDigitValue)
+        inc scanPos
+    return maskValue
+```
+
+The board reader consumes exactly nine bits.
+A line has nine digits, so the common path copies them without a per-digit test.
+It does not lose leading zeros as an integer parser would.
+The tail path stops at end of input.
+
+**Game resolution.** XOR across boards decides the winner, and names collect in a block buffer.
+
+```nim
+  let gameCount = nextInt()
+  for gameIndex in 0 .. gameCount - 1:
+    let boardCount = nextInt()
+    var combinedValue = 0
+    for boardIndex in 0 .. boardCount - 1:
+      combinedValue = combinedValue xor grundyValues[nextBoardMask()]
+    if combinedValue != 0:
+      outputBuffer.add "Kang"
+    else:
+      outputBuffer.add "Kung"
+    outputBuffer.add '\n'
+    if outputBuffer.len >= flushBlockBytes:
+      flushOutput()
+  flushOutput()
 ```
 
 Each game reads exactly `boardCount` boards.
@@ -190,19 +198,20 @@ One final flush writes all game results.
 
 ## Complexity
 
-Precomputation is fixed at 512 states, and each game scans its boards.
+Precomputation is fixed at 512 states and runs at compile time, so only the input pass costs at run time.
 
 | Phase | Time | Space |
 |---|---|---|
-| Grundy table | 512 masks times nine cells | 512 integers |
-| Game read | one pass over all board strings | one input string |
+| Grundy table | 512 masks times nine cells, at compile time | 512 integers |
+| Read input | one pass over all bytes | one input buffer |
+| Scan and XOR | one pass over all board strings | one integer per game |
 | Output | one line per game | block buffer |
 
-No phase depends on the product of games and boards.
+No phase depends on the product of games and boards beyond the input size.
 
 | Measure | Big O |
 |---|---|
-| Time | O(512 × 9 + total boards) |
-| Space | O(512 + input bytes) |
+| Time | O(512 × 9 + B + T), with B total boards |
+| Space | O(B + T) |
 
-Replaying every possible game tree would grow exponentially, so Grundy values replace search.
+The table lets each of up to one million boards cost one lookup, while a game-tree search would explode.

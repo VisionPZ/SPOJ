@@ -61,38 +61,111 @@ k = 3 -> 692^3 = 331,373,888  (ends in 888)
 k = 4 -> 942^3 = 835,896,888  (ends in 888)
 ```
 
-For `k = 2 * 10^12`, the result reaches `5 * 10^14 - 58`, which overflows 32-bit integers and requires 64-bit `int64`.
+For `k = 2 * 10^12`, the result reaches `5 * 10^14 - 58`, which overflows 32-bit integers and requires 64-bit `int64_t`.
 
 ## Code
 
-**Constants.** Using `int64` literals keeps all intermediate arithmetic in 64 bits.
+**Constants.** Every named constant uses `int64_t` so the arithmetic stays in 64 bits.
 
-```nim
-const firstDigitValue = 48
-const firstMatch = 192'i64
-const stepStride = 250'i64
-const flushBlockBytes = 1 shl 17
+```cpp
+static const int64_t firstMatch = 192;
+static const int64_t stepStride = 250;
+static const int inputBufferSize = 1 << 20;
+static const int outputBufferSize = 1 << 17;
 ```
 
-Typing `192'i64` and `250'i64` prevents 32-bit overflow when `rankIndex` exceeds `8.5 * 10^6`.
+**Scanner.** A hand-written scanner reads the whole input in one `fread` and walks digits without allocating tokens.
 
-**Scanner and driver.** A 64-bit hand scanner walks the input buffer and writes buffered lines.
+```cpp
+struct Scanner {
+  char *buf;
+  int pos;
+  int len;
 
-```nim
-var scanPos = 0
-let caseCount = int(nextInt64(inputData, scanPos))
-var outputBuffer = ""
-for _ in 1 .. caseCount:
-  let rankIndex = nextInt64(inputData, scanPos)
-  let answer = firstMatch + (rankIndex - 1'i64) * stepStride
-  outputBuffer.add $answer
-  outputBuffer.add "\n"
-  if outputBuffer.len >= flushBlockBytes:
-    stdout.write outputBuffer
-    outputBuffer.setLen 0
+  Scanner() {
+    buf = new char[inputBufferSize];
+    pos = 0;
+    len = fread(buf, 1, inputBufferSize, stdin);
+  }
+
+  ~Scanner() { delete[] buf; }
+
+  int64_t nextInt64() {
+    while (pos < len && buf[pos] <= ' ') pos = pos + 1;
+    int64_t value = 0;
+    while (pos < len && buf[pos] >= '0' && buf[pos] <= '9') {
+      value = value * 10 + (buf[pos] - '0');
+      pos = pos + 1;
+    }
+    return value;
+  }
+};
 ```
 
-Every test case executes in constant time and writes in 128 KiB blocks.
+**Writer.** A buffered writer formats an `int64_t` by hand into a temporary array and flushes in 128 KiB blocks.
+
+```cpp
+struct Writer {
+  char *buf;
+  int pos;
+
+  Writer() {
+    buf = new char[outputBufferSize];
+    pos = 0;
+  }
+
+  ~Writer() {
+    flush();
+    delete[] buf;
+  }
+
+  void flush() {
+    if (pos > 0) {
+      fwrite(buf, 1, pos, stdout);
+      pos = 0;
+    }
+  }
+
+  void writeInt64(int64_t v) {
+    if (v == 0) {
+      buf[pos++] = '0';
+      return;
+    }
+    char tmp[20];
+    int tmpPos = 20;
+    while (v > 0) {
+      tmp[--tmpPos] = '0' + (v % 10);
+      v = v / 10;
+    }
+    while (tmpPos < 20) {
+      buf[pos++] = tmp[tmpPos++];
+      if (pos >= outputBufferSize) flush();
+    }
+  }
+
+  void writeChar(char c) {
+    buf[pos++] = c;
+    if (pos >= outputBufferSize) flush();
+  }
+};
+```
+
+**Main driver.** Every test case executes in constant time.
+
+```cpp
+int main() {
+  Scanner sc;
+  Writer wr;
+  int caseCount = (int)sc.nextInt64();
+  for (int i = 0; i < caseCount; i++) {
+    int64_t rankIndex = sc.nextInt64();
+    int64_t answer = firstMatch + (rankIndex - 1) * stepStride;
+    wr.writeInt64(answer);
+    wr.writeChar('\n');
+  }
+  return 0;
+}
+```
 
 ## Complexity
 

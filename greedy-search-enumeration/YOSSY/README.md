@@ -226,28 +226,40 @@ proc fractionalBound(startIndex: int, capacity: int64): int64 =
       bound = bound + int64(powerOf[wholeCount]) * remainingFood div nextFood
   return bound
 
-proc searchArmies(startIndex: int, usedFood: int64, currentPower: int64) =
-  if topPowers.len == listLength and currentPower + fractionalBound(startIndex, int64(foodSupply) - usedFood) <= topPowers[0]:
-    return
-  if startIndex == soldierCount:
-    pushPower(currentPower)
-    return
-  let soldierFood = int64(foodOf[startIndex])
-  let soldierPower = int64(powerOf[startIndex])
-  if usedFood + soldierFood <= int64(foodSupply):
-    searchArmies(startIndex + 1, usedFood + soldierFood, currentPower + soldierPower)
-  searchArmies(startIndex + 1, usedFood, currentPower)
+type SearchState = object
+  startIndex: int
+  usedFood: int64
+  currentPower: int64
+
+var searchStack = newSeq[SearchState](0)
+searchStack.add SearchState(startIndex: 0, usedFood: 0, currentPower: 0)
+while searchStack.len > 0:
+  let state = searchStack[searchStack.len - 1]
+  searchStack.setLen(searchStack.len - 1)
+  if topPowers.len == listLength and state.currentPower +
+      fractionalBound(state.startIndex, int64(foodSupply) - state.usedFood) <= topPowers[0]:
+    continue
+  if state.startIndex == soldierCount:
+    pushPower(state.currentPower)
+    continue
+  let soldierFood = int64(foodOf[state.startIndex])
+  let soldierPower = int64(powerOf[state.startIndex])
+  searchStack.add SearchState(startIndex: state.startIndex + 1,
+                              usedFood: state.usedFood,
+                              currentPower: state.currentPower)
+  if state.usedFood + soldierFood <= int64(foodSupply):
+    searchStack.add SearchState(startIndex: state.startIndex + 1,
+                                usedFood: state.usedFood + soldierFood,
+                                currentPower: state.currentPower + soldierPower)
 ```
 
 The binary search finds the most whole soldiers that fit.
 The next soldier contributes a fractional share of its power.
-Current power is added before comparing with the heap minimum.
+An explicit stack replaces recursion, so two thousand soldiers cannot overflow the call stack.
 
 **Output.** Powers are sorted descending and missing slots become zero.
 
 ```nim
-searchArmies(0, 0, 0)
-
 for powerIndex in 1 .. topPowers.len - 1:
   let currentPower = topPowers[powerIndex]
   var insertionIndex = powerIndex
@@ -279,7 +291,7 @@ The search visits branches until the fractional bound rules them out.
 |---|---|---|
 | ratio sort | insertion sort over n indices | index and value arrays |
 | bound setup | one prefix pass | two prefix arrays |
-| search | pruned binary tree | recursion stack |
+| search | pruned binary tree | explicit stack of n states |
 | output | sort and write k powers | block buffer |
 
 Random large instances prune quickly because the bound is tight.
@@ -288,6 +300,3 @@ Random large instances prune quickly because the bound is tight.
 |---|---|
 | time | O(n log n + V), V is visited search nodes |
 | space | O(n + k) |
-
-Enumerating every subset would cost O(2^n) time, which is slower.
-Branch and bound keeps only promising subsets, which is the takeaway.

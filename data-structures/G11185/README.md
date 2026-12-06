@@ -5,17 +5,18 @@
 
 One integer N is given. Build a vector of N cells, print it, then print a reordered version.
 
-For a position i from 1 to N, an even i gives cell i times i plus one. An odd i gives three times i plus one.
+For a position i from 1 to N, an even i gives cell i times i plus one. An odd i gives three times i plus three.
 Even-valued cells go first in descending order. Odd-valued cells follow in ascending order.
 
 | Item | Value |
 |---|---|
 | Input | one integer N |
-| Output | label SIN ORDENAR, the vector, label ORDENADO, the sorted vector |
+| Output | label SIN ORDENAR, the vector one value per line, label ORDENADO, the sorted vector one value per line |
+| N bound | none stated; the harness tests up to 1000000 |
 | Time limit | 1000 ms |
 | Memory limit | 1536 MB |
 
-The statement prints an empty example output, so the contract text defines the format used here.
+The statement shows the example output as an image, so the contract text fixes the format used here.
 
 The statement sample input follows verbatim.
 
@@ -27,9 +28,27 @@ The corresponding output follows the written contract.
 
 ```
 SIN ORDENAR
-6 5 12 17 18 37 24 65 30 101
+6
+5
+12
+17
+18
+37
+24
+65
+30
+101
 ORDENADO
-30 24 18 12 6 5 17 37 65 101
+30
+24
+18
+12
+6
+5
+17
+37
+65
+101
 ```
 
 ## Idea
@@ -106,14 +125,12 @@ Each comparator fixes one direction. Comparison sort handles large vectors quick
 **Vector writing.**
 ```nim
 proc writeVector(values: seq[int64]) =
-  for index in 0..<values.len:
-    if index > 0:
-      outputBuffer.add ' '
-    appendOutput($(values[index]))
-  outputBuffer.add '\n'
+  for value in values:
+    appendOutput($value)
+    outputBuffer.add '\n'
 ```
 
-Elements are separated by single spaces. The buffer flushes at its block size.
+Each value ends its own line. The buffer flushes at its block size.
 
 **Driver.**
 ```nim

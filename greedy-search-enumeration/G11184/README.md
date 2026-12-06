@@ -4,20 +4,18 @@
 
 ## Problem
 
-A sequence of `n` integers is a jolly jumper when the absolute differences between consecutive elements cover every integer from `1` through `n - 1`. Decide each sequence until `n = 0` ends input.
+A sequence is a jolly jumper when the absolute gaps between neighboring values cover every distance from `1` through one less than the sequence length.
 
-Input holds one sequence per line starting with `n`, followed by `n` signed integers, ending at `0`. Print `Jolly` or `Not jolly` per sequence.
+Input gives one case per line: a count `n` and then `n` integers. A line whose count is `0` ends the input. Print `Jolly` or `Not jolly` for each case line.
 
-Constraints and limits for the task:
+Constraints and judge limits:
 
 | item | bound |
 |---|---|
-| sequence length `n` | 1 to 2999 |
+| sequence length | 1 to 2999 |
 | sequence elements | signed 64-bit integers |
 | judge languages | C, C++, Java, Python 3 (no Nim) |
 | judge limit | 1000 ms, 1536 MB |
-
-Sorting neighbor differences costs `O(n log n)`, whereas direct boolean marking runs in linear time.
 
 Sample input and output:
 
@@ -32,70 +30,90 @@ Jolly
 Not jolly
 ```
 
-The first sequence produces differences `3, 2, 1`, while the second repeats `3` and misses `1`.
+The first line has gaps `3, 2, 1`. The second line has gaps `3, 2, 3, 7`, so it repeats `3` and misses `1`.
 
 ## Idea
 
-Check off each adjacent gap in a flat marker array `seenDifferences`, like ticking attendance numbers on a checklist from `1` to `n - 1`. Any gap outside `[1, caseLength - 1]` or seen twice disqualifies the sequence immediately.
+Check each gap off on a checklist numbered from `1` to `m - 1`, like ticking attendance numbers on a class list. Here `m` is the number of sequence values on the line. A zero gap, a gap past the end of the list, or a repeated gap fails the case.
 
-Marking adjacent differences and clearing only `1 .. caseLength - 1` runs in `O(n)` time per sequence. Implementing the parser in C++14 compiles natively on SPOJ and computes unsigned 64-bit differences without signed subtraction overflow.
+Read each line as its own case and take `m` from the values that follow the count on that line. The leading count is not used as the length. Judge lines can carry a count that disagrees with the number of values written after it.
 
-Reusing one resizable vector across all cases keeps memory flat and fast.
+One pass over the values does the work, at `O(1)` per value. Sorting the gaps would cost `O(m log m)` per line.
 
 ## Why It Works
 
-1. A sequence of length `1` has zero adjacent pairs, leaving `distinctCount == 0 == caseLength - 1`, so `Jolly` is returned automatically.
-2. Unsigned difference `static_cast<uint64_t>(cur) - static_cast<uint64_t>(prev)` avoids signed overflow even at extreme 64-bit values.
-3. Because there are `caseLength - 1` adjacent pairs, `distinctCount == caseLength - 1` holds if and only if every value `1 .. caseLength - 1` appeared once.
-4. Clearing only `seenDifferences[1 .. caseLength - 1]` leaves every slot ready for the next sequence without reallocating.
+1. A line with `m` values has `m - 1` gaps. The line is jolly exactly when those gaps are the distinct values `1 .. m - 1`.
+2. A gap of `0` or a gap at least `m` can never belong to that set, so the case fails at once.
+3. A repeated gap leaves another required value missing, so a duplicate mark fails the case.
+4. The marker table is cleared for exactly `m` slots on every line, so no mark survives into the next line.
 
 Key identifiers in the program:
 
 | term | meaning |
 |---|---|
-| `caseLength` | element count `n` for the current test case |
-| `sequenceValues` | buffer holding the current sequence values |
-| `seenDifferences` | marker table tracking seen step distances |
-| `distinctCount` | number of distinct valid step distances found |
-| `isJolly` | boolean verdict for the current case |
+| `headerValue` | first number on a line, used only to detect the `0` terminator |
+| `sequenceValues` | values read after the header on the current line |
+| `valueCount` | number of values on the current line, the `m` above |
+| `seenDifferences` | marker table for gaps already seen on this line |
+| `distinctCount` | number of distinct valid gaps found |
 
-Worked trace on sample `5 1 4 2 -1 6`: step distances are `3, 2, 3, 7`; repeated `3` and out-of-range `7` keep `distinctCount` at `2 != 4`, yielding `Not jolly`.
+Worked trace, generated from the sample and one judge-shaped line:
+
+| line | values after header | gaps | verdict |
+|---|---|---|---|
+| `4 1 4 2 3` | `1, 4, 2, 3` | `3, 2, 1` | `Jolly` |
+| `5 1 4 2 -1 6` | `1, 4, 2, -1, 6` | `3, 2, 3, 7` | `Not jolly` |
+| `5 0 1 -1 2` | `0, 1, -1, 2` | `1, 2, 3` | `Jolly` |
+
+The third line shows the rule. Its header says `5`, yet four values follow. The four values have gaps `1, 2, 3`, which is the full set for `m = 4`.
 
 ## Code
 
-**Linear difference checker.** `main` computes unsigned neighbor distances and resets only the entries needed by the current length.
+**Line splitter.** `main` finds one line at a time, reads its header, and collects the values after it.
 
 ```cpp
-    bool isJolly = true;
-    int distinctCount = 0;
-    for (int idx = 0; idx + 1 < caseLength; idx++) {
-      long long cur = sequenceValues[idx + 1];
-      long long prev = sequenceValues[idx];
-      unsigned long long diff = cur >= prev
-          ? static_cast<unsigned long long>(cur) - static_cast<unsigned long long>(prev)
-          : static_cast<unsigned long long>(prev) - static_cast<unsigned long long>(cur);
-      if (diff == 0 || diff >= static_cast<unsigned long long>(caseLength) ||
-          seenDifferences[static_cast<size_t>(diff)]) {
-        isJolly = false;
+    size_t lineEnd = inputData.find('\n', lineBegin);
+    if (lineEnd == std::string::npos) {
+      lineEnd = inputData.size();
+    }
+    size_t scanPos = lineBegin;
+    long long headerValue = 0;
+    if (nextInteger(inputData, scanPos, lineEnd, headerValue)) {
+      if (headerValue == 0) {
+        reachedEnd = true;
       } else {
-        seenDifferences[static_cast<size_t>(diff)] = 1;
-        distinctCount++;
-      }
+        sequenceValues.clear();
+        long long currentValue = 0;
+        while (nextInteger(inputData, scanPos, lineEnd, currentValue)) {
+          sequenceValues.push_back(currentValue);
+        }
+```
+
+**Gap checker.** `isJollySequence` marks each gap once and rejects anything outside `1 .. valueCount - 1`.
+
+```cpp
+  int distinctCount = 0;
+  for (size_t idx = 0; idx + 1 < valueCount; idx++) {
+    long long cur = values[idx + 1];
+    long long prev = values[idx];
+    unsigned long long diff = cur >= prev
+        ? static_cast<unsigned long long>(cur) - static_cast<unsigned long long>(prev)
+        : static_cast<unsigned long long>(prev) - static_cast<unsigned long long>(cur);
+    if (diff == 0 || diff >= static_cast<unsigned long long>(valueCount) ||
+        seenDifferences[static_cast<size_t>(diff)] != 0) {
+      return false;
     }
-    if (distinctCount != caseLength - 1) {
-      isJolly = false;
-    }
-    appendLiteral(outputBuffer, isJolly ? "Jolly\n" : "Not jolly\n");
-    for (int diffIdx = 1; diffIdx < caseLength; diffIdx++) {
-      seenDifferences[diffIdx] = 0;
-    }
+    seenDifferences[static_cast<size_t>(diff)] = 1;
+    distinctCount++;
+  }
+  return distinctCount == static_cast<int>(valueCount) - 1;
 ```
 
 ## Complexity
 
 | metric | cost |
 |---|---|
-| time | O(N) |
-| space | O(max n) |
+| time | `O(N)` over all values in the input |
+| space | `O(max m)` for the longest line |
 
-Summing over `N` total sequence integers across all cases runs linearly with memory bounded by the longest sequence.
+The total time is linear in the number of values read, and memory is bounded by the longest single line. Sorting the gaps per line would add a `log m` factor for no gain.

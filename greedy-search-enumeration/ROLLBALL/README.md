@@ -49,13 +49,13 @@ This cost shape makes the problem a pure formula evaluation.
 3. Gravity drops out of the angular equation as the orbital speed grows without bound.
 4. The rolling constraint fixes the spin components around the center and vertical axes.
 5. The contact circle radius equals `R` times the sine of the angle between the contact normal and the spin axis.
-6. Algebra cancels the spin factor and leaves a ratio that depends on l / R and `u`.
+6. Algebra cancels the spin factor and leaves a ratio that depends on the center radius and `u`.
 
 The table names the values used in the code.
 
 | term | meaning |
 |---|---|
-| `radiusRatio` | center radius divided by ball radius |
+| `centerRadiusValue` | center radius used by the formula |
 | `sineValue` | sine of the cone angle in radians |
 | `cosineValue` | cosine of the cone angle in radians |
 | `crossTerm` | mixed square term in the denominator |
@@ -69,15 +69,15 @@ The worked example uses the sample line 220000 100 29. The script prints the int
 ```
 sineValue      = 0.484810
 cosineValue    = 0.874620
-radiusRatio    = 2200
-crossTerm      = 6109.607026
-squareTerm     = 17637948.031251
-denominator    = 4200.483115
-contactCircleRadius = 45.826355
+centerRadiusValue = 220000.000000
+crossTerm      = 610960.702638
+squareTerm     = 176379480312.509979
+denominator    = 419976.298467
+contactCircleRadius = 45.816181
 answer         = 46
 ```
 
-The final step adds one half and truncates, which rounds 45.826355 to 46.
+The final step adds one half and truncates, which rounds 45.816181 to 46.
 
 ## Code
 
@@ -86,16 +86,27 @@ The final step adds one half and truncates, which rounds 45.826355 to 46.
 ```nim
 import math
 
+{.push checks: off.}
+{.passC: "-O3".}
+
 const flushBlockBytes = 1 shl 17
 const degreesToRadians = 0.017453292519943295
 const spinFactor = 2.5
 const largeSpinFactor = 11.25
 
-var inputData = ""
-var inputLine = ""
-while readLine(stdin, inputLine):
-  inputData.add inputLine
-  inputData.add '\n'
+proc readStreamBytes(): string =
+  var resultText = ""
+  var chunk = newString(1 shl 16)
+  while true:
+    let got = readBuffer(stdin, addr chunk[0], chunk.len)
+    if got <= 0:
+      break
+    let oldLength = resultText.len
+    resultText.setLen(oldLength + got)
+    copyMem(addr resultText[oldLength], addr chunk[0], got)
+  return resultText
+
+var inputData = readStreamBytes()
 
 var scanPos = 0
 
@@ -114,6 +125,13 @@ proc hasAnotherNumber(data: string, pos: int): bool =
     cursor += 1
   return cursor < data.len
 
+var sineTable: array[91, float]
+var cosineTable: array[91, float]
+for degree in 0 .. 90:
+  let angle = float(degree) * degreesToRadians
+  sineTable[degree] = sin(angle)
+  cosineTable[degree] = cos(angle)
+
 var outputBuffer = ""
 
 proc appendOutput(text: string) =
@@ -123,32 +141,31 @@ proc appendOutput(text: string) =
     outputBuffer.setLen 0
 ```
 
-The scanner skips spaces and line breaks between triples. The guard stops at end of input instead of inventing zero values. The writer flushes only after the buffer reaches its block size.
+The scanner skips spaces and line breaks between triples. The guard stops at end of input instead of inventing zero values. The writer flushes only after the buffer reaches its block size. The sine and cosine tables cover every whole degree from 0 to 90.
 
-**Formula evaluation.** Each triple is converted to radians and evaluated in constant time.
+**Formula evaluation.** Each triple reads two precomputed trigonometric values and evaluates the closed form in constant time.
 
 ```nim
 while hasAnotherNumber(inputData, scanPos):
   let centerRadius = nextInt(inputData, scanPos)
   let ballRadius = nextInt(inputData, scanPos)
   let coneDegrees = nextInt(inputData, scanPos)
-  let angle = float(coneDegrees) * degreesToRadians
-  let sineValue = sin(angle)
-  let cosineValue = cos(angle)
-  let radiusRatio = float(centerRadius) / float(ballRadius)
+  let sineValue = sineTable[coneDegrees]
+  let cosineValue = cosineTable[coneDegrees]
+  let centerRadiusValue = float(centerRadius)
   let sineSquared = sineValue * sineValue
   let cosineSquared = cosineValue * cosineValue
-  let crossTerm = 2.0 * cosineValue * radiusRatio * (1.0 + spinFactor * sineSquared)
-  let squareTerm = radiusRatio * radiusRatio * (1.0 + largeSpinFactor * sineSquared)
+  let crossTerm = 2.0 * cosineValue * centerRadiusValue * (1.0 + spinFactor * sineSquared)
+  let squareTerm = centerRadiusValue * centerRadiusValue * (1.0 + largeSpinFactor * sineSquared)
   let denominator = sqrt(cosineSquared + crossTerm + squareTerm)
-  let contactCircleRadius = float(ballRadius) * cosineValue * (radiusRatio + cosineValue) / denominator
+  let contactCircleRadius = float(ballRadius) * cosineValue * (centerRadiusValue + cosineValue) / denominator
   appendOutput($(int(contactCircleRadius + 0.5)))
   outputBuffer.add '\n'
 stdout.write outputBuffer
 outputBuffer.setLen 0
 ```
 
-All intermediate values stay in double precision. The ratio can reach one million, so the square term still fits comfortably. The final flush emits the last buffered line.
+All intermediate values stay in double precision. The center radius can reach one million, so the square term reaches about 10^13 and still fits comfortably in a double. The final flush emits the last buffered line.
 
 ## Complexity
 

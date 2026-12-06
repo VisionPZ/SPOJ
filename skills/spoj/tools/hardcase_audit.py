@@ -15,6 +15,8 @@ def main():
     parser.add_argument("--min-cases", type=int, default=12)
     parser.add_argument("--min-max-input", type=int, default=4096)
     parser.add_argument("--min-max-output", type=int, default=1024)
+    parser.add_argument("--min-seeds", type=int, default=16)
+    parser.add_argument("--require-extended", action="store_true")
     parser.add_argument("--quiet", action="store_true")
     parser.add_argument("--require-manifest", action="store_true", default=True)
     parser.add_argument("--legacy", action="store_true",
@@ -29,7 +31,9 @@ def main():
         return 0
     errors, warnings = audit(root, args.min_classes, args.min_cases,
                              quiet=args.quiet, min_max_input=args.min_max_input,
-                             min_max_output=args.min_max_output)
+                             min_max_output=args.min_max_output,
+                             require_extended=args.require_extended,
+                             min_random_seeds=args.min_seeds)
     if errors:
         return 3
     for warning in warnings:

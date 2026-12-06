@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const flushBlockBytes = 1 shl 17
 
 var inputData = ""
@@ -8,14 +11,17 @@ while readLine(stdin, inputLine):
 
 var scanPos = 0
 
-proc nextInt(data: string, pos: var int): int =
+proc readInt(data: string, pos: var int, value: var int64): bool =
   while pos < data.len and (data[pos] < '0' or data[pos] > '9'):
     pos += 1
-  var value = 0
+  if pos >= data.len:
+    return false
+  var parsedValue = 0'i64
   while pos < data.len and data[pos] >= '0' and data[pos] <= '9':
-    value = value * 10 + int(data[pos]) - 48
+    parsedValue = parsedValue * 10 + int64(int(data[pos]) - 48)
     pos += 1
-  return value
+  value = parsedValue
+  return true
 
 var outputBuffer = ""
 
@@ -29,7 +35,7 @@ proc gcdValues(firstValue: int64, secondValue: int64): int64 =
   var leftValue = firstValue
   var rightValue = secondValue
   while rightValue != 0:
-    var remainder = leftValue mod rightValue
+    let remainder = leftValue mod rightValue
     leftValue = rightValue
     rightValue = remainder
   return leftValue
@@ -38,11 +44,19 @@ proc divisibleCount(limit: int64, divisorA: int64, divisorB: int64,
                     commonMultiple: int64): int64 =
   return limit div divisorA + limit div divisorB - limit div commonMultiple
 
-let caseCount = nextInt(inputData, scanPos)
+var caseCount: int64 = 0
+discard readInt(inputData, scanPos, caseCount)
+var divisorA: int64 = 1
+var divisorB: int64 = 1
+var targetIndex: int64 = 1
+var nextValue: int64 = 0
 for caseIndex in 0 .. caseCount - 1:
-  let divisorA = int64(nextInt(inputData, scanPos))
-  let divisorB = int64(nextInt(inputData, scanPos))
-  let targetIndex = int64(nextInt(inputData, scanPos))
+  if readInt(inputData, scanPos, nextValue):
+    divisorA = nextValue
+  if readInt(inputData, scanPos, nextValue):
+    divisorB = nextValue
+  if readInt(inputData, scanPos, nextValue):
+    targetIndex = nextValue
   let commonMultiple = divisorA div gcdValues(divisorA, divisorB) * divisorB
   let smallerDivisor = if divisorA < divisorB: divisorA else: divisorB
   var lowValue: int64 = 0

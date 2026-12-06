@@ -1,3 +1,8 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
+import algorithm
+
 const flushBlockBytes = 1 shl 17
 const maxNodes = 50
 const unreachableCost = 1000000000
@@ -5,6 +10,7 @@ const unreachableCost = 1000000000
 type
   HeapItem = object
     cost: int
+    estimate: int
     node: int
     pathId: int
 
@@ -37,35 +43,54 @@ var edgeWeights: array[maxNodes + 1, array[maxNodes + 1, int]]
 var distanceToGoal: array[maxNodes + 1, int]
 var goalNode = 0
 var nodeCount = 0
-var pathNodes = newSeq[int](0)
-var pathParents = newSeq[int](0)
+var pathStarts = newSeq[int](0)
+var pathLengths = newSeq[int](0)
+var pathSequences = newSeq[int](0)
 var pathMasks = newSeq[uint64](0)
 
 proc lexLessPath(firstId: int, secondId: int): bool =
-  var firstOrder: array[maxNodes + 1, int]
-  var secondOrder: array[maxNodes + 1, int]
-  var firstLength = 0
-  var currentId = firstId
-  while currentId >= 0:
-    firstOrder[firstLength] = pathNodes[currentId]
-    firstLength = firstLength + 1
-    currentId = pathParents[currentId]
-  var secondLength = 0
-  currentId = secondId
-  while currentId >= 0:
-    secondOrder[secondLength] = pathNodes[currentId]
-    secondLength = secondLength + 1
-    currentId = pathParents[currentId]
-  var firstPos = firstLength - 1
-  var secondPos = secondLength - 1
-  while firstPos >= 0 and secondPos >= 0:
-    if firstOrder[firstPos] != secondOrder[secondPos]:
-      return firstOrder[firstPos] < secondOrder[secondPos]
-    firstPos = firstPos - 1
-    secondPos = secondPos - 1
+  let firstStart = pathStarts[firstId]
+  let secondStart = pathStarts[secondId]
+  let firstLength = pathLengths[firstId]
+  let secondLength = pathLengths[secondId]
+  let commonLength = min(firstLength, secondLength)
+  var position = 0
+  while position < commonLength:
+    let firstValue = pathSequences[firstStart + position]
+    let secondValue = pathSequences[secondStart + position]
+    if firstValue != secondValue:
+      return firstValue < secondValue
+    position += 1
   return firstLength <= secondLength
 
+proc comparePathOrder(firstId: int, secondId: int): int =
+  let firstStart = pathStarts[firstId]
+  let secondStart = pathStarts[secondId]
+  let firstLength = pathLengths[firstId]
+  let secondLength = pathLengths[secondId]
+  let commonLength = min(firstLength, secondLength)
+  var position = 0
+  while position < commonLength:
+    let firstValue = pathSequences[firstStart + position]
+    let secondValue = pathSequences[secondStart + position]
+    if firstValue != secondValue:
+      if firstValue < secondValue:
+        return -1
+      return 1
+    position += 1
+  if firstLength < secondLength:
+    return -1
+  if firstLength > secondLength:
+    return 1
+  return 0
+
 proc heapLess(firstItem: HeapItem, secondItem: HeapItem): bool =
+  if firstItem.estimate != secondItem.estimate:
+    return firstItem.estimate < secondItem.estimate
+  let firstIsGoal = firstItem.node == goalNode
+  let secondIsGoal = secondItem.node == goalNode
+  if firstIsGoal != secondIsGoal:
+    return firstIsGoal
   if firstItem.cost != secondItem.cost:
     return firstItem.cost < secondItem.cost
   return lexLessPath(firstItem.pathId, secondItem.pathId)
@@ -124,20 +149,13 @@ proc findGoalDistances() =
           distanceToGoal[predecessor] = candidate
 
 proc appendPathFromId(pathId: int) =
-  var pathOrder: array[maxNodes + 1, int]
-  var pathLength = 0
-  var currentId = pathId
-  while currentId >= 0:
-    pathOrder[pathLength] = pathNodes[currentId]
-    pathLength = pathLength + 1
-    currentId = pathParents[currentId]
+  let pathStart = pathStarts[pathId]
+  let pathLength = pathLengths[pathId]
   var pathText = ""
-  var position = pathLength - 1
-  while position >= 0:
-    if position < pathLength - 1:
+  for position in 0 .. pathLength - 1:
+    if position > 0:
       pathText.add '-'
-    pathText.add $pathOrder[position]
-    position = position - 1
+    pathText.add $pathSequences[pathStart + position]
   appendOutput(pathText)
   outputBuffer.add '\n'
 
@@ -160,35 +178,60 @@ while true:
     let edgeLength = nextInt(inputData, scanPos)
     edgeWeights[fromNode][toNode] = edgeLength
   findGoalDistances()
-  pathNodes.setLen(0)
-  pathParents.setLen(0)
+  pathStarts.setLen(0)
+  pathLengths.setLen(0)
+  pathSequences.setLen(0)
   pathMasks.setLen(0)
-  pathNodes.add startNode
-  pathParents.add -1
+  pathStarts.add 0
+  pathLengths.add 1
+  pathSequences.add startNode
   pathMasks.add uint64(1) shl uint64(startNode)
   var heap = newSeq[HeapItem](0)
-  pushItem(heap, HeapItem(cost: 0, node: startNode, pathId: 0))
-  var foundPaths = newSeq[int](0)
-  while heap.len > 0 and foundPaths.len < wantedRank:
+  pushItem(heap, HeapItem(cost: 0, estimate: distanceToGoal[startNode],
+                          node: startNode, pathId: 0))
+  var foundCount = 0
+  var collectedPaths = newSeq[int](0)
+  var blockCost = 0
+  var blockActive = false
+  var answerPathId = -1
+  while heap.len > 0 and answerPathId < 0:
     let currentItem = popItem(heap)
     if currentItem.node == goalNode:
-      foundPaths.add currentItem.pathId
-      continue
-    for neighbour in 1 .. nodeCount:
-      let edgeLength = edgeWeights[currentItem.node][neighbour]
-      if edgeLength == 0 or distanceToGoal[neighbour] >= unreachableCost:
-        continue
-      let neighbourBit = uint64(1) shl uint64(neighbour)
-      if (pathMasks[currentItem.pathId] and neighbourBit) != 0:
-        continue
-      let newPathId = pathNodes.len
-      pathNodes.add neighbour
-      pathParents.add currentItem.pathId
-      pathMasks.add pathMasks[currentItem.pathId] or neighbourBit
-      pushItem(heap, HeapItem(cost: currentItem.cost + edgeLength,
-                              node: neighbour, pathId: newPathId))
-  if foundPaths.len >= wantedRank:
-    appendPathFromId(foundPaths[wantedRank - 1])
+      if not blockActive:
+        blockActive = true
+        blockCost = currentItem.cost
+      collectedPaths.add currentItem.pathId
+    else:
+      for neighbour in 1 .. nodeCount:
+        let edgeLength = edgeWeights[currentItem.node][neighbour]
+        if edgeLength == 0 or distanceToGoal[neighbour] >= unreachableCost:
+          continue
+        let neighbourBit = uint64(1) shl uint64(neighbour)
+        if (pathMasks[currentItem.pathId] and neighbourBit) != 0:
+          continue
+        let newPathId = pathStarts.len
+        let newCost = currentItem.cost + edgeLength
+        let parentStart = pathStarts[currentItem.pathId]
+        let parentLength = pathLengths[currentItem.pathId]
+        pathStarts.add pathSequences.len
+        pathLengths.add parentLength + 1
+        for offset in 0 .. parentLength - 1:
+          pathSequences.add pathSequences[parentStart + offset]
+        pathSequences.add neighbour
+        pathMasks.add pathMasks[currentItem.pathId] or neighbourBit
+        pushItem(heap, HeapItem(cost: newCost,
+                                estimate: newCost + distanceToGoal[neighbour],
+                                node: neighbour, pathId: newPathId))
+    if blockActive and (heap.len == 0 or heap[0].estimate > blockCost):
+      sort(collectedPaths, comparePathOrder)
+      if foundCount + collectedPaths.len >= wantedRank:
+        answerPathId = collectedPaths[wantedRank - foundCount - 1]
+      else:
+        foundCount += collectedPaths.len
+        collectedPaths.setLen 0
+        blockActive = false
+  if answerPathId >= 0:
+    appendPathFromId(answerPathId)
   else:
     appendOutput("None")
     outputBuffer.add '\n'

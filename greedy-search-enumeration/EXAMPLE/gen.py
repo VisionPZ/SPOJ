@@ -1,9 +1,16 @@
 #!/usr/bin/env python3
 import random
 import re
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
+REPO_ROOT = ROOT.parent.parent
+for candidate in (REPO_ROOT / "skills" / "spoj" / "tools", REPO_ROOT / "bin"):
+    if (candidate / "spoj_hardcases.py").exists():
+        sys.path.insert(0, str(candidate))
+        break
+from spoj_hardcases import Suite
 
 WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight',
          'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen',
@@ -60,7 +67,7 @@ def sentence_for(count, fragments, first, empty):
     head = 'The first line' if first else (
         'The next line' if count == 1 else 'The next ' + number_word(count) + ' lines')
     verb = 'contains' if count == 1 else 'contain'
-    return head + ' ' + verb + ' ' + designators + '.', body
+    return head + ' ' + verb + ' ' + designators + '.'
 
 
 def build_case(groups):
@@ -72,28 +79,17 @@ def build_case(groups):
             sentences.append(sentence_for(count, None, first, True))
             expected_lines.extend([''] * count)
         else:
-            sentence, body = sentence_for(count, fragments, first, False)
+            sentence = sentence_for(count, fragments, first, False)
+            body = ''
+            pieces = [fragment(*item) for item in fragments]
+            for index, piece in enumerate(pieces):
+                if index > 0 and needs_space(pieces[index - 1][2], piece[2]):
+                    body += ' '
+                body += piece[1]
             sentences.append(sentence)
             expected_lines.extend([body] * count)
         first = False
     return sentences, '\n'.join(expected_lines) + '\n'
-
-
-def tokens_of(sentences):
-    tokens = []
-    for sentence in sentences:
-        tokens.extend(TOKEN_PATTERN.findall(sentence))
-    return tokens
-
-
-def random_text(sentences, rng):
-    tokens = tokens_of(sentences)
-    text = ''
-    for index, token in enumerate(tokens):
-        if index > 0:
-            text += rng.choice([' ', ' ', '\n', '  ', '\n  '])
-        text += token
-    return text + '\n'
 
 
 def decode(text):
@@ -111,63 +107,63 @@ def decode(text):
     if current:
         sentences.append(current)
 
-    def read_number(cursor):
-        value = VALUE.get(sentences_cursor[cursor][1], -1)
+    def read_number(words, cursor):
+        value = VALUE.get(words[cursor][1], -1)
         cursor += 1
-        if value >= 20 and cursor < len(sentences_cursor):
-            second = VALUE.get(sentences_cursor[cursor][1], -1)
+        if value >= 20 and cursor < len(words):
+            second = VALUE.get(words[cursor][1], -1)
             if 0 < second < 10:
                 cursor += 1
                 value += second
         return value, cursor
 
     lines = []
-    for sentences_cursor in sentences:
-        if not sentences_cursor:
+    for words in sentences:
+        if not words:
             continue
         cursor = 0
-        if sentences_cursor[cursor][1] == 'the':
+        if words[cursor][1] == 'the':
             cursor += 1
         count = 1
-        if sentences_cursor[cursor][1] == 'next':
+        if words[cursor][1] == 'next':
             cursor += 1
-            if sentences_cursor[cursor][1] == 'line':
+            if words[cursor][1] == 'line':
                 cursor += 1
             else:
-                count, cursor = read_number(cursor)
+                count, cursor = read_number(words, cursor)
                 cursor += 1
-        elif sentences_cursor[cursor][1] == 'first':
+        elif words[cursor][1] == 'first':
             cursor += 1
             cursor += 1
-        if sentences_cursor[cursor][1] in ('is', 'are'):
+        if words[cursor][1] in ('is', 'are'):
             lines.extend([''] * count)
             continue
         cursor += 1
         pieces = []
-        while cursor < len(sentences_cursor):
-            probe, after_probe = read_number(cursor)
-            if probe > 1 and after_probe < len(sentences_cursor) and \
-                    sentences_cursor[after_probe][1] in ('numbers', 'strings', 'spaces'):
+        while cursor < len(words):
+            probe, after_probe = read_number(words, cursor)
+            if probe > 1 and after_probe < len(words) and \
+                    words[after_probe][1] in ('numbers', 'strings', 'spaces'):
                 factor = probe
-                designator = sentences_cursor[after_probe][1]
+                designator = words[after_probe][1]
                 cursor = after_probe + 1
             else:
                 factor = 1
-                designator = sentences_cursor[cursor][1]
+                designator = words[cursor][1]
                 cursor += 1
             if designator in ('number', 'numbers'):
-                value, cursor = read_number(cursor)
+                value, cursor = read_number(words, cursor)
                 content = ' '.join([str(value)] * factor)
                 kind = 'n'
             elif designator in ('string', 'strings'):
-                content = sentences_cursor[cursor][1] * factor
+                content = words[cursor][1] * factor
                 cursor += 1
                 kind = 's'
             else:
                 content = ' ' * factor
                 kind = 'p'
             pieces.append((kind, content))
-            if cursor < len(sentences_cursor) and sentences_cursor[cursor][1] == 'followed':
+            if cursor < len(words) and words[cursor][1] == 'followed':
                 cursor += 2
             else:
                 break
@@ -182,6 +178,23 @@ def decode(text):
 
 def oracle(text):
     return decode(text)
+
+
+def tokens_of(sentences):
+    tokens = []
+    for sentence in sentences:
+        tokens.extend(TOKEN_PATTERN.findall(sentence))
+    return tokens
+
+
+def random_text(sentences, rng):
+    tokens = tokens_of(sentences)
+    text = ''
+    for index, token in enumerate(tokens):
+        if index > 0:
+            text += rng.choice([' ', ' ', '\n', '  ', '\n  '])
+        text += token
+    return text + '\n'
 
 
 SAMPLE = """The first line contains four
@@ -205,86 +218,146 @@ assert oracle("The first line contains number zero.\n") == "0\n"
 assert oracle("The first line contains two spaces followed by number nine.\n") == "  9\n"
 assert oracle("The first line contains twenty one strings 'A'.\n") == "A" * 21 + "\n"
 assert oracle("The first line contains number five followed by string 'x' followed by number six.\n") == "5 x 6\n"
+assert oracle("The first line contains string 'a.b' followed by string 'x y'.\n") == "a.bx y\n"
+assert number_word(99) == "ninety nine"
 
 
-def write(name, sentences, rng):
-    text = random_text(sentences, rng)
-    expected = oracle(text)
-    (ROOT / 'in' / (name + '.txt')).write_text(text)
-    (ROOT / 'out' / (name + '.out')).write_text(expected)
-    return expected
+def random_groups(rng):
+    groups = []
+    group_count = rng.randint(1, 4)
+    for group_index in range(group_count):
+        count = 1 if group_index == 0 else rng.randint(1, 4)
+        if rng.random() < 0.15:
+            groups.append((count, None))
+            continue
+        fragments = []
+        for _ in range(rng.randint(1, 4)):
+            kind = rng.choice('nsp')
+            factor = rng.choice([1, 2, 3, 4, 6, 11, 20, 21, 50, 65, 99])
+            if kind == 'n':
+                obj = rng.choice([0, 1, 2, 5, 9, 10, 17, 28, 77, 90, 99])
+            elif kind == 's':
+                obj = rng.choice(['-', 'A', '!', 'meat', "John's", '5" tall',
+                                  'a.b', 'x y', ''])
+            else:
+                obj = None
+            fragments.append((factor, kind, obj))
+        groups.append((count, fragments))
+    return groups
 
 
-def build(rng):
-    write('2_edges', [
-        'The first line is empty.',
-        'The next line contains number zero.',
-        'The next three lines are empty.',
-        'The next two lines contain space.',
-        'The next line contains number ninety nine followed by string "a.b".',
-    ], rng)
-    wide_groups = [
-        (1, [(21, 's', 'A'), (2, 'n', 28), (65, 'p', None)]),
-        (2, [(11, 'n', 77), (3, 's', '-'), (4, 's', '5" tall')]),
-        (1, [(1, 'n', 0), (20, 'n', 17), (1, 's', "John's")]),
-    ]
-    sentences, expected = build_case(wide_groups)
-    assert oracle(random_text(sentences, rng)) == expected
-    write('3_wide', sentences, rng)
-    random_sentences = []
-    for _ in range(12):
-        groups = []
-        for group_index in range(rng.randint(1, 4)):
-            count = 1 if group_index == 0 else rng.randint(1, 4)
-            if rng.random() < 0.2:
-                groups.append((count, None))
-                continue
-            fragments = []
-            for _ in range(rng.randint(1, 4)):
-                kind = rng.choice('nsp')
-                factor = rng.choice([1, 2, 3, 4, 6, 11, 20, 21, 65])
-                if kind == 'n':
-                    obj = rng.choice([0, 1, 5, 17, 28, 77, 99])
-                elif kind == 's':
-                    obj = rng.choice(['-', 'A', '!', 'meat', "John's", '5" tall', 'a.b'])
-                else:
-                    obj = None
-                fragments.append((factor, kind, obj))
-            groups.append((count, fragments))
-        part, exp = build_case(groups)
-        random_sentences.extend(part)
-        assert oracle(random_text(part, rng)) == exp
-    write('4_random', random_sentences, rng)
-    io_sentences = []
-    for _ in range(600):
-        groups = []
-        for count in (1, 3):
-            fragments = []
-            for _ in range(3):
-                kind = rng.choice('nsp')
-                obj = rng.choice([7, 42, 88]) if kind == 'n' else ('A' if kind == 's' else None)
-                fragments.append((rng.choice([1, 2, 6, 21]), kind, obj))
-            groups.append((count, fragments))
-        part, exp = build_case(groups)
-        io_sentences.extend(part)
-        assert oracle(random_text(part, rng)) == exp
-    write('5_io', io_sentences, rng)
-    stress_groups = []
-    for _ in range(2800):
-        for count in (1, 3):
-            fragments = []
-            for _ in range(5):
-                kind = rng.choice('nsp')
-                obj = rng.choice([7, 42, 88]) if kind == 'n' else ('A' if kind == 's' else None)
-                fragments.append((rng.randint(1, 9), kind, obj))
-            stress_groups.append((count, fragments))
-    stress_sentences, _ = build_case(stress_groups)
-    Path('/tmp/EXAMPLE_big.txt').write_text(random_text(stress_sentences, rng))
+def random_block(rng, item_count):
+    parts = []
+    for _ in range(3):
+        sentences, _ = build_case(random_groups(rng))
+        parts.extend(sentences)
+    return random_text(parts, rng)
 
 
-(ROOT / 'in').mkdir(exist_ok=True)
-(ROOT / 'out').mkdir(exist_ok=True)
-rng = random.Random(20261126)
-(ROOT / 'in' / '1_sample.txt').write_text(SAMPLE)
-(ROOT / 'out' / '1_sample.out').write_text(oracle(SAMPLE))
-build(rng)
+def exhaustive_blocks():
+    for value in range(100):
+        text = "The first line contains number " + number_word(value) + ".\n"
+        yield f"n{value:02d}", text
+
+
+suite = Suite("EXAMPLE", oracle, ROOT, level=2,
+              max_input_bytes=1000000, max_output_bytes=1000000)
+suite.sample(SAMPLE)
+suite.add_many("02_tiny", [
+    "The first line is empty.\n",
+    "The first line contains string ''.\n",
+    "The first line contains space.\n",
+    "The first line contains number zero followed by number zero.\n",
+    "The first line contains string 'a' followed by string 'b'.\n",
+])
+suite.add_many("03_boundary", [
+    "The first line contains ninety nine strings 'A'.\n",
+    "The first line contains ninety nine spaces.\n",
+    "The first line contains ninety nine numbers ninety nine.\n",
+    "The first line contains number zero followed by string '' followed by space.\n",
+    "The first line contains number ninety nine followed by number ninety nine.\n",
+])
+suite.add_many("04_structured", [
+    "The first line contains number zero followed by number one followed by number two.\n",
+    "The first line contains twenty one numbers five.\n",
+    "The first line contains two strings 'AB' followed by three strings 'C'.\n",
+    "The first line contains space followed by space followed by space.\n",
+    "The first line contains number five followed by two spaces followed by number six.\n",
+    "The first line contains six strings '-'.\n",
+    "The first line contains string 'x' followed by number seven followed by string 'y'.\n",
+])
+suite.add_many("05_adversarial", [
+    "The first line contains ninety nine numbers ninety nine followed by ninety nine numbers ninety nine.\n",
+    "The first line contains ninety nine strings '~' followed by ninety nine strings '#'.\n",
+    "The first line contains number one followed by number two followed by number three followed by number four followed by number five followed by number six.\n",
+    "The first line contains ninety nine spaces followed by ninety nine spaces.\n",
+])
+suite.random_cases(random_block, seeds=32, per_seed=200)
+suite.exhaustive_cases(exhaustive_blocks)
+
+empty_first = "The first line is empty."
+empty_next = ["The next line is empty."] * 29999
+zero_lines = ["The next line contains number zero."] * 5000
+max_input_text = " ".join([empty_first] + empty_next + zero_lines) + "\n"
+max_input_expected = "\n".join([""] * 30000 + ["0"] * 5000) + "\n"
+suite.add("08_max_input", "mostly_empty_lines", max_input_text,
+          expected=max_input_expected)
+
+
+def repeated_lines(count, line_text, fragment_spec):
+    first_sentence = sentence_for(1, fragment_spec, True, False)
+    next_sentence = sentence_for(1, fragment_spec, False, False)
+    text = " ".join([first_sentence] + [next_sentence] * (count - 1)) + "\n"
+    return text, ("\n".join([line_text] * count) + "\n")
+
+
+output_text, output_expected = repeated_lines(9500, "A" * 99, [(99, 's', 'A')])
+suite.add("09_max_output", "long_lines", output_text, expected=output_expected)
+
+suite.add_many("10_format", [
+    SAMPLE.replace("\n", "\r\n"),
+    "\n\n" + SAMPLE + "\n",
+    "The   first\nline\tcontains\tnumber   five.\n",
+    "The first line contains number five. The next line contains number six.\n",
+    "The first line contains number five .\n",
+])
+suite.add_many("11_state", [
+    repeated_lines(50, "0", [(1, 'n', 0)])[0],
+    repeated_lines(50, "A" * 99, [(99, 's', 'A')])[0],
+    repeated_lines(50, " ", [(1, 'p', None)])[0],
+    repeated_lines(20, "5 6", [(1, 'n', 5), (1, 'n', 6)])[0],
+])
+numeric_groups = []
+for value in range(100):
+    numeric_groups.append((1, [(1, 'n', value)]))
+numeric_sentences, numeric_expected = build_case(numeric_groups)
+numeric_text = " ".join(numeric_sentences) + "\n"
+suite.add("12_numeric", "all_number_words", numeric_text, expected=numeric_expected)
+
+long_run_text, long_run_expected = repeated_lines(27000, "0", [(1, 'n', 0)])
+suite.add("13_long_run", "many_sentences", long_run_text, expected=long_run_expected)
+
+extreme_a_text, extreme_a_expected = repeated_lines(9000, "A" * 99, [(99, 's', 'A')])
+extreme_b_text, extreme_b_expected = repeated_lines(13000, "0", [(1, 'n', 0)])
+extreme_text = extreme_a_text + " " + extreme_b_text
+extreme_expected = extreme_a_expected + extreme_b_expected
+suite.add("14_extreme", "max_input_and_output", extreme_text, expected=extreme_expected)
+
+suite.add("15_envelope", "no_newline",
+          "The first line contains number five", raw=True)
+suite.add("15_envelope", "tabs",
+          "The\tfirst\tline\tcontains\tnumber\tfive.\n", raw=True)
+suite.add("15_envelope", "crlf_no_final",
+          "The first line contains number five.\r\nThe next line contains string 'x'", raw=True)
+suite.add("15_envelope", "leading_spaces",
+          "   The first line contains number five.\n", raw=True)
+suite.skip("16_recursion", "The statement describes a flat sequence of lines; there is no nesting or recursive chain to test.")
+memory_text, memory_expected = repeated_lines(24000, " ", [(1, 'p', None)])
+suite.add("17_memory", "max_text", memory_text, expected=memory_expected)
+suite.skip("18_precision", "The program copies words and integers exactly; the statement has no floating-point values or rounding.")
+suite.skip("19_collision", "The decoder uses token scans and no hash container; the statement defines no keys that could collide.")
+suite.add("20_heuristic_trap", "dot_inside_string",
+          "The first line contains string 'a.b' followed by number seven.\n")
+
+report = suite.write()
+print(f"{report['case_count']} cases across {len(set(c['class'] for c in report['cases']))} classes")

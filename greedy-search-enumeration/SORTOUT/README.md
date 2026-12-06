@@ -1,5 +1,4 @@
 # SORTOUT — Mahammad and strings (SPOJ)
-
 <https://www.spoj.com/problems/SORTOUT/>
 
 ## Problem
@@ -38,51 +37,63 @@ Sample output:
 
 ## Idea
 
-Sort the collection once, like alphabetising a card index, then use a binary search to find the insertion point of each query. The insertion point equals the number of strings not greater than the query. A linear scan compares the query with every string and is much slower on large collections. The takeaway is that one sort plus one binary search per query replaces repeated full scans.
+Build one letter tree (a trie) from the collection, like a phone book that branches one letter at a time. At every node, a prefix sum counts how many collection words pass through each smaller letter. A query then walks its own letters and adds a prefix sum at each step, which gives the answer in one pass over the query.
+
+A sorted array with a binary search would also work, but sorting costs O(N log N) and each comparison can scan a long common prefix. The trie costs O(total input length) to build, and each query costs its own length. Prefix sums remove the 26-letter inner loop from every query character.
+
+One tree build plus one walk per query replaces repeated string comparisons.
 
 ## Why It Works
 
-1. Lexicographic order gives a total order on the lowercase strings.
-2. Sorting the collection groups every string smaller than or equal to a query into one prefix.
-3. The length of that prefix is the required count.
-4. Binary search finds the prefix length in logarithmic comparisons.
-5. Equal strings stay inside the prefix because the comparison is inclusive.
+1. A path from the root spells a prefix of a collection word.
+2. `subtreeCounts[node]` is the number of words that pass through that node.
+3. At a query character, every collection word through a smaller child is lexicographically smaller at that position.
+4. `terminalCounts[node]` adds words that end exactly at the current prefix.
+5. After the last query character, the terminal count of the final node adds the equal words.
 
 | term | meaning |
 |---|---|
-| `wordList` | sorted collection of input strings |
-| `queryWord` | one string from the query section |
-| `lowBound` | first index that may be greater than the query |
-| `highBound` | exclusive upper bound of the search |
-| `middleIndex` | midpoint tested during one iteration |
+| `childNodes` | 26 child links per trie node |
+| `subtreeCounts` | words passing through a node |
+| `terminalCounts` | words ending at a node |
+| `prefixCounts` | sum of smaller-child subtree counts |
+| `answer` | number of collection words not greater than the query |
 
-The worked example uses the sample collection sorted by the generator's brute-force count.
+The worked example uses the sample collection.
 
-| query | sorted collection | midpoint tests | count |
-|---|---|---|---|
-| `fuzz` | dizzy, future, fury, fuzzy | fury passes, fuzzy fails | 3 |
-| `evil` | dizzy, future, fury, fuzzy | fury fails, dizzy passes | 1 |
-| `freeze` | dizzy, future, fury, fuzzy | fury fails, dizzy passes | 1 |
+| query | walk | smaller-prefix adds | final add | answer |
+|---|---|---|---|---|
+| `fuzz` | f, u, z, z | 0, 1, 0, 1 | 1 | 3 |
+| `evil` | e | 1 | 0 | 1 |
+| `freeze` | f, r | 0, 0 | 1 | 1 |
 
-For `fuzz`, the search moves `lowBound` past `fury` and then moves `highBound` down to index 3, so three strings qualify.
-
-The scanner accepts any spacing because it reads tokens, not fixed columns. The output buffer batches all answer lines into one write path.
+The prefix table is built once, after all insertions, by a pass over every node and its 26 letter slots.
 
 ## Code
 
-**Input and sort.** The reader loads both sections as words and sorts the collection.
+**Input and trie storage.** One buffered read feeds the scanner, and each node stores 26 child links.
 
 ```nim
-import algorithm
+{.push checks: off.}
+{.passC: "-O3".}
 
+const alphabetSize = 26
+const letterBase = ord('a')
 const flushBlockBytes = 1 shl 17
 
-var inputData = ""
-var inputLine = ""
-while readLine(stdin, inputLine):
-  inputData.add inputLine
-  inputData.add '\n'
+proc readStreamBytes(): string =
+  var resultText = ""
+  var chunk = newString(1 shl 16)
+  while true:
+    let got = readBuffer(stdin, addr chunk[0], chunk.len)
+    if got <= 0:
+      break
+    let oldLength = resultText.len
+    resultText.setLen(oldLength + got)
+    copyMem(addr resultText[oldLength], addr chunk[0], got)
+  return resultText
 
+var inputData = readStreamBytes()
 var scanPos = 0
 
 proc nextInt(data: string, pos: var int): int =
@@ -94,81 +105,118 @@ proc nextInt(data: string, pos: var int): int =
     pos += 1
   return value
 
-proc nextWord(data: string, pos: var int): string =
-  while pos < data.len and (data[pos] < 'a' or data[pos] > 'z'):
+proc skipSpace(data: string, pos: var int) =
+  while pos < data.len and data[pos] <= ' ':
     pos += 1
-  var word = ""
-  while pos < data.len and data[pos] >= 'a' and data[pos] <= 'z':
-    word.add data[pos]
-    pos += 1
-  return word
 
-proc compareWords(leftWord, rightWord: string): int =
-  return cmp(leftWord, rightWord)
+var childNodes = newSeq[array[alphabetSize, int32]](1)
+var terminalCounts = newSeq[int32](1)
+var subtreeCounts = newSeq[int32](1)
+var prefixCounts = newSeq[array[alphabetSize, int32]](1)
+for letterIndex in 0 .. alphabetSize - 1:
+  childNodes[0][letterIndex] = -1
+
+proc newNode(): int =
+  var emptyChildren: array[alphabetSize, int32]
+  var emptyPrefix: array[alphabetSize, int32]
+  for letterIndex in 0 .. alphabetSize - 1:
+    emptyChildren[letterIndex] = -1
+  childNodes.add emptyChildren
+  terminalCounts.add 0
+  subtreeCounts.add 0
+  prefixCounts.add emptyPrefix
+  return childNodes.len - 1
 ```
 
-The integer scanner reads the two counts.
-The word scanner stops at any separator.
-The comparator uses the built-in string order.
+`-1` marks an absent child. A new node appends three parallel arrays. The root starts empty.
 
-**Buffered output.** One string collects the answer lines before a final write.
+**Insertion.** Each collection word walks the tree, creating nodes as needed.
 
 ```nim
-var outputBuffer = ""
-
-proc appendOutput(text: string) =
-  outputBuffer.add text
-  if outputBuffer.len >= flushBlockBytes:
-    stdout.write outputBuffer
-    outputBuffer.setLen 0
-```
-
-Large blocks flush during the loop.
-Small outputs flush once at the end.
-
-**Binary search.** Each query locates its inclusive upper bound in the sorted collection.
-
-```nim
-let inputCount = nextInt(inputData, scanPos)
+let wordCount = nextInt(inputData, scanPos)
 let queryCount = nextInt(inputData, scanPos)
-var wordList = newSeq[string](inputCount)
-for wordIndex in 0 .. inputCount - 1:
-  wordList[wordIndex] = nextWord(inputData, scanPos)
-wordList.sort(compareWords)
 
-for queryIndex in 0 .. queryCount - 1:
-  let queryWord = nextWord(inputData, scanPos)
-  var lowBound = 0
-  var highBound = wordList.len
-  while lowBound < highBound:
-    let middleIndex = (lowBound + highBound) div 2
-    if wordList[middleIndex] <= queryWord:
-      lowBound = middleIndex + 1
+for wordIndex in 0 .. wordCount - 1:
+  skipSpace(inputData, scanPos)
+  var node = 0
+  while scanPos < inputData.len and inputData[scanPos] >= 'a' and inputData[scanPos] <= 'z':
+    let letterIndex = int(inputData[scanPos]) - letterBase
+    let nextNode = childNodes[node][letterIndex]
+    if nextNode == -1:
+      let createdNode = newNode()
+      childNodes[node][letterIndex] = int32(createdNode)
+      node = createdNode
     else:
-      highBound = middleIndex
-  appendOutput($lowBound)
+      node = int(nextNode)
+    subtreeCounts[node] += 1
+    scanPos += 1
+  terminalCounts[node] += 1
+```
+
+`subtreeCounts` increases on every step, so it counts words that share the prefix. The terminal count records a complete word.
+
+**Prefix table.** One pass turns child counts into running sums over letters.
+
+```nim
+for node in 0 .. childNodes.len - 1:
+  var running: int32 = 0
+  for letterIndex in 0 .. alphabetSize - 1:
+    let childNode = childNodes[node][letterIndex]
+    if childNode != -1:
+      running += subtreeCounts[childNode]
+    prefixCounts[node][letterIndex] = running
+```
+
+`prefixCounts[node][k]` is the number of words through children `0` to `k`. A query reads one entry instead of scanning 26 children.
+
+**Query walk.** Each query adds the smaller-letter prefix and follows its own edge.
+
+```nim
+for queryIndex in 0 .. queryCount - 1:
+  skipSpace(inputData, scanPos)
+  var node = 0
+  var answer: int64 = 0
+  var alive = true
+  while scanPos < inputData.len and inputData[scanPos] >= 'a' and inputData[scanPos] <= 'z':
+    let letterIndex = int(inputData[scanPos]) - letterBase
+    if letterIndex > 0:
+      answer += int64(prefixCounts[node][letterIndex - 1])
+    answer += int64(terminalCounts[node])
+    let nextNode = childNodes[node][letterIndex]
+    if nextNode == -1:
+      alive = false
+      break
+    node = int(nextNode)
+    scanPos += 1
+  if alive:
+    answer += int64(terminalCounts[node])
+  appendOutput($answer)
   appendOutput("\n")
+  while scanPos < inputData.len and inputData[scanPos] >= 'a' and inputData[scanPos] <= 'z':
+    scanPos += 1
+
 stdout.write outputBuffer
 outputBuffer.setLen 0
 ```
 
-The inclusive comparison keeps equal strings inside the prefix.
-The final `lowBound` is printed for every query.
-The buffer flushes after the last answer.
+A missing child ends the walk because no longer word can match. The final terminal count covers exact equality. Any leftover query letters are skipped before the next query.
 
 ## Complexity
 
-Sorting dominates preprocessing, and each query uses one logarithmic search.
+The table shows the work in each phase.
 
 | phase | time | space |
 |---|---|---|
 | input read | one pass over the whole text | one input string |
-| sort | N log N comparisons | array of N strings |
-| queries | Q log N comparisons | block buffer |
+| insert | total collection length | one node per distinct prefix |
+| prefix table | 26 per node | 26 counts per node |
+| queries | total query length | block buffer |
+
+N is total collection length and Q is total query length.
 
 | measure | Big O |
 |---|---|
-| time | O(N log N + Q log N) |
+| time | O(N + Q) |
 | space | O(N) |
 
-Scanning every input string for every query would cost O(NQ). The takeaway is that sorting converts each query into a short binary search.
+Scanning every collection string for every query would cost O(NQ). The trie shares prefixes and answers each query in one walk.

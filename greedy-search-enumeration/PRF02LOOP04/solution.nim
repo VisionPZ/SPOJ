@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const flushBlockBytes = 1 shl 17
 const entryPrompt = "Please enter the positive integer N:"
 const invalidMessage = "N must be greater than 0!"

@@ -101,7 +101,7 @@ Rows 1 and 2 take costs minus 10 and minus 11, so the answer is 21. No rounding 
 
 ```nim
 {.push checks: off.}
-{.passC: "-O2".}
+{.passC: "-O3".}
 import posix
 
 const firstDigitValue = 48

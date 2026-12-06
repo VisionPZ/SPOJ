@@ -38,3 +38,31 @@ spoj-local/*.pdf
 /bin/
 /spoj-local/
 /templates/
+
+# --- teamwork: local working state (never commit) ---
+.pi/
+# --- teamwork: scratch and editor noise ---
+*.temp
+*.bak
+*.orig
+*.rej
+*.swp
+*~
+.DS_Store
+Thumbs.db
+# --- teamwork: secrets ---
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+# --- teamwork: caches / build output (keep them on disk, just uncommitted) ---
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+target/
+.venv/
+venv/
+coverage/
+.coverage

@@ -6,7 +6,7 @@
 
 A family holds a raffle with fewer than ten participants standing in a line. Each participant picks a number from `0` to `100`, and one winning target number is chosen.
 
-A participant whose own number is prime adds the next neighbor's number, while a non-prime subtracts it. The last participant uses the previous neighbor instead (or `0` when alone). Compare absolute values of these results and print the name and original number of the participant whose result has the smallest absolute distance to the target.
+A participant whose own number is prime adds the next neighbor's number, while a non-prime subtracts it. The last participant uses the previous neighbor instead (or `0` when alone). The absolute value of that sum or difference is the participant's result. A result below the target does not qualify; among the qualifying results, the smallest one wins. If no result reaches the target, the largest result wins. Print the winner's name and original number.
 
 Constraints and limits for the task:
 
@@ -32,61 +32,76 @@ Juan Pedro Maria
 Pedro 31
 ```
 
-Pedro (`31`, prime) computes `|31 + 76| = 107`, whose distance `19` from `88` beats Juan (`|27 - 88| = 61`) and Maria (`|45 - 88| = 43`).
+Pedro (`31`, prime) computes `|31 + 76| = 107`. Juan gives `27` and Maria gives `45`, both below the target `88`, so Pedro wins.
 
 ## Idea
 
-Simulate each participant's arithmetic rule directly, like measuring who lands closest to a target mark on a number line. Because SPOJ compares absolute distance `|resultValue - targetValue|` rather than filtering strictly above the target, track the minimum `diff` and break ties by earliest index.
+Treat the target as a high-jump bar: a result must clear the bar, and the lowest clearance wins. Compute one result per participant, keep only results at least as large as the target, and take the smallest of them. If nobody clears the bar, take the largest result instead. A scan of nine small integers is enough, so the whole case costs a constant amount of work.
 
-Parsing tokens across the whole input buffer handles arbitrary blank lines and compiles cleanly under C++98 (`-std=c++98`).
+The program reads every token once and never allocates per participant. Parsing across the whole input buffer also handles blank lines, tabs and Windows line endings.
 
 ## Why It Works
 
-1. `isPrimeValue` checks divisors up to `sqrt(value)`, classifying each integer in `0 .. 100`.
-2. Neighbor lookup selects `enteredValues[idx + 1]` for everyone except the last participant, who uses `enteredValues[idx - 1]` (or `0` when `participantCount == 1`).
-3. Taking `raw < 0 ? -raw : raw` keeps only non-negative magnitudes as required.
-4. Selecting strictly smaller `diff = |resultValue - targetValue|` picks the nearest result and preserves earlier participants on ties.
+1. `isPrimeValue` checks divisors up to `sqrt(value)`, so each value in `0 .. 100` gets the right label.
+2. Neighbor lookup uses `enteredValues[idx + 1]`, except for the last participant, who uses `enteredValues[idx - 1]` or `0`.
+3. `raw < 0 ? -raw : raw` turns the signed sum or difference into the non-negative result.
+4. A result below `targetValue` fails the `resultValue >= targetValue` test and cannot win.
+5. Among qualifying results, a strict `<` comparison keeps the smallest and preserves the earliest participant on ties.
+6. When no result qualifies, the second loop keeps the largest result, which is the closest one from below.
 
-Key identifiers in the program:
+The sample produces these values:
 
-| term | meaning |
-|---|---|
-| `participantCount` | number of raffle entrants |
-| `enteredValues` | numbers picked by each participant |
-| `targetValue` | winning target value on the paper |
-| `isPrimeValue` | trial-division primality test |
-| `bestIndex` | index of the winning participant |
+| participant | value | neighbor | computed | result | qualifies for 88 |
+|---|---|---|---|---|---|
+| Juan | 58 | 31 | 58 - 31 | 27 | no |
+| Pedro | 31 | 76 | 31 + 76 | 107 | yes |
+| Maria | 76 | 31 | 76 - 31 | 45 | no |
 
-Worked trace on the sample: Juan (`58`, composite) gives `27` (distance `61`), Pedro (`31`, prime) gives `107` (distance `19`), and Maria (`76`, composite) gives `45` (distance `43`), so Pedro wins with `31`.
+Only Pedro clears the bar, so he wins with his original number `31`.
 
 ## Code
 
-**Neighbor evaluation and winner selection.** `main` computes each participant's absolute result and selects the smallest absolute gap to `targetValue`.
+**Participant result.** One helper applies the prime rule, the neighbor rule and the absolute value.
 
 ```cpp
-    int bestDiff = -1;
+static int participantResult(const std::vector<int> &enteredValues, int idx) {
+  int participantCount = static_cast<int>(enteredValues.size());
+  int currentValue = enteredValues[idx];
+  int neighborValue = 0;
+  if (participantCount == 1) {
+    neighborValue = 0;
+  } else if (idx == participantCount - 1) {
+    neighborValue = enteredValues[idx - 1];
+  } else {
+    neighborValue = enteredValues[idx + 1];
+  }
+  int raw = isPrimeValue(currentValue)
+      ? (currentValue + neighborValue)
+      : (currentValue - neighborValue);
+  return raw < 0 ? -raw : raw;
+}
+```
+
+**Winner selection.** The first loop keeps the smallest result at or above the target; the second handles the no-qualifier case.
+
+```cpp
+    int bestResult = -1;
     int bestIndex = 0;
     for (int idx = 0; idx < participantCount; idx++) {
-      int currentValue = enteredValues[idx];
-      int neighborValue = 0;
-      if (participantCount == 1) {
-        neighborValue = 0;
-      } else if (idx == participantCount - 1) {
-        neighborValue = enteredValues[idx - 1];
-      } else {
-        neighborValue = enteredValues[idx + 1];
-      }
-      int raw = isPrimeValue(currentValue)
-          ? (currentValue + neighborValue)
-          : (currentValue - neighborValue);
-      int resultValue = raw < 0 ? -raw : raw;
-      int diff = resultValue - targetValue;
-      if (diff < 0) {
-        diff = -diff;
-      }
-      if (bestDiff < 0 || diff < bestDiff) {
-        bestDiff = diff;
+      int resultValue = participantResult(enteredValues, idx);
+      if (resultValue >= targetValue &&
+          (bestResult < 0 || resultValue < bestResult)) {
+        bestResult = resultValue;
         bestIndex = idx;
+      }
+    }
+    if (bestResult < 0) {
+      for (int idx = 0; idx < participantCount; idx++) {
+        int resultValue = participantResult(enteredValues, idx);
+        if (resultValue > bestResult) {
+          bestResult = resultValue;
+          bestIndex = idx;
+        }
       }
     }
 ```

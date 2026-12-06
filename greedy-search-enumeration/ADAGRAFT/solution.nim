@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const flushBlockBytes = 1 shl 17
 const moduloBase = 1000000007'i64
 const hashMultiplier = 2654435761'i64

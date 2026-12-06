@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const flushBlockBytes = 1 shl 17
 const awaitingFirstZero = 0'i8
 const awaitingSecondZero = 1'i8

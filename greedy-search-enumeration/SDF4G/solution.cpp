@@ -65,6 +65,16 @@ static void appendU128(std::string &outBuf, u128 value) {
   }
 }
 
+static bool childFits(u128 prefix, u128 prefixLimit, u128 digit, u128 lastPlaceDigit) {
+  if (prefix < prefixLimit) {
+    return true;
+  }
+  if (prefix > prefixLimit) {
+    return false;
+  }
+  return digit <= lastPlaceDigit;
+}
+
 int main() {
   std::string inputData = readInputBytes();
   size_t scanPos = 0;
@@ -85,6 +95,8 @@ int main() {
       for (u128 digit = 1; digit <= firstTop; digit++) {
         queue.push_back(digit);
       }
+      u128 childPrefixLimit = limitVal / 10;
+      u128 lastPlaceDigit = limitVal % 10;
       size_t head = 0;
       while (head < queue.size()) {
         u128 cur = queue[head++];
@@ -92,13 +104,13 @@ int main() {
         u128 lastDigit = cur % 10;
         if (lastDigit > 0) {
           u128 lowDigit = lastDigit - 1;
-          if (cur <= (limitVal - lowDigit) / 10) {
+          if (childFits(cur, childPrefixLimit, lowDigit, lastPlaceDigit)) {
             queue.push_back(cur * 10 + lowDigit);
           }
         }
         if (lastDigit < 9) {
           u128 highDigit = lastDigit + 1;
-          if (cur <= (limitVal - highDigit) / 10) {
+          if (childFits(cur, childPrefixLimit, highDigit, lastPlaceDigit)) {
             queue.push_back(cur * 10 + highDigit);
           }
         }
@@ -106,7 +118,7 @@ int main() {
     }
   }
 
-  appendText(outBuf, "\nAilafyuU\n");
+  appendText(outBuf, "AilafyuU\n");
   if (!outBuf.empty()) {
     std::fwrite(outBuf.data(), 1, outBuf.size(), stdout);
   }

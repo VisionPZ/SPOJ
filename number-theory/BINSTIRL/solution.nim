@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 proc nextInt(inputData: string, i: var int): int =
   const firstDigitValue = 48
   while i < inputData.len and ord(inputData[i]) < firstDigitValue:

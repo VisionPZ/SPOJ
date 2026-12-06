@@ -187,6 +187,8 @@ scanPos += 1
 var cellKinds = newSeq[uint8](rowCount * columnCount)
 var startIndex = 0
 for rowIndex in 0 .. rowCount - 1:
+  while scanPos < inputData.len and inputData[scanPos] <= ' ':
+    scanPos += 1
   for columnIndex in 0 .. columnCount - 1:
     let cellIndex = rowIndex * columnCount + columnIndex
     let cellChar = inputData[scanPos + columnIndex]
@@ -197,15 +199,14 @@ for rowIndex in 0 .. rowCount - 1:
       startIndex = cellIndex
     else:
       cellKinds[cellIndex] = 0
-  scanPos += columnCount + 1
+  scanPos += columnCount
 
 var programFlags = newSeq[uint8](rowCount * columnCount)
 let programCount = nextInt(inputData, scanPos)
 for programIndex in 0 .. programCount - 1:
   let startRow = nextInt(inputData, scanPos) - 1
   let startColumn = nextInt(inputData, scanPos) - 1
-  while scanPos < inputData.len and (inputData[scanPos] == ' ' or
-        inputData[scanPos] == '\n' or inputData[scanPos] == '\r'):
+  while scanPos < inputData.len and inputData[scanPos] <= ' ':
     scanPos += 1
   let directionChar = inputData[scanPos]
   scanPos += 1

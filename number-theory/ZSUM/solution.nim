@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const firstDigitValue = 48
 const modValue = 10000007'i64
 const flushBlockBytes = 1 shl 17

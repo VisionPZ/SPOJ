@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const modulus = 106109099
 const maxTextLength = 50000
 const flushBlockBytes = 1 shl 17

@@ -6,7 +6,7 @@
 
 Draw double leading word crosses from lines holding four uppercase words. Each pair crosses at its earliest shared letter, with the two horizontal words on one line.
 
-Each input line contains four space-separated words, and a line holding a single # ends the input. Each output set repeats the input line, then draws the two vertical words around one shared line. Three spaces separate the horizontal words, and a blank line separates output sets. An impossible pair prints Unable to make two crosses.
+Input is a series of lines with four words, ended by a line holding a single #. For every line, print the four words in input order with single spaces, then draw the two vertical words around one shared baseline. Exactly three spaces separate the two horizontal words, and one blank line closes every output set. When either pair shares no letter, print Unable to make two crosses instead of the drawing.
 
 The bounds that shape the drawing:
 
@@ -15,13 +15,14 @@ The bounds that shape the drawing:
 | words per line | 4 |
 | letters per word | 1 to 10 uppercase |
 | input lines | until a line holding a single # |
+| source limit | 50000 bytes |
 | judge limit | 1000 ms, 1536 MB |
 
 The ten-letter word length bounds every printed row.
 
 Sample input:
 
-```
+```text
 MATCHES CHEESECAKE PICNIC EXCUSES
 PEANUT BANANA VACUUM GREEDY
 #
@@ -29,7 +30,7 @@ PEANUT BANANA VACUUM GREEDY
 
 Sample output:
 
-```
+```text
 MATCHES CHEESECAKE PICNIC EXCUSES
  C
  H
@@ -46,7 +47,10 @@ MATCHES   PICNIC
 
 PEANUT BANANA VACUUM GREEDY
 Unable to make two crosses
+
 ```
+
+The empty line after the last row closes the final output set.
 
 ## Idea
 
@@ -54,17 +58,20 @@ Picture each vertical word as a ribbon hanging from a hook, with the shared lett
 
 ## Why It Works
 
-1. The outer scan picks the earliest horizontal letter that occurs in the vertical word.
-2. The inner scan picks that letter's earliest position in the vertical word.
-3. The second column starts after the first horizontal word plus three spaces.
+1. The outer scan walks the horizontal letters from the left.
+2. The inner scan takes the first occurrence of that letter in the vertical word.
+3. The second column starts three cells after the first horizontal word.
 4. Letters before the shared index sit above the baseline, and later letters sit below.
 5. A missing shared letter makes the crosses impossible, so the message replaces the drawing.
+6. A blank line after each set keeps consecutive output sets separated.
 
 The names below drive the cross search and painting:
 
 | term | meaning |
 |---|---|
 | `findCrossIndex` | returns the leading shared position pair |
+| `firstCross` | first word pair and their shared cell |
+| `secondCross` | second word pair and their shared cell |
 | `firstColumn` | column of the first vertical word |
 | `rightColumn` | column of the second vertical word |
 | `aboveCount` | rows painted above the baseline |
@@ -87,9 +94,12 @@ The trace places CHEESEC above and KE below at column 1, matching the sample dra
 
 ## Code
 
-**Input and drawing helpers.** The reader joins lines, and two helpers find and paint columns.
+**Bulk input and buffered output.** One read fills `inputData`; one buffer holds output until 128 KiB.
 
 ```nim
+{.push checks: off.}
+{.passC: "-O3".}
+
 import strutils
 
 const flushBlockBytes = 1 shl 17
@@ -108,7 +118,15 @@ proc appendOutput(text: string) =
   if outputBuffer.len >= flushBlockBytes:
     stdout.write outputBuffer
     outputBuffer.setLen 0
+```
 
+The whole stream is read once, so a line read does not repeat.
+The buffer flushes only after 128 KiB of text.
+The final flush after the driver writes the remainder.
+
+**Leading cross search.** The nested scan returns the first shared cell and (-1, -1) when there is none.
+
+```nim
 proc findCrossIndex(horizontalWord: string, verticalWord: string): (int, int) =
   var horizontalIndex = 0
   while horizontalIndex < horizontalWord.len:
@@ -119,7 +137,15 @@ proc findCrossIndex(horizontalWord: string, verticalWord: string): (int, int) =
       verticalIndex += 1
     horizontalIndex += 1
   return (-1, -1)
+```
 
+The outer loop fixes the horizontal index.
+The inner loop fixes the vertical index.
+Returning at the first match gives the leading cell.
+
+**Row painting.** A zero character marks an absent word, and trailing spaces never print.
+
+```nim
 proc appendCrossRow(leftColumn: int, leftCharacter: char, rightColumn: int, rightCharacter: char) =
   var row = repeat(' ', rowCells)
   var lastColumn = -1
@@ -135,15 +161,14 @@ proc appendCrossRow(leftColumn: int, leftCharacter: char, rightColumn: int, righ
   appendOutput("\n")
 ```
 
-The nested scan checks horizontal letters in order.
-The pair (-1, -1) signals a missing shared letter.
-Each painted row stops at its last occupied cell.
+`appendCrossRow` writes one drawing row.
+A zero character means the word has no letter on that row.
+Only the cells up to the last painted column leave the buffer.
 
-**Line parsing.** Trimming and tokenising yield the four words or end the input.
+**Word echo, placement, and drawing.** Four words print with single spaces, then both columns paint on one baseline.
 
 ```nim
 var scanPos = 0
-var setNumber = 0
 while scanPos < inputData.len:
   var lineStart = scanPos
   while scanPos < inputData.len and inputData[scanPos] != '\n':
@@ -153,6 +178,8 @@ while scanPos < inputData.len:
     scanPos += 1
   while lineEnd > lineStart and (inputData[lineEnd - 1] == '\r' or inputData[lineEnd - 1] == ' ' or inputData[lineEnd - 1] == '\t'):
     lineEnd -= 1
+  while lineStart < lineEnd and (inputData[lineStart] == ' ' or inputData[lineStart] == '\t'):
+    lineStart += 1
   if lineEnd == lineStart:
     continue
   if lineEnd - lineStart == 1 and inputData[lineStart] == '#':
@@ -172,24 +199,20 @@ while scanPos < inputData.len:
   if words.len != 4:
     continue
 
-  if setNumber > 0:
-    appendOutput("\n")
-  setNumber += 1
-  appendOutput(inputData[lineStart ..< lineEnd])
+  appendOutput(words[0])
+  appendOutput(" ")
+  appendOutput(words[1])
+  appendOutput(" ")
+  appendOutput(words[2])
+  appendOutput(" ")
+  appendOutput(words[3])
   appendOutput("\n")
-```
 
-Trailing carriage returns and spaces are trimmed.
-A single # stops the whole input.
-Sets after the first get one leading blank line.
-
-**Cross placement.** Two leading pairs set the columns, and rows fill both sides.
-
-```nim
   let firstCross = findCrossIndex(words[0], words[1])
   let secondCross = findCrossIndex(words[2], words[3])
   if firstCross[0] < 0 or secondCross[0] < 0:
     appendOutput("Unable to make two crosses\n")
+    appendOutput("\n")
     continue
 
   let firstColumn = firstCross[0]
@@ -224,13 +247,15 @@ Sets after the first get one leading blank line.
     let rightCharacter = if secondIndex < words[3].len: words[3][secondIndex] else: chr(0)
     appendCrossRow(firstColumn, leftCharacter, rightColumn, rightCharacter)
     rowOffset += 1
+  appendOutput("\n")
 stdout.write outputBuffer
 outputBuffer.setLen 0
 ```
 
-The second column starts three cells past the first word.
-Above rows and below rows use the same column positions.
-The final write drains the remaining buffer.
+A blank line is skipped, and a trimmed line holding only # ends the input.
+Words split on spaces and tabs, four at a time.
+Every set ends with one blank line, including the last.
+The two vertical columns share the baseline row.
 
 ## Complexity
 
@@ -239,8 +264,8 @@ Each line pays one bounded search and one bounded painting pass.
 | phase | time | space |
 |---|---|---|
 | input read | one pass over the input text | one input string |
-| cross search | at most 100 letter comparisons per pair | four word slices |
-| painting | at most ten rows per set | one fixed row template |
+| cross search | at most 100 letter comparisons per pair | four word strings |
+| painting | at most nineteen rows per set | one fixed row buffer |
 
 The word length keeps both the search and the painted rows small.
 

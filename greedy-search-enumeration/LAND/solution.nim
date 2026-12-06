@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 import math
 
 const flushBlockBytes = 1 shl 17
@@ -34,39 +37,39 @@ proc pellSolution(doubledArea: int64): (int64, int64) =
   var partialNumerator = int64(0)
   var partialDenominator = int64(1)
   var partialQuotient = rootArea
-  var prevPrevNumerator = int64(0)
-  var prevPrevDenominator = int64(1)
-  var prevNumerator = int64(1)
-  var prevDenominator = int64(0)
-  var currentNumerator = rootArea
-  var currentDenominator = int64(1)
   var periodLength = 0
   while true:
     partialNumerator = partialDenominator * partialQuotient - partialNumerator
     partialDenominator = (doubledArea - partialNumerator * partialNumerator) div partialDenominator
     partialQuotient = (rootArea + partialNumerator) div partialDenominator
-    prevPrevNumerator = prevNumerator
-    prevPrevDenominator = prevDenominator
-    prevNumerator = currentNumerator
-    prevDenominator = currentDenominator
-    currentNumerator = partialQuotient * prevNumerator + prevPrevNumerator
-    currentDenominator = partialQuotient * prevDenominator + prevPrevDenominator
     periodLength += 1
     if partialQuotient == 2 * rootArea:
       break
-  if periodLength mod 2 == 0:
-    return (prevNumerator, prevDenominator)
-  for stepIndex in 1 .. periodLength - 1:
-    partialNumerator = partialDenominator * partialQuotient - partialNumerator
-    partialDenominator = (doubledArea - partialNumerator * partialNumerator) div partialDenominator
-    partialQuotient = (rootArea + partialNumerator) div partialDenominator
+  var neededTermCount = periodLength
+  if periodLength mod 2 == 1:
+    neededTermCount = 2 * periodLength
+
+  partialNumerator = 0
+  partialDenominator = 1
+  partialQuotient = rootArea
+  var prevPrevNumerator = int64(0)
+  var prevPrevDenominator = int64(1)
+  var prevNumerator = int64(1)
+  var prevDenominator = int64(0)
+  var termIndex = 0
+  while termIndex < neededTermCount:
+    if termIndex > 0:
+      partialNumerator = partialDenominator * partialQuotient - partialNumerator
+      partialDenominator = (doubledArea - partialNumerator * partialNumerator) div partialDenominator
+      partialQuotient = (rootArea + partialNumerator) div partialDenominator
+    let nextNumerator = partialQuotient * prevNumerator + prevPrevNumerator
+    let nextDenominator = partialQuotient * prevDenominator + prevPrevDenominator
     prevPrevNumerator = prevNumerator
     prevPrevDenominator = prevDenominator
-    prevNumerator = currentNumerator
-    prevDenominator = currentDenominator
-    currentNumerator = partialQuotient * prevNumerator + prevPrevNumerator
-    currentDenominator = partialQuotient * prevDenominator + prevPrevDenominator
-  return (currentNumerator, currentDenominator)
+    prevNumerator = nextNumerator
+    prevDenominator = nextDenominator
+    termIndex += 1
+  return (prevNumerator, prevDenominator)
 
 var outputBuffer = ""
 

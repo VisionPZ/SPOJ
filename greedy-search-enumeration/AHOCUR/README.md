@@ -207,7 +207,7 @@ Only listed valid letters enter the later loops.
 **Failure links and transitions.** A breadth-first pass fills failure links, then every state gets a full transition row.
 
 ```nim
-var queue = newSeq[int](nodes.len)
+  var queue = newSeq[int](nodes.len)
   var queueHead = 0
   var queueTail = 0
   for letterIndex in 0 .. alphabetSize - 1:
@@ -234,8 +234,10 @@ var queue = newSeq[int](nodes.len)
       queueTail += 1
 
   var hasMatch = newSeq[bool](nodes.len)
-  for state in 0 .. nodes.len - 1:
-    hasMatch[state] = nodes[state].terminal or (state != 0 and hasMatch[nodes[state].failure])
+  hasMatch[0] = nodes[0].terminal
+  for orderIndex in 0 .. queueTail - 1:
+    let state = queue[orderIndex]
+    hasMatch[state] = nodes[state].terminal or hasMatch[nodes[state].failure]
 
   var transition = newSeq[array[alphabetSize, int]](nodes.len)
   for state in 0 .. nodes.len - 1:
@@ -247,8 +249,6 @@ var queue = newSeq[int](nodes.len)
         transition[state][letterIndex] = 0
       else:
         transition[state][letterIndex] = nodes[currentNode].next[letterIndex]
-
-  
 ```
 
 The breadth-first order guarantees a failure target is ready.

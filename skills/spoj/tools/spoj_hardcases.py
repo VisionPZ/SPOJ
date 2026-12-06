@@ -17,16 +17,30 @@ CASE_CLASSES = (
     ("03_boundary", "minimum, maximum and off-by-one values"),
     ("04_structured", "sorted, reverse, all-equal, duplicate, alternating"),
     ("05_adversarial", "worst legal shape for the algorithm"),
-    ("06_random", "seeded random, at least 16 seeds"),
+    ("06_random", "seeded random, at least 32 seeds"),
     ("07_exhaustive", "every input in a small exhaustive space"),
     ("08_max_input", "legal maximum input size"),
     ("09_max_output", "legal maximum output size"),
     ("10_format", "blank lines, spare spaces, case layout"),
     ("11_state", "repeated cases that expose leaked state"),
     ("12_numeric", "numeric extremes and overflow boundaries"),
+    ("13_long_run", "legal maximum repeated many times"),
+    ("14_extreme", "combined maxima in one legal case"),
+    ("15_envelope", "EOF, leading zeros, tabs, CRLF, trailing spaces"),
+    ("16_recursion", "deepest legal recursion or chain"),
+    ("17_memory", "largest legal allocation"),
+    ("18_precision", "rounding boundaries and long arithmetic chains"),
+    ("19_collision", "anti-hash and clustered keys"),
+    ("20_heuristic_trap", "legal case where a greedy choice is wrong"),
 )
+BASE_CLASSES = tuple(name for name, _ in CASE_CLASSES[:12])
+EXTENDED_CLASSES = tuple(name for name, _ in CASE_CLASSES[12:])
+MANDATORY_EXTENDED = ("13_long_run", "14_extreme", "15_envelope")
+OPTIONAL_EXTENDED = ("16_recursion", "17_memory", "18_precision",
+                     "19_collision", "20_heuristic_trap")
 REQUIRED = tuple(name for name, _ in CASE_CLASSES)
 MAX_TOTAL_BYTES = 64 * 1024 * 1024
+GENERIC_SKIP_REASONS = {"n/a", "na", "none", "not applicable", "no", "skip"}
 
 
 def digest(text):
@@ -38,33 +52,66 @@ def digest_bytes(data):
 
 
 def normalized(text):
+    if not text:
+        return ""
     return text if text.endswith("\n") else text + "\n"
 
 
+def _valid_skip_reason(reason):
+    if not isinstance(reason, str):
+        return False
+    cleaned = reason.strip().lower()
+    return len(cleaned) >= 20 and cleaned not in GENERIC_SKIP_REASONS
+
+
 class Suite:
-    def __init__(self, code, oracle, root, min_random_seeds=16,
-                 max_total_bytes=MAX_TOTAL_BYTES):
+    def __init__(self, code, oracle, root, min_random_seeds=None,
+                 max_total_bytes=MAX_TOTAL_BYTES, level=1,
+                 max_input_bytes=None, max_output_bytes=None):
+        if level not in (1, 2):
+            raise ValueError(f"{code}: suite level must be 1 or 2")
         self.code = code
         self.oracle = oracle
         self.root = Path(root)
-        self.min_random_seeds = min_random_seeds
+        self.level = level
         self.max_total_bytes = max_total_bytes
+        self.max_input_bytes = max_input_bytes
+        self.max_output_bytes = max_output_bytes
+        if min_random_seeds is None:
+            min_random_seeds = 32 if level == 2 else 16
+        self.min_random_seeds = min_random_seeds
         self.cases = []
         self.skips = {}
         self.input_hashes = {}
 
+    def required_classes(self):
+        return REQUIRED if self.level == 2 else BASE_CLASSES
+
     def skip(self, cls, reason):
         if cls not in REQUIRED:
             raise ValueError(f"unknown class {cls}")
-        self.skips[cls] = reason
+        if cls not in self.required_classes():
+            raise ValueError(f"{self.code}: class {cls} is not part of level {self.level}")
+        if cls in MANDATORY_EXTENDED:
+            raise ValueError(f"{self.code}: class {cls} cannot be skipped")
+        if not _valid_skip_reason(reason):
+            raise ValueError(
+                f"{self.code}: skip reason for {cls} must be at least 20 "
+                "characters and name the statement feature making it impossible")
+        self.skips[cls] = reason.strip()
 
-    def add(self, cls, label, text, seed=""):
+    def add(self, cls, label, text, seed="", expected=None, raw=False):
         if cls not in REQUIRED:
             raise ValueError(f"unknown class {cls}")
+        if cls not in self.required_classes():
+            raise ValueError(
+                f"{self.code}: class {cls} needs suite level 2, not level {self.level}")
         if cls in self.skips:
             raise ValueError(f"class {cls} is skipped and cannot take cases")
-        body = normalized(text)
-        expected = normalized(self.oracle(body))
+        body = text if raw else normalized(text)
+        expected_text = self.oracle(body) if expected is None else expected
+        if not raw:
+            expected_text = normalized(expected_text)
         name = f"{cls}_{label}" if label else cls
         key = digest(body)
         if key in self.input_hashes:
@@ -75,7 +122,7 @@ class Suite:
             "name": name,
             "class": cls,
             "text": body,
-            "expected": expected,
+            "expected": expected_text,
             "seed": str(seed),
         })
 
@@ -90,7 +137,9 @@ class Suite:
     def sample(self, text):
         self.add("01_sample", "sample", text)
 
-    def random_cases(self, make_block, seeds=16, per_seed=50):
+    def random_cases(self, make_block, seeds=None, per_seed=50):
+        if seeds is None:
+            seeds = self.min_random_seeds
         if seeds < self.min_random_seeds:
             raise ValueError(
                 f"{self.code}: {seeds} random seeds is below the mandatory "
@@ -105,10 +154,55 @@ class Suite:
 
     def coverage(self):
         present = {case["class"] for case in self.cases}
-        missing = [cls for cls in REQUIRED if cls not in present and cls not in self.skips]
+        missing = [cls for cls in self.required_classes()
+                   if cls not in present and cls not in self.skips]
         return present, missing
 
+    def random_seed_count(self):
+        seeds = {case["seed"] for case in self.cases
+                 if case["class"] == "06_random" and case["seed"]}
+        return len(seeds)
+
+    def _check_level_two(self):
+        if self.level != 2:
+            return
+        if self.max_input_bytes is None or self.max_input_bytes <= 0:
+            raise ValueError(f"{self.code}: level 2 needs max_input_bytes")
+        if self.max_output_bytes is None or self.max_output_bytes <= 0:
+            raise ValueError(f"{self.code}: level 2 needs max_output_bytes")
+        present = {case["class"] for case in self.cases}
+        for cls in MANDATORY_EXTENDED:
+            if cls not in present:
+                raise ValueError(f"{self.code}: mandatory class {cls} is missing")
+        for cls in OPTIONAL_EXTENDED:
+            if cls not in present and cls not in self.skips:
+                raise ValueError(f"{self.code}: class {cls} is neither present nor skipped")
+        seeds = self.random_seed_count()
+        if seeds < 32:
+            raise ValueError(
+                f"{self.code}: {seeds} random seeds, level 2 needs at least 32")
+        random_cases = sum(1 for case in self.cases if case["class"] == "06_random")
+        if random_cases < 32:
+            raise ValueError(
+                f"{self.code}: {random_cases} random cases, level 2 needs at least 32")
+        if len(self.cases) < 60:
+            raise ValueError(
+                f"{self.code}: {len(self.cases)} cases, level 2 needs at least 60")
+        max_input = max((len(case["text"].encode("utf-8")) for case in self.cases),
+                        default=0)
+        max_output = max((len(case["expected"].encode("utf-8")) for case in self.cases),
+                         default=0)
+        if max_input * 10 < self.max_input_bytes * 9:
+            raise ValueError(
+                f"{self.code}: largest input {max_input} bytes is below 90% of "
+                f"the {self.max_input_bytes} byte target")
+        if max_output * 10 < self.max_output_bytes * 9:
+            raise ValueError(
+                f"{self.code}: largest output {max_output} bytes is below 90% of "
+                f"the {self.max_output_bytes} byte target")
+
     def write(self):
+        self._check_level_two()
         present, missing = self.coverage()
         if missing:
             raise ValueError(f"{self.code}: missing mandatory classes {missing}")
@@ -154,15 +248,23 @@ class Suite:
             f"{row['output_bytes']}\t{row['input_sha256']}\t"
             f"{row['output_sha256']}\n" for row in rows)
         (input_dir / "MANIFEST.tsv").write_text(tsv, encoding="utf-8")
+        max_input = max((row["bytes"] for row in rows), default=0)
+        max_output = max((row["output_bytes"] for row in rows), default=0)
         report = {
             "code": self.code,
             "generator": "bin/spoj_hardcases.py",
+            "suite_level": self.level,
+            "random_seed_count": self.random_seed_count(),
             "classes": [{"name": name, "purpose": purpose} for name, purpose in CASE_CLASSES],
             "skips": self.skips,
             "case_count": len(rows),
             "unique_inputs": len(self.input_hashes),
             "total_input_bytes": total_in,
             "total_output_bytes": total_out,
+            "max_input_bytes": max_input,
+            "max_output_bytes": max_output,
+            "max_input_target": self.max_input_bytes,
+            "max_output_target": self.max_output_bytes,
             "cases": rows,
         }
         (input_dir / "MANIFEST.json").write_text(
@@ -178,7 +280,8 @@ def read_manifest(root):
 
 
 def audit(root, min_classes=12, min_cases=12, quiet=False,
-          min_max_input=4096, min_max_output=1024):
+          min_max_input=4096, min_max_output=1024,
+          require_extended=False, min_random_seeds=16):
     root = Path(root)
     report = read_manifest(root)
     errors = []
@@ -211,9 +314,14 @@ def audit(root, min_classes=12, min_cases=12, quiet=False,
         warnings.append(f"duplicate case bytes: {', '.join(names)}")
     present = {case["class"] for case in report.get("cases", [])}
     skips = report.get("skips", {})
-    missing = [cls for cls, _ in CASE_CLASSES if cls not in present and cls not in skips]
-    if len(present) < min_classes:
-        errors.append(f"only {len(present)} classes, need {min_classes}")
+    level = report.get("suite_level", 1)
+    extended = require_extended or level >= 2
+    covered = present | set(skips)
+    required_classes = CASE_CLASSES if extended else CASE_CLASSES[:12]
+    missing = [cls for cls, _ in required_classes
+               if cls not in present and cls not in skips]
+    if len(covered if extended else present) < min_classes:
+        errors.append(f"only {len(covered if extended else present)} classes, need {min_classes}")
     if missing:
         errors.append(f"missing classes {missing}")
     if len(report.get("cases", [])) < min_cases:
@@ -226,9 +334,37 @@ def audit(root, min_classes=12, min_cases=12, quiet=False,
         warnings.append(f"largest input is {max_input} bytes")
     if max_output < min_max_output:
         warnings.append(f"largest output is {max_output} bytes")
+    if require_extended:
+        if level < 2:
+            errors.append(f"suite level {level}, need level 2")
+        for cls in MANDATORY_EXTENDED:
+            if cls not in present:
+                errors.append(f"mandatory class {cls} is missing")
+        for cls in OPTIONAL_EXTENDED:
+            if cls not in present:
+                reason = skips.get(cls, "")
+                if not _valid_skip_reason(reason):
+                    errors.append(f"class {cls} is missing without a specific skip reason")
+        seeds = report.get("random_seed_count")
+        if seeds is None:
+            seeds = len({case.get("seed") for case in report.get("cases", [])
+                         if case.get("class") == "06_random" and case.get("seed")})
+        if seeds < max(32, min_random_seeds):
+            errors.append(f"only {seeds} random seeds, need 32")
+        target_in = report.get("max_input_target")
+        target_out = report.get("max_output_target")
+        if target_in and max_input * 10 < target_in * 9:
+            errors.append(
+                f"largest input {max_input} bytes is below 90% of the {target_in} target")
+        if target_out and max_output * 10 < target_out * 9:
+            errors.append(
+                f"largest output {max_output} bytes is below 90% of the {target_out} target")
     if not quiet:
-        print(f"manifest classes={len(present)} cases={len(report.get('cases', []))} "
-              f"unique={len(seen)} in={report.get('total_input_bytes', 0)}B "
+        covered = len(present) + len([cls for cls in skips if cls not in present])
+        print(f"manifest level={level} classes={len(present)} "
+              f"covered={covered} cases={len(report.get('cases', []))} "
+              f"unique={len(seen)} seeds={report.get('random_seed_count', 0)} "
+              f"in={report.get('total_input_bytes', 0)}B "
               f"out={report.get('total_output_bytes', 0)}B")
         for warning in warnings:
             print(f"WARN {warning}")

@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const
   maxSamples = 100
   maxPolygonVertices = maxSamples + 8

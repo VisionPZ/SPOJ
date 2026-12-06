@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const flushBlockBytes = 1 shl 17
 const flavorWords = 16
 
@@ -84,6 +87,17 @@ for level in 1 .. liftLevels - 1:
     jumpBits[currentSlot + 15] = jumpBits[previousSlot + 15] or jumpBits[ancestorSlot + 15]
 
 var queryWords = newSeq[uint64](flavorWords)
+var fullWords = newSeq[uint64](flavorWords)
+for wordIndex in 0 .. flavorWords - 1:
+  fullWords[wordIndex] = 0xFFFFFFFFFFFFFFFF'u64
+let lastFlavorBits = flavorCount - (flavorWords - 1) * 64
+fullWords[flavorWords - 1] = (1'u64 shl lastFlavorBits) - 1'u64
+
+proc allFlavorsFound(): bool =
+  for wordIndex in 0 .. flavorWords - 1:
+    if queryWords[wordIndex] != fullWords[wordIndex]:
+      return false
+  return true
 
 proc mergeJump(jumpSlot: int) =
   let baseSlot = jumpSlot * flavorWords
@@ -126,21 +140,26 @@ proc findCommonAncestor(firstNode, secondNode: int): int =
       nodeRight = rightParent
   return parentNodes[nodeLeft]
 
-proc addUpwardPath(startNode, stopNode: int) =
+proc addUpwardPath(startNode, stopNode: int): bool =
   var currentNode = startNode
   var depthGap = depths[currentNode] - depths[stopNode]
-  var level = 0
-  while depthGap > 0:
-    if (depthGap and 1) == 1:
+  var level = liftLevels - 1
+  while depthGap > 0 and level >= 0:
+    if ((depthGap shr level) and 1) == 1:
       mergeJump(currentNode * liftLevels + level)
       currentNode = ancestors[currentNode * liftLevels + level]
-    depthGap = depthGap shr 1
-    level += 1
+      depthGap -= 1 shl level
+      if allFlavorsFound():
+        return true
+    level -= 1
+  return false
 
 proc addWholePath(firstNode, secondNode: int) =
   let meetingNode = findCommonAncestor(firstNode, secondNode)
-  addUpwardPath(firstNode, meetingNode)
-  addUpwardPath(secondNode, meetingNode)
+  if addUpwardPath(firstNode, meetingNode):
+    return
+  if addUpwardPath(secondNode, meetingNode):
+    return
   let meetingFlavor = flavors[meetingNode]
   let wordOffset = meetingFlavor div 64
   queryWords[wordOffset] = queryWords[wordOffset] or (1'u64 shl (meetingFlavor mod 64))
@@ -169,8 +188,10 @@ for queryIndex in 0 .. queryCount - 1:
   queryWords[14] = 0'u64
   queryWords[15] = 0'u64
   addWholePath(firstBegin, firstEnd)
-  addWholePath(secondBegin, secondEnd)
-  addWholePath(thirdBegin, thirdEnd)
+  if not allFlavorsFound():
+    addWholePath(secondBegin, secondEnd)
+    if not allFlavorsFound():
+      addWholePath(thirdBegin, thirdEnd)
   var distinctFlavors = 0
   for wordIndex in 0 .. flavorWords - 1:
     distinctFlavors += countBits(queryWords[wordIndex])

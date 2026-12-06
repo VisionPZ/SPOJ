@@ -225,14 +225,15 @@ var childLists = newSeq[seq[int]](0)
 var sweepLength: int64 = 0
 var longCount: int64 = 0
 
-proc notifyParent(childNode: int)
-
 proc notifyParent(childNode: int) =
-  let parentNode = parentNodeOf(childNode)
-  if parentNode == -1:
-    return
-  activeChildren[parentNode] -= 1
-  if activeChildren[parentNode] == 0 and nodeStates[parentNode] == 0:
+  var currentNode = childNode
+  while true:
+    let parentNode = parentNodeOf(currentNode)
+    if parentNode == -1:
+      break
+    activeChildren[parentNode] -= 1
+    if activeChildren[parentNode] != 0 or nodeStates[parentNode] != 0:
+      break
     var bestArrival: int64 = high(int64)
     for downstreamNode in childLists[parentNode]:
       let arriving = flowLengths[downstreamNode] + edgeLengths[downstreamNode]
@@ -244,22 +245,16 @@ proc notifyParent(childNode: int) =
       nodeStates[parentNode] = 1
       longCount += 1
       pushEvent(arrivingAtParent, parentNode)
+      break
     else:
       nodeStates[parentNode] = 2
-      notifyParent(parentNode)
+      currentNode = parentNode
 
-var outputBuffer = ""
-
-proc appendOutput(text: string) =
-  outputBuffer.add text
-  if outputBuffer.len >= flushBlockBytes:
-    stdout.write outputBuffer
-    outputBuffer.setLen 0
 ```
 
 Each source starts with one flip at its section length.
 A confluence reading takes the shortest arriving stream.
-The parent learns about a change through the recursive notification.
+The parent learns about a change through a loop that climbs the chain.
 
 **Sweep and output.** The driver orders sources by length and answers each at its threshold.
 

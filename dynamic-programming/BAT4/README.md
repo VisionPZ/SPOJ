@@ -4,17 +4,18 @@
 
 ## Problem
 
-A flyer crosses a square grid of buildings from the top-left cell to the bottom-right cell. Moves go only right or down, and vertical travel costs one time unit per height unit.
+A flyer crosses an N by N grid of building heights from the top-left cell to the bottom-right cell. It moves only right or down. Each move spends one time unit per unit of height change, up or down.
 
-Each case gives the grid size N and time budget M, followed by N rows of N heights. Print `YES : D T` when a route exists, where D is the smallest maximum single climb and T is the time left. Print `NO` when no route leaves time.
+Every route has a step size: its largest single height change. The flyer first makes that step size as small as possible. Among routes with that best step size, he wants the most time left, which means the least total time spent. The first hop onto the top-left building costs its height and counts as a step.
+
+The output is `YES : D T`, where D is the smallest step size and T is the time left. When the trip spends the whole budget, the answer is `NO`.
 
 | item | bound |
 |---|---|
 | grid size N | 1 to 20 |
 | time budget M | 1 to 100 |
+| building height | 0 to 1023 |
 | judge limit | 1000 ms, 1536 MB |
-
-The maximum climb has priority over the remaining time.
 
 Sample input:
 
@@ -34,50 +35,48 @@ YES : 2 32
 
 ## Idea
 
-Picture a hiker choosing the gentlest steepest step, like picking the easiest rung on a ladder.
+A route is rated by its steepest step, like a staircase rated by its tallest riser. A minimax sweep finds the smallest rating for each cell. A cheapest-route sweep then finds the least travel time that respects the final rating.
 
-A minimax DP finds the smallest possible worst climb to every cell. A second DP marks which total travel times are reachable without exceeding that worst climb. The largest reachable time gives the least time left.
-
-Testing every climb limit and every path costs far more than two grid sweeps.
-
-The two-stage DP keeps climb quality ahead of time.
+Each cell is read twice, so one case costs O(N^2). Walking every route would visit a binomial number of paths.
 
 ## Why It Works
 
-1. A right or down move is the only way to advance.
-2. A move's travel time is the absolute height difference.
-3. A move's climb is the positive height difference.
-4. The minimax value of a cell is the smallest worst climb over its routes.
-5. A route with worst climb D uses only moves whose climb is at most D.
-6. The time DP records reachable arrival times below the budget.
-7. The largest reachable time leaves the smallest positive remainder.
+1. Moves go only right or down, so both predecessors of a cell are ready before it is read.
+2. A move costs the absolute height difference.
+3. A route's rating is its largest single move, first hop included.
+4. A cell rating is the smaller of its two predecessor ratings, raised to the incoming step.
+5. The bottom-right rating is the smallest rating any route can have.
+6. The first hop sets a floor, so the reported D is at least the height of the top-left cell.
+7. With D fixed, the second sweep keeps the cheapest arrival per cell and skips every step above D.
+8. The cheapest arrival leaves the most time on the clock.
+9. A route that spends the whole budget leaves no time, and that route prints `NO`.
 
 | term | meaning |
 |---|---|
-| `minimumClimbs` | smallest worst climb needed to reach each cell |
-| `targetClimb` | worst climb at the destination |
-| `reachableTimes` | arrival times possible under that climb |
-| `timeBudget` | starting time M |
-| `latestArrival` | largest reachable time below the budget |
-
-A flat grid gives zero climb and zero travel time.
+| `climbLimits` | best rating to reach each cell |
+| `worstClimb` | rating of the whole route, at least the first hop |
+| `shortestTimes` | least travel time to each cell under the rating |
+| `travelTime` | first hop plus the least travel time |
+| `timeBudget` | starting budget M |
 
 A script trace uses the sample grid and budget 40:
 
 ```
-minimax climb grid  0 2 2
-                    2 2 2
-                    2 2 2
-target climb        2
-best route time     2 + 2 + 2 + 2 = 8
-time left           40 - 8 = 32
+rating grid    0 2 2
+               2 2 2
+               2 2 2
+route rating   2
+cheapest steps 2 + 1 + 1 + 2 = 6
+first hop      2
+travel time    2 + 6 = 8
+time left      40 - 8 = 32
 ```
 
 The trace reproduces the sample output `YES : 2 32`.
 
 ## Code
 
-**Input and minimax sweep.** The reader loads heights and ranks each cell's worst climb.
+**Input, output and integer scan.** One read of stdin, one growing buffer, one final flush.
 
 ```nim
 const flushBlockBytes = 1 shl 17
@@ -107,7 +106,13 @@ proc appendOutput(text: string) =
   if outputBuffer.len >= flushBlockBytes:
     stdout.write outputBuffer
     outputBuffer.setLen 0
+```
 
+The scanner has no sign branch, and every value is non-negative. The buffer flushes at 128 KiB.
+
+**Case read and rating sweep.** Each cell combines both predecessor ratings with the step into it.
+
+```nim
 let caseCount = nextInt(inputData, scanPos)
 for caseIndex in 0 .. caseCount - 1:
   let gridSize = nextInt(inputData, scanPos)
@@ -117,105 +122,97 @@ for caseIndex in 0 .. caseCount - 1:
     buildingHeights[rowIndex] = newSeq[int](gridSize)
     for colIndex in 0 .. gridSize - 1:
       buildingHeights[rowIndex][colIndex] = nextInt(inputData, scanPos)
-  var minimumClimbs = newSeq[seq[int]](gridSize)
+  var climbLimits = newSeq[seq[int]](gridSize)
   for rowIndex in 0 .. gridSize - 1:
-    minimumClimbs[rowIndex] = newSeq[int](gridSize)
+    climbLimits[rowIndex] = newSeq[int](gridSize)
   for rowIndex in 0 .. gridSize - 1:
     for colIndex in 0 .. gridSize - 1:
       if rowIndex == 0 and colIndex == 0:
-        minimumClimbs[rowIndex][colIndex] = 0
+        climbLimits[rowIndex][colIndex] = 0
       else:
         var bestClimb = unreachableCost
         if rowIndex > 0:
-          let heightRise = buildingHeights[rowIndex][colIndex] - buildingHeights[rowIndex - 1][colIndex]
-          var climbHere = minimumClimbs[rowIndex - 1][colIndex]
-          if heightRise > climbHere:
-            climbHere = heightRise
-          if climbHere < bestClimb:
-            bestClimb = climbHere
+          var stepSize = buildingHeights[rowIndex][colIndex] - buildingHeights[rowIndex - 1][colIndex]
+          if stepSize < 0:
+            stepSize = -stepSize
+          var candidate = climbLimits[rowIndex - 1][colIndex]
+          if stepSize > candidate:
+            candidate = stepSize
+          if candidate < bestClimb:
+            bestClimb = candidate
         if colIndex > 0:
-          let heightRise = buildingHeights[rowIndex][colIndex] - buildingHeights[rowIndex][colIndex - 1]
-          var climbHere = minimumClimbs[rowIndex][colIndex - 1]
-          if heightRise > climbHere:
-            climbHere = heightRise
-          if climbHere < bestClimb:
-            bestClimb = climbHere
-        minimumClimbs[rowIndex][colIndex] = bestClimb
-  let targetClimb = minimumClimbs[gridSize - 1][gridSize - 1]
+          var stepSize = buildingHeights[rowIndex][colIndex] - buildingHeights[rowIndex][colIndex - 1]
+          if stepSize < 0:
+            stepSize = -stepSize
+          var candidate = climbLimits[rowIndex][colIndex - 1]
+          if stepSize > candidate:
+            candidate = stepSize
+          if candidate < bestClimb:
+            bestClimb = candidate
+        climbLimits[rowIndex][colIndex] = bestClimb
+  var worstClimb = climbLimits[gridSize - 1][gridSize - 1]
+  if buildingHeights[0][0] > worstClimb:
+    worstClimb = buildingHeights[0][0]
 ```
 
-Each cell reads its upper and left neighbor.
-The larger of climb and neighbor value is the local cost.
-The smaller of the two neighbor costs wins.
+The start cell carries no step. The first hop lifts the final rating to at least its height.
 
-**Reachable-time sweep.** The second pass tracks travel times under the chosen climb.
+**Cheapest-route sweep and answer.** Each reachable cell relaxes its two successors.
 
 ```nim
-  let slotStride = timeBudget
-  var reachableTimes = newSeq[bool](gridSize * gridSize * timeBudget)
-  for slotIndex in 0 .. reachableTimes.len - 1:
-    reachableTimes[slotIndex] = false
-  reachableTimes[0] = true
+  var shortestTimes = newSeq[seq[int]](gridSize)
+  for rowIndex in 0 .. gridSize - 1:
+    shortestTimes[rowIndex] = newSeq[int](gridSize)
+    for colIndex in 0 .. gridSize - 1:
+      shortestTimes[rowIndex][colIndex] = unreachableCost
+  shortestTimes[0][0] = 0
   for rowIndex in 0 .. gridSize - 1:
     for colIndex in 0 .. gridSize - 1:
-      for spentTime in 0 .. timeBudget - 1:
-        let sourceSlot = (rowIndex * gridSize + colIndex) * slotStride + spentTime
-        if not reachableTimes[sourceSlot]:
+      let spentTime = shortestTimes[rowIndex][colIndex]
+      if spentTime == unreachableCost:
+        continue
+      for successor in 0 .. 1:
+        var nextRow = rowIndex
+        var nextCol = colIndex
+        if successor == 0:
+          nextRow += 1
+        else:
+          nextCol += 1
+        if nextRow >= gridSize or nextCol >= gridSize:
           continue
-        for successor in 0 .. 1:
-          var nextRow = rowIndex
-          var nextCol = colIndex
-          if successor == 0:
-            nextRow += 1
-          else:
-            nextCol += 1
-          if nextRow >= gridSize or nextCol >= gridSize:
-            continue
-          let heightStep = buildingHeights[nextRow][nextCol] - buildingHeights[rowIndex][colIndex]
-          if heightStep > targetClimb:
-            continue
-          var travelCost = heightStep
-          if travelCost < 0:
-            travelCost = -travelCost
-          let nextTime = spentTime + travelCost
-          if nextTime < timeBudget:
-            let targetSlot = (nextRow * gridSize + nextCol) * slotStride + nextTime
-            reachableTimes[targetSlot] = true
-  var latestArrival = -1
-  for spentTime in 0 .. timeBudget - 1:
-    let targetSlot = ((gridSize - 1) * gridSize + gridSize - 1) * slotStride + spentTime
-    if reachableTimes[targetSlot]:
-      latestArrival = spentTime
-  if latestArrival < 0:
+        var stepSize = buildingHeights[nextRow][nextCol] - buildingHeights[rowIndex][colIndex]
+        if stepSize < 0:
+          stepSize = -stepSize
+        if stepSize > worstClimb:
+          continue
+        let candidate = spentTime + stepSize
+        if candidate < shortestTimes[nextRow][nextCol]:
+          shortestTimes[nextRow][nextCol] = candidate
+  let travelTime = buildingHeights[0][0] + shortestTimes[gridSize - 1][gridSize - 1]
+  if travelTime >= timeBudget:
     appendOutput("NO")
   else:
-    appendOutput("YES : " & $targetClimb & " " & $(timeBudget - latestArrival))
+    appendOutput("YES : " & $worstClimb & " " & $(timeBudget - travelTime))
   outputBuffer.add '\n'
 stdout.write outputBuffer
 outputBuffer.setLen 0
 ```
 
-One flat slot table stores all cell and time pairs.
-Moves with a larger climb are rejected.
-Only arrival times below the budget are kept.
+Steps above the rating are skipped. `travelTime` adds the first hop, and the budget check answers `NO` when no time would remain.
 
 ## Complexity
 
-Both sweeps visit every cell and every allowed time.
-
 | phase | time | space |
 |---|---|---|
-| input read | one pass over heights | one input string |
-| minimax sweep | one pass over cells | N by N values |
-| time sweep | M times N by N states | M by N by N flags |
-
-The time table holds at most 40000 flags.
+| input read | one pass over the heights | one input string |
+| rating sweep | one pass over N by N cells | N by N values |
+| cheapest sweep | one pass over N by N cells | N by N values |
 
 | measure | Big O |
 |---|---|
-| time per case | O(M * N^2) |
-| space per case | O(M * N^2) |
+| time per case | O(N^2) |
+| space per case | O(N^2) |
 
-Walking every path would enumerate a binomial number of routes.
+Walking every right-down route would enumerate a binomial number of paths.
 
-The climb-first, time-second DP is the takeaway.
+Rate the route first, price it second, one sweep each.

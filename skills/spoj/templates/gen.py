@@ -54,7 +54,8 @@ assert oracle("1\n1 2\n") == "3\n"
 assert oracle("2\n0 0\n1000000000 1000000000\n") == "0\n2000000000\n"
 assert oracle("1\n999999999 1\n") == "1000000000\n"
 
-suite = Suite("TEMPLATE", oracle, ROOT)
+suite = Suite("TEMPLATE", oracle, ROOT, level=2,
+              max_input_bytes=1800000, max_output_bytes=1100000)
 suite.sample("1\n1 2\n")
 suite.add_many("02_tiny", [
     "1\n0 0\n",
@@ -84,7 +85,7 @@ suite.add_many("05_adversarial", [
     block([(MAX_VALUE, MAX_VALUE - 1)] * 5000),
     block([(MAX_VALUE - 1, MAX_VALUE - 1)] * 5000),
 ])
-suite.random_cases(random_block, seeds=16, per_seed=200)
+suite.random_cases(random_block, seeds=32, per_seed=200)
 suite.exhaustive_cases(exhaustive_blocks)
 suite.add("08_max_input", "full", max_block(80000))
 suite.add("09_max_output", "full", max_block(100000))
@@ -104,6 +105,16 @@ suite.add_many("12_numeric", [
     block([(MAX_VALUE, MAX_VALUE), (MAX_VALUE - 1, MAX_VALUE - 1)]),
     block([(0, MAX_VALUE), (MAX_VALUE, 0), (1, 1)]),
 ])
+suite.add("13_long_run", "many_pairs", block([(index % MAX_VALUE, index % 997) for index in range(80000)]))
+suite.add("14_extreme", "combined", block([(MAX_VALUE, MAX_VALUE - 1)] * 80000))
+suite.add("15_envelope", "no_newline", "1\n1 2", raw=True)
+suite.add("15_envelope", "tabs", "1\n1\t2\n", raw=True)
+suite.add("15_envelope", "leading_zeros", "1\n0000001 0000002\n", raw=True)
+suite.add("17_memory", "max_block", block([(MAX_VALUE, MAX_VALUE)] * 80000))
+suite.skip("16_recursion", "The template sums independent pairs in a loop; the statement has no recursive structure.")
+suite.skip("18_precision", "The template adds integers exactly; the statement has no floating-point values.")
+suite.skip("19_collision", "The template reads scalars and uses no hash container, so collisions cannot occur.")
+suite.skip("20_heuristic_trap", "The template computes an exact sum; there is no heuristic choice to trap.")
 
 report = suite.write()
 print(f"{report['case_count']} cases across {len(set(c['class'] for c in report['cases']))} classes")
