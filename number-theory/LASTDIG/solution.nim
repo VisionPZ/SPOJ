@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const zeroCode = 48
 var text, line, res: string
 while readLine(stdin, line): text.add line & '\n'
