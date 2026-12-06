@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const modulusValue = 4242
 const alphabetOffset = 65
 const flushBlockBytes = 1 shl 18
