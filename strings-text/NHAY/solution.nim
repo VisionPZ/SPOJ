@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 var output: string
 var positions: string
 
