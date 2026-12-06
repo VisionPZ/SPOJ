@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const firstDigitValue = 48
 
 proc readInputStream(): string =
