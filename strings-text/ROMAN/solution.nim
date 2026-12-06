@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const firstDigit = "....84.......90...62.....0"
 const brTransData = "00000100002000030000212001200022100321104211121300"
 const brEquivData = "IIVXXXLCCCDMMIVXXXLCCCDMMivxxxlcccdmmivx"
