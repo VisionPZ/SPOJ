@@ -1,47 +1,188 @@
 #!/usr/bin/env python3
+import itertools
 import random
+import sys
+from array import array
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
+REPO_ROOT = ROOT.parent.parent
+for candidate in (REPO_ROOT / "skills" / "spoj" / "tools", REPO_ROOT / "bin"):
+    if (candidate / "spoj_hardcases.py").exists():
+        sys.path.insert(0, str(candidate))
+        break
+from spoj_hardcases import Suite
+
+NAME_BITS = 20
+NAME_LIMIT = 1000000
+MAX_RESIDENT_COUNT = 1000000
+
+
+def brute_total(names):
+    total = 0
+    for first_index in range(len(names)):
+        first = names[first_index]
+        for second_index in range(first_index + 1, len(names)):
+            total += first ^ names[second_index]
+    return total
+
+
+def sliced_total(names):
+    resident_count = len(names)
+    packed = int.from_bytes(array("I", names).tobytes(), "little")
+    cell_mask = int.from_bytes(b"\x01\x00\x00\x00" * resident_count, "little")
+    total = 0
+    for bit in range(NAME_BITS):
+        ones_count = ((packed >> bit) & cell_mask).bit_count()
+        total += ones_count * (resident_count - ones_count) * (1 << bit)
+    return total
+
+
+def planet_value(names):
+    if len(names) == 1:
+        return names[0]
+    if len(names) <= 400:
+        return brute_total(names)
+    return sliced_total(names)
 
 
 def oracle(text):
-    tokens = [int(value) for value in text.split()]
-    resident_count = tokens[0]
-    names = tokens[1:1 + resident_count]
-    if resident_count == 1:
-        return str(names[0]) + "\n"
-    total = 0
-    for first_index in range(resident_count):
-        for second_index in range(first_index + 1, resident_count):
-            total += names[first_index] ^ names[second_index]
-    return str(total) + "\n"
+    tokens = text.split()
+    resident_count = int(tokens[0])
+    names = [int(token) for token in tokens[1:1 + resident_count]]
+    assert len(names) == resident_count
+    return str(planet_value(names)) + "\n"
 
 
-SAMPLE = "2\n19\n10\n"
-SAMPLE_OUT = "25\n"
-assert oracle(SAMPLE) == SAMPLE_OUT
+def block(names):
+    return str(len(names)) + "\n" + "\n".join(str(value) for value in names) + "\n"
+
+
+assert oracle("2\n19\n10\n") == "25\n"
 assert oracle("3\n7\n3\n5\n") == "12\n"
 assert oracle("1\n7\n") == "7\n"
 assert oracle("4\n9\n9\n9\n9\n") == "0\n"
 assert oracle("3\n1\n2\n4\n") == "14\n"
+assert oracle("2\n1\n999999\n") == "999998\n"
+assert oracle("2\n524287\n524288\n") == "1048575\n"
+
+cross_rng = random.Random(20261203)
+for _ in range(24):
+    sample_names = [cross_rng.randint(1, 999999) for _ in range(cross_rng.randint(1, 60))]
+    assert sliced_total(sample_names) == brute_total(sample_names)
+assert sliced_total([524287, 524288] * 3) == brute_total([524287, 524288] * 3)
+
+suite = Suite("FRND", oracle, ROOT)
+
+suite.sample("""2
+19
+10
+""")
+suite.add("01_sample", "sample2", """3
+7
+3
+5
+""")
+
+suite.add_many("02_tiny", [
+    block([7]),
+    block([999999]),
+    block([1, 1]),
+    block([1, 999999]),
+    block([1, 2, 4]),
+    block([1, 1, 1]),
+    block([524287, 524288]),
+    block([1, 2, 4, 8]),
+    block([2, 3]),
+    block([999999, 999998]),
+])
+
+suite.add_many("03_boundary", [
+    block([1, 999998, 999999]),
+    block([999999, 999999]),
+    block([524287, 524288, 524289]),
+    block([1, 2, 3, 999997, 999998, 999999]),
+    block([1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 524288]),
+    block([2, 999999]),
+    block([1, 2]),
+])
+
+structured_rng = random.Random(4004)
+distinct_names = structured_rng.sample(range(1, NAME_LIMIT), 1000)
+structured_rng.shuffle(distinct_names)
+suite.add_many("04_structured", [
+    block(range(1, 1001)),
+    block(range(1000, 0, -1)),
+    block([123456] * 1000),
+    block(distinct_names),
+    block([index % 500 + 1 for index in range(1000)]),
+    block([1, 999998] * 500),
+    block([1] * 250 + [1000] * 250 + [500000] * 250 + [999999] * 250),
+    block([(index * index + 7) % 999999 + 1 for index in range(1000)]),
+])
+
+adversarial_names = [999999 if index % 2 == 0 else 999998 for index in range(MAX_RESIDENT_COUNT)]
+suite.add("05_adversarial", "max_width_names", block(adversarial_names))
+
+random_rng = random.Random(6060)
 
 
-def write(name, names):
-    text = str(len(names)) + "\n" + "\n".join(str(value) for value in names) + "\n"
-    (ROOT / "in" / f"{name}.txt").write_text(text)
-    (ROOT / "out" / f"{name}.out").write_text(oracle(text))
+def random_block(rng, count):
+    if rng.random() < 0.5:
+        names = [rng.randint(1, NAME_LIMIT - 1) for _ in range(count)]
+    else:
+        names = [rng.randint(1, 64) for _ in range(count)]
+    return block(names)
 
 
-def build():
-    write("2_edges", [7, 3, 5])
-    rng = random.Random(20261126)
-    write("3_wide", [rng.randint(900000, 999999) for _ in range(200)])
-    write("4_random", [rng.randint(1, 999999) for _ in range(150)])
-    write("5_io", [rng.randint(1, 999999) for _ in range(300)])
+suite.random_cases(random_block, seeds=16, per_seed=60)
 
 
-(ROOT / "in").mkdir(exist_ok=True)
-(ROOT / "out").mkdir(exist_ok=True)
-write("1_sample", [19, 10])
-build()
+def exhaustive_blocks():
+    for value in (3, 6, 9, 11, 13):
+        yield f"one_{value}", block([value])
+    for pair in itertools.combinations_with_replacement((3, 6, 9, 11, 13), 2):
+        yield "two_" + "_".join(map(str, pair)), block(list(pair))
+    for triple in itertools.combinations_with_replacement((3, 6, 9, 11), 3):
+        yield "three_" + "_".join(map(str, triple)), block(list(triple))
+    for quadruple in itertools.combinations_with_replacement((3, 6, 9), 4):
+        yield "four_" + "_".join(map(str, quadruple)), block(list(quadruple))
+    for pair in itertools.combinations_with_replacement((4, 8, 16, 32, 64, 524289, 999997), 2):
+        yield "edge_" + "_".join(map(str, pair)), block(list(pair))
+
+
+suite.exhaustive_cases(exhaustive_blocks)
+
+max_input_rng = random.Random(8080)
+max_input_names = [max_input_rng.randint(100000, 999999) for _ in range(MAX_RESIDENT_COUNT)]
+suite.add("08_max_input", "wide_random", block(max_input_names))
+
+max_output_names = [524287 if index % 2 == 0 else 524288 for index in range(MAX_RESIDENT_COUNT)]
+suite.add("09_max_output", "widest_total", block(max_output_names))
+
+suite.add_many("10_format", [
+    "2\r\n19\r\n10\r\n",
+    " 2 \n 19 \n 10 \n",
+    "2\n\n19\n\n10\n",
+    "2\n\t19\n\t10\n",
+])
+
+suite.add_many("11_state", [
+    block([19] * 1000),
+    block([19, 10] * 500),
+    block([123456, 654321, 19] * 300),
+    block([7, 3, 5] * 333),
+    block([999999, 1, 524288] * 250),
+])
+
+numeric_names = [1 if index % 2 == 0 else 999999 for index in range(MAX_RESIDENT_COUNT)]
+suite.add_many("12_numeric", [
+    block(numeric_names),
+    block([999999, 1]),
+    block([524288, 524287]),
+    block([1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024]),
+    block([999999] * 999 + [1]),
+])
+
+report = suite.write()
+print(f"{report['case_count']} cases across {len(set(c['class'] for c in report['cases']))} classes")

@@ -58,17 +58,22 @@ Use `int64` for the total: one million names create about 5e11 pairs.
 
 ## Code
 
-**Input and scanning.** The whole input is read once, then names come from the hand scanner.
+**Input and scanning.** The whole input is read in one pass in 1 MiB chunks, then names come from the hand scanner.
 
 ```nim
 const flushBlockBytes = 1 shl 17
 const nameBits = 20
+const readChunkBytes = 1 shl 20
 
 var inputData = ""
-var inputLine = ""
-while readLine(stdin, inputLine):
-  inputData.add inputLine
-  inputData.add '\n'
+var readChunk = newString(readChunkBytes)
+while true:
+  let gotBytes = readBuffer(stdin, addr readChunk[0], readChunkBytes)
+  if gotBytes <= 0:
+    break
+  let oldLen = inputData.len
+  inputData.setLen oldLen + gotBytes
+  copyMem(addr inputData[oldLen], addr readChunk[0], gotBytes)
 
 var scanPos = 0
 
@@ -84,6 +89,7 @@ proc nextInt(data: string, pos: var int): int =
 
 Twenty bits cover every legal name.
 The scanner skips whitespace between names.
+Bulk reads avoid one stream call per line.
 
 **Buffered output.** One buffer holds the single answer line.
 
@@ -100,24 +106,38 @@ proc appendOutput(text: string) =
 The buffer flushes in blocks.
 One final write closes the output.
 
-**Bit tally.** Each name updates 20 counters, then one pass sums the contributions.
+**Bit tally.** Each name adds 20 single-bit flags in one unrolled pass, then one pass sums the contributions.
 
 ```nim
 let residentCount = nextInt(inputData, scanPos)
 if residentCount == 1:
-  let onlyName = nextInt(inputData, scanPos)
-  appendOutput($onlyName)
+  appendOutput($(nextInt(inputData, scanPos)))
   outputBuffer.add '\n'
 else:
-  var setBitCounts = newSeq[int64](nameBits)
+  var setBitCounts: array[nameBits, int64]
   var residentIndex = 0
   while residentIndex < residentCount:
     let nameValue = nextInt(inputData, scanPos)
-    var bitIndex = 0
-    while bitIndex < nameBits:
-      if (nameValue and (1 shl bitIndex)) != 0:
-        setBitCounts[bitIndex] += 1
-      bitIndex += 1
+    setBitCounts[0] += int64(nameValue and 1)
+    setBitCounts[1] += int64((nameValue shr 1) and 1)
+    setBitCounts[2] += int64((nameValue shr 2) and 1)
+    setBitCounts[3] += int64((nameValue shr 3) and 1)
+    setBitCounts[4] += int64((nameValue shr 4) and 1)
+    setBitCounts[5] += int64((nameValue shr 5) and 1)
+    setBitCounts[6] += int64((nameValue shr 6) and 1)
+    setBitCounts[7] += int64((nameValue shr 7) and 1)
+    setBitCounts[8] += int64((nameValue shr 8) and 1)
+    setBitCounts[9] += int64((nameValue shr 9) and 1)
+    setBitCounts[10] += int64((nameValue shr 10) and 1)
+    setBitCounts[11] += int64((nameValue shr 11) and 1)
+    setBitCounts[12] += int64((nameValue shr 12) and 1)
+    setBitCounts[13] += int64((nameValue shr 13) and 1)
+    setBitCounts[14] += int64((nameValue shr 14) and 1)
+    setBitCounts[15] += int64((nameValue shr 15) and 1)
+    setBitCounts[16] += int64((nameValue shr 16) and 1)
+    setBitCounts[17] += int64((nameValue shr 17) and 1)
+    setBitCounts[18] += int64((nameValue shr 18) and 1)
+    setBitCounts[19] += int64((nameValue shr 19) and 1)
     residentIndex += 1
   var planetValue: int64 = 0
   var bitIndex = 0
@@ -132,7 +152,7 @@ outputBuffer.setLen 0
 ```
 
 The single-resident branch matches the judge.
-Each set bit increments one counter.
+Each unrolled line adds one bit flag with no branch.
 The last loop converts counts into the answer.
 
 ## Complexity
