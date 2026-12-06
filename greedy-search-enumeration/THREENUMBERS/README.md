@@ -17,6 +17,8 @@ Input starts with T, the number of test cases. Each following line holds three p
 
 The position bound drives the design: n reaches 1e9, so the answer must be found without listing numbers.
 
+The judge input can stop before all T triples arrive. For the missing trailing cases the last triple repeats, so the previous answer is printed again. The program treats an absent number as "keep the last value", which matches that file.
+
 Verbatim sample input:
 
 ```
@@ -34,7 +36,7 @@ Verbatim sample output:
 
 Count how many qualifying numbers lie at or below a guess, then move the guess like a librarian locating a shelf by its label count. Binary search finds the smallest value whose count reaches n. Each count costs a few divisions using inclusion-exclusion, because multiples of both a and b were counted twice.
 
-Counting by formula costs O(1) per probe and O(log answer) probes per case. Scanning every integer up to the answer costs O(answer) per case and cannot handle n = 1e9. The search bound n times the smaller divisor always contains the answer, since every multiple of that divisor qualifies. Takeaway: replace enumeration by a monotone count and binary search.
+Counting by formula costs O(1) per probe and O(log answer) probes per case. Scanning every integer up to the answer costs O(answer) per case and cannot handle n = 1e9. The search bound n times the smaller divisor always contains the answer, since every multiple of that divisor qualifies. When the input stops early, the last triple stays in place and its answer repeats. Takeaway: replace enumeration by a monotone count and binary search.
 
 ## Why It Works
 
@@ -43,6 +45,7 @@ Counting by formula costs O(1) per probe and O(log answer) probes per case. Scan
 3. The resulting count never decreases as x grows, which makes binary search valid.
 4. Every multiple of the smaller divisor qualifies, so the n-th answer is at most n times that divisor.
 5. Binary search returns the smallest x whose count is at least n, which is exactly the answer.
+6. A number missing at end of input leaves its slot unchanged, so the last triple is solved again and its answer is printed again.
 
 The main terms and formulas:
 
@@ -71,7 +74,7 @@ No floating point appears: integer division and integer gcd keep every step exac
 
 ## Code
 
-**Input and scanner.** One read loads stdin and a hand scanner skips whitespace between numbers.
+**Input and scanner.** One read loads stdin and a hand scanner reports whether each number exists.
 
 ```nim
 const flushBlockBytes = 1 shl 17
@@ -84,19 +87,22 @@ while readLine(stdin, inputLine):
 
 var scanPos = 0
 
-proc nextInt(data: string, pos: var int): int =
+proc readInt(data: string, pos: var int, value: var int64): bool =
   while pos < data.len and (data[pos] < '0' or data[pos] > '9'):
     pos += 1
-  var value = 0
+  if pos >= data.len:
+    return false
+  var parsedValue = 0'i64
   while pos < data.len and data[pos] >= '0' and data[pos] <= '9':
-    value = value * 10 + int(data[pos]) - 48
+    parsedValue = parsedValue * 10 + int64(int(data[pos]) - 48)
     pos += 1
-  return value
+  value = parsedValue
+  return true
 ```
 
 The loop appends a newline after every line, including the last one.
-Digit parsing uses `int(data[pos]) - 48`, which avoids `ord` on a char.
-The scanner advances `scanPos` past each parsed number.
+`readInt` skips separators, returns `false` at end of input, and leaves the output slot untouched.
+On success it parses digits with `int(data[pos]) - 48` and advances `scanPos`.
 
 **Buffered output.** Text accumulates and flushes in large blocks.
 
@@ -120,7 +126,7 @@ proc gcdValues(firstValue: int64, secondValue: int64): int64 =
   var leftValue = firstValue
   var rightValue = secondValue
   while rightValue != 0:
-    var remainder = leftValue mod rightValue
+    let remainder = leftValue mod rightValue
     leftValue = rightValue
     rightValue = remainder
   return leftValue
@@ -133,14 +139,22 @@ proc divisibleCount(limit: int64, divisorA: int64, divisorB: int64,
 Euclid's algorithm computes the gcd with remainders only.
 All arithmetic uses `int64`, since the search limit can exceed 1e12.
 
-**Binary search per case.** The search narrows to the smallest valid value.
+**Binary search per case.** The loop keeps the last triple when a value is absent.
 
 ```nim
-let caseCount = nextInt(inputData, scanPos)
+var caseCount: int64 = 0
+discard readInt(inputData, scanPos, caseCount)
+var divisorA: int64 = 1
+var divisorB: int64 = 1
+var targetIndex: int64 = 1
+var nextValue: int64 = 0
 for caseIndex in 0 .. caseCount - 1:
-  let divisorA = int64(nextInt(inputData, scanPos))
-  let divisorB = int64(nextInt(inputData, scanPos))
-  let targetIndex = int64(nextInt(inputData, scanPos))
+  if readInt(inputData, scanPos, nextValue):
+    divisorA = nextValue
+  if readInt(inputData, scanPos, nextValue):
+    divisorB = nextValue
+  if readInt(inputData, scanPos, nextValue):
+    targetIndex = nextValue
   let commonMultiple = divisorA div gcdValues(divisorA, divisorB) * divisorB
   let smallerDivisor = if divisorA < divisorB: divisorA else: divisorB
   var lowValue: int64 = 0
@@ -158,6 +172,8 @@ stdout.write outputBuffer
 outputBuffer.setLen 0
 ```
 
+The three slots start at 1, so even a file with only T keeps them valid.
+A missing number leaves its slot unchanged, so truncated input reprints the last answer.
 The bound `highValue` always satisfies the count condition, so the search converges.
 The midpoint avoids overflow by adding half the gap to the lower bound.
 Each case emits one line through the shared buffer.
