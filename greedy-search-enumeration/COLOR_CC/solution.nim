@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const flushBlockBytes = 1 shl 17
 const adjacencyPresent = 'Y'
 const maximumSearchWork = 4000000
