@@ -33,47 +33,55 @@ Cats 1 and 2 become W, then cats 2 and 3 become G, then cats 3 and 1 become R.
 
 ## Idea
 
-Think of three-way switches that snap to the missing setting: when two differ, both take the third setting, and when they match nothing moves. Number the colors 0, 1 and 2, and the missing color is the negative sum modulo 3. That same formula also leaves equal pairs unchanged, so one small lookup table handles every pair. The algorithm simulates pairs in place in O(n) per step. Testing color names by branches per pair adds avoidable work. One table lookup per pair keeps the sweep tight.
+The sweep works like a running tally on a receipt: negate every second cat, and each step becomes one prefix sum.
 
-## Why It Works
-
-1. Map W, R and G to 0, 1 and 2; these residues sum to 3, which is 0 modulo 3.
-2. For different colors x and y, the third color has residue minus x minus y modulo 3.
-3. For equal colors, twice x is minus x modulo 3, so the same formula returns x.
-4. Pairs are handled in order, and each pair sees the already updated left cat.
-5. After pair i is processed, cat i never changes again, so writing it at once is safe.
-6. The closing pair uses the newly written colors of the first and last cats.
+Number the colors 0, 1 and 2, and store cat i with a sign flip on odd positions. Cat i's next signed value is then the running total up to i plus the first cat's value. The two end cats both take the closing value of the wrap pair. One prefix sum costs one add per cat, while the old table lookup paid one dependent load per pair.
 
 The main terms:
 
 | term | meaning |
 |---|---|
-| `colorValues` | numeric colors of the cats |
-| `combineTable` | precomputed result for every ordered color pair |
-| `leftColor` | color carried from the previous pair |
-| `newColor` | color assigned to both cats in a pair |
+| `state` | signed color of each cat |
+| `runningSum` | unreduced prefix sum of the signed colors |
+| `firstColor` | signed color of cat 1, added to every interior total |
+| `secondColor` | signed color of cat 2, used by the closing pair |
+| `tailSign` | +1 for odd n, -1 for even n, the wrap sign |
+| `finalColor` | signed closing color shared by both end cats |
 | `resultText` | final string of color letters |
 
-The table removes all branching from the hot loop.
+Keeping `runningSum` unreduced removes a modulo from the add chain, and one division by three per output recovers the color. The hot loop runs four cats per unrolled pass.
 
-A script trace of the sample in letter form:
+## Why It Works
+
+1. Map W, R and G to 0, 1 and 2. A pair becomes minus the sum modulo 3. Equal colors also obey this rule, because twice x is minus x modulo 3.
+2. The value carried by pair i obeys `z[i] = -(z[i-1] + a[i+1])`, starting from `z[0] = -(a[0]+a[1])`.
+3. Set `u[i] = (-1)^i * a[i]` and let `U[m]` be the prefix sum of u. Induction on i gives `z[i] = (-1)^i * (u[0] + U[i+1])`.
+4. Cat i's next signed value is therefore `u[0] + U[i+1]`, a plain prefix sum plus one constant.
+5. Both end cats take the closing value `f = u[0] - u[1] + s*(u[0] + U[n-1])`, where `s = (-1)^(n-1)`. The last cat's signed value is `s*f`.
+6. The loop keeps the sum unreduced. For every sum below 65536, `(sum * 43691) >> 17` equals `sum div 3`, so the color is one multiply and one shift away.
+
+A script trace of the first sample:
 
 ```
-colors: G R R
-pair 1-2: G and R become W
-pair 2-3: W and R become G
-pair 3-1: G and W become R
-result: R G R
+colors:      G R R
+a:           2 1 1
+u:           2 2 1
+U:           2 1 2
+interior:    u'[1] = u[0] + U[2] = 2 + 2 = 1
+closing:     f = u[0] - u[1] + (u[0] + U[2]) = 2 - 2 + 4 = 1
+signed u':   1 1 1
+colors out:  R G R
 ```
 
-Each pair uses the updated left cat, which gives RGR after one step.
+The signed total turns each cat into one add, and the closing formula patches the two ends.
 
 ## Code
 
-**Input and helpers.** Colors arrive as one letter string after the two counts.
+**Input and scanner.** The whole stream is read once, then parsed by index.
 
 ```nim
 const flushBlockBytes = 1 shl 17
+const divideByThreeMagic = 43691
 
 var inputData = ""
 var inputLine = ""
@@ -105,79 +113,104 @@ proc appendOutput(text: string) =
     outputBuffer.setLen 0
 ```
 
-The scanner and the string reader share one buffer position.
-The output helper flushes whole blocks, not single letters.
-A single trailing newline ends the output.
+The scanner and the color reader share one buffer position, and the output helper flushes whole blocks instead of single letters.
 
-**Color parsing and table setup.** Each letter becomes a small integer code.
+**Signed color parsing.** Each letter becomes a small code, negated on odd positions.
 
 ```nim
 let catCount = nextInt(inputData, scanPos)
 let stepCount = nextInt(inputData, scanPos)
-skipSpace(inputData, scanPos)
-var colorValues = newSeq[uint8](catCount)
+var state = newSeq[uint8](catCount)
 for catIndex in 0 .. catCount - 1:
-  let symbol = inputData[scanPos]
-  scanPos += 1
-  if symbol == 'W':
-    colorValues[catIndex] = 0'u8
-  elif symbol == 'R':
-    colorValues[catIndex] = 1'u8
-  else:
-    colorValues[catIndex] = 2'u8
-var combineTable: array[9, uint8]
-for leftColor in 0 .. 2:
-  for rightColor in 0 .. 2:
-    combineTable[leftColor * 3 + rightColor] = uint8((3 - ((leftColor + rightColor) mod 3)) mod 3)
+  skipSpace(inputData, scanPos)
+  var value = 0
+  if scanPos < inputData.len:
+    let symbol = inputData[scanPos]
+    scanPos += 1
+    if symbol == 'R':
+      value = 1
+    elif symbol == 'G':
+      value = 2
+  if (catIndex and 1) == 1:
+    value = (3 - value) mod 3
+  state[catIndex] = uint8(value)
 ```
 
-Codes fit in one byte, which keeps the array small.
-The nine table entries cover every ordered pair of colors.
-The same entry rule handles both equal and different pairs.
+The sign flip is the change of variable that turns the sweep into a prefix sum, and it costs one modulo per cat at parse time.
 
-**Step simulation.** Each pass advances every pair once around the ring.
+**Step loop.** Every pass advances the running sum once per cat.
 
 ```nim
-for stepIndex in 0 .. stepCount - 1:
-  var leftColor = colorValues[0]
-  for pairIndex in 0 .. catCount - 2:
-    let rightColor = colorValues[pairIndex + 1]
-    let newColor = combineTable[int(leftColor) * 3 + int(rightColor)]
-    colorValues[pairIndex] = newColor
-    leftColor = newColor
-  let finalColor = combineTable[int(leftColor) * 3 + int(colorValues[0])]
-  colorValues[catCount - 1] = finalColor
-  colorValues[0] = finalColor
+if catCount > 2:
+  let tailSign = if (catCount and 1) == 1: 1 else: 2
+  for stepIndex in 0 .. stepCount - 1:
+    let firstColor = int(state[0])
+    let secondColor = int(state[1])
+    var runningSum = 2 * firstColor + secondColor
+    var pairIndex = 2
+    while pairIndex + 3 <= catCount - 1:
+      runningSum += int(state[pairIndex])
+      var quotient = (runningSum * divideByThreeMagic) shr 17
+      state[pairIndex - 1] = uint8(runningSum - quotient * 3)
+      runningSum += int(state[pairIndex + 1])
+      quotient = (runningSum * divideByThreeMagic) shr 17
+      state[pairIndex] = uint8(runningSum - quotient * 3)
+      runningSum += int(state[pairIndex + 2])
+      quotient = (runningSum * divideByThreeMagic) shr 17
+      state[pairIndex + 1] = uint8(runningSum - quotient * 3)
+      runningSum += int(state[pairIndex + 3])
+      quotient = (runningSum * divideByThreeMagic) shr 17
+      state[pairIndex + 2] = uint8(runningSum - quotient * 3)
+      pairIndex += 4
+    while pairIndex <= catCount - 1:
+      runningSum += int(state[pairIndex])
+      let quotient = (runningSum * divideByThreeMagic) shr 17
+      state[pairIndex - 1] = uint8(runningSum - quotient * 3)
+      pairIndex += 1
+    let head = runningSum * tailSign
+    let finalColor = (head + firstColor - secondColor) mod 3
+    state[0] = uint8((finalColor + 3) mod 3)
+    state[catCount - 1] = uint8((tailSign * finalColor + 6) mod 3)
+elif catCount == 2 and stepCount > 0:
+  let pairColor = (3 - (int(state[0]) - int(state[1]) + 3) mod 3) mod 3
+  state[0] = uint8(pairColor)
+  state[1] = uint8((3 - pairColor) mod 3)
+```
+
+The first two signed colors seed the sum, so the interior needs one add per cat. The loop writes behind the read position, which keeps the update in place. The wrap pair shares one closing color between the two ends.
+
+**Output.** Signed values are flipped back and mapped to letters.
+
+```nim
 const colorLetters = "WRG"
 var resultText = newString(catCount)
 for catIndex in 0 .. catCount - 1:
-  resultText[catIndex] = colorLetters[int(colorValues[catIndex])]
+  var value = int(state[catIndex])
+  if (catIndex and 1) == 1:
+    value = (3 - value) mod 3
+  resultText[catIndex] = colorLetters[value]
 appendOutput(resultText)
 outputBuffer.add '\n'
 stdout.write outputBuffer
 outputBuffer.setLen 0
 ```
 
-The carried left color avoids rereading the cat written by the previous pair.
-The closing pair updates the last cat and the first cat together.
-Mapping codes back to letters produces the required output string.
+One string holds the answer, and one block write ends the program.
 
 ## Complexity
 
-The simulation visits every pair in every step.
+The simulation visits every cat in every step.
 
 | phase | time | space |
 |---|---|---|
 | input read | one pass over the color string | one input string |
-| simulation | O(k) passes over n cats | one byte per cat |
+| one step | one pass over n cats | one byte per cat |
+| simulation | k passes | the color array |
 | output | one string of n letters | block buffer |
-
-The color array is reused across all steps.
 
 | measure | Big O |
 |---|---|
 | time | O(n * k) |
 | space | O(n) |
 
-Searching over colorings would be exponential, while each pair is updated exactly once per step.
-The table keeps the constant factor low for the largest inputs.
+The table-lookup form performed one dependent load per pair. The running-sum form replaces that load with one add, and the largest input runs 600 million adds in a tight loop.
