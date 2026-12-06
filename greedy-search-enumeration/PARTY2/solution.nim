@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const flushBlockBytes = 1 shl 17
 const firstDigitValue = 48
 const minimumGroupCount = 3
@@ -62,11 +65,14 @@ while scanPos < inputData.len:
   var levels = newSeq[int](killerCount)
   var visited = newSeq[bool](killerCount)
   var traversalStack = newSeq[int](killerCount)
+  var componentSpanSum = 0
   for startKiller in 0 .. killerCount - 1:
     if visited[startKiller]:
       continue
     levels[startKiller] = 0
     visited[startKiller] = true
+    var lowestLevel = 0
+    var highestLevel = 0
     var stackTop = 0
     traversalStack[stackTop] = startKiller
     stackTop += 1
@@ -77,7 +83,12 @@ while scanPos < inputData.len:
       while edgeIndex != -1:
         let neighborKiller = edgeTarget[edgeIndex]
         if not visited[neighborKiller]:
-          levels[neighborKiller] = levels[currentKiller] + 1
+          let assignedLevel = levels[currentKiller] + 1
+          levels[neighborKiller] = assignedLevel
+          if assignedLevel < lowestLevel:
+            lowestLevel = assignedLevel
+          if assignedLevel > highestLevel:
+            highestLevel = assignedLevel
           visited[neighborKiller] = true
           traversalStack[stackTop] = neighborKiller
           stackTop += 1
@@ -86,11 +97,17 @@ while scanPos < inputData.len:
       while edgeIndex != -1:
         let neighborKiller = edgeSource[edgeIndex]
         if not visited[neighborKiller]:
-          levels[neighborKiller] = levels[currentKiller] - 1
+          let assignedLevel = levels[currentKiller] - 1
+          levels[neighborKiller] = assignedLevel
+          if assignedLevel < lowestLevel:
+            lowestLevel = assignedLevel
+          if assignedLevel > highestLevel:
+            highestLevel = assignedLevel
           visited[neighborKiller] = true
           traversalStack[stackTop] = neighborKiller
           stackTop += 1
         edgeIndex = nextIncoming[edgeIndex]
+    componentSpanSum += highestLevel - lowestLevel + 1
   var cycleGcd = 0
   for edgeIndex in 0 .. sightingCount - 1:
     let shift = levels[edgeTarget[edgeIndex]] - levels[edgeSource[edgeIndex]] - 1
@@ -99,7 +116,10 @@ while scanPos < inputData.len:
     else:
       cycleGcd = gcdValues(cycleGcd, shift)
   if cycleGcd == 0:
-    appendOutput($killerCount & " " & $minimumGroupCount)
+    if componentSpanSum < minimumGroupCount:
+      appendOutput("-1 -1")
+    else:
+      appendOutput($componentSpanSum & " " & $minimumGroupCount)
   elif cycleGcd < minimumGroupCount:
     appendOutput("-1 -1")
   else:
