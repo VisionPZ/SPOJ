@@ -55,44 +55,54 @@ Sample output:
 
 ## Idea
 
-A fence edge lies between two cells, so a lake blocks it only when that lake sits beside the edge. Think of sliding a rectangular frame over a grid of tiles. You reject a position when the frame rests against a marked tile.
+A fence edge separates two neighbouring cells, so a lake spoils the edge only when the lake is one of those two cells. Picture the fence as four walls: each wall is safe when every cell pressed against it is a field.
 
-Fix the top and bottom rows, then sweep left columns. Column prefix sums tell whether a column has a lake inside the band. Binary searches find the last legal right column for each left column.
+Fix the top row `top` and the bottom row `bottom`. The top wall runs between rows `top - 1` and `top`, and the bottom wall runs between rows `bottom` and `bottom + 1`. A column can carry both walls only when the four cells in those rows are fields. Two bit masks hold this: one for the columns clear for the walls, and one for the vertical lines clear for the sides.
 
-Checking every row pair, column pair, and border cell would cost O(N^4). Prefix sums and binary search reduce that to O(N² log N).
+Sweep the columns from left to right. A blocked column closes the current run of clear columns. Inside a run, each clear left line adds one to a counter, and each clear right line adds that counter to the answer. The sweep costs one bit operation per machine word plus one step per blocked column, so a band is cheap.
 
-Each row band uses two binary searches per left column.
+Many lands repeat the same row pattern. When every lower row gives the same wall mask, the run layout never changes. The side lines only drop out as the bottom row grows. Removing one line lowers a run's pair count by the old count minus one. The answer updates in constant time.
+
+A land with no lakes admits every rectangle, so its count is `(N(N+1)/2)²` and it skips the sweep. The naive way checks every border cell of every rectangle, which costs O(N⁵).
 
 ## Why It Works
 
-1. A fence edge is shared by one cell inside and one cell outside the rectangle.
-2. A lake on the rectangle border shares an edge with the fence, so it is blocked.
-3. A lake directly outside a side shares an edge with the fence, so it is blocked.
-4. A lake strictly inside the rectangle touches no fence edge, so it is allowed.
-5. A lake diagonally outside a corner touches only a corner point, so it is allowed.
-6. Prefix sums over columns find the last legal right column by binary search.
+1. A fence edge is shared by one cell inside the rectangle and one cell outside it.
+2. The top edge sits between rows `top - 1` and `top`. A lake in either row at that column blocks it. The bottom edge follows the same rule with rows `bottom` and `bottom + 1`.
+3. So four rows decide which columns can carry the top and bottom walls: `top - 1`, `top`, `bottom`, and `bottom + 1`.
+4. The left edge between columns `left - 1` and `left` is blocked by a lake in either column anywhere in rows `top` to `bottom`. The right edge follows the same rule with columns `right` and `right + 1`.
+5. A rectangle is valid exactly when its columns sit inside one clear run and both of its side lines are clear.
+6. Every valid rectangle is a pair of clear side lines inside one run, so adding the pair counts over all runs counts every rectangle once.
+7. When only the side lines change, a run loses one line. Its pair count falls by the old count minus one, so the total follows in constant time.
+8. A land with no lakes admits every rectangle. Its count is `(N(N+1)/2)²`.
 
 | term | meaning |
 |---|---|
-| `columnPrefix` | lake count in a column above a given row |
-| `topBottomBad` | columns with a lake in the top or bottom row |
-| `outsideBad` | columns with a lake directly beyond the top or bottom |
-| `anyColumn` | column has a lake within the chosen row band |
-| `innerColumn` | column has a lake strictly between the chosen rows |
+| `horizontal` | one bit per column: the column is clear for the top and bottom walls of the band |
+| `columnMask` | one bit per vertical line: the line is clear for both side walls |
+| `cleanColumns` | number of clear vertical lines |
+| `runLines` | number of clear side lines inside one run |
+| `runTotal` | pair count of clear side lines over all runs of the band |
+| `stable` | every lower row gives the same `horizontal` mask |
 
-The prefix arrays turn side checks into two array lookups.
+For the 3×3 sample with one lake in the center, the bands give these counts. The columns are numbered 0 to 2, and the vertical lines 0 to 3.
 
-For the 3×3 case with one lake at the center, the row pair 0–2 has no lake in its top or bottom row. Column 1 has an inner lake, so rectangles with left or right edge beside column 1 fail. The five surviving rectangles cover the other positions.
+| band top, bottom | clear columns | clear side lines | fences |
+|---|---|---|---|
+| 0, 0 | 0, 2 | 0, 1, 2, 3 | 2 |
+| 0, 1 | 0, 2 | 0, 3 | 0 |
+| 0, 2 | 0, 1, 2 | 0, 3 | 1 |
+| 1, 1 | 0, 2 | 0, 3 | 0 |
+| 1, 2 | 0, 2 | 0, 3 | 0 |
+| 2, 2 | 0, 2 | 0, 1, 2, 3 | 2 |
 
-The count matches the sample answer of 5.
+The six band counts add up to 5, which matches the sample answer.
 
 ## Code
 
-**Input and scanner.** Hand readers load integers and grid rows as whole tokens.
+**Input reader.** One bulk read, then a hand scanner for integers and a row copier that skips line breaks.
 
 ```nim
-const flushBlockBytes = 1 shl 17
-
 var inputData = ""
 var inputLine = ""
 while readLine(stdin, inputLine):
@@ -101,32 +111,29 @@ while readLine(stdin, inputLine):
 
 var scanPos = 0
 
-proc nextInt(data: string, pos: var int): int =
-  while pos < data.len and (data[pos] < '0' or data[pos] > '9'):
-    pos += 1
+proc nextInt(data: string, position: var int): int =
+  while position < data.len and (data[position] < '0' or data[position] > '9'):
+    inc position
   var value = 0
-  while pos < data.len and data[pos] >= '0' and data[pos] <= '9':
-    value = value * 10 + int(data[pos]) - 48
-    pos += 1
+  while position < data.len and data[position] >= '0' and data[position] <= '9':
+    value = value * 10 + int(data[position]) - 48
+    inc position
   return value
 
-proc nextToken(data: string, pos: var int): string =
-  while pos < data.len and data[pos] <= ' ':
-    pos += 1
-  var token = ""
-  while pos < data.len and data[pos] > ' ':
-    token.add data[pos]
-    pos += 1
-  return token
+proc readRow(data: string, position: var int, row: var string, base: int, width: int) =
+  while position < data.len and data[position] <= ' ':
+    inc position
+  for column in 0 ..< width:
+    row[base + column] = data[position + column]
+  position += width
 ```
 
-Grid rows contain no spaces, so one token represents one row.
-
-The integer scanner ignores the newlines between test cases.
-
-**Output buffer and column prefixes.** Buffered output and column counts are shared across cases.
+**Output and bit test.** Answers collect in one buffer and leave in large blocks. The inline bit test keeps the hot loop short.
 
 ```nim
+proc isSet(mask: LineMask, index: int): bool {.inline.} =
+  return ((mask[index shr 6] shr (index and 63)) and 1'u64) != 0'u64
+
 var outputBuffer = ""
 
 proc appendOutput(text: string) =
@@ -136,122 +143,147 @@ proc appendOutput(text: string) =
     outputBuffer.setLen 0
 ```
 
-The helper finds the last prefix index that keeps a side clear.
+**Wall masks.** `horizontalFree` marks clear columns for each horizontal line, and `verticalFree` marks clear lines for each row. Outside the field counts as a field.
 
 ```nim
-let caseCount = nextInt(inputData, scanPos)
-for caseIndex in 0 .. caseCount - 1:
-  let landSize = nextInt(inputData, scanPos)
-  var lakeFlags = newSeq[int](landSize * landSize)
-  for rowIndex in 0 .. landSize - 1:
-    let rowText = nextToken(inputData, scanPos)
-    for colIndex in 0 .. landSize - 1:
-      if rowText[colIndex] == 'X':
-        lakeFlags[rowIndex * landSize + colIndex] = 1
-  var columnPrefix = newSeq[int]((landSize + 1) * landSize)
-  for colIndex in 0 .. landSize - 1:
-    columnPrefix[colIndex] = 0
-  for rowIndex in 0 .. landSize - 1:
-    for colIndex in 0 .. landSize - 1:
-      columnPrefix[(rowIndex + 1) * landSize + colIndex] =
-        columnPrefix[rowIndex * landSize + colIndex] + lakeFlags[rowIndex * landSize + colIndex]
+  var horizontalFree = newSeq[LineMask](landSize + 1)
+  for line in 0 .. landSize:
+    for word in 0 ..< maskWordCount:
+      horizontalFree[line][word] = 0'u64
+    for column in 0 ..< landSize:
+      let above = if line > 0: lakeCell[(line - 1) * landSize + column] else: 0'u8
+      let below = if line < landSize: lakeCell[line * landSize + column] else: 0'u8
+      if (above or below) == 0:
+        horizontalFree[line][column shr 6] =
+          horizontalFree[line][column shr 6] or (1'u64 shl (column and 63))
+  var verticalFree = newSeq[LineMask](landSize)
+  for row in 0 ..< landSize:
+    for word in 0 ..< maskWordCount:
+      verticalFree[row][word] = 0'u64
+    for line in 0 .. landSize:
+      let left = if line > 0: lakeCell[row * landSize + line - 1] else: 0'u8
+      let right = if line < landSize: lakeCell[row * landSize + line] else: 0'u8
+      if (left or right) == 0:
+        verticalFree[row][line shr 6] =
+          verticalFree[row][line shr 6] or (1'u64 shl (line and 63))
 ```
 
-Column prefix values give lake counts for any row band.
-
-The grid is stored as a flat flag array for fast indexing.
-
-**Row-band sweep.** Each row band builds column arrays, then binary-searches right limits.
+**Band count.** Blocked columns split the band into runs. Each run adds the number of clear line pairs it holds, and `runBase` carries the pair start across machine words.
 
 ```nim
-  var topBottomBad = newSeq[int](landSize)
-  var outsideBad = newSeq[int](landSize)
-  var anyColumn = newSeq[int](landSize)
-  var innerColumn = newSeq[int](landSize)
-  var badEnd = newSeq[int](landSize)
-  var prefixTopBottom = newSeq[int](landSize + 3)
-  var prefixOutside = newSeq[int](landSize + 3)
-  var prefixEnd = newSeq[int](landSize + 1)
-  var rectangleCount: int64 = 0
-  for topRow in 0 .. landSize - 1:
-    for bottomRow in topRow .. landSize - 1:
-      for colIndex in 0 .. landSize - 1:
-        topBottomBad[colIndex] = lakeFlags[topRow * landSize + colIndex] +
-          lakeFlags[bottomRow * landSize + colIndex]
-        var outsideTotal = 0
-        if topRow > 0:
-          outsideTotal += lakeFlags[(topRow - 1) * landSize + colIndex]
-        if bottomRow + 1 < landSize:
-          outsideTotal += lakeFlags[(bottomRow + 1) * landSize + colIndex]
-        outsideBad[colIndex] = outsideTotal
-        if columnPrefix[(bottomRow + 1) * landSize + colIndex] -
-            columnPrefix[topRow * landSize + colIndex] > 0:
-          anyColumn[colIndex] = 1
-        else:
-          anyColumn[colIndex] = 0
-        if columnPrefix[bottomRow * landSize + colIndex] -
-            columnPrefix[(topRow + 1) * landSize + colIndex] > 0:
-          innerColumn[colIndex] = 1
-        else:
-          innerColumn[colIndex] = 0
-      for colIndex in 0 .. landSize - 1:
-        if anyColumn[colIndex] == 1 or
-            (colIndex + 1 < landSize and innerColumn[colIndex + 1] == 1):
-          badEnd[colIndex] = 1
-        else:
-          badEnd[colIndex] = 0
-      prefixEnd[0] = 0
-      for colIndex in 0 .. landSize - 1:
-        prefixEnd[colIndex + 1] = prefixEnd[colIndex] + badEnd[colIndex]
-      for fillIndex in 0 .. landSize + 2:
-        prefixTopBottom[fillIndex] = 0
-        prefixOutside[fillIndex] = 0
-      for colIndex in 0 .. landSize + 1:
-        if colIndex < landSize:
-          prefixTopBottom[colIndex + 1] = prefixTopBottom[colIndex] + topBottomBad[colIndex]
-          prefixOutside[colIndex + 1] = prefixOutside[colIndex] + outsideBad[colIndex]
-        else:
-          prefixTopBottom[colIndex + 1] = prefixTopBottom[colIndex]
-          prefixOutside[colIndex + 1] = prefixOutside[colIndex]
-      for leftCol in 0 .. landSize - 1:
-        if anyColumn[leftCol] == 1 or
-            (leftCol > 0 and innerColumn[leftCol - 1] == 1):
-          continue
-        let lowerCol = if leftCol > 0: leftCol - 1 else: 0
-        let topBase = prefixTopBottom[lowerCol]
-        let topLast = lastPrefixIndex(prefixTopBottom, topBase, lowerCol, landSize + 1)
-        let topLimit = topLast - 2
-        let outsideBase = prefixOutside[leftCol]
-        let outsideLast = lastPrefixIndex(prefixOutside, outsideBase, leftCol, landSize + 1)
-        let rightLimit = min(topLimit, outsideLast - 1)
-        if rightLimit < leftCol:
-          continue
-        rectangleCount += int64(rightLimit - leftCol + 1) -
-          int64(prefixEnd[rightLimit + 1] - prefixEnd[leftCol])
+proc countBand(horizontal: LineMask, vertical: LineMask, landSize: int): int64 =
+  let lastColumn = landSize - 1
+  let lastWord = lastColumn shr 6
+  let tailBits = (lastColumn and 63) + 1
+  var tailMask = not 0'u64
+  if tailBits < 64:
+    tailMask = (1'u64 shl tailBits) - 1'u64
+  var countedBefore = 0
+  var runBase = 0
+  var total: int64 = 0
+  for word in 0 .. lastWord:
+    let rawVertical = vertical[word]
+    let wordVertical = if word == lastWord: rawVertical and tailMask else: rawVertical
+    let wordCount = int(countSetBits(wordVertical))
+    var zeroBits = (not horizontal[word]) and
+      (if word == lastWord: tailMask else: not 0'u64)
+    while zeroBits != 0'u64:
+      let bit = int(countTrailingZeroBits(zeroBits))
+      var runCount = wordCount
+      if bit < 63:
+        runCount = int(countSetBits(wordVertical and ((1'u64 shl (bit + 1)) - 1'u64)))
+      let lines = countedBefore + runCount - runBase
+      total += int64(lines * (lines - 1)) div 2
+      runBase = countedBefore + runCount
+      zeroBits = zeroBits and (zeroBits - 1'u64)
+    countedBefore += wordCount
+  var closeLine = 0
+  if isSet(vertical, landSize):
+    closeLine = 1
+  let lines = countedBefore + closeLine - runBase
+  total += int64(lines * (lines - 1)) div 2
+  return total
 ```
 
-Binary searches skip right columns that put a lake beside a fence.
+**Stable runs.** When all lower rows share the wall mask, the runs never change. The program builds them once and records the line count of every run.
 
-The total uses int64 because a 300×300 field has over two billion rectangles.
+```nim
+    var runTotal: int64 = 0
+    if stable:
+      var runCount = 0
+      var openRun = -1
+      for column in 0 .. landSize:
+        let columnFree = column < landSize and isSet(horizontal, column)
+        if columnFree:
+          if openRun < 0:
+            runLines[runCount] = 0
+            openRun = runCount
+            inc runCount
+          runId[column] = int16(openRun)
+          if isSet(columnMask, column):
+            inc runLines[openRun]
+        else:
+          if openRun < 0:
+            runLines[runCount] = 0
+            openRun = runCount
+            inc runCount
+          runId[column] = int16(openRun)
+          if isSet(columnMask, column):
+            inc runLines[openRun]
+          openRun = -1
+      for run in 0 ..< runCount:
+        let lines = int(runLines[run])
+        runTotal += int64(lines * (lines - 1)) div 2
+```
+
+**Band loop.** Each new bottom row removes side lines. A stable band updates only the line counts; any other band recounts with the pair formula.
+
+```nim
+    for bottom in top ..< landSize:
+      let bandCount = if stable: runTotal else: countBand(horizontal, columnMask, landSize)
+      total += bandCount
+      if bottom == landSize - 1:
+        break
+      var lostMask: LineMask
+      var lostColumns = 0
+      for word in 0 ..< maskWordCount:
+        lostMask[word] = columnMask[word] and (not verticalFree[bottom + 1][word]) and
+          validMask[word]
+        lostColumns += int(countSetBits(lostMask[word]))
+        columnMask[word] = columnMask[word] and verticalFree[bottom + 1][word]
+        if not stable:
+          horizontal[word] = horizontalFree[top][word] and horizontalFree[bottom + 2][word]
+      cleanColumns -= lostColumns
+      if cleanColumns < 2:
+        break
+      if stable:
+        for word in 0 ..< maskWordCount:
+          var bits = lostMask[word]
+          while bits != 0'u64:
+            let column = word * 64 + int(countTrailingZeroBits(bits))
+            let run = int(runId[column])
+            runTotal -= int64(runLines[run]) - 1
+            dec runLines[run]
+            bits = bits and (bits - 1'u64)
+```
 
 ## Complexity
 
-Each case builds column prefixes, then sweeps every row band and column pair.
+Each case builds two mask tables, then sweeps every row band. The sweep reads whole machine words, so a band needs about N/64 word steps plus one step per blocked column.
 
 | phase | time | space |
 |---|---|---|
-| input read | one pass over N grid rows | one input string |
-| prefix build | O(N²) cells | O(N²) flag and prefix arrays |
-| band sweep | O(N² log N) searches | O(N) work arrays |
-| output | one buffered write per block | block buffer |
-
-Work arrays are reused for every row band to avoid repeated allocation.
+| input read | O(N²) characters | one input string |
+| wall masks | O(N²) cells | O(N²) bytes plus O(N) words |
+| stable check | O(N²/64) word steps per top row | O(1) |
+| band count | O(N/64) word steps plus blocked columns | O(N) masks |
+| stable bands | O(1) per band plus one step per lost line | O(N) run arrays |
+| output | one buffered block per case | block buffer |
 
 | measure | Big O |
 |---|---|
-| time per case | O(N² log N) |
+| time per case, worst | O(N³) |
+| time per case, all land | O(N²) |
 | space per case | O(N²) |
 
-Checking every border cell for every rectangle would cost O(N⁴).
-
-The prefix sweep counts the same rectangles in O(N² log N).
+Checking every border cell of every rectangle would cost O(N⁵), while the band sweep needs no border rescan.
