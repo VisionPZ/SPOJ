@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 type
   RingState = array[11, uint16]
   BigDigits = seq[uint32]
