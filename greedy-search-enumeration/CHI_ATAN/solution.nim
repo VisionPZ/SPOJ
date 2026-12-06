@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const limbBase = 1000000000
 const highPrecision = 304
 const midPrecision = 200
