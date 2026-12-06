@@ -37,7 +37,7 @@ Sample output:
 
 ## Idea
 
-Replace a huge factorial with its missing tail, like balancing a scale by weighing only the few weights that were left off. Wilson's theorem says (P-1)! is minus one modulo P. The numbers from N+1 to P-1 are the negatives of 1 up to d, where d = P-1-N. Their product is (-1)^d × d!, so N! equals minus the inverse of that short factorial. A 128-bit product and normalized division give fast modular multiplication. Multiplying 1 through N would need trillions of steps. Use Wilson's tail and Fermat inversion.
+Replace a huge factorial with its missing tail, like balancing a scale by weighing only the few weights that were left off. Wilson's theorem says (P-1)! is minus one modulo P. The numbers from N+1 to P-1 are the negatives of 1 up to d, where d = P-1-N. Their product is (-1)^d × d!, so N! equals minus the inverse of that short factorial. A compiler 128-bit product followed by one modulo keeps each multiply exact. Multiplying 1 through N would need trillions of steps. Use Wilson's tail and Fermat inversion.
 
 ## Why It Works
 
@@ -47,7 +47,7 @@ Replace a huge factorial with its missing tail, like balancing a scale by weighi
 4. The missing product equals (-1)^d × d!, which is fast to form because d < 10000.
 5. Fermat's theorem inverts that product by raising it to power P-2.
 6. The final sign is (-1)^(d+1), so an odd d keeps the inverse and an even d negates it.
-7. The product of two residues fills four 32-bit limbs. Scaling the divisor puts its top limb above half the base, so each quotient estimate needs at most two corrections.
+7. Each product of two residues is formed in 128 bits by the C compiler, then reduced modulo P with one division.
 
 | term | meaning |
 |---|---|
@@ -55,7 +55,7 @@ Replace a huge factorial with its missing tail, like balancing a scale by weighi
 | `chunkProduct` | a product of small factors kept inside an int64 |
 | `factorialResidue` | d! modulo P |
 | `inverseValue` | the modular inverse of factorialResidue |
-| `scaledHigh` | top 32-bit limb of the scaled divisor |
+| `product` | 128-bit product reduced modulo P |
 
 For N = 2 and P = 5, d = 2 and 2! = 2. Its inverse modulo 5 is 3. The even d negates 3, giving 5 - 3 = 2. For N = 5 and P = 11, d = 5 and 120 mod 11 = 10. The inverse of 10 is 10, and the odd d keeps it, giving 10.
 
@@ -94,77 +94,9 @@ proc appendOutput(text: string) =
     outputBuffer.setLen 0
 
 proc multiplyMod(leftValue: int64, rightValue: int64, modulusValue: int64): int64 =
-  if modulusValue < (1'i64 shl 32):
-    let smallLeft = uint64(leftValue mod modulusValue)
-    let smallRight = uint64(rightValue mod modulusValue)
-    return int64((smallLeft * smallRight) mod uint64(modulusValue))
-  let mask = 0xffffffff'u64
-  let baseShift = 32'u64
-  let firstLow = uint64(leftValue) and mask
-  let firstHigh = uint64(leftValue) shr baseShift
-  let secondLow = uint64(rightValue) and mask
-  let secondHigh = uint64(rightValue) shr baseShift
-  var product = [0'u64, 0'u64, 0'u64, 0'u64, 0'u64, 0'u64]
-  for row in 0 .. 1:
-    let rowValue = if row == 0: firstLow else: firstHigh
-    var carry = 0'u64
-    for column in 0 .. 1:
-      let columnValue = if column == 0: secondLow else: secondHigh
-      let combined = rowValue * columnValue + product[row + column] + carry
-      product[row + column] = combined and mask
-      carry = combined shr baseShift
-    var position = row + 2
-    while carry > 0'u64:
-      let combined = product[position] + carry
-      product[position] = combined and mask
-      carry = combined shr baseShift
-      position += 1
-  let divisorLow = uint64(modulusValue) and mask
-  let divisorHigh = uint64(modulusValue) shr baseShift
-  let scale = (1'u64 shl baseShift) div (divisorHigh + 1'u64)
-  let scaledFull = uint64(modulusValue) * scale
-  let scaledLow = scaledFull and mask
-  let scaledHigh = scaledFull shr baseShift
-  var remainder = [0'u64, 0'u64, 0'u64, 0'u64, 0'u64, 0'u64, 0'u64]
-  var scaleCarry = 0'u64
-  for index in 0 .. 5:
-    let combined = product[index] * scale + scaleCarry
-    remainder[index] = combined and mask
-    scaleCarry = combined shr baseShift
-  remainder[6] = scaleCarry
-  for shift in countdown(4, 0):
-    let topPair = remainder[shift + 2] * (1'u64 shl baseShift) + remainder[shift + 1]
-    var estimate = topPair div scaledHigh
-    if estimate >= (1'u64 shl baseShift):
-      estimate = (1'u64 shl baseShift) - 1'u64
-    var productLow = estimate * scaledLow
-    var productHigh = estimate * scaledHigh + (productLow shr baseShift)
-    var productTop = productHigh shr baseShift
-    var productMiddle = productHigh and mask
-    var productBottom = productLow and mask
-    while productTop > remainder[shift + 2] or
-          (productTop == remainder[shift + 2] and
-           (productMiddle > remainder[shift + 1] or
-            (productMiddle == remainder[shift + 1] and productBottom > remainder[shift]))):
-      estimate -= 1
-      productLow = estimate * scaledLow
-      productHigh = estimate * scaledHigh + (productLow shr baseShift)
-      productTop = productHigh shr baseShift
-      productMiddle = productHigh and mask
-      productBottom = productLow and mask
-    var borrow = 0'i64
-    for index in 0 .. 2:
-      let subValue = if index == 0: productBottom else:
-                     (if index == 1: productMiddle else: productTop)
-      var difference = int64(remainder[shift + index]) - int64(subValue) - borrow
-      if difference < 0:
-        difference += int64(1'u64 shl baseShift)
-        borrow = 1
-      else:
-        borrow = 0
-      remainder[shift + index] = uint64(difference)
-  let scaledRemainder = remainder[1] * (1'u64 shl baseShift) + remainder[0]
-  return int64(scaledRemainder div scale)
+  var product: int64
+  {.emit: "`product` = (long long)((unsigned __int128)`leftValue` * (unsigned __int128)`rightValue` % (unsigned __int128)`modulusValue`);".}
+  return product
 
 proc powerMod(baseValue: int64, exponentValue: int64, modulusValue: int64): int64 =
   var powerResult = 1'i64
@@ -178,9 +110,9 @@ proc powerMod(baseValue: int64, exponentValue: int64, modulusValue: int64): int6
   return powerResult
 ```
 
-Small primes use one uint64 product.
-Large primes use four 32-bit product limbs and a scaled divisor.
-Each quotient estimate needs at most two corrections.
+The intrinsic multiplies two residues in 128 bits.
+One modulo then returns the exact residue.
+No limb bookkeeping is needed.
 
 **Tail product and answer.** The short factorial is built in chunks and inverted once.
 
