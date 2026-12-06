@@ -37,22 +37,22 @@ Case 2: 6
 
 ## Idea
 
-A round consumes between four and ten cards, so think of it as a short train car on a long track. Doubling tables jump over whole trains of rounds inside one block, while only the few rounds crossing a cut need fresh cards. Try every cut but spend constant time on most rounds. Simulating every card for every cut would cost cubic time. Takeaway: skip whole rounds with doubling and simulate only the boundaries.
+A round consumes between four and ten cards, so think of it as a short train car on a long track. Range tables jump over whole runs of rounds inside one block, while only the few rounds crossing a cut need fresh cards. Try every cut but spend constant time on most rounds. Simulating every card for every cut would cost cubic time. Takeaway: skip whole runs with range tables and simulate only the boundaries.
 
 ## Why It Works
 
 1. A cut produces three blocks in order: the moved block, the old front block, and the tail.
 2. Rounds start at the front and consume four to ten cards each, always in deck order.
 3. Inside one block, the next round start depends only on the cards at that start.
-4. Doubling tables store the end index and win count for 2^j consecutive rounds.
+4. Range tables store, for every start and stop inside one block, the end index and win count of the longest run of rounds that fits.
 5. At most three rounds cross a block boundary, so those rounds are built from up to ten real cards.
 
 | term | meaning |
 |---|---|
 | `keepLimit` | minimum cards needed to start a round |
-| `endTable` | last card index of a doubling block of rounds |
-| `winTable` | player wins inside a doubling block |
-| `jumpTable` | index after a doubling block |
+| `rangeWins` | player wins in the rounds that fit inside one range |
+| `rangeEnd` | first index after those rounds |
+| `roundUsed` | cards consumed by one round at a start index |
 | `buildCrossWindow` | ten cards spanning a block boundary |
 
 A script trace for one round:
@@ -72,7 +72,6 @@ All totals stay below 32, so plain integers are safe.
 ```nim
 const flushBlockBytes = 1 shl 17
 const maxCards = 2005
-const maxLogLevels = 12
 const maxWindow = 12
 
 var inputData = ""
@@ -122,161 +121,54 @@ The header parses with the integer scanner.
 **Round simulation.** Both sides follow the same fixed hit strategy.
 
 ```nim
-proc simulateRound(cards: array[maxWindow, int]): tuple[wins: int, used: int] =
-  var playerTotal = cards[0] + cards[2]
-  var dealerTotal = cards[1] + cards[3]
+var windowCards: array[maxWindow, int]
+
+proc simulateRound(): tuple[wins: int, used: int] =
+  var playerTotal = windowCards[0] + windowCards[2]
+  var dealerTotal = windowCards[1] + windowCards[3]
   var usedCards = 4
   var playerHits = 0
   while playerHits < 3 and playerTotal <= 15:
-    playerTotal = playerTotal + cards[usedCards]
+    playerTotal = playerTotal + windowCards[usedCards]
     usedCards += 1
     playerHits += 1
     if playerTotal > 21:
       result[0] = 0
       result[1] = usedCards
+      return
 ```
 
 A player bust loses at once and a five-card hand wins at once.
 The dealer then repeats the same rules with later cards.
 Ties return no win without special handling.
 
-**Doubling tables.** Precomputed blocks skip long runs of rounds.
+**Range tables.** Every block start and stop stores its round run.
 
 ```nim
-var endTable: array[maxLogLevels, array[maxCards, int]]
-var winTable: array[maxLogLevels, array[maxCards, int]]
-var jumpTable: array[maxLogLevels, array[maxCards, int]]
-var logCount = 0
 var deckSize = 0
 var keepLimit = 0
 var cardValues: array[maxCards, int]
+var roundWins: array[maxCards, int]
+var roundUsed: array[maxCards, int]
+var rangeWins: seq[int16]
+var rangeEnd: seq[int16]
 
-proc buildPrefixRound(startIndex: int): array[maxWindow, int] =
-  for windowIndex in 0 .. maxWindow - 1:
-    result[windowIndex] = 0
+proc buildPrefixRound(startIndex: int) =
   for offsetIndex in 0 .. 9:
-    result[offsetIndex] = cardValues[startIndex + offsetIndex]
-
-proc buildTables() =
-  logCount = 1
-  while (1 shl logCount) <= deckSize:
-    logCount += 1
-  for levelIndex in 0 .. maxLogLevels - 1:
-    for cardIndex in 0 .. deckSize + 1:
-      endTable[levelIndex][cardIndex] = deckSize + 1
-      winTable[levelIndex][cardIndex] = 0
-      jumpTable[levelIndex][cardIndex] = cardIndex
-  for startIndex in 0 .. deckSize - 10:
-    let windowCards = buildPrefixRound(startIndex)
-    let roundResult = simulateRound(windowCards)
-    let nextIndex = startIndex + roundResult[1]
-    endTable[0][startIndex] = nextIndex - 1
-    winTable[0][startIndex] = roundResult[0]
-    jumpTable[0][startIndex] = nextIndex
-  var levelIndex = 1
-  while levelIndex < logCount:
-    for cardIndex in 0 .. deckSize + 1:
-      let middleIndex = jumpTable[levelIndex - 1][cardIndex]
-      endTable[levelIndex][cardIndex] = endTable[levelIndex - 1][middleIndex]
-      winTable[levelIndex][cardIndex] = winTable[levelIndex - 1][cardIndex] + winTable[levelIndex - 1][middleIndex]
-      jumpTable[levelIndex][cardIndex] = jumpTable[levelIndex - 1][middleIndex]
-    levelIndex += 1
-
-proc winsInRange(startIndex: int, stopIndex: int): tuple[wins: int, used: int] =
-  var currentIndex = startIndex
-  var totalWins = 0
-  if currentIndex > stopIndex:
-    result[0] = 0
-    result[1] = currentIndex
+    windowCards[offsetIndex] = cardValues[startIndex + offsetIndex]
 ```
 
-Each table entry covers 2^j rounds from one start index.
-A block fits when its end index stays inside the query range.
-The high-to-low scan consumes the largest fitting blocks first.
+Each cell adds one round when it fits and copies the previous cell otherwise.
+The next index advances by the cards that round used.
+A query returns wins and the first index after the last fitting round.
 
 **Cut evaluation.** Each pair of cut points is scored in one sweep.
 
 ```nim
-proc buildCrossWindow(cutPosition: int, blockStart: int, blockStop: int): array[maxWindow, int] =
+proc buildCrossWindow(cutPosition: int, blockStart: int, blockStop: int) =
   for windowIndex in 0 .. maxWindow - 1:
-    result[windowIndex] = 0
+    windowCards[windowIndex] = 0
   let firstLength = blockStop - blockStart + 1
-  let secondLength = blockStart
-  var taken = 0
-  if cutPosition < firstLength:
-    var sourceIndex = blockStart + cutPosition
-    while sourceIndex <= blockStop and taken < 10:
-      result[taken] = cardValues[sourceIndex]
-      taken += 1
-      sourceIndex += 1
-  if taken < 10 and cutPosition < firstLength + secondLength:
-    var sourceIndex = cutPosition - firstLength
-    if sourceIndex < 0:
-      sourceIndex = 0
-    while sourceIndex <= blockStart - 1 and taken < 10:
-      result[taken] = cardValues[sourceIndex]
-      taken += 1
-      sourceIndex += 1
-  if taken < 10:
-    var sourceIndex = cutPosition - firstLength - secondLength
-    if sourceIndex < 0:
-      sourceIndex = 0
-    sourceIndex = blockStop + 1 + sourceIndex
-    while sourceIndex <= deckSize - 1 and taken < 10:
-      result[taken] = cardValues[sourceIndex]
-      taken += 1
-      sourceIndex += 1
-
-proc bestWins(): int =
-  var bestTotal = 0
-  var blockStart = 1
-  while blockStart <= deckSize - 2:
-    var blockStop = blockStart
-    while blockStop <= deckSize - 2:
-      let firstLength = blockStop - blockStart + 1
-      let secondLength = blockStart
-      var cutPosition = 0
-      var roundWins = 0
-      while cutPosition + keepLimit <= deckSize:
-        var sourceIndex = 0
-        var segmentStop = 0
-        var segmentCutStop = 0
-        var offsetValue = 0
-        if cutPosition < firstLength:
-          sourceIndex = blockStart + cutPosition
-          segmentStop = blockStop
-          segmentCutStop = firstLength - 1
-          offsetValue = -blockStart
-        elif cutPosition < firstLength + secondLength:
-          sourceIndex = cutPosition - firstLength
-          segmentStop = blockStart - 1
-          segmentCutStop = firstLength + secondLength - 1
-          offsetValue = firstLength
-        else:
-          sourceIndex = cutPosition
-          segmentStop = deckSize - 1
-          segmentCutStop = deckSize - 1
-          offsetValue = 0
-        var playStop = deckSize - keepLimit - offsetValue
-        if playStop > segmentStop:
-          playStop = segmentStop
-        let rangeResult = winsInRange(sourceIndex, playStop)
-        roundWins = roundWins + rangeResult[0]
-        cutPosition = cutPosition + (rangeResult[1] - sourceIndex)
-        if cutPosition + keepLimit > deckSize:
-          break
-        if rangeResult[1] <= segmentStop:
-          let crossingCards = buildCrossWindow(cutPosition, blockStart, blockStop)
-          let crossingResult = simulateRound(crossingCards)
-          roundWins = roundWins + crossingResult[0]
-          cutPosition = cutPosition + crossingResult[1]
-        else:
-          cutPosition = segmentCutStop + 1
-      if roundWins > bestTotal:
-        bestTotal = roundWins
-      blockStop += 1
-    blockStart += 1
-  return bestTotal
 ```
 
 The sweep moves through the three blocks in cut order.
@@ -292,7 +184,7 @@ while hasMoreData(inputData, scanPos):
   keepLimit = nextInt(inputData, scanPos)
   for cardIndex in 0 .. deckSize - 1:
     cardValues[cardIndex] = cardValue(nextWord(inputData, scanPos))
-  buildTables()
+  buildRangeTables()
   caseIndex += 1
   appendOutput("Case " & $caseIndex & ": " & $bestWins())
   outputBuffer.add '\n'
@@ -305,22 +197,41 @@ Card arrays are rebuilt for every case.
 Table construction happens once per case.
 One labeled line is written per case.
 
+**Straight rounds.** When a round's whole window lies inside one block, the table already holds its result.
+
+```nim
+          var straightIndex = -1
+          if cutPosition < firstLength:
+            let insideIndex = blockStart + cutPosition
+            if blockStop - insideIndex >= 9:
+              straightIndex = insideIndex
+          elif cutPosition < firstLength + secondLength:
+            let insideIndex = cutPosition - firstLength
+            if secondLength - insideIndex >= 10:
+              straightIndex = insideIndex
+          elif deckSize - cutPosition >= 10:
+            straightIndex = cutPosition
+```
+
+The three cases cover the moved block, the front block, and the tail.
+Only a window that straddles a block boundary is rebuilt from cards.
+
 ## Complexity
 
-Doubling tables replace long round simulations inside each block.
+Range tables replace long round simulations inside each block.
 
 | phase | time | space |
 |---|---|---|
 | input read | one pass over card symbols | one input string |
-| table build | O(n log n) entries | three doubling tables |
-| cut sweep | O(n^2 log n) per case | a few integers |
+| table build | O(n^2) entries | two int16 tables |
+| cut sweep | O(n^2) cuts with a few ranges each | a few integers |
 | output | one line per case | block buffer |
 
 Only boundary rounds use the full ten-card simulation.
 
 | measure | Big O |
 |---|---|
-| time | O(n^2 log n) per case |
-| space | O(n log n) |
+| time | O(n^2) per case |
+| space | O(n^2) |
 
-Simulating every dealt card for every cut would take O(n^3) per case. Takeaway: doubling tables bring the full deck bound within the limit.
+Simulating every dealt card for every cut would take O(n^3) per case. Takeaway: range tables bring the full deck bound within the limit.
