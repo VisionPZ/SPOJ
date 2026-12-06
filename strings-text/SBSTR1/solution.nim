@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const flushBlockBytes = 1 shl 16
 
 proc nextToken(data: string, i: var int): tuple[first: int, length: int] =
