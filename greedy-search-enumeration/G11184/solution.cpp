@@ -14,11 +14,23 @@ static std::string readInputBytes() {
   return data;
 }
 
-static bool nextInt64(const std::string &data, size_t &pos, long long &value) {
-  while (pos < data.size() && data[pos] != '-' && (data[pos] < '0' || data[pos] > '9')) {
+static bool nextInteger(const std::string &data, size_t &pos, size_t stop,
+                        long long &value) {
+  while (pos < stop) {
+    char current = data[pos];
+    if (current == '-') {
+      if (pos + 1 < stop && data[pos + 1] >= '0' && data[pos + 1] <= '9') {
+        break;
+      }
+      pos++;
+      continue;
+    }
+    if (current >= '0' && current <= '9') {
+      break;
+    }
     pos++;
   }
-  if (pos >= data.size()) {
+  if (pos >= stop) {
     return false;
   }
   bool negative = false;
@@ -27,16 +39,12 @@ static bool nextInt64(const std::string &data, size_t &pos, long long &value) {
     pos++;
   }
   unsigned long long magnitude = 0;
-  bool anyDigit = false;
-  while (pos < data.size() && data[pos] >= '0' && data[pos] <= '9') {
+  while (pos < stop && data[pos] >= '0' && data[pos] <= '9') {
     magnitude = magnitude * 10ULL + static_cast<unsigned long long>(data[pos] - '0');
     pos++;
-    anyDigit = true;
   }
-  if (!anyDigit) {
-    return nextInt64(data, pos, value);
-  }
-  value = negative ? -static_cast<long long>(magnitude) : static_cast<long long>(magnitude);
+  value = negative ? static_cast<long long>(0ULL - magnitude)
+                   : static_cast<long long>(magnitude);
   return true;
 }
 
@@ -48,62 +56,70 @@ static void appendLiteral(std::string &outBuffer, const char *text) {
   }
 }
 
+static bool isJollySequence(const std::vector<long long> &values,
+                            std::vector<unsigned char> &seenDifferences) {
+  size_t valueCount = values.size();
+  if (valueCount == 0) {
+    return false;
+  }
+  if (seenDifferences.size() < valueCount) {
+    seenDifferences.assign(valueCount, 0);
+  } else {
+    for (size_t idx = 0; idx < valueCount; idx++) {
+      seenDifferences[idx] = 0;
+    }
+  }
+  int distinctCount = 0;
+  for (size_t idx = 0; idx + 1 < valueCount; idx++) {
+    long long cur = values[idx + 1];
+    long long prev = values[idx];
+    unsigned long long diff = cur >= prev
+        ? static_cast<unsigned long long>(cur) - static_cast<unsigned long long>(prev)
+        : static_cast<unsigned long long>(prev) - static_cast<unsigned long long>(cur);
+    if (diff == 0 || diff >= static_cast<unsigned long long>(valueCount) ||
+        seenDifferences[static_cast<size_t>(diff)] != 0) {
+      return false;
+    }
+    seenDifferences[static_cast<size_t>(diff)] = 1;
+    distinctCount++;
+  }
+  return distinctCount == static_cast<int>(valueCount) - 1;
+}
+
 int main() {
   std::string inputData = readInputBytes();
-  size_t scanPos = 0;
   std::string outputBuffer;
   outputBuffer.reserve(flushBlockBytes + 64);
-
   std::vector<long long> sequenceValues;
   std::vector<unsigned char> seenDifferences;
 
-  long long rawLength = 0;
-  while (nextInt64(inputData, scanPos, rawLength)) {
-    if (rawLength <= 0) {
-      break;
+  size_t lineBegin = 0;
+  bool reachedEnd = false;
+  while (lineBegin < inputData.size() && !reachedEnd) {
+    size_t lineEnd = inputData.find('\n', lineBegin);
+    if (lineEnd == std::string::npos) {
+      lineEnd = inputData.size();
     }
-    int caseLength = static_cast<int>(rawLength);
-    if (static_cast<int>(sequenceValues.size()) < caseLength) {
-      sequenceValues.resize(caseLength);
-    }
-    if (static_cast<int>(seenDifferences.size()) < caseLength) {
-      seenDifferences.resize(caseLength, 0);
-    }
-
-    bool allRead = true;
-    for (int idx = 0; idx < caseLength; idx++) {
-      if (!nextInt64(inputData, scanPos, sequenceValues[idx])) {
-        allRead = false;
-        break;
-      }
-    }
-    if (!allRead) {
-      break;
-    }
-
-    bool isJolly = true;
-    int distinctCount = 0;
-    for (int idx = 0; idx + 1 < caseLength; idx++) {
-      long long cur = sequenceValues[idx + 1];
-      long long prev = sequenceValues[idx];
-      unsigned long long diff = cur >= prev
-          ? static_cast<unsigned long long>(cur) - static_cast<unsigned long long>(prev)
-          : static_cast<unsigned long long>(prev) - static_cast<unsigned long long>(cur);
-      if (diff == 0 || diff >= static_cast<unsigned long long>(caseLength) ||
-          seenDifferences[static_cast<size_t>(diff)]) {
-        isJolly = false;
+    size_t scanPos = lineBegin;
+    long long headerValue = 0;
+    if (nextInteger(inputData, scanPos, lineEnd, headerValue)) {
+      if (headerValue == 0) {
+        reachedEnd = true;
       } else {
-        seenDifferences[static_cast<size_t>(diff)] = 1;
-        distinctCount++;
+        sequenceValues.clear();
+        long long currentValue = 0;
+        while (nextInteger(inputData, scanPos, lineEnd, currentValue)) {
+          sequenceValues.push_back(currentValue);
+        }
+        appendLiteral(outputBuffer, isJollySequence(sequenceValues, seenDifferences)
+                                       ? "Jolly\n"
+                                       : "Not jolly\n");
       }
     }
-    if (distinctCount != caseLength - 1) {
-      isJolly = false;
+    if (lineEnd == inputData.size()) {
+      break;
     }
-    appendLiteral(outputBuffer, isJolly ? "Jolly\n" : "Not jolly\n");
-    for (int diffIdx = 1; diffIdx < caseLength; diffIdx++) {
-      seenDifferences[diffIdx] = 0;
-    }
+    lineBegin = lineEnd + 1;
   }
 
   if (!outputBuffer.empty()) {
