@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const flushBlockBytes = 1 shl 17
 const charterPenalty: int64 = 100000
 const infiniteDistance = high(int64) div 4
