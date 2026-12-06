@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const flushBlockBytes = 1 shl 17
 
 var inputData = ""
@@ -62,15 +65,16 @@ for groupIndex in 0 .. groupSizes.len - 1:
   if not placed:
     firstFailedIndex = groupIndex
     break
-appendOutput("Seats:")
+appendOutput("Seats:\n")
 var printRow = rowCount - 1
 while printRow >= 0:
   appendOutput(seatGrid[printRow])
+  appendOutput("\n")
   printRow -= 1
 if firstFailedIndex >= 0:
-  appendOutput("Failed to seat:")
+  appendOutput("Failed to seat:\n")
   for groupIndex in firstFailedIndex .. groupSizes.len - 1:
     appendOutput($groupSizes[groupIndex])
-outputBuffer.add '\n'
+    appendOutput("\n")
 stdout.write outputBuffer
 outputBuffer.setLen 0

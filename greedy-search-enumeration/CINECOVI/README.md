@@ -6,7 +6,7 @@
 
 Groups of friends take consecutive seats in a cinema grid. Each group needs an empty seat beside it, and occupied rows have one empty row between them.
 
-The first line gives the row count and the seats per row. Every later integer is the size of one group, in booking order. Output the label `Seats:` followed by the whole grid, with rows printed from back to front. When groups cannot sit, append `Failed to seat:` followed by their sizes with no separators.
+The first line gives the row count and the seats per row. Every later integer is the size of one group, in booking order. Output `Seats:` on its own line, then the grid with rows printed from back to front, one row per line. When groups cannot sit, print `Failed to seat:` on the next line, then their sizes one per line.
 
 | item | bound |
 |---|---|
@@ -26,7 +26,21 @@ Sample input:
 Sample output:
 
 ```
-Seats:1111110111110111100000000000000000000000111111110111111100000000000000000000000011111110111111111000Failed to seat:321921148
+Seats:
+11111101111101111000
+00000000000000000000
+11111111011111110000
+00000000000000000000
+11111110111111111000
+Failed to seat:
+3
+2
+1
+9
+2
+11
+4
+8
 ```
 
 Here the first seven groups sit and the remaining eight are turned away.
@@ -140,21 +154,20 @@ A failed group stops the whole booking.
 **Output pass.** The grid is printed from the back row forward on screen.
 
 ```nim
-appendOutput("Seats:")
+appendOutput("Seats:\n")
 var printRow = rowCount - 1
 while printRow >= 0:
   appendOutput(seatGrid[printRow])
+  appendOutput("\n")
   printRow -= 1
 if firstFailedIndex >= 0:
-  appendOutput("Failed to seat:")
+  appendOutput("Failed to seat:\n")
   for groupIndex in firstFailedIndex .. groupSizes.len - 1:
     appendOutput($groupSizes[groupIndex])
-outputBuffer.add '\n'
-stdout.write outputBuffer
-outputBuffer.setLen 0
+    appendOutput("\n")
 ```
 
-Labels appear next to their data with no separator.
+Each label sits on its own line, followed by one data item per line.
 The grid rows print from last to first.
 Buffered output is written in blocks.
 
