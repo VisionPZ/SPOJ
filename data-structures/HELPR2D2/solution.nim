@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const
   maxShips = 100000
   treeSize = 1 shl 17
