@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const maxBitPosition = 60
 const flushBlockBytes = 1 shl 17
 
