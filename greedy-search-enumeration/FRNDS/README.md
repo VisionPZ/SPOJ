@@ -82,7 +82,7 @@ Fermat inversion needs a prime modulus, which 1000000007 is. All products stay i
 
 ```nim
 const flushBlockBytes = 1 shl 17
-const answerModulus = 100000007.int64
+const answerModulus = 1000000007.int64
 const maximumPeople = 40
 
 var inputData = ""
