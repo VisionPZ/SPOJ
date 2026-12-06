@@ -1,4 +1,8 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const flushBlockBytes = 1 shl 17
+const allBits = not 0'u64
 
 var inputData = ""
 var inputLine = ""
@@ -34,27 +38,58 @@ proc appendOutput(text: string) =
     outputBuffer.setLen 0
 
 proc wildcardMatch(pattern: string, text: string): bool =
-  var textPos = 0
-  var patternPos = 0
-  var lastStar = -1
-  var starTextPos = 0
-  while textPos < text.len:
-    if patternPos < pattern.len and (pattern[patternPos] == '?' or pattern[patternPos] == text[textPos]):
-      textPos += 1
-      patternPos += 1
-    elif patternPos < pattern.len and pattern[patternPos] == '*':
-      lastStar = patternPos
-      patternPos += 1
-      starTextPos = textPos
-    elif lastStar >= 0:
-      patternPos = lastStar + 1
-      starTextPos += 1
-      textPos = starTextPos
+  let wordCount = text.len div 64 + 1
+  var charMask = newSeq[uint64](26 * wordCount)
+  for textPos in 0 ..< text.len:
+    let charIndex = int(text[textPos]) - 97
+    let slot = charIndex * wordCount + (textPos + 1) div 64
+    charMask[slot] = charMask[slot] or (1'u64 shl ((textPos + 1) and 63))
+  var current = newSeq[uint64](wordCount)
+  var following = newSeq[uint64](wordCount)
+  current[0] = 1'u64
+  for patternPos in 0 ..< pattern.len:
+    let token = pattern[patternPos]
+    if token == '*':
+      var startWord = -1
+      var startBit = 0
+      for wordIndex in 0 ..< wordCount:
+        if current[wordIndex] != 0'u64:
+          startWord = wordIndex
+          while (current[wordIndex] and (1'u64 shl startBit)) == 0'u64:
+            startBit += 1
+          break
+      if startWord < 0:
+        return false
+      for wordIndex in 0 ..< startWord:
+        following[wordIndex] = 0'u64
+      following[startWord] = allBits shl startBit
+      for wordIndex in startWord + 1 ..< wordCount:
+        following[wordIndex] = allBits
+    elif token == '?':
+      var carry = 0'u64
+      var alive = 0'u64
+      for wordIndex in 0 ..< wordCount:
+        let word = current[wordIndex]
+        let shifted = word or (word shl 1) or carry
+        following[wordIndex] = shifted
+        carry = word shr 63
+        alive = alive or shifted
+      if alive == 0'u64:
+        return false
     else:
-      return false
-  while patternPos < pattern.len and pattern[patternPos] == '*':
-    patternPos += 1
-  return patternPos == pattern.len
+      let base = (int(token) - 97) * wordCount
+      var carry = 0'u64
+      var alive = 0'u64
+      for wordIndex in 0 ..< wordCount:
+        let word = current[wordIndex]
+        let shifted = ((word shl 1) or carry) and charMask[base + wordIndex]
+        following[wordIndex] = shifted
+        carry = word shr 63
+        alive = alive or shifted
+      if alive == 0'u64:
+        return false
+    swap(current, following)
+  return ((current[text.len div 64] shr (text.len and 63)) and 1'u64) != 0'u64
 
 let testCount = nextInt(inputData, scanPos)
 for caseIndex in 0 .. testCount - 1:
