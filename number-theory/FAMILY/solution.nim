@@ -1,4 +1,5 @@
 {.push checks: off.}
+{.passC: "-O3".}
 {.push overflowChecks: off.}
 {.push rangeChecks: off.}
 {.push boundChecks: off.}
