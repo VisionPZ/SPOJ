@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 var data = ""
 var row = ""
 while readLine(stdin, row):
