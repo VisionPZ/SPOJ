@@ -1,5 +1,5 @@
 {.push checks: off.}
-{.passC: "-O2".}
+{.passC: "-O3".}
 import posix
 
 const firstDigitValue = 48
