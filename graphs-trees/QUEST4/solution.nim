@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const gridSize = 120
 const flushBlockBytes = 1 shl 18
 
