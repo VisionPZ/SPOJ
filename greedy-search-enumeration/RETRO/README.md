@@ -39,6 +39,8 @@ Sample output:
 
 Counting a segment repeats work across queries, like recounting the same shelf for every visitor. Build a suffix-match table once: each cell stores matches from its two positions to the ends. A query subtracts the score after its segment from the score at its start. Direct counting costs O(L) per query, while the subtraction costs O(1). Precomputation costs O(N²) once, which pays off for a million queries.
 
+A million queries also make input and output the real budget. Read stdin in large blocks, write answers in 256 KiB blocks, and keep each table cell in two bytes. Those three choices set the constant factor of an O(N² + Q) program.
+
 ## Why It Works
 
 1. A cell of `similarityTable` counts matches of the two suffixes beginning at those positions.
@@ -46,6 +48,7 @@ Counting a segment repeats work across queries, like recounting the same shelf f
 3. The suffix score at `(i, j)` equals the current match bit plus the suffix score at `(i + 1, j + 1)`.
 4. Matches inside a segment equal the full suffix score minus the suffix score beyond the segment.
 5. Both endpoints use zero-based offsets, so `firstStart` is `X - 1` and `secondStart` is `Y - 1`.
+6. A cell counts at most `strandLength` matches, so a two-byte cell cannot overflow for N ≤ 1000.
 
 | term | meaning |
 |---|---|
@@ -54,6 +57,7 @@ Counting a segment repeats work across queries, like recounting the same shelf f
 | `fullScore` | suffix score at the segment start |
 | `tailScore` | suffix score beyond the segment |
 | `matchValue` | one for equal nucleotides, zero otherwise |
+| `answerText` | precomputed decimal text for every legal answer |
 
 A worked trace from the sample follows.
 
@@ -72,100 +76,115 @@ The same table gives query two as `similarityTable[5][0] - similarityTable[7][2]
 
 ## Code
 
-**Input and hand scanner.** The reader loads stdin once and parses integers without allocations per token.
+**Input scanner.** One block size for reading, one for writing, and a hand digit scanner.
 
 ```nim
-const flushBlockBytes = 1 shl 17
+const readBlockBytes = 1 shl 20
+const flushBlockBytes = 1 shl 18
 
-var inputData = ""
-var inputLine = ""
-while readLine(stdin, inputLine):
-  inputData.add inputLine
-  inputData.add '\n'
-
-var scanPos = 0
-
-proc nextInt(data: string, pos: var int): int =
-  while pos < data.len and (data[pos] < '0' or data[pos] > '9'):
-    pos += 1
+proc nextInt(data: string, pos: var int): int {.inline.} =
+  var scan = pos
+  while data[scan] <= ' ':
+    inc scan
   var value = 0
-  while pos < data.len and data[pos] >= '0' and data[pos] <= '9':
-    value = value * 10 + int(data[pos]) - 48
-    pos += 1
-  return value
+  while data[scan] >= '0' and data[scan] <= '9':
+    value = value * 10 + int(data[scan]) - 48
+    inc scan
+  pos = scan
+  result = value
 ```
 
-Both strings stay inside `inputData` as byte ranges.
-`nextInt` skips newlines between the header and queries.
+`nextInt` skips whitespace, then reads digits until the first non-digit.
+Each token costs one pass over its digits and allocates nothing.
 No per-token strings are created.
 
-**Buffered output.** One buffer collects all answer lines.
+**Bulk input.** The whole of stdin lands in one buffer, read in 1 MiB blocks.
 
 ```nim
-var outputBuffer = ""
-
-proc appendOutput(text: string) =
-  outputBuffer.add text
-  if outputBuffer.len >= flushBlockBytes:
-    stdout.write outputBuffer
-    outputBuffer.setLen 0
+var inputData = newString(readBlockBytes)
+var inputLength = 0
+while true:
+  if inputData.len - inputLength < readBlockBytes:
+    var grownLength = inputData.len * 2
+    if grownLength - inputLength < readBlockBytes:
+      grownLength = inputLength + readBlockBytes
+    inputData.setLen(grownLength)
+  let grabbed = readBuffer(stdin, addr inputData[inputLength], inputData.len - inputLength)
+  if grabbed <= 0:
+    break
+  inputLength += grabbed
+inputData.setLen(inputLength)
+inputData.add '\n'
 ```
 
-Each answer is appended as text.
-A write happens only after the buffer reaches `flushBlockBytes`.
-The last flush runs after the query loop.
+`readBuffer` exists in Nim 0.19.4 and fills raw bytes without a line loop.
+The buffer doubles, so a 12 MB input is copied per doubling, not per block.
+The final newline is a sentinel that stops the scanner inside the buffer.
 
-**Strand offsets and suffix table.** The table is filled from the end backwards.
+**Strand offsets and suffix table.** Both strands stay as byte ranges, and the table is filled from the end backwards.
 
 ```nim
+var scanPos = 0
 let strandLength = nextInt(inputData, scanPos)
-while scanPos < inputData.len and inputData[scanPos] != '\n':
-  scanPos += 1
-scanPos += 1
+while inputData[scanPos] <= ' ':
+  inc scanPos
 let firstStrandStart = scanPos
-scanPos += strandLength + 1
+scanPos += strandLength
+while inputData[scanPos] <= ' ':
+  inc scanPos
 let secondStrandStart = scanPos
-scanPos += strandLength + 1
+scanPos += strandLength
 let queryCount = nextInt(inputData, scanPos)
 
 let rowWidth = strandLength + 1
-var similarityTable = newSeq[int](rowWidth * rowWidth)
+var similarityTable = newSeq[uint16](rowWidth * rowWidth)
 var firstIndex = strandLength - 1
 while firstIndex >= 0:
+  let rowBase = firstIndex * rowWidth
+  let nextRowBase = rowBase + rowWidth
+  let firstNucleotide = inputData[firstStrandStart + firstIndex]
   var secondIndex = strandLength - 1
   while secondIndex >= 0:
-    var matchValue = 0
-    if inputData[firstStrandStart + firstIndex] == inputData[secondStrandStart + secondIndex]:
+    var matchValue = 0'u16
+    if firstNucleotide == inputData[secondStrandStart + secondIndex]:
       matchValue = 1
-    similarityTable[firstIndex * rowWidth + secondIndex] =
-      matchValue + similarityTable[(firstIndex + 1) * rowWidth + secondIndex + 1]
-    secondIndex -= 1
-  firstIndex -= 1
+    similarityTable[rowBase + secondIndex] =
+      matchValue + similarityTable[nextRowBase + secondIndex + 1]
+    dec secondIndex
+  dec firstIndex
 ```
 
+Whitespace skipping makes CRLF and extra spaces harmless.
 The last row and column stay zero by allocation.
-`matchValue` holds the bit for the current pair.
-The table costs one square array of integers.
+The first nucleotide is hoisted out of the inner loop, so each cell costs one comparison and one addition.
+`uint16` holds every score up to 1000, which keeps the table at 2 MB.
 
 **Query answers.** Each query reads three integers and writes one difference.
 
 ```nim
+var answerText = newSeq[string](strandLength + 1)
+for value in 0 .. strandLength:
+  answerText[value] = $(value) & "\n"
+
+var outputBuffer = ""
 for queryIndex in 0 .. queryCount - 1:
   let firstStart = nextInt(inputData, scanPos) - 1
   let secondStart = nextInt(inputData, scanPos) - 1
   let regionLength = nextInt(inputData, scanPos)
-  let fullScore = similarityTable[firstStart * rowWidth + secondStart]
-  let tailScore = similarityTable[(firstStart + regionLength) * rowWidth + secondStart + regionLength]
-  appendOutput($(fullScore - tailScore))
-  outputBuffer.add '\n'
+  let fullScore = int(similarityTable[firstStart * rowWidth + secondStart])
+  let tailScore = int(similarityTable[(firstStart + regionLength) * rowWidth + secondStart + regionLength])
+  outputBuffer.add answerText[fullScore - tailScore]
+  if outputBuffer.len >= flushBlockBytes:
+    stdout.write outputBuffer
+    outputBuffer.setLen 0
 
 stdout.write outputBuffer
-outputBuffer.setLen 0
 ```
 
 `regionLength` advances both positions past the segment.
 Two table reads and one subtraction answer each query.
-The final flush writes the buffered answers.
+`answerText` holds the finished line for every answer, so the loop formats nothing.
+The buffer flushes at 256 KiB and once more at the end.
 
 ## Complexity
 
@@ -173,10 +192,10 @@ Precomputation runs once; queries run a million times.
 
 | phase | time | space |
 |---|---|---|
-| input read | one pass over stdin bytes | one input string |
-| suffix table | one step per position pair | square integer array |
-| queries | two reads per query | block buffer |
-| output | one write per block | block buffer |
+| input read | one pass over stdin in 1 MiB blocks | one growing byte buffer |
+| suffix table | one step per position pair | 2-byte cells, 2 MB |
+| queries | two reads per query | precomputed answer text |
+| output | one write per 256 KiB block | 256 KiB buffer |
 
 | measure | Big O |
 |---|---|
