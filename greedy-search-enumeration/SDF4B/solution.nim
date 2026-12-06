@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 type Schedule = object
   startTime: int
   finishTime: int
