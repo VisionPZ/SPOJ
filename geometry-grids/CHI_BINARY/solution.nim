@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const limbBits = 30
 const limbBase = 1 shl 30
 const limbMask = limbBase - 1
