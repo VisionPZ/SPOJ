@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const valueRange = 1000
 const wordBits = 64
 const maxWords = 32
