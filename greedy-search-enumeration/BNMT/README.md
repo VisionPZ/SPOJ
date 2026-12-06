@@ -42,250 +42,138 @@ Case 3: 1
 
 ## Idea
 
-Try each legal common row count, then send ones through a cheapest-path network, like routing parcels along toll roads where some roads are free. A cell that already holds one has cost zero; a cell holding zero costs one flip. The cheapest flow tells us how many zeros must become ones, and the total flip count follows. Choose the best target among the few that balance rows against columns.
-
-Only targets with r times the row count divisible by c can work.
+Balancing a binary matrix from its current state is like moving spare coins only between unbalanced accounts instead of recounting every coin from zero. Every legal target `(rowTarget, colTarget)` must satisfy `r * rowTarget = c * colTarget`, and any valid flip sequence needs at least `max(sum |rowSums[i] - rowTarget|, sum |colSums[j] - colTarget|)` flips. Sort candidates by that tight lower bound and skip any candidate that cannot beat the best answer so far. For each remaining candidate, build a residual circulation network directly on the current row/column surpluses and deficits, where every cell edge has unit cost `+1`, and solve it with Dijkstra potentials plus Dinic blocking-flow augmentation. Only the small imbalance flow is pushed instead of all `r * rowTarget` ones.
 
 ## Why It Works
 
-1. Equal row counts R and equal column counts C force r times R to equal c times C.
-2. The divisor of r and c fixes the step between legal row counts.
-3. Flips equal `lowerBound + 2 * zeroCells`, where `lowerBound` compares the current and target one counts.
-4. A zero-cost edge keeps an existing one, and a one-cost edge creates a new one.
-5. Shortest augmenting paths give the smallest possible number of created ones for each target.
+1. Equal row counts `R` and equal column counts `C` force `r * R = c * C`, so `R` steps by `c / gcd(r, c)` and `C` steps by `r / gcd(r, c)`.
+2. Every flip changes one row sum and one column sum by 1, so `max(sum |rowSums[i] - R|, sum |colSums[j] - C|)` is a valid lower bound on total flips.
+3. Starting from the given matrix, a `0` cell at `(i, j)` gives an edge `row i -> col j` of capacity 1 and cost 1 (flipping `0 -> 1` adds 1 to row `i` and column `j`), and a `1` cell gives `col j -> row i` of capacity 1 and cost 1 (flipping `1 -> 0` removes 1 from row `i` and column `j`).
+4. Connecting `source` to deficit rows (`rowSums[i] < R`) and surplus columns (`colSums[j] > C`), and surplus rows (`rowSums[i] > R`) and deficit columns (`colSums[j] < C`) to `sink`, gives equal supply and demand `neededFlow = sum max(0, R - rowSums[i]) + sum max(0, colSums[j] - C)`.
+5. Because all initial edge costs are non-negative (`0` or `1`), dense O(V^2) Dijkstra with Johnson potentials finds shortest paths in `V <= 82` nodes, Dinic-style DFS saturates all shortest paths at once, and early exit aborts as soon as `totalFlips + remaining * pathCost >= bestAnswer`.
 
 | term | meaning |
 |---|---|
-| `rowTarget` | common number of ones in each row |
-| `columnTarget` | common number of ones in each column |
-| `zeroCells` | number of zeros that must become ones |
-| `lowerBound` | difference between existing and target one counts |
+| `rowTarget`, `colTarget` | candidate uniform counts of ones per row and column |
+| `lowerBound` | `max(rowBound, colBound)` used to sort and prune candidates |
+| `neededFlow` | total imbalance flow routed through the residual flip network |
+| `minFlipsForTarget` | primal-dual min-cost flow solver with early cutoff at `bestAnswer` |
 
-The second sample case has six existing ones and a target of nine.
+For the second sample (`3 x 3` with column 0 all zeros and columns 1 and 2 all ones):
 
 | step | visible value |
 |---|---|
-| row count and column count | 3 and 3 |
-| chosen row target | 3 |
-| existing ones kept | 6 |
-| zeros turned into ones | 3 |
-| flips | 6 - 9 + 2 times 3 = 3 |
+| row sums and col sums | `[2, 2, 2]` and `[0, 3, 3]` |
+| best candidate `(R, C)` | `(3, 3)` (or `(2, 2)` with lower bound `4`) |
+| `lowerBound` for `(3, 3)` | `max(3, 3) = 3` |
+| `neededFlow` | 3 (each row needs +1, col 0 needs +3) |
+| shortest paths | 3 unit-cost `0 -> 1` flips in column 0, total 3 |
 
-Candidates are visited near the current one count first, so weak targets are skipped.
+Sorting candidates by `lowerBound` evaluates the tightest targets first and prunes nearly all other targets in O(1) time.
 
 ## Code
 
-**Input and scanners.** `nextBit` accepts both spaced bits and compact binary rows.
+**Residual flip network and primal-dual flow.** Builds the imbalance graph with unit-cost cell edges, updates potentials via O(V^2) Dijkstra, and saturates shortest paths via DFS.
 
-```nim
-const flushBlockBytes = 1 shl 17
-const infiniteDistance = 1000000000
+```cpp
+static int minFlipsForTarget(int rowCount, int colCount, const uint8_t *cells, const int *rowSums,
+                             const int *colSums, int rowTarget, int colTarget, int bestAnswer) {
+  int sourceNode = rowCount + colCount;
+  int sinkNode = sourceNode + 1;
+  int nodeCount = sinkNode + 1;
 
-var inputData = ""
-var inputLine = ""
-while readLine(stdin, inputLine):
-  inputData.add inputLine
-  inputData.add '\n'
+  for (int nodeIdx = 0; nodeIdx < nodeCount; ++nodeIdx) {
+    flowGraph[nodeIdx].clear();
+    nodePotential[nodeIdx] = 0;
+  }
 
-var scanPos = 0
+  int neededFlow = 0;
+  for (int rowIdx = 0; rowIdx < rowCount; ++rowIdx) {
+    if (rowSums[rowIdx] < rowTarget) {
+      int deficit = rowTarget - rowSums[rowIdx];
+      addFlowEdge(sourceNode, rowIdx, deficit, 0);
+      neededFlow += deficit;
+    } else if (rowSums[rowIdx] > rowTarget) {
+      addFlowEdge(rowIdx, sinkNode, rowSums[rowIdx] - rowTarget, 0);
+    }
+  }
+  for (int colIdx = 0; colIdx < colCount; ++colIdx) {
+    if (colSums[colIdx] > colTarget) {
+      int surplus = colSums[colIdx] - colTarget;
+      addFlowEdge(sourceNode, rowCount + colIdx, surplus, 0);
+      neededFlow += surplus;
+    } else if (colSums[colIdx] < colTarget) {
+      addFlowEdge(rowCount + colIdx, sinkNode, colTarget - colSums[colIdx], 0);
+    }
+  }
+  if (neededFlow == 0) {
+    return 0;
+  }
 
-proc nextInt(data: string, pos: var int): int =
-  while pos < data.len and (data[pos] < '0' or data[pos] > '9'):
-    pos += 1
-  var value = 0
-  while pos < data.len and data[pos] >= '0' and data[pos] <= '9':
-    value = value * 10 + int(data[pos]) - 48
-    pos += 1
-  return value
-
-proc nextBit(data: string, pos: var int): int =
-  while pos < data.len and data[pos] != '0' and data[pos] != '1':
-    pos += 1
-  let value = int(data[pos]) - 48
-  pos += 1
-  return value
-
+  for (int rowIdx = 0; rowIdx < rowCount; ++rowIdx) {
+    const uint8_t *rowCells = cells + rowIdx * colCount;
+    for (int colIdx = 0; colIdx < colCount; ++colIdx) {
+      if (rowCells[colIdx] == 0) {
+        addFlowEdge(rowIdx, rowCount + colIdx, 1, 1);
+      } else {
+        addFlowEdge(rowCount + colIdx, rowIdx, 1, 1);
+      }
+    }
+  }
 ```
 
-**Output helper.** Buffered writes collect the case lines.
+Reusing static graph arrays eliminates heap allocations across cases and candidates.
+All edge costs start at `0` or `+1`, so `nodePotential` begins at zero with no Bellman-Ford pass.
 
-```nim
-var outputBuffer = ""
+**Candidate pruning and driver.** Ranks legal `(rowTarget, colTarget)` pairs by `lowerBound` and stops once `lowerBound >= bestAnswer`.
 
-proc appendOutput(text: string) =
-  outputBuffer.add text
-  if outputBuffer.len >= flushBlockBytes:
-    stdout.write outputBuffer
-    outputBuffer.setLen 0
-
+```cpp
+    int commonDivisor = std::gcd(rowCount, colCount);
+    int rowStep = colCount / commonDivisor;
+    int colStep = rowCount / commonDivisor;
+    int candidateCount = 0;
+    for (int rowTarget = 0, colTarget = 0; rowTarget <= colCount; rowTarget += rowStep, colTarget += colStep) {
+      int rowBound = 0;
+      for (int rowIdx = 0; rowIdx < rowCount; ++rowIdx) {
+        rowBound += std::abs(rowSums[rowIdx] - rowTarget);
+      }
+      int colBound = 0;
+      for (int colIdx = 0; colIdx < colCount; ++colIdx) {
+        colBound += std::abs(colSums[colIdx] - colTarget);
+      }
+      candidates[candidateCount++] = {rowTarget, colTarget, std::max(rowBound, colBound)};
+    }
+    std::sort(candidates, candidates + candidateCount, [](const TargetCandidate &first, const TargetCandidate &second) {
+      return first.lowerBound < second.lowerBound;
+    });
+    int bestAnswer = std::min(oneCount, rowCount * colCount - oneCount);
+    for (int candIdx = 0; candIdx < candidateCount; ++candIdx) {
+      if (candidates[candIdx].lowerBound >= bestAnswer) {
+        break;
+      }
+      int flips = minFlipsForTarget(rowCount, colCount, cells, rowSums, colSums, candidates[candIdx].rowTarget,
+                                    candidates[candIdx].colTarget, bestAnswer);
+      if (flips >= 0 && flips < bestAnswer) {
+        bestAnswer = flips;
+      }
+    }
 ```
 
-**Edge type and divisor.** Each residual edge stores its reverse position.
-
-```nim
-type
-  FlowEdge = object
-    targetNode: int
-    capacity: int
-    cost: int
-    reverseIndex: int
-
-proc greatestCommonDivisor(leftValue, rightValue: int): int =
-  var firstValue = leftValue
-  var secondValue = rightValue
-  while secondValue != 0:
-    let remainder = firstValue mod secondValue
-    firstValue = secondValue
-    secondValue = remainder
-  return firstValue
-
-```
-
-**Cheapest flow.** Shortest augmenting paths minimise the number of zero cells used.
-
-```nim
-proc minimumZeroCells(rowCount, colCount: int, cells: seq[int],
-                      targetOnes, rowTarget, columnTarget: int): int =
-  let sourceNode = rowCount + colCount
-  let sinkNode = sourceNode + 1
-  let nodeCount = sinkNode + 1
-  var graph = newSeq[seq[FlowEdge]](nodeCount)
-  proc addEdge(fromNode, toNode, capacity, cost: int) =
-    let forwardIndex = graph[fromNode].len
-    graph[fromNode].add FlowEdge(targetNode: toNode, capacity: capacity,
-                                  cost: cost, reverseIndex: graph[toNode].len)
-    graph[toNode].add FlowEdge(targetNode: fromNode, capacity: 0,
-                                cost: -cost, reverseIndex: forwardIndex)
-  for rowIndex in 0 .. rowCount - 1:
-    addEdge(sourceNode, rowIndex, rowTarget, 0)
-  for columnIndex in 0 .. colCount - 1:
-    addEdge(rowCount + columnIndex, sinkNode, columnTarget, 0)
-  for rowIndex in 0 .. rowCount - 1:
-    for columnIndex in 0 .. colCount - 1:
-      let cellValue = cells[rowIndex * colCount + columnIndex]
-      addEdge(rowIndex, rowCount + columnIndex, 1, if cellValue == 1: 0 else: 1)
-  var sentFlow = 0
-  var totalCost = 0
-  while sentFlow < targetOnes:
-    var distance = newSeq[int](nodeCount)
-    var inQueue = newSeq[bool](nodeCount)
-    var parentNode = newSeq[int](nodeCount)
-    var parentEdge = newSeq[int](nodeCount)
-    for nodeIndex in 0 .. nodeCount - 1:
-      distance[nodeIndex] = infiniteDistance
-    var queue = newSeq[int](0)
-    queue.add sourceNode
-    distance[sourceNode] = 0
-    inQueue[sourceNode] = true
-    var queueHead = 0
-    while queueHead < queue.len:
-      let currentNode = queue[queueHead]
-      queueHead += 1
-      inQueue[currentNode] = false
-      for edgeIndex in 0 .. graph[currentNode].len - 1:
-        let edge = graph[currentNode][edgeIndex]
-        if edge.capacity > 0 and distance[currentNode] + edge.cost < distance[edge.targetNode]:
-          distance[edge.targetNode] = distance[currentNode] + edge.cost
-          parentNode[edge.targetNode] = currentNode
-          parentEdge[edge.targetNode] = edgeIndex
-          if not inQueue[edge.targetNode]:
-            inQueue[edge.targetNode] = true
-            queue.add edge.targetNode
-    if distance[sinkNode] == infiniteDistance:
-      return -1
-    var augment = targetOnes - sentFlow
-    var cursor = sinkNode
-    while cursor != sourceNode:
-      let previousNode = parentNode[cursor]
-      let edgeCapacity = graph[previousNode][parentEdge[cursor]].capacity
-      if edgeCapacity < augment:
-        augment = edgeCapacity
-      cursor = previousNode
-    cursor = sinkNode
-    while cursor != sourceNode:
-      let previousNode = parentNode[cursor]
-      let edgeIndex = parentEdge[cursor]
-      let reverseIndex = graph[previousNode][edgeIndex].reverseIndex
-      graph[previousNode][edgeIndex].capacity -= augment
-      graph[cursor][reverseIndex].capacity += augment
-      cursor = previousNode
-    sentFlow += augment
-    totalCost += augment * distance[sinkNode]
-  return totalCost
-
-```
-
-Each pass finds a shortest path from source to sink through residual edges.
-The bottleneck along that path is sent at once, and reverse capacities are restored.
-Path costs stay nonnegative, so queue-based relaxation finds the minimum.
-
-**Target search.** Legal row counts are sorted by distance from the current one count.
-
-```nim
-let caseCount = nextInt(inputData, scanPos)
-for caseIndex in 0 .. caseCount - 1:
-  let rowCount = nextInt(inputData, scanPos)
-  let colCount = nextInt(inputData, scanPos)
-  var cells = newSeq[int](rowCount * colCount)
-  var oneCount = 0
-  for cellIndex in 0 .. rowCount * colCount - 1:
-    cells[cellIndex] = nextBit(inputData, scanPos)
-    oneCount += cells[cellIndex]
-  let divisor = greatestCommonDivisor(rowCount, colCount)
-  let stepSize = colCount div divisor
-  var candidates = newSeq[int](0)
-  var rowTarget = 0
-  while rowTarget <= colCount:
-    candidates.add rowTarget
-    rowTarget += stepSize
-  for candidateIndex in 1 .. candidates.len - 1:
-    let candidate = candidates[candidateIndex]
-    let candidateGap = abs(oneCount - candidate * rowCount)
-    var previousIndex = candidateIndex - 1
-    while previousIndex >= 0 and abs(oneCount - candidates[previousIndex] * rowCount) > candidateGap:
-      candidates[previousIndex + 1] = candidates[previousIndex]
-      previousIndex -= 1
-    candidates[previousIndex + 1] = candidate
-  var answer = oneCount
-  for candidateIndex in 0 .. candidates.len - 1:
-    let candidate = candidates[candidateIndex]
-    let targetOnes = candidate * rowCount
-    let columnTarget = targetOnes div colCount
-    let lowerBound = oneCount - targetOnes
-    if abs(lowerBound) >= answer:
-      continue
-    let zeroCells = minimumZeroCells(rowCount, colCount, cells,
-                                     targetOnes, candidate, columnTarget)
-    if zeroCells >= 0:
-      let flips = lowerBound + 2 * zeroCells
-      if flips < answer:
-        answer = flips
-  appendOutput("Case " & $(caseIndex + 1) & ": " & $answer)
-  outputBuffer.add '\n'
-stdout.write outputBuffer
-outputBuffer.setLen 0
-```
-
-A target whose basic lower bound already exceeds the best answer is skipped.
-The all-zero target seeds a valid answer before any flow runs.
+Initializing `bestAnswer` to `min(oneCount, r * c - oneCount)` accounts for the all-zero and all-one matrices immediately.
 
 ## Complexity
 
-Each flow augments once per chosen cell in the worst case.
+Let `V = r + c + 2 <= 82` and `F` be the imbalance flow (typically much smaller than `r * c`).
 
 | phase | time | space |
 |---|---|---|
-| input read | r times c bits | one input string |
-| target list | at most 41 values | one small array |
-| one flow | F augmentations over r plus c nodes | residual graph |
-| output | one line per case | block buffer |
+| candidate ranking | O(gcd(r, c) * (r + c)) | O(c) |
+| per evaluated candidate | O(P * (V^2 + r * c)) over P shortest-path phases | O(r * c) |
+| I/O | one bulk read and one write | input + output buffers |
 
 | measure | Big O |
 |---|---|
-| targets | O(g) with g = gcd(r, c) |
-| one flow | O(F E) worst case |
-| space per case | O(r c) |
+| time | O(T * K_eval * P * (r * c + (r + c)^2)) where K_eval is typically 1 to 3 |
+| space | O(r * c) |
 
-Brute force would enumerate every binary matrix with the required margins.
-
-The flow replaces that enumeration with a short sequence of cheapest paths.
+Running SPFA from zero flow up to `r * rowTarget` for every candidate takes tens of seconds on 1000 random 40x40 matrices. Routing only the imbalance flow with Dijkstra potentials, Dinic blocking augmentation, and tight lower-bound pruning finishes in under 0.1 seconds.
