@@ -46,6 +46,7 @@ The program scans each pair, tests the denominator, then formats one floating-po
 3. A zero denominator has no quotient, so the warning replaces the result.
 4. Float division keeps the fractional part that integer division discards.
 5. Six fixed decimals match the sample lines exactly.
+6. A zero numerator prints a plain zero without a minus sign.
 
 | term | meaning |
 |---|---|
@@ -53,15 +54,17 @@ The program scans each pair, tests the denominator, then formats one floating-po
 | `denominator` | second integer of a pair |
 | `quotient` | floating-point result of the division |
 | `formatFloat` | renders the quotient with six decimals |
+| `zeroQuotientText` | fixed text for a zero numerator |
 
 The generator checks these exact pairs before writing test data:
 
     7 0     -> The denominator can't be zero!
     -8 -5   -> Result: -8 / -5 = 1.600000
     10 -2   -> Result: 10 / -2 = -5.000000
-    1 4     -> Result: 1 / 4 = 0.250000
+    1 128   -> Result: 1 / 128 = 0.007812
+    0 -5    -> Result: 0 / -5 = 0.000000
 
-Halfway rounding uses the exact fraction in the oracle and binary floating point in the solution. The chosen pairs stay far from a rounding tie.
+Rounding follows the C printf rule: the binary quotient is rounded half to even at the sixth decimal, and the generator repeats that rule with exact decimal arithmetic. A zero numerator prints `0.000000`.
 
 ## Code
 
@@ -118,6 +121,7 @@ The buffer flushes in blocks and once at exit.
 const numeratorPrompt = "Please enter numerator: "
 const denominatorPrompt = "Please enter denominator: "
 const zeroDenominatorMessage = "The denominator can't be zero!"
+const zeroQuotientText = "0.000000"
 const resultPrefix = "Result: "
 const resultSeparator = " / "
 const resultEquals = " = "
@@ -130,13 +134,16 @@ while hasNextNumber(inputData, scanPos):
   if denominator == 0:
     appendOutput(zeroDenominatorMessage)
   else:
-    let quotient = float(numerator) / float(denominator)
     appendOutput(resultPrefix)
     appendOutput($numerator)
     appendOutput(resultSeparator)
     appendOutput($denominator)
     appendOutput(resultEquals)
-    appendOutput(formatFloat(quotient, ffDecimal, 6))
+    if numerator == 0:
+      appendOutput(zeroQuotientText)
+    else:
+      let quotient = float(numerator) / float(denominator)
+      appendOutput(formatFloat(quotient, ffDecimal, 6))
   appendOutput("\n")
 
 stdout.write outputBuffer
@@ -145,6 +152,7 @@ outputBuffer.setLen 0
 
 Both prompts print before the denominator test.
 The quotient uses float division and fixed six-place rendering.
+A zero numerator prints `0.000000` without a minus sign.
 A trailing newline closes each answer.
 
 ## Complexity

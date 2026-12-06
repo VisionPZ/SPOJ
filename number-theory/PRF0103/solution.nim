@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 import strutils
 
 const flushBlockBytes = 1 shl 17
@@ -40,6 +43,7 @@ proc appendOutput(text: string) =
 const numeratorPrompt = "Please enter numerator: "
 const denominatorPrompt = "Please enter denominator: "
 const zeroDenominatorMessage = "The denominator can't be zero!"
+const zeroQuotientText = "0.000000"
 const resultPrefix = "Result: "
 const resultSeparator = " / "
 const resultEquals = " = "
@@ -52,13 +56,16 @@ while hasNextNumber(inputData, scanPos):
   if denominator == 0:
     appendOutput(zeroDenominatorMessage)
   else:
-    let quotient = float(numerator) / float(denominator)
     appendOutput(resultPrefix)
     appendOutput($numerator)
     appendOutput(resultSeparator)
     appendOutput($denominator)
     appendOutput(resultEquals)
-    appendOutput(formatFloat(quotient, ffDecimal, 6))
+    if numerator == 0:
+      appendOutput(zeroQuotientText)
+    else:
+      let quotient = float(numerator) / float(denominator)
+      appendOutput(formatFloat(quotient, ffDecimal, 6))
   appendOutput("\n")
 
 stdout.write outputBuffer
