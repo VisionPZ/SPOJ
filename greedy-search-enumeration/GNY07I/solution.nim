@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const flushBlockBytes = 1 shl 17
 const cornerFaceIndices: array[8, array[3, int]] = [
   [0, 2, 1], [0, 3, 2], [0, 4, 3], [0, 1, 4],
