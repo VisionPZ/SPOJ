@@ -15,7 +15,7 @@ Input begins with K blocks. Each block gives N and M, then N rows of initial col
 | columns M | 1 to 100 |
 | judge limit | 500 ms, 1536 MB |
 
-Rows are interchangeable only through flips; columns are freely permutable.
+A row flip toggles a whole row. A white-button press exchanges two whole columns.
 
 Sample input:
 
@@ -46,35 +46,62 @@ NO
 
 ## Idea
 
-Treat each column as a stack of bits, like a column of coins that can be turned over as a whole. A row flip turns every coin in that row, so it changes a column into its complement. A column swap only moves whole stacks. Therefore two grids match when each initial stack equals some final stack or its complement. The algorithm canonicalizes each stack by choosing the smaller of the stack and its complement, then sorts both lists. Each block costs O(N M log M). Searching all column permutations would cost factorial time. Takeaway: compare stacks up to complement, then up to order.
+One flip stencil is reused for every column, like one rubber stamp pressed on a whole sheet at once. Pick a row mask, XOR it into every column, then reorder the columns. The trick is to cancel the unknown mask: subtract one column from all columns of each grid, so the mask disappears.
+
+The program reads each grid as columns of N bits packed into two 64-bit words. It writes every initial column as its XOR with the first initial column, sorts those M keys, then tries every final column as the partner of that anchor and compares the two sorted key lists. Each block costs O(M^2 log M) key comparisons plus O(N M) reading. Trying every row mask or every column order would cost exponential or factorial time. Takeaway: one anchor per grid removes the shared mask, and sorted XOR keys decide the match.
 
 ## Why It Works
 
-1. Write BLUE as 1 and RED as 0, so a row flip toggles every bit in a row.
-2. Flipping a set of rows turns one column vector into either itself or its bitwise complement.
-3. Column swaps realize any permutation, because adjacent swaps generate all permutations.
-4. A transform exists exactly when the initial column vectors match the final column vectors up to complement and reordering.
-5. Mapping each vector to the smaller of itself and its complement makes the match a plain multiset comparison.
+1. Write BLUE as 1 and RED as 0, so a row flip toggles every bit in one row.
+2. The chosen rows form one N-bit mask, and a flip XORs the mask into every column of the grid.
+3. White buttons only reorder whole columns, and flips commute with swaps.
+4. A transform exists exactly when some mask and some column order turn every initial column into its final column.
+5. XOR both sides with the anchor column: the mask cancels, and the multiset of anchor differences must agree.
+6. Two grids match when some final anchor reproduces the sorted key list of the initial anchor.
+
+The decision uses four values.
 
 | term | meaning |
 |---|---|
-| `initialColumns` | bit strings of the starting columns |
-| `finalColumns` | bit strings of the target columns |
-| `canonicalColumn` | smaller of a column and its complement |
-| `transformable` | whether both sorted lists agree |
+| `Column` | one column stored as two 64-bit words |
+| `initialKeys` | sorted XOR differences from the initial anchor |
+| `finalKeys` | sorted XOR differences from one final anchor |
+| `transformable` | whether some final anchor reproduces `initialKeys` |
 
 The table names the values used by the comparison.
 
-In the first sample block the four canonical columns match after sorting. In the second block the target columns are both all RED, while the starting columns are not, so the answer is NO.
+For a three-row example, the initial grid is below.
 
-Both sample answers follow from canonical column lists.
+| row | colors |
+|---|---|
+| 0 | BLUE RED BLUE |
+| 1 | BLUE RED RED |
+| 2 | RED BLUE RED |
+
+Its columns are `110`, `001`, `100`, read from the top row down. The anchor is `110`, so `initialKeys` is `000`, `010`, `111` after sorting.
+
+The final grid is below.
+
+| row | colors |
+|---|---|
+| 0 | BLUE BLUE RED |
+| 1 | RED BLUE RED |
+| 2 | BLUE BLUE RED |
+
+Its columns are `101`, `111`, `000`. Anchor `111` gives differences `000`, `010`, `111`, which equal `initialKeys`, so the answer is YES. The mask here flips the last row only, a mask that is neither empty nor all rows.
 
 ## Code
 
-**Input and scanning.** The reader loads colors through a hand scanner made for the words BLUE and RED.
+**Input and scanning.** The reader loads the whole input once and skips separators.
 
 ```nim
+import algorithm
+
 const flushBlockBytes = 1 shl 17
+const rowBitsPerWord = 64
+
+type
+  Column = tuple[lowWord, highWord: uint64]
 
 var inputData = ""
 var inputLine = ""
@@ -99,7 +126,79 @@ proc nextColor(data: string, pos: var int): char =
   let foundColor = data[pos]
   pos += 1
   return foundColor
+```
 
+The color scanner stops at the first B or R.
+Blank lines are skipped as ordinary separators.
+The whole stream sits in one string, so every read is a pointer step.
+
+**Column helpers.** Each grid becomes M columns of N bits.
+
+```nim
+proc setBit(column: var Column, rowIndex: int) =
+  if rowIndex < rowBitsPerWord:
+    column.lowWord = column.lowWord or (1'u64 shl rowIndex)
+  else:
+    column.highWord = column.highWord or (1'u64 shl (rowIndex - rowBitsPerWord))
+
+proc xorColumn(left, right: Column): Column =
+  (lowWord: left.lowWord xor right.lowWord,
+   highWord: left.highWord xor right.highWord)
+
+proc compareColumns(left, right: Column): int =
+  if left.highWord < right.highWord:
+    return -1
+  if left.highWord > right.highWord:
+    return 1
+  if left.lowWord < right.lowWord:
+    return -1
+  if left.lowWord > right.lowWord:
+    return 1
+  return 0
+
+proc readGrid(data: string, pos: var int, rowCount, columnCount: int): seq[Column] =
+  result = newSeq[Column](columnCount)
+  for rowIndex in 0 .. rowCount - 1:
+    for columnIndex in 0 .. columnCount - 1:
+      if nextColor(data, pos) == 'B':
+        setBit(result[columnIndex], rowIndex)
+```
+
+Two words cover the 100 rows.
+`setBit` sends row 64 and above to the high word.
+The comparator orders by the high word first.
+
+**Anchor keys and the decision.** One sort per grid and one sort per candidate anchor.
+
+```nim
+proc normalizedKeys(columns: seq[Column], baseIndex: int): seq[Column] =
+  result = newSeq[Column](columns.len)
+  let baseColumn = columns[baseIndex]
+  for columnIndex in 0 .. columns.len - 1:
+    result[columnIndex] = xorColumn(columns[columnIndex], baseColumn)
+  sort(result, compareColumns)
+
+proc transformable(initial, final: seq[Column]): bool =
+  let initialKeys = normalizedKeys(initial, 0)
+  for baseIndex in 0 .. final.len - 1:
+    let finalKeys = normalizedKeys(final, baseIndex)
+    var sameKeys = true
+    for keyIndex in 0 .. initialKeys.len - 1:
+      if initialKeys[keyIndex] != finalKeys[keyIndex]:
+        sameKeys = false
+        break
+    if sameKeys:
+      return true
+  return false
+```
+
+The initial anchor is column zero.
+Every final column takes a turn as the partner anchor.
+The first matching key list returns YES.
+
+**Block loop.** Both grids are read column by column and compared.
+
+```nim
 var outputBuffer = ""
 
 proc appendOutput(text: string) =
@@ -107,80 +206,14 @@ proc appendOutput(text: string) =
   if outputBuffer.len >= flushBlockBytes:
     stdout.write outputBuffer
     outputBuffer.setLen 0
-```
 
-The color scanner stops at the first B or R.
-Blank lines are skipped as ordinary separators.
-Output is collected in one block buffer.
-
-**Column helpers.** Each column is reduced to a canonical bit string.
-
-```nim
-proc canonicalColumn(column: string): string =
-  var complement = newSeq[char](column.len)
-  for bitIndex in 0 .. column.len - 1:
-    if column[bitIndex] == '1':
-      complement[bitIndex] = '0'
-    else:
-      complement[bitIndex] = '1'
-  var complementText = ""
-  for bitIndex in 0 .. column.len - 1:
-    complementText.add complement[bitIndex]
-  if complementText < column:
-    return complementText
-  return column
-
-proc sortColumns(columns: var seq[string]) =
-  for rightIndex in 1 .. columns.len - 1:
-    let carriedColumn = columns[rightIndex]
-    var leftIndex = rightIndex - 1
-    while leftIndex >= 0 and columns[leftIndex] > carriedColumn:
-      columns[leftIndex + 1] = columns[leftIndex]
-      leftIndex -= 1
-    columns[leftIndex + 1] = carriedColumn
-```
-
-The complement flips every bit of the column.
-The smaller of the two strings is the canonical key.
-Insertion sort orders at most 100 keys.
-
-**Block comparison.** Both grids are read column by column and compared.
-
-```nim
 let blockCount = nextInt(inputData, scanPos)
 for blockIndex in 0 .. blockCount - 1:
   let rowCount = nextInt(inputData, scanPos)
   let columnCount = nextInt(inputData, scanPos)
-  var initialColumns = newSeq[string](columnCount)
-  var finalColumns = newSeq[string](columnCount)
-  for columnIndex in 0 .. columnCount - 1:
-    initialColumns[columnIndex] = ""
-    finalColumns[columnIndex] = ""
-  for rowIndex in 0 .. rowCount - 1:
-    for columnIndex in 0 .. columnCount - 1:
-      let pebbleColor = nextColor(inputData, scanPos)
-      if pebbleColor == 'B':
-        initialColumns[columnIndex].add '1'
-      else:
-        initialColumns[columnIndex].add '0'
-  for rowIndex in 0 .. rowCount - 1:
-    for columnIndex in 0 .. columnCount - 1:
-      let pebbleColor = nextColor(inputData, scanPos)
-      if pebbleColor == 'B':
-        finalColumns[columnIndex].add '1'
-      else:
-        finalColumns[columnIndex].add '0'
-  for columnIndex in 0 .. columnCount - 1:
-    initialColumns[columnIndex] = canonicalColumn(initialColumns[columnIndex])
-    finalColumns[columnIndex] = canonicalColumn(finalColumns[columnIndex])
-  sortColumns(initialColumns)
-  sortColumns(finalColumns)
-  var transformable = true
-  for columnIndex in 0 .. columnCount - 1:
-    if initialColumns[columnIndex] != finalColumns[columnIndex]:
-      transformable = false
-      break
-  if transformable:
+  let initialColumns = readGrid(inputData, scanPos, rowCount, columnCount)
+  let finalColumns = readGrid(inputData, scanPos, rowCount, columnCount)
+  if transformable(initialColumns, finalColumns):
     appendOutput("YES\n")
   else:
     appendOutput("NO\n")
@@ -188,25 +221,26 @@ stdout.write outputBuffer
 outputBuffer.setLen 0
 ```
 
-Each grid is read row by row into column strings.
-Canonical keys are sorted before the equality check.
+Each grid is read row by row into column words.
 One answer line is appended per block.
+The buffer flushes every 128 KiB and once at the end.
 
 ## Complexity
 
-Each block scans its two grids once.
+Each block scans its two grids once and sorts at most M key lists.
 
 | phase | time | space |
 |---|---|---|
 | input read | one pass over 2 N M colors | one input string |
-| canonicalization | one complement per column | two column arrays |
-| sorting and compare | two sorts of M keys | two key arrays |
+| initial keys | M XORs and one sort | two key lists |
+| anchor search | up to M sorts of M keys | two key lists |
 
-The two column arrays hold N M bits in total.
+A key is two 64-bit words, so a comparison costs constant time.
 
 | measure | Big O |
 |---|---|
-| time per block | O(N M log M) |
-| space per block | O(N M) |
+| time per block | O(N M + M^2 log M) |
+| space per block | O(N M) bits |
+| time total | O(K (N M + M^2 log M)) |
 
-Trying every column permutation would cost O(M!) time. Canonical keys reduce the decision to two sorts.
+Trying every row mask costs O(2^N N M) and every column order costs O(M!) time. Anchor keys reduce the decision to sorted lists.
