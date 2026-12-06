@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 import math
 
 const flushBlockBytes = 1 shl 17
@@ -173,7 +176,8 @@ proc considerShape(width, height: int64, availableMatches: int64, bestValue: var
     bestValue = candidate
 
 proc sweepShapes(matchCount: int64, bestValue: var BigNum) =
-  let sweepHeight = min(integerSquareRoot(matchCount div 2) + 2, int64(sweepLimit))
+  let limitValue = if matchCount > 1000000000000'i64: 200000 else: sweepLimit
+  let sweepHeight = min(integerSquareRoot(matchCount div 2) + 2, int64(limitValue))
   var height: int64 = 1
   while height <= sweepHeight:
     let span = 2 * height + 1

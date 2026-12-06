@@ -262,7 +262,8 @@ A shape is rejected when its row lengths would fall below one. The remaining mat
 
 ```nim
 proc sweepShapes(matchCount: int64, bestValue: var BigNum) =
-  let sweepHeight = min(integerSquareRoot(matchCount div 2) + 2, int64(sweepLimit))
+  let limitValue = if matchCount > 1000000000000'i64: 200000 else: sweepLimit
+  let sweepHeight = min(integerSquareRoot(matchCount div 2) + 2, int64(limitValue))
   var height: int64 = 1
   while height <= sweepHeight:
     let span = 2 * height + 1
