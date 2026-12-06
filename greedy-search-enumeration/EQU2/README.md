@@ -36,162 +36,242 @@ Sample output:
 
 ## Idea
 
-Expand the square root of n as a repeating continued fraction, like unfolding a strip of paper that curls back on itself.
+Expand the square root of n as a repeating continued fraction, like unfolding a strip of paper that curls back on itself. Each fold produces the next best fraction approximation to the square root.
 
-The algorithm finds the repeat length, then builds convergents up to index length minus one for an even period or twice the length minus one for an odd period. Each convergent costs constant work and uses only integer arithmetic. Brute force over y would scan billions of values before reaching the answer for n equals 61.
+The algorithm walks the continued fraction and builds its convergents at the same time. The first convergent that solves the Pell equation is the answer. The value can be far larger than 64 bits: n equals 991 needs a 30-digit x. The program stores each big number as a short list of base-1e9 limbs and multiplies by one small term per step. Brute force over y would scan astronomical ranges for n equals 991.
 
-The repeat length tells exactly which convergent to print.
+The continued fraction term tells exactly when to stop: at the end of the repeat block for an even period, or after a second pass for an odd period.
 
 ## Why It Works
 
 1. The continued fraction of the square root of a nonsquare integer repeats after a finite block.
-2. Updating m, d, and a with the standard recurrence generates one term of that block per step.
-3. The block ends when a equals twice the integer square root.
-4. Convergents are built from p and q with p next equals a times p plus the previous p, and likewise for q.
-5. The fundamental solution appears at index period minus one for an even period, and at index twice period minus one for an odd period.
+2. Updating `numerator`, `denominator` and `term` with the standard recurrence generates one term per step.
+3. The block ends when `term` returns to twice the integer square root.
+4. A convergent updates as `next = term * current + previous`; applying the same rule to x and y keeps the pair a convergent.
+5. The fundamental solution appears at the last convergent of the first block for an even period, and of the second block for an odd period.
+6. Base-1e9 limbs make each multiply-add exact regardless of the answer's length.
 
 | term | meaning |
 |---|---|
 | `wholePart` | integer square root of n, the first fraction term |
-| `periodLength` | number of terms in the repeating block |
-| `targetIndex` | convergent index that holds the answer |
-| `currentNumerator` | current x value in the convergent sequence |
-| `currentDenominator` | current y value in the convergent sequence |
+| `limbBase` | 1000000000, the base of one big-number limb |
+| `currentNumerator` | current x value as a limb list |
+| `currentDenominator` | current y value as a limb list |
+| `multiplyAdd` | computes `term * current + previous` limb by limb |
+| `appendBigUint` | prints the high limb and nine digits per lower limb |
 
-The table shows that the algorithm needs only five integers.
+The largest answer in range is n equals 991: x is 379516400906811930638014896080 and y is 12055735790331359447442538767. Both fit in four limbs.
 
-A trace for three sample coefficients:
+A trace for three sample coefficients shows the growth:
 
 ```
-n   wholePart  periodLength  targetIndex  x           y
-2   1           1             1            3           2
-6   2           2             1            5           2
-61  7           11            21           1766319049  226153980
+n   x                     y
+2   3                     2
+6   5                     2
+61  1766319049            226153980
 ```
 
-The trace reproduces every line of the sample output.
+Every line matches the sample output. The same loop reaches the 30-digit answer for 991 without overflow.
 
 ## Code
 
-**Input and buffering.** The program reads all lines once and buffers results.
+**Input buffer and scanner.** The reader pulls the whole stream in 64 KiB chunks.
 
 ```nim
+const readChunkBytes = 1 shl 16
 const flushBlockBytes = 1 shl 17
+const limbBase = 1000000000'i64
+const limbDigits = 9
+const zeroCharCode = 48
+const cacheLimit = 1000
 
-var inputData = ""
-var inputLine = ""
-while readLine(stdin, inputLine):
-  inputData.add inputLine
-  inputData.add '\n'
+type BigUint = seq[int32]
 
-var scanPos = 0
+proc readInputBuffer(): string =
+  result = newStringOfCap(readChunkBytes)
+  var chunkBuffer: array[readChunkBytes, char]
+  while true:
+    let bytesRead = stdin.readBuffer(addr chunkBuffer[0], readChunkBytes)
+    if bytesRead <= 0:
+      break
+    let previousLength = result.len
+    result.setLen(previousLength + bytesRead)
+    copyMem(addr result[previousLength], addr chunkBuffer[0], bytesRead)
 
-proc nextInt(data: string, pos: var int): int =
+proc readNextInt(data: string, pos: var int, parsedOut: var int64): bool =
   while pos < data.len and (data[pos] < '0' or data[pos] > '9'):
     pos += 1
-  var value = 0
+  if pos >= data.len:
+    return false
+  var value = 0'i64
   while pos < data.len and data[pos] >= '0' and data[pos] <= '9':
-    value = value * 10 + int(data[pos]) - 48
+    value = value * 10'i64 + int64(int(data[pos]) - zeroCharCode)
     pos += 1
-  return value
-
-var outputBuffer = ""
-
-proc appendOutput(text: string) =
-  outputBuffer.add text
-  if outputBuffer.len >= flushBlockBytes:
-    stdout.write outputBuffer
-    outputBuffer.setLen 0
+  parsedOut = value
+  return true
 ```
 
-The scanner ignores line breaks and spaces.
-One string holds the complete output.
-Flushing uses fixed size blocks, then one final write.
+`readNextInt` returns false at end of input.
+The scanner handles one coefficient at a time.
 
-**Continued fraction solver.** The solver finds the period and the target convergent.
+**Big numbers.** A big number is a little-endian list of base-1e9 limbs.
 
 ```nim
-proc integerSquareRoot(value: int): int =
-  var root = 0
-  while (root + 1) * (root + 1) <= value:
-    root += 1
-  return root
+proc toBigUint(initialValue: int64): BigUint =
+  if initialValue <= 0'i64:
+    return @[0'i32]
+  result = @[]
+  var remaining = initialValue
+  while remaining > 0'i64:
+    result.add int32(remaining mod limbBase)
+    remaining = remaining div limbBase
 
-proc pellSolution(value: int): tuple[xValue: int, yValue: int] =
+proc multiplyAdd(termFactor: int64, currentValue: BigUint, previousValue: BigUint): BigUint =
+  let maxLimbs = max(currentValue.len, previousValue.len)
+  result = newSeq[int32](maxLimbs)
+  var carry = 0'i64
+  for limbIndex in 0 ..< maxLimbs:
+    var total = carry
+    if limbIndex < currentValue.len:
+      total += termFactor * int64(currentValue[limbIndex])
+    if limbIndex < previousValue.len:
+      total += int64(previousValue[limbIndex])
+    result[limbIndex] = int32(total mod limbBase)
+    carry = total div limbBase
+  while carry > 0'i64:
+    result.add int32(carry mod limbBase)
+    carry = carry div limbBase
+
+proc appendBigUint(targetBuffer: var string, number: BigUint) =
+  let highIndex = number.len - 1
+  targetBuffer.add($number[highIndex])
+  var digitBlock: array[limbDigits, char]
+  for limbIndex in countdown(highIndex - 1, 0):
+    var remainingDigits = int(number[limbIndex])
+    for digitIndex in countdown(limbDigits - 1, 0):
+      digitBlock[digitIndex] = char(zeroCharCode + (remainingDigits mod 10))
+      remainingDigits = remainingDigits div 10
+    for digitIndex in 0 ..< limbDigits:
+      targetBuffer.add digitBlock[digitIndex]
+```
+
+`multiplyAdd` is the only arithmetic the solver needs.
+`appendBigUint` prints the high limb without padding and every lower limb with exactly nine digits.
+
+**Continued fraction solver.** The loop advances the fraction and the convergent together.
+
+```nim
+proc integerSquareRoot(value: int64): int64 =
+  if value <= 0'i64:
+    return 0'i64
+  var lowBound = 1'i64
+  var highBound = min(value, 3037000499'i64)
+  var bestRoot = 0'i64
+  while lowBound <= highBound:
+    let midValue = lowBound + (highBound - lowBound) div 2'i64
+    if midValue * midValue <= value:
+      bestRoot = midValue
+      lowBound = midValue + 1'i64
+    else:
+      highBound = midValue - 1'i64
+  return bestRoot
+
+proc pellSolution(value: int64): tuple[xValue: BigUint, yValue: BigUint] =
   let wholePart = integerSquareRoot(value)
+  if value <= 1'i64 or wholePart * wholePart == value:
+    return (toBigUint(1'i64), toBigUint(0'i64))
+  var previousNumerator = toBigUint(1'i64)
+  var currentNumerator = toBigUint(wholePart)
+  var previousDenominator = toBigUint(0'i64)
+  var currentDenominator = toBigUint(1'i64)
+  var numerator = 0'i64
+  var denominator = 1'i64
   var term = wholePart
-  var numerator = 0
-  var denominator = 1
-  var periodLength = 0
+  var stepCount = 0
+  var completedCycles = 0
   while true:
     numerator = denominator * term - numerator
     denominator = (value - numerator * numerator) div denominator
     term = (wholePart + numerator) div denominator
-    periodLength += 1
-    if term == 2 * wholePart:
-      break
-  var targetIndex = periodLength - 1
-  if periodLength mod 2 == 1:
-    targetIndex = 2 * periodLength - 1
-  var previousNumerator = 1
-  var currentNumerator = wholePart
-  var previousDenominator = 0
-  var currentDenominator = 1
-  var convergentIndex = 1
-  term = wholePart
-  numerator = 0
-  denominator = 1
-  while convergentIndex <= targetIndex:
-    numerator = denominator * term - numerator
-    denominator = (value - numerator * numerator) div denominator
-    term = (wholePart + numerator) div denominator
-    let nextNumerator = term * currentNumerator + previousNumerator
-    let nextDenominator = term * currentDenominator + previousDenominator
+    stepCount += 1
+    if term == 2'i64 * wholePart:
+      if completedCycles == 1 or (stepCount mod 2) == 0:
+        break
+      completedCycles = 1
+    let nextNumerator = multiplyAdd(term, currentNumerator, previousNumerator)
+    let nextDenominator = multiplyAdd(term, currentDenominator, previousDenominator)
     previousNumerator = currentNumerator
     currentNumerator = nextNumerator
     previousDenominator = currentDenominator
     currentDenominator = nextDenominator
-    convergentIndex += 1
   return (currentNumerator, currentDenominator)
 ```
 
-The first loop stops at the end of the repeating block.
-An odd period needs a second pass through the block.
-The second loop builds only the convergents up to the target index.
+`completedCycles` and `stepCount` detect the even-period and odd-period stopping points.
+The solver returns the first fundamental pair.
 
-**Case loop.** Each coefficient produces one answer line.
+**Cache and output.** A repeated coefficient reuses its formatted line.
 
 ```nim
-let caseCount = nextInt(inputData, scanPos)
-for caseIndex in 0 ..< caseCount:
-  let coefficient = nextInt(inputData, scanPos)
-  let solution = pellSolution(coefficient)
-  appendOutput($solution.xValue & " " & $solution.yValue)
-  outputBuffer.add '\n'
+proc formatPairLine(xValue: BigUint, yValue: BigUint): string =
+  result = newStringOfCap(64)
+  appendBigUint(result, xValue)
+  result.add ' '
+  appendBigUint(result, yValue)
+  result.add '\n'
 
-stdout.write outputBuffer
-outputBuffer.setLen 0
+let inputData = readInputBuffer()
+var scanPos = 0
+var outputBuffer = newStringOfCap(flushBlockBytes)
+var hasCached: array[cacheLimit + 1, bool]
+var cachedLines: array[cacheLimit + 1, string]
+
+var caseCount = 0'i64
+if readNextInt(inputData, scanPos, caseCount):
+  var remainingCases = caseCount
+  while remainingCases > 0'i64:
+    remainingCases -= 1'i64
+    var coefficient = 0'i64
+    if not readNextInt(inputData, scanPos, coefficient):
+      break
+    if coefficient >= 0'i64 and coefficient <= int64(cacheLimit):
+      let cacheIndex = int(coefficient)
+      if not hasCached[cacheIndex]:
+        let solution = pellSolution(coefficient)
+        cachedLines[cacheIndex] = formatPairLine(solution.xValue, solution.yValue)
+        hasCached[cacheIndex] = true
+      outputBuffer.add cachedLines[cacheIndex]
+    else:
+      let solution = pellSolution(coefficient)
+      appendBigUint(outputBuffer, solution.xValue)
+      outputBuffer.add ' '
+      appendBigUint(outputBuffer, solution.yValue)
+      outputBuffer.add '\n'
+    if outputBuffer.len >= flushBlockBytes:
+      stdout.write outputBuffer
+      outputBuffer.setLen 0
+
+if outputBuffer.len > 0:
+  stdout.write outputBuffer
+  outputBuffer.setLen 0
 ```
 
-Every case calls the solver once.
-The answer is written as two decimal integers.
-The final flush ends the output stream.
+The cache covers every legal n from 2 to 1000.
+The output buffer flushes in 128 KiB blocks.
 
 ## Complexity
 
-The work per case is proportional to the convergent index.
+The continued fraction period for n up to 1000 is short, and each step does one small multiply-add over the current limb list.
 
 | phase | time | space |
 |---|---|---|
-| input read | one pass over input bytes | one input string |
-| fraction solver | one pass for the period and one for convergents | constant integers |
-| output | one line per case | block buffer |
-
-The phase table shows that long periods cost more than short ones.
+| input read | one pass over the stream | one input buffer |
+| fraction solver | O(P * L) limb work per distinct n | O(L) limbs |
+| output | one line per case | one block buffer |
 
 | measure | Big O |
 |---|---|
-| time | O(period length) per case |
-| space | O(1) per case |
+| time per distinct n | O(P * L) |
+| space | O(L) per cached line |
 
-Scanning y values would take exponential time in the size of the answer, while convergents take only linear time in the period.
+Here P is the period length and L is the number of limbs in the answer. Scanning y values would be exponential in the size of the answer, while the continued fraction takes only linear time in the period.
