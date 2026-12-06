@@ -2,153 +2,247 @@
 #include <bits/stdc++.h>
 using namespace std;
 using u64 = uint64_t;
-static inline u64 isqrt_u64(u64 x){
-    u64 r = std::sqrt((long double)x);
-    while((__uint128_t)(r+1)*(r+1)<=x) r++;
-    while((__uint128_t)r*r>x) r--;
-    return r;
-}
-static u64 modpow(u64 a,u64 e,u64 m){u64 r=1%m;while(e){if(e&1)r=(u64)((__uint128_t)r*a%m);a=(u64)((__uint128_t)a*a%m);e>>=1;}return r;}
-struct NP{u64 mod,root;int lg;};
-static const NP P[3]={{2013265921ULL,31,27},{1811939329ULL,13,26},{1004535809ULL,3,21}};
-static u64 pmod;
-// CRT constants, initialised once in main()
-static u64 M1,M2,M3,INVM1,INVM12,C1,C12;
+using u128 = __uint128_t;
 
-static void ntt(vector<u64>& a,const NP& pr,bool inv){
-    int n=a.size();
-    for(int i=1,j=0;i<n;i++){int b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j)swap(a[i],a[j]);}
-    for(int len=2;len<=n;len<<=1){
-        u64 wl=modpow(pr.root,(pr.mod-1)/len,pr.mod);
-        if(inv)wl=modpow(wl,pr.mod-2,pr.mod);
-        for(int i=0;i<n;i+=len){
-            u64 w=1;
-            for(int k=0;k<len/2;k++){
-                u64 u=a[i+k],v=(u64)((__uint128_t)a[i+k+len/2]*w%pr.mod);
-                u64 x=u+v; if(x>=pr.mod)x-=pr.mod;
-                u64 y=u>=v?u-v:u+pr.mod-v;
-                a[i+k]=x;a[i+k+len/2]=y;w=(u64)((__uint128_t)w*wl%pr.mod);
+static const u64 transformMod[3] = {2013265921ULL, 1811939329ULL, 1004535809ULL};
+static const u64 crtM1 = transformMod[0];
+static const u64 crtM2 = transformMod[1];
+static const u64 crtM3 = transformMod[2];
+static const u64 crtM1M2 = crtM1 * crtM2;
+static u64 crtM1ModM2, crtM1ModM3, crtM1M2ModM3, crtInvM1ModM2, crtInvM1M2ModM3;
+
+static u64 powerMod(u64 base, u64 exponent, u64 modulus) {
+    u64 result = 1 % modulus;
+    while (exponent) {
+        if (exponent & 1) result = (u64)((u128)result * base % modulus);
+        base = (u64)((u128)base * base % modulus);
+        exponent >>= 1;
+    }
+    return result;
+}
+
+template <u64 modulus, u64 root>
+static const vector<u64>& stageRoots() {
+    static const int maximumSize = 1 << 19;
+    static vector<u64> table;
+    if (table.empty()) {
+        table.assign(maximumSize, 0);
+        for (int half = 1; half < maximumSize; half <<= 1) {
+            u64 step = powerMod(root, (modulus - 1) / (2 * half), modulus);
+            table[half] = 1;
+            for (int offset = 1; offset < half; offset += 1)
+                table[half + offset] = table[half + offset - 1] * step % modulus;
+        }
+    }
+    return table;
+}
+
+template <u64 modulus, u64 root>
+static void numberTransform(vector<u64>& values, bool invert) {
+    int size = (int)values.size();
+    if (invert) reverse(values.begin() + 1, values.end());
+    for (int i = 1, j = 0; i < size; i += 1) {
+        int bit = size >> 1;
+        for (; j & bit; bit >>= 1) j ^= bit;
+        j ^= bit;
+        if (i < j) swap(values[i], values[j]);
+    }
+    const vector<u64>& roots = stageRoots<modulus, root>();
+    for (int length = 2; length <= size; length <<= 1) {
+        int half = length >> 1;
+        const u64* stage = roots.data() + half;
+        for (int start = 0; start < size; start += length) {
+            for (int offset = 0; offset < half; offset += 1) {
+                u64 left = values[start + offset];
+                u64 right = values[start + offset + half] * stage[offset] % modulus;
+                u64 sum = left + right;
+                if (sum >= modulus) sum -= modulus;
+                u64 difference = left + modulus - right;
+                if (difference >= modulus) difference -= modulus;
+                values[start + offset] = sum;
+                values[start + offset + half] = difference;
             }
         }
     }
-    if(inv){u64 ni=modpow(n,pr.mod-2,pr.mod);for(auto&x:a)x=(u64)((__uint128_t)x*ni%pr.mod);}
+    if (invert) {
+        u64 inverse = powerMod((u64)size, modulus - 2, modulus);
+        for (u64& value : values) value = value * inverse % modulus;
+    }
 }
 
-// one polynomial multiplication mod pmod via 3 NTTs + Garner CRT
-static vector<u64> mul(const vector<u64>& a,const vector<u64>& b){
-    int need=(int)a.size()+(int)b.size()-1;
-    if((int)a.size()<=24 || (int)b.size()<=24){ // naive for tiny polys
-        vector<u64> c(need,0);
-        for(size_t i=0;i<a.size();i++) if(a[i])
-            for(size_t j=0;j<b.size();j++) if(b[j])
-                c[i+j]=(c[i+j]+(u64)((__uint128_t)a[i]*b[j]%pmod))%pmod;
-        while(c.size()>1&&c.back()==0)c.pop_back();
-        return c;
-    }
-    int n=1;while(n<need)n<<=1;
-    const u64 m1=M1,m2=M2,m3=M3;
-    u64 invm1=INVM1, invm12=INVM12;
-    u64 c1=C1,c12=C12;
-    vector<vector<u64>> rs(3,vector<u64>(need));
-    for(int t=0;t<3;t++){
-        vector<u64> fa(n),fb(n);
-        for(size_t i=0;i<a.size();i++)fa[i]=a[i]%P[t].mod;
-        for(size_t i=0;i<b.size();i++)fb[i]=b[i]%P[t].mod;
-        ntt(fa,P[t],false);ntt(fb,P[t],false);
-        for(int i=0;i<n;i++)fa[i]=(u64)((__uint128_t)fa[i]*fb[i]%P[t].mod);
-        ntt(fa,P[t],true);
-        rs[t].assign(fa.begin(),fa.begin()+need);
-    }
-    vector<u64> out(need);
-    for(int i=0;i<need;i++){
-        u64 r1=rs[0][i],r2=rs[1][i],r3=rs[2][i];
-        u64 t2=(u64)((__uint128_t)((r2 + m2 - r1%m2)%m2)*invm1%m2);
-        u64 u12=(r1%m3 + (u64)((__uint128_t)(m1%m3)*t2%m3))%m3;
-        u64 t3=(u64)((__uint128_t)((r3 + m3 - u12)%m3)*invm12%m3);
-        u64 x=(r1%pmod + (u64)((__uint128_t)c1*(t2%pmod)%pmod))%pmod;
-        x=(x + (u64)((__uint128_t)c12*(t3%pmod)%pmod))%pmod;
-        out[i]=x;
-    }
-    while(out.size()>1&&out.back()==0)out.pop_back();
-    return out;
+static void transformForward(int which, vector<u64>& values) {
+    if (which == 0) numberTransform<2013265921ULL, 31ULL>(values, false);
+    else if (which == 1) numberTransform<1811939329ULL, 13ULL>(values, false);
+    else numberTransform<1004535809ULL, 3ULL>(values, false);
 }
 
-static vector<u64> invpoly(const vector<u64>& a,int n){
-    vector<u64> b(1,modpow(a[0],pmod-2,pmod));
-    for(int k=1;k<n;k*=2){
-        int m=min(2*k,n);
-        vector<u64> f(a.begin(),a.begin()+min((int)a.size(),m));
-        vector<u64> fb=mul(f,b);fb.resize(m);
-        vector<u64> t(m);
-        for(int i=0;i<m;i++)t[i]=(i<(int)fb.size()? (pmod-fb[i])%pmod:0);
-        t[0]=(t[0]+2)%pmod;
-        vector<u64> nb=mul(b,t);nb.resize(m);
-        b=nb;
-    }
-    b.resize(n);return b;
+static void transformInverse(int which, vector<u64>& values) {
+    if (which == 0) numberTransform<2013265921ULL, 31ULL>(values, true);
+    else if (which == 1) numberTransform<1811939329ULL, 13ULL>(values, true);
+    else numberTransform<1004535809ULL, 3ULL>(values, true);
 }
 
-// remainder a mod b (b monic or invertible leading coefficient)
-static vector<u64> rempoly(const vector<u64>& a,const vector<u64>& b){
-    int n=a.size(),m=b.size();
-    if(n<m)return a;
-    int qn=n-m+1;
-    vector<u64> rb(b.rbegin(),b.rend());
-    vector<u64> ir=invpoly(rb,qn);
-    vector<u64> ra(a.rbegin(),a.rend());
-    vector<u64> q=mul(ra,ir);q.resize(qn);
-    reverse(q.begin(),q.end());
-    vector<u64> prod=mul(q,b);
-    vector<u64> r(min((int)prod.size(),n));
-    for(int i=0;i<(int)r.size();i++)r[i]=(a[i]+pmod-(i<(int)prod.size()?prod[i]:0))%pmod;
-    while(r.size()>1&&r.back()==0)r.pop_back();
-    return r;
+static u64 reconstruct(u64 residue1, u64 residue2, u64 residue3, u64 prime) {
+    u64 part2 = (u64)((u128)((residue2 + crtM2 - residue1 % crtM2) % crtM2) * crtInvM1ModM2 % crtM2);
+    u64 combined = (residue1 % crtM3 + (u64)((u128)crtM1ModM3 * part2 % crtM3)) % crtM3;
+    u64 part3 = (u64)((u128)((residue3 + crtM3 - combined) % crtM3) * crtInvM1M2ModM3 % crtM3);
+    u64 result = (residue1 % prime + (u64)((u128)(crtM1 % prime) * (part2 % prime) % prime)) % prime;
+    result = (result + (u64)((u128)(crtM1M2 % prime) * (part3 % prime) % prime)) % prime;
+    return result;
 }
 
-static u64 horner(const vector<u64>& f,u64 x){u64 v=0;for(int i=(int)f.size()-1;i>=0;i--)v=((__uint128_t)v*x+f[i])%pmod;return v;}
-
-struct Tree{vector<vector<vector<u64>>> lv;};
-static Tree build(const vector<vector<u64>>& leaves){
-    Tree t;t.lv.push_back(leaves);
-    while(t.lv.back().size()>1){
-        auto&prev=t.lv.back();vector<vector<u64>> cur;
-        for(size_t i=0;i<prev.size();i+=2)
-            cur.push_back(i+1<prev.size()?mul(prev[i],prev[i+1]):prev[i]);
-        t.lv.push_back(cur);
-    }
-    return t;
-}
-static vector<u64> evaluate(const vector<u64>&F,const Tree&t){
-    int L=t.lv.size()-1;
-    const auto&root=t.lv[L][0];
-    vector<vector<u64>> R;
-    R.push_back(root.size()>1?rempoly(F,root):vector<u64>{horner(F,(pmod-root[0])%pmod)});
-    int li=L;
-    while(li>0){
-        vector<vector<u64>> nxt;
-        for(size_t i=0;i<R.size();i++){
-            const auto&lp=t.lv[li-1][2*i], &rp=t.lv[li-1][2*i+1];
-            nxt.push_back(lp.size()>1?rempoly(R[i],lp):vector<u64>{horner(R[i],(pmod-lp[0])%pmod)});
-            nxt.push_back(rp.size()>1?rempoly(R[i],rp):vector<u64>{horner(R[i],(pmod-rp[0])%pmod)});
+static void invertAll(const vector<u64>& values, vector<u64>& inverses, u64 prime) {
+    int count = (int)values.size();
+    vector<u64> prefix(count + 1);
+    prefix[0] = 1;
+    for (int i = 0; i < count; i += 1)
+        prefix[i + 1] = values[i] ? (u64)((u128)prefix[i] * values[i] % prime) : prefix[i];
+    u64 backward = powerMod(prefix[count], prime - 2, prime);
+    inverses.assign(count, 0);
+    for (int i = count - 1; i >= 0; i -= 1) {
+        if (values[i]) {
+            inverses[i] = (u64)((u128)backward * prefix[i] % prime);
+            backward = (u64)((u128)backward * values[i] % prime);
         }
-        R=nxt;li--;
     }
-    vector<u64> out;for(auto&v:R)out.push_back(v[0]%pmod);
-    return out;
+}
+
+struct ShiftPlan {
+    int transformSize;
+    vector<vector<u64>> spectra;
+};
+
+static ShiftPlan preparePlan(const vector<u64>& samples, int degree, u64 prime) {
+    ShiftPlan plan;
+    int count = degree + 1;
+    vector<u64> factorial(count), inverseFactorial(count);
+    factorial[0] = 1;
+    for (int i = 1; i < count; i += 1) factorial[i] = (u64)((u128)factorial[i - 1] * i % prime);
+    inverseFactorial[count - 1] = powerMod(factorial[count - 1], prime - 2, prime);
+    for (int i = count - 1; i > 0; i -= 1) inverseFactorial[i - 1] = (u64)((u128)inverseFactorial[i] * i % prime);
+    vector<u64> coefficients(count);
+    for (int i = 0; i < count; i += 1) {
+        u64 coefficient = (u64)((u128)samples[i] * inverseFactorial[i] % prime * inverseFactorial[degree - i] % prime);
+        if ((degree - i) & 1) coefficient = (prime - coefficient) % prime;
+        coefficients[i] = coefficient;
+    }
+    int needed = 3 * degree + 1;
+    plan.transformSize = 1;
+    while (plan.transformSize < needed) plan.transformSize <<= 1;
+    plan.spectra.resize(3);
+    for (int which = 0; which < 3; which += 1) {
+        vector<u64>& spectrum = plan.spectra[which];
+        spectrum.assign(plan.transformSize, 0);
+        for (int i = 0; i < count; i += 1) spectrum[i] = coefficients[i] % transformMod[which];
+        transformForward(which, spectrum);
+    }
+    return plan;
+}
+
+static vector<u64> shiftSamples(const vector<u64>& samples, const ShiftPlan& plan, int degree, u64 shift, u64 prime) {
+    int span = 2 * degree + 1;
+    vector<u64> denominators(span);
+    u64 current = (shift + prime - degree) % prime;
+    for (int j = 0; j < span; j += 1) {
+        denominators[j] = current;
+        current += 1;
+        if (current == prime) current = 0;
+    }
+    vector<u64> inverses;
+    invertAll(denominators, inverses, prime);
+    vector<vector<u64>> products(3);
+    for (int which = 0; which < 3; which += 1) {
+        vector<u64> work(plan.transformSize, 0);
+        for (int j = 0; j < span; j += 1) work[j] = inverses[j] % transformMod[which];
+        transformForward(which, work);
+        for (int i = 0; i < plan.transformSize; i += 1) work[i] = work[i] * plan.spectra[which][i] % transformMod[which];
+        transformInverse(which, work);
+        products[which].swap(work);
+    }
+    vector<u64> shifted(degree + 1);
+    u64 windowProduct = 1;
+    for (int j = 0; j <= degree; j += 1) windowProduct = (u64)((u128)windowProduct * denominators[j] % prime);
+    for (int k = 0; k <= degree; k += 1) {
+        u64 point = shift + k;
+        if (point >= prime) point -= prime;
+        if (point <= (u64)degree) {
+            shifted[k] = samples[point];
+        } else {
+            u64 coefficient = reconstruct(products[0][k + degree], products[1][k + degree], products[2][k + degree], prime);
+            shifted[k] = (u64)((u128)windowProduct * coefficient % prime);
+        }
+        if (k < degree) {
+            if (denominators[k]) {
+                windowProduct = (u64)((u128)windowProduct * denominators[k + degree + 1] % prime * inverses[k] % prime);
+            } else {
+                windowProduct = 1;
+                for (int j = k + 1; j <= k + 1 + degree; j += 1)
+                    windowProduct = (u64)((u128)windowProduct * denominators[j] % prime);
+            }
+        }
+    }
+    return shifted;
+}
+
+static vector<u64> growSamples(const vector<u64>& samples, int degree, u64 blockSize, u64 prime) {
+    u64 inverseBlock = powerMod(blockSize % prime, prime - 2, prime);
+    u64 shiftFirst = (u64)((u128)degree * inverseBlock % prime);
+    u64 shiftSecond = degree % prime;
+    u64 shiftThird = (shiftFirst + shiftSecond) % prime;
+    ShiftPlan plan = preparePlan(samples, degree, prime);
+    vector<u64> first = shiftSamples(samples, plan, degree, shiftFirst, prime);
+    vector<u64> second = shiftSamples(samples, plan, degree, shiftSecond, prime);
+    vector<u64> third = shiftSamples(samples, plan, degree, shiftThird, prime);
+    vector<u64> grown(2 * degree + 1);
+    for (int k = 0; k <= degree; k += 1) grown[k] = (u64)((u128)samples[k] * first[k] % prime);
+    for (int k = 1; k <= degree; k += 1) grown[degree + k] = (u64)((u128)second[k] * third[k] % prime);
+    return grown;
+}
+
+static const u64 directLimit = 4096;
+
+static u64 directProduct(u64 count, u64 prime) {
+    u64 value = 1;
+    for (u64 i = 2; i <= count; i += 1) value = (u64)((u128)value * i % prime);
+    return value;
+}
+
+static u64 factorialModulo(u64 number, u64 prime) {
+    if (number >= prime) return 0;
+    if (number <= directLimit) return directProduct(number, prime);
+    u64 reduced = min(number, prime - 1 - number);
+    u64 value;
+    if (reduced <= directLimit) {
+        value = directProduct(reduced, prime);
+    } else {
+        u64 blockSize = 1;
+        while (blockSize * blockSize < reduced) blockSize <<= 1;
+        vector<u64> samples(2);
+        samples[0] = 1;
+        samples[1] = (blockSize + 1) % prime;
+        for (u64 degree = 1; degree < blockSize; degree <<= 1)
+            samples = growSamples(samples, (int)degree, blockSize, prime);
+        u64 blocks = reduced / blockSize;
+        u64 remainder = reduced % blockSize;
+        value = 1;
+        for (u64 j = 0; j < blocks; j += 1) value = (u64)((u128)value * samples[j] % prime);
+        for (u64 i = 1; i <= remainder; i += 1) value = (u64)((u128)value * ((blocks * blockSize + i) % prime) % prime);
+    }
+    if (number == reduced) return value;
+    u64 inverse = powerMod(value, prime - 2, prime);
+    if ((reduced & 1) == 0) return (prime - inverse) % prime;
+    return inverse;
 }
 
 static const int inputBlockBytes = 1 << 16;
 static string inputData;
+static size_t scanPos = 0;
 
 static void readInput() {
     char block[inputBlockBytes];
     size_t count = 0;
-    while ((count = fread(block, 1, inputBlockBytes, stdin)) > 0) {
-        inputData.append(block, count);
-    }
+    while ((count = fread(block, 1, inputBlockBytes, stdin)) > 0) inputData.append(block, count);
 }
-
-static size_t scanPos = 0;
 
 static u64 nextUnsigned() {
     while (scanPos < inputData.size() && (inputData[scanPos] < '0' || inputData[scanPos] > '9')) scanPos += 1;
@@ -160,51 +254,25 @@ static u64 nextUnsigned() {
     return value;
 }
 
-static u64 solveCase(u64 N, u64 prime) {
-    pmod = prime;
-    C1 = M1 % pmod;
-    C12 = (u64)((__uint128_t)M1 * M2 % pmod);
-    if (N >= pmod) return 0;
-    u64 m = isqrt_u64(pmod - 1) + 1;
-    u64 q = N / m;
-    u64 r = N % m;
-    if (q == 0) {
-        u64 value = 1;
-        for (u64 i = 2; i <= N; i += 1) value = (u64)((__uint128_t)value * i % pmod);
-        return value;
-    }
-    vector<vector<u64>> leaves;
-    for (u64 i = 1; i <= m; i += 1) leaves.push_back({i % pmod, 1});
-    Tree Ht = build(leaves);
-    const auto& H = Ht.lv.back()[0];
-    u64 padded = 1;
-    while (padded < q) padded <<= 1;
-    vector<vector<u64>> points;
-    for (u64 j = 0; j < padded; j += 1) {
-        u64 location = (j % padded) * m % pmod;
-        points.push_back({(pmod - location) % pmod, 1});
-    }
-    Tree Tt = build(points);
-    vector<u64> values = evaluate(H, Tt);
-    u64 answer = 1;
-    for (u64 j = 0; j < q; j += 1) answer = (u64)((__uint128_t)answer * (values[j] % pmod) % pmod);
-    for (u64 i = 1; i <= r; i += 1) answer = (u64)((__uint128_t)answer * ((q * m + i) % pmod) % pmod);
-    return answer;
+static void initializeConstants() {
+    crtM1ModM2 = crtM1 % crtM2;
+    crtM1ModM3 = crtM1 % crtM3;
+    crtM1M2ModM3 = crtM1M2 % crtM3;
+    crtInvM1ModM2 = powerMod(crtM1ModM2, crtM2 - 2, crtM2);
+    crtInvM1M2ModM3 = powerMod(crtM1M2ModM3, crtM3 - 2, crtM3);
 }
 
 int main() {
-    M1 = P[0].mod; M2 = P[1].mod; M3 = P[2].mod;
-    INVM1 = modpow(M1 % M2, M2 - 2, M2);
-    INVM12 = modpow((u64)((__uint128_t)M1 * M2 % M3), M3 - 2, M3);
+    initializeConstants();
     readInput();
     u64 caseCount = nextUnsigned();
     string output;
-    output.reserve((size_t)caseCount * 14);
+    output.reserve((size_t)caseCount * 13);
     for (u64 caseIndex = 0; caseIndex < caseCount; caseIndex += 1) {
-        u64 N = nextUnsigned();
+        u64 number = nextUnsigned();
         u64 prime = nextUnsigned();
-        output += to_string(solveCase(N, prime));
-        output += (caseIndex + 1 == caseCount ? '\n' : ' ');
+        output += to_string(factorialModulo(number, prime));
+        output += '\n';
     }
     fwrite(output.data(), 1, output.size(), stdout);
     return 0;
