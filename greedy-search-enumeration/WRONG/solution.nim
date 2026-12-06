@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const flushBlockBytes = 1 shl 17
 const hashBits = 19
 const hashMask = (1 shl hashBits) - 1
