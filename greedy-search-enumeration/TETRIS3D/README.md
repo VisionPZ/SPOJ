@@ -33,27 +33,29 @@ The sample output:
 
 ## Idea
 
-Think of the platform as a floor of tiles whose heights you can query and raise in rectangles. A quadtree stores the maximum height of each square region, like a map that zooms into four quadrants. A lazy tag lets one rectangle update stop at a whole covered quadrant instead of visiting every tile. One block then costs about `log^2(1000)` node visits, not a scan of its whole footprint.
+Think of the platform as a sheet of columns whose heights you query and raise in rectangles. Two nested segment trees answer each rectangle, like a table of totals whose rows are first grouped into halves and then split by column. The outer tree splits the platform length into halves, and every outer node carries an inner tree over the depth. A lazy tag lets one update stop at a covered box instead of visiting every cell. One block then costs about `log^2(1000)` tag writes, not a scan of its footprint.
 
 ## Why It Works
 
 1. A falling block rests on the maximum height over its footprint, because that is the first obstacle it meets.
-2. After landing, every cell of the footprint holds the same new height: support plus `w`.
-3. A quadtree node stores the maximum of its four child quadrants, so the root stores the global maximum.
-4. A rectangle query visits only quadrants that touch the rectangle and returns the maximum of their stored values.
-5. A rectangle update marks a fully covered quadrant with a lazy value, so its children are fixed only when a later operation descends into them.
-6. Pushing a lazy value sets all four children to it and clears the parent tag, keeping every node consistent.
-7. Processing blocks in input order gives the same state as the physical fall, so the final root value is the answer.
+2. After landing, every covered cell holds support plus `w`, which is at least its old height.
+3. Heights only grow, so raising a range to a value gives the same result as assigning it.
+4. The outer length tree splits any footprint into at most two ranges per level.
+5. Each outer node owns an inner depth tree with a stored maximum and a lazy tag.
+6. The `support` tree of an outer node stores the maximum over its whole length subtree.
+7. The `cover` tree of an outer node stores values written exactly to its length range.
+8. A query reads cover trees on the way down and support trees of fully covered nodes; every value it reads lies inside the footprint.
+9. The support tree at the root length range holds the global maximum, so its first cell is the answer.
 
 | term | meaning |
 |---|---|
 | `gridSize` | smallest power of two covering both platform sides |
-| `treeMax` | stored maximum height for each quadtree node |
-| `treeLazy` | pending uniform height for a node |
-| `pushHeight` | sends a pending height to the four children |
+| `treeDepth` | number of halvings that reach one cell |
+| `coverMax` | values written exactly to one length range |
+| `supportMax` | maximum over a whole length subtree |
 | `supportHeight` | highest existing cell under the current footprint |
 
-The table names the tree arrays and the landing computation.
+The table names the arrays and the landing computation.
 
 A worked trace of the sample:
 
@@ -68,9 +70,12 @@ The last block rests on the height-3 cell left by block 2, so the answer is 6.
 
 ## Code
 
-**Input, buffer, and tree storage.** All lines enter one buffer, and the quadtree arrays are allocated once.
+**Input, buffer, and dimensions.** All lines enter one buffer, and the grid snaps up to a power of two.
 
 ```nim
+{.push checks: off.}
+{.passC: "-O3".}
+
 const flushBlockBytes = 1 shl 17
 
 var inputData = ""
@@ -100,102 +105,163 @@ proc appendOutput(text: string) =
 ```
 
 Both coordinates are non-negative, so the scanner needs no sign branch.
-The heap-style child indices `4*i-2` through `4*i+1` stay inside `nodeCapacity`.
+The padding rows and columns past the platform stay at zero and never enter a query.
 
-**Lazy tags.** A pending value covers a whole quadrant and moves to its children on demand.
+**Tree storage.** Four flat arrays hold one cover tree and one support tree per outer node.
 
 ```nim
-proc applyHeight(nodeIndex: int, value: int) =
-  treeMax[nodeIndex] = value
-  treeLazy[nodeIndex] = value
+let platformLength = nextInt(inputData, scanPos)
+let platformDepth = nextInt(inputData, scanPos)
+let blockCount = nextInt(inputData, scanPos)
 
-proc pushHeight(nodeIndex: int) =
-  let pending = treeLazy[nodeIndex]
-  if pending != 0:
-    let firstChild = 4 * nodeIndex - 2
-    applyHeight(firstChild, pending)
-    applyHeight(firstChild + 1, pending)
-    applyHeight(firstChild + 2, pending)
-    applyHeight(firstChild + 3, pending)
-    treeLazy[nodeIndex] = 0
+var gridSize = 1
+var treeDepth = 0
+while gridSize < platformLength or gridSize < platformDepth:
+  gridSize *= 2
+  treeDepth += 1
+
+let nodeStride = 2 * gridSize
+let totalSlots = nodeStride * nodeStride
+
+var coverTag = newSeq[int32](totalSlots)
+var coverMax = newSeq[int32](totalSlots)
+var supportTag = newSeq[int32](totalSlots)
+var supportMax = newSeq[int32](totalSlots)
+```
+
+`nodeStride` slots belong to each outer node, and the inner tree uses the same power-of-two size.
+Heights stay below `2^31` because at most 20000 blocks add 100000 each.
+
+**Lazy mechanics.** A tag marks a depth range that is raised as a whole, and the maximum above it follows.
+
+```nim
+proc pushSlot(tag, tree: var seq[int32], base, node: int) {.inline.} =
+  let pending = tag[base + node]
+  if pending > 0:
+    let leftChild = 2 * node
+    let rightChild = leftChild + 1
+    if pending > tag[base + leftChild]: tag[base + leftChild] = pending
+    if pending > tree[base + leftChild]: tree[base + leftChild] = pending
+    if pending > tag[base + rightChild]: tag[base + rightChild] = pending
+    if pending > tree[base + rightChild]: tree[base + rightChild] = pending
+
+proc pullSlot(tag, tree: var seq[int32], base, node: int) {.inline.} =
+  var highest = tree[base + 2 * node]
+  if tree[base + 2 * node + 1] > highest: highest = tree[base + 2 * node + 1]
+  if tag[base + node] > highest: highest = tag[base + node]
+  tree[base + node] = highest
 ```
 
 A zero tag means no pending work, and all real heights are positive.
-After pushing, the parent maximum stays correct because both children hold the same value.
+`pullSlot` keeps the parent maximum equal to the best of its own tag and its two children.
 
-**Rectangle update.** Fully covered quadrants are tagged; partial ones split into four children.
+**Range raise.** The inner tree is walked bottom-up without recursion.
 
 ```nim
-proc updateRectangle(nodeIndex: int, leftEdge: int, topEdge: int, rightEdge: int,
-                     bottomEdge: int, queryLeft: int, queryTop: int,
-                     queryRight: int, queryBottom: int, value: int) =
-  if queryRight <= leftEdge or queryLeft >= rightEdge or
-     queryBottom <= topEdge or queryTop >= bottomEdge:
-    return
-  if queryLeft <= leftEdge and rightEdge <= queryRight and
-     queryTop <= topEdge and bottomEdge <= queryBottom:
-    applyHeight(nodeIndex, value)
-    return
-  pushHeight(nodeIndex)
-  let middleX = (leftEdge + rightEdge) div 2
-  let middleY = (topEdge + bottomEdge) div 2
-  updateRectangle(4 * nodeIndex - 2, leftEdge, topEdge, middleX, middleY,
-                  queryLeft, queryTop, queryRight, queryBottom, value)
-  updateRectangle(4 * nodeIndex - 1, middleX, topEdge, rightEdge, middleY,
-                  queryLeft, queryTop, queryRight, queryBottom, value)
-  updateRectangle(4 * nodeIndex, leftEdge, middleY, middleX, bottomEdge,
-                  queryLeft, queryTop, queryRight, queryBottom, value)
-  updateRectangle(4 * nodeIndex + 1, middleX, middleY, rightEdge, bottomEdge,
-                  queryLeft, queryTop, queryRight, queryBottom, value)
-  var highest = treeMax[4 * nodeIndex - 2]
-  if treeMax[4 * nodeIndex - 1] > highest:
-    highest = treeMax[4 * nodeIndex - 1]
-  if treeMax[4 * nodeIndex] > highest:
-    highest = treeMax[4 * nodeIndex]
-  if treeMax[4 * nodeIndex + 1] > highest:
-    highest = treeMax[4 * nodeIndex + 1]
-  treeMax[nodeIndex] = highest
+proc raiseRange(tag, tree: var seq[int32], base, queryLow, queryHigh, value: int) =
+  var leftIndex = queryLow + gridSize
+  var rightIndex = queryHigh + gridSize
+  for level in countdown(treeDepth, 1):
+    if ((leftIndex shr level) shl level) != leftIndex:
+      pushSlot(tag, tree, base, leftIndex shr level)
+    if ((rightIndex shr level) shl level) != rightIndex:
+      pushSlot(tag, tree, base, (rightIndex - 1) shr level)
+  let startLeft = leftIndex
+  let startRight = rightIndex
+  while leftIndex < rightIndex:
+    if (leftIndex and 1) == 1:
+      if value > int(tag[base + leftIndex]): tag[base + leftIndex] = int32(value)
+      if value > int(tree[base + leftIndex]): tree[base + leftIndex] = int32(value)
+      leftIndex += 1
+    if (rightIndex and 1) == 1:
+      rightIndex -= 1
+      if value > int(tag[base + rightIndex]): tag[base + rightIndex] = int32(value)
+      if value > int(tree[base + rightIndex]): tree[base + rightIndex] = int32(value)
+    leftIndex = leftIndex shr 1
+    rightIndex = rightIndex shr 1
+  leftIndex = startLeft
+  rightIndex = startRight
+  for level in 1 .. treeDepth:
+    if ((leftIndex shr level) shl level) != leftIndex:
+      pullSlot(tag, tree, base, leftIndex shr level)
+    if ((rightIndex shr level) shl level) != rightIndex:
+      pullSlot(tag, tree, base, (rightIndex - 1) shr level)
 ```
 
-The first guard skips quadrants that miss the footprint.
-The last lines recompute the parent maximum from its four children.
+The first loop pushes pending tags down the two boundary paths.
+The middle loop raises the covered nodes, and the last loop rebuilds the maxima above them.
 
-**Rectangle query.** The same quadrant split returns the highest supporting cell.
+**Range best.** The same walk returns the highest value over a depth range.
 
 ```nim
-proc queryRectangle(nodeIndex: int, leftEdge: int, topEdge: int, rightEdge: int,
-                    bottomEdge: int, queryLeft: int, queryTop: int,
-                    queryRight: int, queryBottom: int): int =
-  if queryRight <= leftEdge or queryLeft >= rightEdge or
-     queryBottom <= topEdge or queryTop >= bottomEdge:
-    return 0
-  if queryLeft <= leftEdge and rightEdge <= queryRight and
-     queryTop <= topEdge and bottomEdge <= queryBottom:
-    return treeMax[nodeIndex]
-  pushHeight(nodeIndex)
-  let middleX = (leftEdge + rightEdge) div 2
-  let middleY = (topEdge + bottomEdge) div 2
-  var highest = queryRectangle(4 * nodeIndex - 2, leftEdge, topEdge, middleX, middleY,
-                               queryLeft, queryTop, queryRight, queryBottom)
-  let second = queryRectangle(4 * nodeIndex - 1, middleX, topEdge, rightEdge, middleY,
-                              queryLeft, queryTop, queryRight, queryBottom)
-  if second > highest:
-    highest = second
-  let third = queryRectangle(4 * nodeIndex, leftEdge, middleY, middleX, bottomEdge,
-                             queryLeft, queryTop, queryRight, queryBottom)
-  if third > highest:
-    highest = third
-  let fourth = queryRectangle(4 * nodeIndex + 1, middleX, middleY, rightEdge, bottomEdge,
-                              queryLeft, queryTop, queryRight, queryBottom)
-  if fourth > highest:
-    highest = fourth
+proc bestRange(tag, tree: var seq[int32], base, queryLow, queryHigh: int): int =
+  var leftIndex = queryLow + gridSize
+  var rightIndex = queryHigh + gridSize
+  for level in countdown(treeDepth, 1):
+    if ((leftIndex shr level) shl level) != leftIndex:
+      pushSlot(tag, tree, base, leftIndex shr level)
+    if ((rightIndex shr level) shl level) != rightIndex:
+      pushSlot(tag, tree, base, (rightIndex - 1) shr level)
+  var highest = 0
+  while leftIndex < rightIndex:
+    if (leftIndex and 1) == 1:
+      if int(tree[base + leftIndex]) > highest:
+        highest = int(tree[base + leftIndex])
+      leftIndex += 1
+    if (rightIndex and 1) == 1:
+      rightIndex -= 1
+      if int(tree[base + rightIndex]) > highest:
+        highest = int(tree[base + rightIndex])
+    leftIndex = leftIndex shr 1
+    rightIndex = rightIndex shr 1
   return highest
 ```
 
-A missed quadrant contributes zero to the maximum.
-Pushing before descending exposes children that a parent tag hides.
+Pushing before reading exposes tags that a parent still hides.
+Every read value belongs to the requested depth range, so the maximum is exact.
 
-**Block loop.** Each block reads its footprint, queries support, and writes the new height.
+**Rectangle query and update.** The outer length tree splits the footprint and drives both inner trees.
+
+```nim
+proc raiseRectangle(node, lowEdge, highEdge, queryLeft, queryRight,
+                    queryTop, queryBottom, value: int) =
+  if queryRight <= lowEdge or queryLeft >= highEdge:
+    return
+  let base = node * nodeStride
+  raiseRange(supportTag, supportMax, base, queryTop, queryBottom, value)
+  if queryLeft <= lowEdge and highEdge <= queryRight:
+    raiseRange(coverTag, coverMax, base, queryTop, queryBottom, value)
+    return
+  let middleEdge = (lowEdge + highEdge) div 2
+  raiseRectangle(2 * node, lowEdge, middleEdge, queryLeft, queryRight,
+                 queryTop, queryBottom, value)
+  raiseRectangle(2 * node + 1, middleEdge, highEdge, queryLeft, queryRight,
+                 queryTop, queryBottom, value)
+
+proc bestRectangle(node, lowEdge, highEdge, queryLeft, queryRight,
+                   queryTop, queryBottom: int): int =
+  if queryRight <= lowEdge or queryLeft >= highEdge:
+    return 0
+  let base = node * nodeStride
+  if queryLeft <= lowEdge and highEdge <= queryRight:
+    return bestRange(supportTag, supportMax, base, queryTop, queryBottom)
+  var highest = bestRange(coverTag, coverMax, base, queryTop, queryBottom)
+  let middleEdge = (lowEdge + highEdge) div 2
+  let other = bestRectangle(2 * node, lowEdge, middleEdge, queryLeft, queryRight,
+                            queryTop, queryBottom)
+  if other > highest:
+    highest = other
+  let last = bestRectangle(2 * node + 1, middleEdge, highEdge, queryLeft, queryRight,
+                           queryTop, queryBottom)
+  if last > highest:
+    highest = last
+  return highest
+```
+
+Every visited outer node raises its support tree, and fully covered nodes also raise the cover tree.
+A query takes cover values from the nodes it passes and support values from the nodes it fully covers.
+
+**Block loop and output.** Each block reads its footprint, queries support, and writes the new height.
 
 ```nim
 for blockIndex in 0 .. blockCount - 1:
@@ -204,29 +270,28 @@ for blockIndex in 0 .. blockCount - 1:
   let blockHeight = nextInt(inputData, scanPos)
   let startX = nextInt(inputData, scanPos)
   let startY = nextInt(inputData, scanPos)
-  let supportHeight = queryRectangle(1, 0, 0, gridSize, gridSize,
-                                     startX, startY, startX + blockLength, startY + blockDepth)
-  updateRectangle(1, 0, 0, gridSize, gridSize, startX, startY,
-                  startX + blockLength, startY + blockDepth, supportHeight + blockHeight)
+  let supportHeight = bestRectangle(1, 0, gridSize, startX, startX + blockLength,
+                                    startY, startY + blockDepth)
+  raiseRectangle(1, 0, gridSize, startX, startX + blockLength,
+                 startY, startY + blockDepth, supportHeight + blockHeight)
 
-appendOutput($treeMax[1])
+appendOutput($(int(supportMax[nodeStride + 1])))
 outputBuffer.add '\n'
 stdout.write outputBuffer
 outputBuffer.setLen 0
 ```
 
-The root maximum is the tallest point after every block has landed.
-Heights fit in an `int` because 20000 blocks of height 100000 stay below 2^31.
+The support root over the full length range is the tallest point after every block has landed.
 
 ## Complexity
 
-Each rectangle operation visits only quadrants that cover or border the footprint, and the tree depth is ten.
+Each block touches one outer path of about `2 * treeDepth` nodes, and each inner operation touches the same order.
 
 | phase | time | space |
 |---|---|---|
 | input read | one pass over `5N + 3` integers | one input string |
-| support query | O(log^2 gridSize) node visits | quadtree arrays |
-| landing update | O(log^2 gridSize) node visits | quadtree arrays |
+| support query | O(log^2 gridSize) tag reads | four int32 arrays |
+| landing update | O(log^2 gridSize) tag writes | four int32 arrays |
 | output | one line | block buffer |
 
 The phase table shows that queries and updates dominate for large `N`.
@@ -236,4 +301,4 @@ The phase table shows that queries and updates dominate for large `N`.
 | time | O(N * log^2(D+S)) |
 | space | O(gridSize^2) |
 
-Scanning each footprint cell costs O(d*s*N) and reaches two times ten to the ten cell writes. Lazy quadrant tags replace that scan with about a hundred node visits per block.
+Scanning each footprint cell costs O(d*s*N) and reaches two times ten to the ten cell writes. Nested lazy trees replace that scan with about a hundred tag writes per block.

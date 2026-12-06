@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const flushBlockBytes = 1 shl 17
 
 var inputData = ""
@@ -54,15 +57,8 @@ while true:
       let targetPeg = finalPegs[discIndex]
       let sparePeg = 6 - sourcePeg - targetPeg
       let smallerDiscs = discIndex - 1
-      let oneJump: int64 = movesToPeg(startPegs, smallerDiscs, sparePeg) + 1 +
-                           movesToPeg(finalPegs, smallerDiscs, sparePeg)
-      let twoJumps: int64 = movesToPeg(startPegs, smallerDiscs, targetPeg) +
-                            (int64(1) shl smallerDiscs) + 1 +
-                            movesToPeg(finalPegs, smallerDiscs, sourcePeg)
-      if oneJump < twoJumps:
-        totalMoves = oneJump
-      else:
-        totalMoves = twoJumps
+      totalMoves = movesToPeg(startPegs, smallerDiscs, sparePeg) + 1 +
+                   movesToPeg(finalPegs, smallerDiscs, sparePeg)
       break
     discIndex -= 1
   appendOutput($totalMoves)

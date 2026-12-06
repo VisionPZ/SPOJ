@@ -1,0 +1,5 @@
+build/
+build*/
+*.exe
+.nimcache
+got_*.txt

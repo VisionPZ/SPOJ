@@ -31,7 +31,7 @@ Sample output:
 
 ## Idea
 
-Each boundary between seats splits the array into a left part and a right part. Picture a turnstile: count left segments that have already entered, then match them with right segments that start at the boundary.
+Each boundary between two array cells splits the array into a left part and a right part. Picture a turnstile: count left segments that have already entered, then match them with right segments that start at the boundary.
 
 A monotonic stack groups segments by their minimum value. In one scan, each group is created once and removed once, so there are O(n) groups. A Fenwick tree over compressed values counts left segments whose minimum is small enough.
 
@@ -49,16 +49,15 @@ Takeaway: group segments by minimum, then count eligible pairs with a sweep.
 4. A left group is active for a range of ending positions. Its contribution to a boundary c is a linear function of c until its range ends, then constant.
 5. Summing those linear pieces gives a quadratic prefix function for each value rank.
 6. A right group is active for a range of starting positions. Its contribution is the quadratic function at the range end minus the value immediately before the range start.
-7. Modulo arithmetic keeps every term below 64-bit even when products reach n².
+7. Two radix passes on 16-bit digits order positions by value, so ranks come from one linear pass over that order.
+8. Modulo arithmetic keeps every term below 64-bit even when products reach n².
 
 | term | meaning |
 |---|---|
 | `ranks` | compressed value rank of each array entry |
 | `LeftEvent` | change of slope and constant at one boundary |
 | `RightEvent` | right group and the sign of its prefix term |
-| `slopeTree` | Fenwick tree of quadratic leading coefficients |
-| `linearTree` | Fenwick tree of linear coefficients |
-| `constantTree` | Fenwick tree of constant coefficients |
+| `coefficientTree` | Fenwick tree of slope, linear and constant terms |
 | `goodness` | accumulated answer modulo the modulus |
 
 The sample splits at four boundaries.
@@ -76,14 +75,17 @@ Equal values use strict pops in one scan and tie-break implicitly, so each segme
 
 ## Code
 
-**Input and helpers.** One read pass, a block buffer, and compressed values.
+**Input and helpers.** One read pass, a block buffer, and two modular reductions.
 
 ```nim
-import algorithm
+{.push checks: off.}
 
 const flushBlockBytes = 1 shl 17
 const answerMod = 1000000007
 const halfMod = 500000004
+const radixBits = 16
+const radixSize = 1 shl radixBits
+const radixMask = radixSize - 1
 
 var inputData = ""
 var inputLine = ""
@@ -110,108 +112,124 @@ proc appendOutput(text: string) =
     stdout.write outputBuffer
     outputBuffer.setLen 0
 
-proc positiveMod(value: int64): int =
-  var remainder = value mod answerMod
+proc reduceMod(value: int64): int64 =
+  var remainder = value mod int64(answerMod)
   if remainder < 0:
-    remainder += answerMod
-  return int(remainder)
+    remainder += int64(answerMod)
+  return remainder
 ```
 
-`halfMod` is the inverse of two modulo the prime modulus. The buffer writes in large blocks. Sorting values uses an explicit comparator for compiler compatibility.
+The pragma turns off runtime checks for this module, so the tree walk stays tight. `nextInt` skips any byte that is not a digit. `reduceMod` keeps a signed value inside the modulus range.
 
-**Rank lookup and events.** Two event types connect the scans to the sweep.
+**Event records.** Two event types connect the scans to the sweep.
 
 ```nim
-proc compareValues(left: int, right: int): int =
-  if left < right:
-    return -1
-  if left > right:
-    return 1
-  return 0
-
-proc lowerValue(values: seq[int], target: int): int =
-  var low = 0
-  var high = values.len
-  while low < high:
-    let middle = (low + high) div 2
-    if values[middle] < target:
-      low = middle + 1
-    else:
-      high = middle
-  return low
-
 type LeftEvent = object
-  valueRank: int
-  deltaSlope: int
-  deltaConstant: int
-  nextEvent: int
+  valueRank: int32
+  deltaSlope: int32
+  nextEvent: int32
+  deltaConstant: int64
 
 type RightEvent = object
-  valueRank: int
-  groupCount: int
-  sign: int
-  nextEvent: int
+  valueRank: int32
+  groupCount: int32
+  sign: int32
+  nextEvent: int32
 
-proc addLeftEvent(eventList: var seq[LeftEvent], headList: var seq[int],
-                  eventTime: int, valueRank: int, deltaSlope: int,
-                  deltaConstant: int) =
+type Polynomial = object
+  slope: int64
+  linear: int64
+  constant: int64
+
+proc addLeftEvent(eventList: ptr UncheckedArray[LeftEvent], headList: var seq[int],
+                  eventCount: var int, eventTime: int, valueRank: int,
+                  deltaSlope: int, deltaConstant: int) =
+  if eventTime > headList.len - 4:
+    return
   var newEvent: LeftEvent
-  newEvent.valueRank = valueRank
-  newEvent.deltaSlope = deltaSlope
-  newEvent.deltaConstant = deltaConstant
-  newEvent.nextEvent = headList[eventTime]
-  eventList.add newEvent
-  headList[eventTime] = eventList.len - 1
+  newEvent.valueRank = int32(valueRank)
+  newEvent.deltaSlope = int32(deltaSlope)
+  newEvent.deltaConstant = int64(deltaConstant)
+  newEvent.nextEvent = int32(headList[eventTime])
+  eventList[eventCount] = newEvent
+  headList[eventTime] = eventCount
+  eventCount += 1
 
-proc addRightEvent(eventList: var seq[RightEvent], headList: var seq[int],
-                   eventTime: int, valueRank: int, groupCount: int, sign: int) =
+proc addRightEvent(eventList: ptr UncheckedArray[RightEvent], headList: var seq[int],
+                   eventCount: var int, eventTime: int, valueRank: int,
+                   groupCount: int, sign: int) =
   var newEvent: RightEvent
-  newEvent.valueRank = valueRank
-  newEvent.groupCount = groupCount
-  newEvent.sign = sign
-  newEvent.nextEvent = headList[eventTime]
-  eventList.add newEvent
-  headList[eventTime] = eventList.len - 1
+  newEvent.valueRank = int32(valueRank)
+  newEvent.groupCount = int32(groupCount)
+  newEvent.sign = int32(sign)
+  newEvent.nextEvent = int32(headList[eventTime])
+  eventList[eventCount] = newEvent
+  headList[eventTime] = eventCount
+  eventCount += 1
 ```
 
-Events use linked lists inside one flat array. No nested sequences are needed. Each event is inserted in O(1).
+Events live in one flat array per side, with the next index as a link. Each insert is O(1) and no nested sequence is needed. Times past the last boundary are dropped because the sweep never reaches them.
 
 **Compression.** Values map to ranks from 1 upward.
 
 ```nim
+proc sortByDigit(values, source: seq[int], target: var seq[int],
+                 bucket: var seq[int], shift: int, itemCount: int) =
+  for index in 0 .. radixSize:
+    bucket[index] = 0
+  for position in 0 .. itemCount - 1:
+    let digit = (values[source[position]] shr shift) and radixMask
+    bucket[digit + 1] += 1
+  for index in 1 .. radixSize:
+    bucket[index] += bucket[index - 1]
+  for position in 0 .. itemCount - 1:
+    let item = source[position]
+    let digit = (values[item] shr shift) and radixMask
+    target[bucket[digit]] = item
+    bucket[digit] += 1
+
 let elementCount = nextInt(inputData, scanPos)
 var values = newSeq[int](elementCount)
-var sortedValues = newSeq[int](elementCount)
 for elementIndex in 0 .. elementCount - 1:
   values[elementIndex] = nextInt(inputData, scanPos)
-  sortedValues[elementIndex] = values[elementIndex]
 
-sortedValues.sort(compareValues)
-var uniqueCount = 0
-for elementIndex in 0 .. elementCount - 1:
-  if elementIndex == 0 or sortedValues[elementIndex] != sortedValues[elementIndex - 1]:
-    sortedValues[uniqueCount] = sortedValues[elementIndex]
-    uniqueCount += 1
-sortedValues.setLen(uniqueCount)
+var order = newSeq[int](elementCount)
+var scratchOrder = newSeq[int](elementCount)
+var bucket = newSeq[int](radixSize + 2)
+for position in 0 .. elementCount - 1:
+  order[position] = position
+sortByDigit(values, order, scratchOrder, bucket, 0, elementCount)
+sortByDigit(values, scratchOrder, order, bucket, radixBits, elementCount)
 
 var ranks = newSeq[int](elementCount)
-for elementIndex in 0 .. elementCount - 1:
-  ranks[elementIndex] = lowerValue(sortedValues, values[elementIndex]) + 1
+var uniqueCount = 0
+var previousValue = -1
+for position in 0 .. elementCount - 1:
+  let item = order[position]
+  let currentValue = values[item]
+  if currentValue != previousValue:
+    uniqueCount += 1
+    previousValue = currentValue
+  ranks[item] = uniqueCount
+```
 
+Two stable counting sorts on 16-bit digits sort the positions by value in O(n) time. One pass over that order assigns ranks, so equal values share a rank. The bucket table has a fixed size of 65538 entries.
+
+**Left scan.** A forward stack creates left events.
+
+```nim
 var leftHead = newSeq[int](elementCount + 4)
 var rightHead = newSeq[int](elementCount + 4)
 for index in 0 .. elementCount + 3:
   leftHead[index] = -1
   rightHead[index] = -1
-var leftEvents = newSeq[LeftEvent](0)
-var rightEvents = newSeq[RightEvent](0)
-```
+var leftEvents = newSeq[LeftEvent](2 * elementCount + 2)
+var rightEvents = newSeq[RightEvent](2 * elementCount + 2)
+var leftEventCount = 0
+var rightEventCount = 0
+let leftEventBase = cast[ptr UncheckedArray[LeftEvent]](addr leftEvents[0])
+let rightEventBase = cast[ptr UncheckedArray[RightEvent]](addr rightEvents[0])
 
-Binary search assigns each rank in O(log n). Equal values share a rank. Event heads start empty for every time step.
-
-**Left scan.** A forward stack creates left events.
-
-```nim
 var stackValues = newSeq[int](elementCount)
 var stackCounts = newSeq[int](elementCount)
 var stackStarts = newSeq[int](elementCount)
@@ -225,10 +243,10 @@ for boundary in 0 .. elementCount - 1:
     let oldCount = stackCounts[stackTop]
     let firstBoundary = stackStarts[stackTop]
     let lastBoundary = boundary - 1
-    addLeftEvent(leftEvents, leftHead, firstBoundary + 2, oldRank, oldCount,
-                 -oldCount * (firstBoundary + 1))
-    addLeftEvent(leftEvents, leftHead, lastBoundary + 2, oldRank, -oldCount,
-                 oldCount * (lastBoundary + 2))
+    addLeftEvent(leftEventBase, leftHead, leftEventCount, firstBoundary + 2,
+                 oldRank, oldCount, -oldCount * (firstBoundary + 1))
+    addLeftEvent(leftEventBase, leftHead, leftEventCount, lastBoundary + 2,
+                 oldRank, -oldCount, oldCount * (lastBoundary + 2))
     groupCount += oldCount
   stackValues[stackTop] = currentRank
   stackCounts[stackTop] = groupCount
@@ -238,10 +256,12 @@ while stackTop > 0:
   stackTop -= 1
   let lastBoundary = elementCount - 1
   let firstBoundary = stackStarts[stackTop]
-  addLeftEvent(leftEvents, leftHead, firstBoundary + 2, stackValues[stackTop],
-               stackCounts[stackTop], -stackCounts[stackTop] * (firstBoundary + 1))
-  addLeftEvent(leftEvents, leftHead, lastBoundary + 2, stackValues[stackTop],
-               -stackCounts[stackTop], stackCounts[stackTop] * (lastBoundary + 2))
+  addLeftEvent(leftEventBase, leftHead, leftEventCount, firstBoundary + 2,
+               stackValues[stackTop], stackCounts[stackTop],
+               -stackCounts[stackTop] * (firstBoundary + 1))
+  addLeftEvent(leftEventBase, leftHead, leftEventCount, lastBoundary + 2,
+               stackValues[stackTop], -stackCounts[stackTop],
+               stackCounts[stackTop] * (lastBoundary + 2))
 ```
 
 Popped groups keep their counts inside the new group. Two events per group mark when its slope begins and when it flattens.
@@ -264,8 +284,10 @@ for position in countdown(elementCount - 1, 0):
     let firstStart = position + 2
     let lastStart = creationIndex + 1
     if firstStart - 1 >= 1:
-      addRightEvent(rightEvents, rightHead, firstStart - 1, oldRank, oldCount, -1)
-    addRightEvent(rightEvents, rightHead, lastStart, oldRank, oldCount, 1)
+      addRightEvent(rightEventBase, rightHead, rightEventCount, firstStart - 1,
+                    oldRank, oldCount, -1)
+    addRightEvent(rightEventBase, rightHead, rightEventCount, lastStart,
+                  oldRank, oldCount, 1)
     groupCount += oldCount
   rightValues[rightTop] = currentRank
   rightCounts[rightTop] = groupCount
@@ -273,56 +295,49 @@ for position in countdown(elementCount - 1, 0):
   rightTop += 1
 while rightTop > 0:
   rightTop -= 1
-  addRightEvent(rightEvents, rightHead, rightStarts[rightTop] + 1,
-                rightValues[rightTop], rightCounts[rightTop], 1)
+  addRightEvent(rightEventBase, rightHead, rightEventCount,
+                rightStarts[rightTop] + 1, rightValues[rightTop],
+                rightCounts[rightTop], 1)
 ```
 
 Each right group has an active range of starting positions. Two events subtract the prefix value before the range and add it at the end.
 
-**Fenwick polynomials.** Three trees store the quadratic prefix function.
+**Fenwick polynomial.** One tree stores the three coefficients of the quadratic prefix function.
 
 ```nim
 let treeSize = uniqueCount + 3
-var slopeTree = newSeq[int64](treeSize + 2)
-var linearTree = newSeq[int64](treeSize + 2)
-var constantTree = newSeq[int64](treeSize + 2)
+var coefficientTree = newSeq[Polynomial](treeSize + 2)
+let treeBase = cast[ptr UncheckedArray[Polynomial]](addr coefficientTree[0])
+let treeLength = coefficientTree.len
 
-proc treeAdd(tree: var seq[int64], index: int, delta: int) =
-  var cursor = index
-  while cursor < tree.len:
-    tree[cursor] = (tree[cursor] + int64(delta)) mod answerMod
-    if tree[cursor] < 0:
-      tree[cursor] += answerMod
+proc addCoefficients(valueRank: int, slopeDelta: int64, linearDelta: int64,
+                     constantDelta: int64) =
+  var cursor = valueRank
+  while cursor < treeLength:
+    treeBase[cursor].slope += slopeDelta
+    treeBase[cursor].linear += linearDelta
+    treeBase[cursor].constant += constantDelta
     cursor += cursor and -cursor
-
-proc treePrefix(tree: seq[int64], index: int): int64 =
-  var total: int64 = 0
-  var cursor = index
-  while cursor > 0:
-    total += tree[cursor]
-    if total >= answerMod:
-      total -= answerMod
-    cursor -= cursor and -cursor
-  return total
 
 proc updatePolynomial(valueRank: int, deltaSlope: int, deltaConstant: int,
                       eventTime: int) =
-  treeAdd(slopeTree, valueRank, positiveMod(int64(deltaSlope)))
-  treeAdd(linearTree, valueRank,
-          positiveMod(int64(deltaSlope) + 2 * int64(deltaConstant)))
-  treeAdd(constantTree, valueRank,
-          positiveMod(-int64(deltaSlope) * int64(eventTime * eventTime - eventTime) +
-                      2 * int64(deltaConstant) * int64(1 - eventTime)))
-
-proc doubledPrefixSum(valueRank: int, timeValue: int): int64 =
-  let slope = treePrefix(slopeTree, valueRank)
-  let linear = treePrefix(linearTree, valueRank)
-  let constant = treePrefix(constantTree, valueRank)
-  let timeSquare = int64(timeValue) * int64(timeValue)
-  return (slope * timeSquare + linear * int64(timeValue) + constant) mod answerMod
+  var slopeDelta = int64(deltaSlope)
+  if slopeDelta < 0:
+    slopeDelta += int64(answerMod)
+  var linearDelta = int64(deltaSlope) + 2 * int64(deltaConstant)
+  linearDelta = linearDelta mod int64(answerMod)
+  if linearDelta < 0:
+    linearDelta += int64(answerMod)
+  var constantDelta = -int64(deltaSlope) * int64(eventTime) *
+                      int64(eventTime - 1) +
+                      2 * int64(deltaConstant) * int64(1 - eventTime)
+  constantDelta = constantDelta mod int64(answerMod)
+  if constantDelta < 0:
+    constantDelta += int64(answerMod)
+  addCoefficients(valueRank, slopeDelta, linearDelta, constantDelta)
 ```
 
-The stored function is twice the prefix sum, so all coefficients stay integral. Updates are point adds, and queries sum ranks up to the needed value.
+The stored function is twice the prefix sum, so all coefficients stay integral. Updates are point adds, and a query sums ranks up to the needed value. The raw pointer removes the repeated sequence load from the inner loop.
 
 **Final sweep.** Time moves left to right, applying events and accumulating pairs.
 
@@ -331,20 +346,32 @@ var goodness: int64 = 0
 for boundary in 1 .. elementCount:
   var leftCursor = leftHead[boundary]
   while leftCursor != -1:
-    let currentEvent = leftEvents[leftCursor]
-    updatePolynomial(currentEvent.valueRank, currentEvent.deltaSlope,
-                     currentEvent.deltaConstant, boundary)
-    leftCursor = currentEvent.nextEvent
+    let currentEvent = leftEventBase[leftCursor]
+    updatePolynomial(int(currentEvent.valueRank), int(currentEvent.deltaSlope),
+                     int(currentEvent.deltaConstant), boundary)
+    leftCursor = int(currentEvent.nextEvent)
   var rightCursor = rightHead[boundary]
+  let timeSquared = (int64(boundary) * int64(boundary)) mod int64(answerMod)
   while rightCursor != -1:
-    let currentEvent = rightEvents[rightCursor]
-    let prefixTotal = doubledPrefixSum(currentEvent.valueRank, boundary)
-    let contribution = int64(currentEvent.groupCount) * int64(currentEvent.sign) *
-                       halfMod mod answerMod * prefixTotal mod answerMod
-    goodness = (goodness + contribution) mod answerMod
-    if goodness < 0:
-      goodness += answerMod
-    rightCursor = currentEvent.nextEvent
+    let currentEvent = rightEventBase[rightCursor]
+    var cursor = int(currentEvent.valueRank)
+    var slope: int64 = 0
+    var linear: int64 = 0
+    var constant: int64 = 0
+    while cursor > 0:
+      slope += treeBase[cursor].slope
+      linear += treeBase[cursor].linear
+      constant += treeBase[cursor].constant
+      cursor -= cursor and -cursor
+    slope = slope mod int64(answerMod)
+    linear = linear mod int64(answerMod)
+    constant = constant mod int64(answerMod)
+    let prefixTotal = (slope * timeSquared + linear * int64(boundary) +
+                       constant) mod int64(answerMod)
+    let weight = reduceMod(int64(currentEvent.groupCount) *
+                           int64(currentEvent.sign) * int64(halfMod))
+    goodness = (goodness + weight * prefixTotal) mod int64(answerMod)
+    rightCursor = int(currentEvent.nextEvent)
 
 appendOutput($goodness)
 outputBuffer.add '\n'
@@ -352,7 +379,7 @@ stdout.write outputBuffer
 outputBuffer.setLen 0
 ```
 
-Left events are applied before right queries at the same time. Multiplying by the inverse of two restores the true prefix count. The answer is written once.
+Left events are applied before right queries at the same time. `timeSquared` is computed once per boundary, and one modular reduction per query restores the true prefix count. The answer is written once.
 
 ## Complexity
 
@@ -360,9 +387,9 @@ Both stacks create O(n) events, and each event costs one logarithmic tree update
 
 | phase | time | space |
 |---|---|---|
-| input and compression | O(n log n) | input plus ranks |
+| input and ranking | O(n) radix passes | values, ranks, order |
 | left and right stacks | O(n) amortized | O(n) events |
-| sweep and Fenwick | O(n log n) | three value trees |
+| sweep and Fenwick | O(n log n) | one tree of three coefficients |
 | output | one line | block buffer |
 
 The sweep dominates, with O(n log n) time and O(n) space.

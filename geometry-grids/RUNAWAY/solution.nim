@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 import math, algorithm
 
 const firstDigitValue = 48

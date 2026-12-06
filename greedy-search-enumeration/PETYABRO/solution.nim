@@ -1,4 +1,5 @@
-import algorithm
+{.push checks: off.}
+{.passC: "-O3".}
 
 const flushBlockBytes = 1 shl 17
 const infiniteDistance = 2305843009213693951
@@ -28,11 +29,6 @@ proc appendOutput(text: string) =
     stdout.write outputBuffer
     outputBuffer.setLen 0
 
-type Road = object
-  firstCity: int
-  secondCity: int
-  repairCost: int
-
 let cityCount = nextInt(inputData, scanPos)
 let roadCount = nextInt(inputData, scanPos)
 
@@ -40,7 +36,6 @@ var isMilkman = newSeq[int](cityCount)
 for cityIndex in 0 .. cityCount - 1:
   isMilkman[cityIndex] = nextInt(inputData, scanPos)
 
-var roads = newSeq[Road](roadCount)
 var firstNeighbour = newSeq[int](cityCount)
 for cityIndex in 0 .. cityCount - 1:
   firstNeighbour[cityIndex] = -1
@@ -52,7 +47,6 @@ for roadIndex in 0 .. roadCount - 1:
   let firstCity = nextInt(inputData, scanPos) - 1
   let secondCity = nextInt(inputData, scanPos) - 1
   let repairCost = nextInt(inputData, scanPos)
-  roads[roadIndex] = Road(firstCity: firstCity, secondCity: secondCity, repairCost: repairCost)
 
   neighbourCity[2 * roadIndex] = secondCity
   neighbourCost[2 * roadIndex] = repairCost
@@ -65,10 +59,8 @@ for roadIndex in 0 .. roadCount - 1:
   firstNeighbour[secondCity] = 2 * roadIndex + 1
 
 var shortestDistance = newSeq[int64](cityCount)
-var nearestMilkman = newSeq[int](cityCount)
 for cityIndex in 0 .. cityCount - 1:
   shortestDistance[cityIndex] = infiniteDistance
-  nearestMilkman[cityIndex] = -1
 
 var heapCities = newSeq[int]()
 var heapDistances = newSeq[int64]()
@@ -114,7 +106,6 @@ proc heapPop(): (int, int64) =
 for cityIndex in 0 .. cityCount - 1:
   if isMilkman[cityIndex] == 1:
     shortestDistance[cityIndex] = 0
-    nearestMilkman[cityIndex] = cityIndex
     heapPush(cityIndex, 0)
 
 while heapCities.len > 0:
@@ -127,57 +118,30 @@ while heapCities.len > 0:
     let candidate = distanceValue + int64(neighbourCost[edgeIndex])
     if candidate < shortestDistance[neighbour]:
       shortestDistance[neighbour] = candidate
-      nearestMilkman[neighbour] = nearestMilkman[cityIndex]
       heapPush(neighbour, candidate)
     edgeIndex = nextNeighbour[edgeIndex]
 
-roads.sort(proc(leftRoad, rightRoad: Road): int = cmp(leftRoad.repairCost, rightRoad.repairCost))
-
-var parentCity = newSeq[int](cityCount)
-var componentSize = newSeq[int](cityCount)
-var componentMilkman = newSeq[int](cityCount)
-var componentHasMilkman = newSeq[bool](cityCount)
-for cityIndex in 0 .. cityCount - 1:
-  parentCity[cityIndex] = cityIndex
-  componentSize[cityIndex] = 1
-  componentMilkman[cityIndex] = nearestMilkman[cityIndex]
-  componentHasMilkman[cityIndex] = nearestMilkman[cityIndex] == cityIndex
-
-proc findRoot(cityIndex: int): int =
-  var current = cityIndex
-  while parentCity[current] != current:
-    parentCity[current] = parentCity[parentCity[current]]
-    current = parentCity[current]
-  return current
-
 var totalCost: int64 = 0
-for roadIndex in 0 .. roadCount - 1:
-  let firstRoot = findRoot(roads[roadIndex].firstCity)
-  let secondRoot = findRoot(roads[roadIndex].secondCity)
-  if firstRoot == secondRoot:
-    continue
-  if componentMilkman[firstRoot] < 0 or componentMilkman[secondRoot] < 0:
-    continue
-  if componentMilkman[firstRoot] != componentMilkman[secondRoot]:
-    continue
-  var largerRoot = firstRoot
-  var smallerRoot = secondRoot
-  if componentSize[largerRoot] < componentSize[smallerRoot]:
-    swap largerRoot, smallerRoot
-  parentCity[smallerRoot] = largerRoot
-  componentSize[largerRoot] += componentSize[smallerRoot]
-  componentHasMilkman[largerRoot] = componentHasMilkman[largerRoot] or componentHasMilkman[smallerRoot]
-  totalCost += int64(roads[roadIndex].repairCost)
-
 var impossible = false
 for cityIndex in 0 .. cityCount - 1:
-  if nearestMilkman[cityIndex] < 0:
+  if isMilkman[cityIndex] == 1:
+    continue
+  if shortestDistance[cityIndex] >= infiniteDistance:
     impossible = true
     break
-  let rootIndex = findRoot(cityIndex)
-  if not componentHasMilkman[rootIndex]:
+  var bestEdgeCost = infiniteDistance
+  var edgeIndex = firstNeighbour[cityIndex]
+  while edgeIndex != -1:
+    let neighbour = neighbourCity[edgeIndex]
+    let edgeCost = int64(neighbourCost[edgeIndex])
+    if shortestDistance[neighbour] + edgeCost == shortestDistance[cityIndex] and
+       edgeCost < bestEdgeCost:
+      bestEdgeCost = edgeCost
+    edgeIndex = nextNeighbour[edgeIndex]
+  if bestEdgeCost >= infiniteDistance:
     impossible = true
     break
+  totalCost += bestEdgeCost
 
 if impossible:
   appendOutput("impossible\n")

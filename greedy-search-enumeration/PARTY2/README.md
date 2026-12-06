@@ -4,11 +4,9 @@
 
 ## Problem
 
-N killers are split into M nonempty groups numbered 1 through M. A killer in group x can see killers in group x mod M plus 1, even when they are cloaked. Given some reported sightings, find the largest and smallest M consistent with every report, or report contradiction.
+Killers are split into M nonempty groups on a circle. A killer in group x can see killers in group x mod M + 1. Given sightings "A sees B", find the largest and smallest M that fit every sighting, or print `-1 -1` when none fits.
 
-The reports are incomplete, so a missing sighting gives no information. A report A to B forces the group of B to be one step after the group of A, counted cyclically. Groups are nonempty, so M never exceeds N.
-
-Input holds ten blocks in sequence. Each block starts with N and E, followed by E lines of two killer numbers, A and B, meaning A can see B. There is no leading test count. Output has one line per block: largest M first, then smallest M, or `-1 -1` when the reports contradict each other. Here `-1 -1` is an exact output string defined by this contract.
+Each block starts with N and E, then E lines of two killer numbers, A and B. Ten blocks run one after another with no leading count. Output has one line per block: largest M first, then smallest M, or `-1 -1` when the reports contradict each other. Here `-1 -1` is an exact output string defined by this contract.
 
 The statement prints two concrete cases and abbreviates the remaining eight.
 
@@ -18,7 +16,7 @@ The bounds size the graph:
 |---|---|
 | killers N | 1 to 100000 |
 | sightings E | 1 to 180000 |
-| groups M | at least 3, at most N |
+| groups M | 3 to N |
 | test blocks | exactly 10 |
 | judge limit | 500 ms, 1536 MB |
 
@@ -48,33 +46,37 @@ Sample output:
 
 ## Idea
 
-Numbering groups is like numbering seats around a circular table. Every sighting says the next person sits one seat along, so walking around a closed chain of sightings must bring you back to the same seat.
+Numbering groups is like numbering seats around a circular table. Each sighting says the target sits one seat along, so walking around a closed chain must return to the same seat.
 
-Give each killer an integer level with each sighting increasing the level by 1. A spanning walk over the sighting graph assigns those levels. For any sighting, the difference between the target level and the source level minus 1 measures how far that sighting misses a perfect step. The gcd of all those differences is the length that every cycle must divide.
+Give each killer an integer level, raised by 1 along a sighting and lowered by 1 against it. One walk over a connected piece fixes all its levels, leaving only one overall shift free. Each sighting then misses a perfect step by `level(B) - level(A) - 1`. A legal group count M divides every miss, so M divides their gcd `cycleGcd`.
 
-A valid group count divides that gcd and is at least 3. With no cycle constraint, any count from 3 to N works, so the largest is N. Otherwise the gcd itself is the largest count, and the smallest is its smallest divisor of at least 3.
+When a cycle exists, `cycleGcd` is positive. The largest count is `cycleGcd`, and the smallest is the smallest divisor of `cycleGcd` that is at least 3. When no cycle exists, `cycleGcd` is zero. Each connected piece then uses a block of `max - min + 1` consecutive groups. The pieces can slide apart, so the largest count is the sum of those block sizes. A sum below 3 means no count is legal.
+
+The scan costs O(N + E) per block. Checking every count separately would repeat the scan up to N times.
 
 ## Why It Works
 
-1. A sighting A to B requires level(B) to be congruent to level(A) plus 1 modulo M.
-2. Walking along sightings raises the level by 1; walking backward lowers it by 1.
-3. A depth-first walk assigns integer levels to a whole weakly connected component with one arbitrary offset.
-4. For a sighting from A to B, the shift level(B) minus level(A) minus 1 is independent of that offset.
-5. Around any cycle, the shifts sum to minus the cycle length, so each legal M divides the gcd of all shifts.
-6. Conversely, when M divides every shift, the levels taken modulo M give a valid group assignment.
-7. A cycle on L distinct killers visits every residue modulo any divisor of L, so each chosen group is nonempty.
-8. When `cycleGcd` is zero, no sighting closes a cycle, so the count can reach N.
+1. A sighting A to B requires group(B) to be congruent to group(A) plus 1 modulo M.
+2. A forward edge adds 1 to the level; a backward edge subtracts 1.
+3. A walk over one connected piece assigns every level up to a single shift.
+4. The miss of a sighting is unchanged when that shift moves.
+5. Every legal M divides every miss, so M divides `cycleGcd`.
+6. If M divides every miss, the levels modulo M satisfy every sighting.
+7. A cycle of length L visits every residue modulo M when M divides L, so every group is nonempty.
+8. With no cycle, piece i uses `span_i = max_i - min_i + 1` consecutive groups. Sliding the pieces apart gives `sum(span_i)` nonempty groups.
+9. No larger count can fill its extra groups. If the sum is below 3, no legal count exists.
 
 Terms and formulas:
 
 | term | meaning |
 |---|---|
 | `levels` | integer step number assigned to each killer |
-| `cycleGcd` | gcd of all sighting shifts, hence of all cycle lengths |
+| `cycleGcd` | gcd of all sighting misses |
+| `componentSpanSum` | sum of `max - min + 1` over the connected pieces |
 | `minimumGroupCount` | lower bound 3 on the number of groups |
 | `smallestGroups` | smallest divisor of `cycleGcd` that is at least 3 |
 
-The gcd summarizes every cycle at once, without enumerating cycles.
+The gcd summarizes every cycle at once, without listing cycles.
 
 The sample trace from gen.py:
 
@@ -83,7 +85,19 @@ levels [0, 1, 2, 3, 3, 0] shifts [0, 0, 0, -4, 0]
 levels [0, 1, 2] shifts [0, -2, 0]
 ```
 
-The first block has gcd 4, giving 4 4. The second has gcd 2, which has no divisor of at least 3, giving `-1 -1`.
+The first block has gcd 4, giving `4 4`. The second has gcd 2, which has no divisor of at least 3, giving `-1 -1`.
+
+A forest trace from gen.py:
+
+```
+6 3
+1 2
+1 3
+4 5
+levels [0, 1, 1, 0, 1, 0] spans [2, 2, 1] sum 5
+```
+
+The three pieces use 2, 2 and 1 groups. Their sum is 5, so the answer is `5 3`.
 
 ## Code
 
@@ -133,7 +147,7 @@ One sentinel value marks the end of each adjacency chain.
 Both directions use the same edge arrays, so memory stays linear in E.
 The scanner reads all ten blocks without a block count.
 
-**Level assignment.** A stack walk covers each weak component once and sets integer levels.
+**Level assignment.** A stack walk covers each weak component once, sets integer levels and measures its span.
 
 ```nim
 while scanPos < inputData.len:
@@ -162,11 +176,14 @@ while scanPos < inputData.len:
   var levels = newSeq[int](killerCount)
   var visited = newSeq[bool](killerCount)
   var traversalStack = newSeq[int](killerCount)
+  var componentSpanSum = 0
   for startKiller in 0 .. killerCount - 1:
     if visited[startKiller]:
       continue
     levels[startKiller] = 0
     visited[startKiller] = true
+    var lowestLevel = 0
+    var highestLevel = 0
     var stackTop = 0
     traversalStack[stackTop] = startKiller
     stackTop += 1
@@ -177,7 +194,12 @@ while scanPos < inputData.len:
       while edgeIndex != -1:
         let neighborKiller = edgeTarget[edgeIndex]
         if not visited[neighborKiller]:
-          levels[neighborKiller] = levels[currentKiller] + 1
+          let assignedLevel = levels[currentKiller] + 1
+          levels[neighborKiller] = assignedLevel
+          if assignedLevel < lowestLevel:
+            lowestLevel = assignedLevel
+          if assignedLevel > highestLevel:
+            highestLevel = assignedLevel
           visited[neighborKiller] = true
           traversalStack[stackTop] = neighborKiller
           stackTop += 1
@@ -186,18 +208,24 @@ while scanPos < inputData.len:
       while edgeIndex != -1:
         let neighborKiller = edgeSource[edgeIndex]
         if not visited[neighborKiller]:
-          levels[neighborKiller] = levels[currentKiller] - 1
+          let assignedLevel = levels[currentKiller] - 1
+          levels[neighborKiller] = assignedLevel
+          if assignedLevel < lowestLevel:
+            lowestLevel = assignedLevel
+          if assignedLevel > highestLevel:
+            highestLevel = assignedLevel
           visited[neighborKiller] = true
           traversalStack[stackTop] = neighborKiller
           stackTop += 1
         edgeIndex = nextIncoming[edgeIndex]
+    componentSpanSum += highestLevel - lowestLevel + 1
 ```
 
 Each killer enters the stack once, so the walk stays linear.
-Following incoming edges adds one to a level when read backward.
-The stack array holds at most one entry per killer.
+Following incoming edges lowers a level by one.
+The span of a piece is its highest level minus its lowest level plus one.
 
-**Gcd and verdict.** Every sighting contributes one shift, and the gcd settles the answer.
+**Gcd, span sum and verdict.** Every sighting contributes one miss, and the gcd or the span sum settles the answer.
 
 ```nim
   var cycleGcd = 0
@@ -208,7 +236,10 @@ The stack array holds at most one entry per killer.
     else:
       cycleGcd = gcdValues(cycleGcd, shift)
   if cycleGcd == 0:
-    appendOutput($killerCount & " " & $minimumGroupCount)
+    if componentSpanSum < minimumGroupCount:
+      appendOutput("-1 -1")
+    else:
+      appendOutput($componentSpanSum & " " & $minimumGroupCount)
   elif cycleGcd < minimumGroupCount:
     appendOutput("-1 -1")
   else:
@@ -226,6 +257,7 @@ outputBuffer.setLen 0
 
 The absolute shift keeps the gcd nonnegative.
 A gcd below 3 rules out every legal group count.
+With no cycle, the span sum sets the largest count.
 The divisor scan stops at the first valid count of at least 3.
 
 ## Complexity

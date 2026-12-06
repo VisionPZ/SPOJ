@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const maxNumber = 1000000
 const everyNth = 9
 const firstPrintedIndex = 8

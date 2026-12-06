@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const flushBlockBytes = 1 shl 17
 const ringSquaredLimits = [100, 900, 2500, 4900, 8100, 12100, 16900, 22500, 28900, 36100]
 

@@ -49,7 +49,7 @@ half-area rule becomes a Pell equation, like finding the closest rational answer
 | `doubledArea` | `2*n`, the Pell coefficient |
 | `rootArea` | integer part of the square root of `doubledArea` |
 | `periodLength` | number of terms in one continued-fraction period |
-| `currentNumerator` | numerator of the current convergent |
+| `neededTermCount` | convergents to build, once or twice the period |
 
 A trace for `n = 5` gives `doubledArea = 10` and `rootArea = 3`. The expansion repeats after one term, so the period is odd. The convergent at index one is `19/6`, and `19^2 - 10*6^2 = 361 - 360 = 1`. The generator confirms the pair.
 
@@ -92,7 +92,7 @@ The root starts from a float estimate and corrects by integer steps.
 Every comparison stays in 64-bit arithmetic.
 The block reader skips all separators between numbers.
 
-**Continued fractions.** One period yields the fundamental solution.
+**Continued fractions.** Two short passes yield the fundamental solution.
 
 ```nim
 proc pellSolution(doubledArea: int64): (int64, int64) =
@@ -102,44 +102,44 @@ proc pellSolution(doubledArea: int64): (int64, int64) =
   var partialNumerator = int64(0)
   var partialDenominator = int64(1)
   var partialQuotient = rootArea
-  var prevPrevNumerator = int64(0)
-  var prevPrevDenominator = int64(1)
-  var prevNumerator = int64(1)
-  var prevDenominator = int64(0)
-  var currentNumerator = rootArea
-  var currentDenominator = int64(1)
   var periodLength = 0
   while true:
     partialNumerator = partialDenominator * partialQuotient - partialNumerator
     partialDenominator = (doubledArea - partialNumerator * partialNumerator) div partialDenominator
     partialQuotient = (rootArea + partialNumerator) div partialDenominator
-    prevPrevNumerator = prevNumerator
-    prevPrevDenominator = prevDenominator
-    prevNumerator = currentNumerator
-    prevDenominator = currentDenominator
-    currentNumerator = partialQuotient * prevNumerator + prevPrevNumerator
-    currentDenominator = partialQuotient * prevDenominator + prevPrevDenominator
     periodLength += 1
     if partialQuotient == 2 * rootArea:
       break
-  if periodLength mod 2 == 0:
-    return (prevNumerator, prevDenominator)
-  for stepIndex in 1 .. periodLength - 1:
-    partialNumerator = partialDenominator * partialQuotient - partialNumerator
-    partialDenominator = (doubledArea - partialNumerator * partialNumerator) div partialDenominator
-    partialQuotient = (rootArea + partialNumerator) div partialDenominator
+  var neededTermCount = periodLength
+  if periodLength mod 2 == 1:
+    neededTermCount = 2 * periodLength
+
+  partialNumerator = 0
+  partialDenominator = 1
+  partialQuotient = rootArea
+  var prevPrevNumerator = int64(0)
+  var prevPrevDenominator = int64(1)
+  var prevNumerator = int64(1)
+  var prevDenominator = int64(0)
+  var termIndex = 0
+  while termIndex < neededTermCount:
+    if termIndex > 0:
+      partialNumerator = partialDenominator * partialQuotient - partialNumerator
+      partialDenominator = (doubledArea - partialNumerator * partialNumerator) div partialDenominator
+      partialQuotient = (rootArea + partialNumerator) div partialDenominator
+    let nextNumerator = partialQuotient * prevNumerator + prevPrevNumerator
+    let nextDenominator = partialQuotient * prevDenominator + prevPrevDenominator
     prevPrevNumerator = prevNumerator
     prevPrevDenominator = prevDenominator
-    prevNumerator = currentNumerator
-    prevDenominator = currentDenominator
-    currentNumerator = partialQuotient * prevNumerator + prevPrevNumerator
-    currentDenominator = partialQuotient * prevDenominator + prevPrevDenominator
-  return (currentNumerator, currentDenominator)
+    prevNumerator = nextNumerator
+    prevDenominator = nextDenominator
+    termIndex += 1
+  return (prevNumerator, prevDenominator)
 ```
 
-An even period stops at the previous convergent.
-An odd period continues for one more copy of the period.
-Products stay below the final answer, so they fit 64 bits.
+The first pass measures the period without building a convergent.
+The second pass builds only the convergents the answer needs: `periodLength` terms for an even period, twice that for an odd period.
+No unused convergent is formed, so every product stays at or below the final answer and fits 64 bits.
 
 **Output loop.** Each case writes one formatted line.
 
@@ -178,7 +178,7 @@ Each case expands one continued fraction and formats one line.
 | phase | time | space |
 |---|---|---|
 | input read | one pass over all bytes | one input string |
-| Pell solve | one period of continued fractions | constant working values |
+| Pell solve | two passes over one continued-fraction period | constant working values |
 | output | one buffered line per case | block buffer |
 
 The period length grows slowly with `n`, so cases stay small.

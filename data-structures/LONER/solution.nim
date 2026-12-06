@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const firstDigitValue = 48
 const flushBlockBytes = 1 shl 18
 const dfaOnZero = [1, 1, 4, 4, 7, 3, 3, 7, 11, 12, 10, 10, 10, 8, 11, 10, 12, 14]

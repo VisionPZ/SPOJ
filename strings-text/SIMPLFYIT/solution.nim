@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const powerOffset = 10
 const powerSpan = 21
 const flushBlockBytes = 1 shl 17

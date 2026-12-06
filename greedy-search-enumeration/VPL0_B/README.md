@@ -4,7 +4,7 @@
 
 ## Problem
 
-Render a stemplot: split each value into a stem of value div U and a leaf of value mod U, then list leaves in ascending order under each ascending stem. Line up every pipe by padding stems on the left.
+Render a stemplot: split each value into a stem of value div U and a leaf of value mod U. List leaves in ascending order under each ascending stem. Line up every pipe by padding stems on the left.
 
 Input starts with T. Each case gives N and U, then N values on separate lines. Output a scenario header, the stemplot, and a blank line for each case.
 
@@ -16,7 +16,7 @@ Input starts with T. Each case gives N and U, then N values on separate lines. O
 | value si | 1 to 1000 |
 | judge limit | 1000 ms, 1536 MB |
 
-N and U set the sort and padding work.
+The largest legal file holds one million values, so both reading and ordering must stay linear.
 
 Sample input:
 
@@ -68,28 +68,32 @@ Scenario #2:
 
 ## Idea
 
-Sort the whole list once, like lining up books by height on one shelf. Equal stems then sit together, and their leaves are already in order.
+Tally the values into 1001 buckets instead of sorting them, like counting votes by writing one mark per vote.
 
-The algorithm sorts all values, walks consecutive equal stems, and prints one padded line per group. Sorting costs O(N log N) once. Grouping first and sorting every group repeats comparisons and needs extra lists.
+A value and its bucket share one order. One ascending walk over the buckets emits every stem and every leaf in order. Each value `v` lands in bucket `v`, and the render walk reads bucket `v` under stem `v div U` with leaf `v mod U`. Counting costs one increment per value; the walk costs one step per bucket and one copy per leaf.
 
-Takeaway: one global sort supplies both the stem order and the leaf order.
+Sorting each case repeats comparisons and allocates a working array. At one million values that cost pushed the old version near the time limit. The program reads the whole input once in 1 MiB blocks. Output leaves in 128 KiB blocks, so the IO layer costs one pass over the bytes.
+
+Takeaway: a frequency table over the bounded value range replaces the sort and fixes both output orders.
 
 ## Why It Works
 
-1. Dividing a sorted value by U gives a nondecreasing stem sequence.
-2. Values with the same stem appear consecutively in that sequence.
-3. Their remainders increase with the values, so leaves come out sorted.
-4. The widest stem in the case fixes the pad width for every line.
-5. Padding on the left aligns all pipes in one column.
+1. Every value belongs to exactly one bucket, indexed by the value itself.
+2. Bucket `v` sits under stem `v div U`, so walking `v` from 0 to 1000 walks the stems from low to high.
+3. Inside one stem the values are consecutive, so their leaves `v mod U` also rise with `v`.
+4. The count in bucket `v` says how many copies of that leaf to print.
+5. The widest stem is the largest value div U, and its digit count pads every shorter stem on the left.
 
 | term | meaning |
 |---|---|
 | `stemUnit` | divisor U that defines a stem |
+| `largestValue` | biggest value in the case |
 | `largestStem` | highest stem in the case, used for width |
 | `stemWidth` | digit count of `largestStem` |
-| `currentStem` | stem shared by one consecutive block of values |
+| `valueCounts` | bucket per value, reset for every case |
+| `numberText` | precomputed decimal text for 0 to 1000 |
 
-The group walk reads each sorted value once.
+The render walk reads each bucket once and prints each stored copy once.
 
 A script-generated trace for the second sample case, with U = 23:
 
@@ -100,6 +104,7 @@ value  ->  stem | leaf
 23     ->     1 | 0
 73     ->     3 | 4
 127    ->     5 | 12
+buckets with a mark: 1, 9, 23, 73, 127
 stem width 1, so no padding
 ```
 
@@ -107,18 +112,23 @@ The trace produces the four lines of `Scenario #2`.
 
 ## Code
 
-**Input and buffered writer.** The reader loads values and the writer collects output.
+**Bulk reader and digit scanner.** One buffer holds the whole input and the scanner walks it by index.
 
 ```nim
-import algorithm
-
 const flushBlockBytes = 1 shl 17
+const readBlockBytes = 1 shl 20
+const maximumValue = 1000
+const digitBase = 48
 
 var inputData = ""
-var inputLine = ""
-while readLine(stdin, inputLine):
-  inputData.add inputLine
-  inputData.add '\n'
+var inputChunk = newString(readBlockBytes)
+while true:
+  let readCount = readBuffer(stdin, addr inputChunk[0], readBlockBytes)
+  if readCount <= 0:
+    break
+  let oldLength = inputData.len
+  inputData.setLen(oldLength + readCount)
+  copyMem(addr inputData[oldLength], addr inputChunk[0], readCount)
 
 var scanPos = 0
 
@@ -127,101 +137,106 @@ proc nextInt(data: string, pos: var int): int =
     pos += 1
   var value = 0
   while pos < data.len and data[pos] >= '0' and data[pos] <= '9':
-    value = value * 10 + int(data[pos]) - 48
+    value = value * 10 + int(data[pos]) - digitBase
     pos += 1
   return value
-
-var outputBuffer = ""
-
-proc appendOutput(text: string) =
-  outputBuffer.add text
-  if outputBuffer.len >= flushBlockBytes:
-    stdout.write outputBuffer
-    outputBuffer.setLen 0
 ```
 
-The scanner skips line breaks between values.
-Large outputs are flushed in fixed blocks.
-The buffer is shared by every case.
+`readBuffer` moves 1 MiB per call instead of one line.
+The scanner skips every non-digit, so line breaks and spaces cost nothing.
+`copyMem` appends the block without copying the block twice.
 
-**Sort and width.** One sort fixes both orderings, then the widest stem fixes padding.
+**Shared writer and number table.** One buffer collects text, and small integers are formatted once.
+
+```nim
+var outputBuffer = ""
+
+proc flushOutput() =
+  if outputBuffer.len > 0:
+    stdout.write outputBuffer
+    outputBuffer.setLen 0
+
+var numberText = newSeq[string](maximumValue + 1)
+for value in 0 .. maximumValue:
+  numberText[value] = $value
+
+var valueCounts = newSeq[int](maximumValue + 1)
+```
+
+The writer flushes only when the buffer is full.
+`numberText` turns one million format calls into one million table reads.
+`valueCounts` is reused by every case.
+
+**Count, reset, render.** Each value increments its bucket, then one ascending walk prints the plot.
 
 ```nim
 let testCount = nextInt(inputData, scanPos)
 for caseIndex in 1 .. testCount:
   let valueTotal = nextInt(inputData, scanPos)
   let stemUnit = nextInt(inputData, scanPos)
-  var values = newSeq[int](valueTotal)
-  for valueIndex in 0 .. valueTotal - 1:
-    values[valueIndex] = nextInt(inputData, scanPos)
-  values.sort(proc(leftValue, rightValue: int): int = leftValue - rightValue)
-
-  let largestStem = values[valueTotal - 1] div stemUnit
-  var stemWidth = 1
-  var widthValue = largestStem
-  while widthValue >= 10:
-    stemWidth += 1
-    widthValue = widthValue div 10
-```
-
-The last sorted value owns the largest stem.
-An explicit comparator supports old Nim compilers.
-The width loop uses integer division only.
-
-**Grouped rendering.** Each consecutive stem block becomes one aligned line.
-
-```nim
-  appendOutput("Scenario #" & $(caseIndex) & ":\n")
-  var position = 0
-  while position < valueTotal:
-    let currentStem = values[position] div stemUnit
-    var digitCount = 1
-    var digitValue = currentStem
-    while digitValue >= 10:
-      digitCount += 1
-      digitValue = digitValue div 10
-    for padIndex in 0 .. stemWidth - digitCount - 1:
+  for value in 0 .. maximumValue:
+    valueCounts[value] = 0
+  var largestValue = 0
+  for valueIndex in 1 .. valueTotal:
+    let value = nextInt(inputData, scanPos)
+    valueCounts[value] += 1
+    if value > largestValue:
+      largestValue = value
+  let largestStem = largestValue div stemUnit
+  let stemWidth = numberText[largestStem].len
+  outputBuffer.add "Scenario #"
+  outputBuffer.add numberText[caseIndex]
+  outputBuffer.add ":\n"
+  for stem in 0 .. largestStem:
+    let firstValue = stem * stemUnit
+    var lastValue = firstValue + stemUnit - 1
+    if lastValue > maximumValue:
+      lastValue = maximumValue
+    var leafTotal = 0
+    for value in firstValue .. lastValue:
+      leafTotal += valueCounts[value]
+    if leafTotal == 0:
+      continue
+    for padIndex in 1 .. stemWidth - numberText[stem].len:
       outputBuffer.add ' '
-    appendOutput($(currentStem))
-    outputBuffer.add ' '
-    outputBuffer.add '|'
-    outputBuffer.add ' '
+    outputBuffer.add numberText[stem]
+    outputBuffer.add " | "
     var firstLeaf = true
-    while position < valueTotal and values[position] div stemUnit == currentStem:
-      if not firstLeaf:
-        outputBuffer.add ' '
-      firstLeaf = false
-      appendOutput($(values[position] mod stemUnit))
-      position += 1
+    for value in firstValue .. lastValue:
+      for copyIndex in 1 .. valueCounts[value]:
+        if not firstLeaf:
+          outputBuffer.add ' '
+        firstLeaf = false
+        outputBuffer.add numberText[value - firstValue]
     outputBuffer.add '\n'
   outputBuffer.add '\n'
+  if outputBuffer.len >= flushBlockBytes:
+    flushOutput()
 
-stdout.write outputBuffer
-outputBuffer.setLen 0
+flushOutput()
 ```
 
-Shorter stems receive spaces on the left.
-A flag inserts a space only between leaves.
-One blank line closes each scenario.
+The reset loop touches 1001 buckets, not the whole value list.
+`leafTotal` skips empty stems without printing spaces.
+The leaf is `value - firstValue`, which equals `value mod stemUnit` inside the stem range.
+The header index comes from the same `numberText` table.
 
 ## Complexity
 
-Sorting dominates, and rendering is a single pass over sorted values.
+Counting replaces sorting, so time grows with the values and the emitted leaves.
 
 | phase | time | space |
 |---|---|---|
-| input read | one pass over N values | value array |
-| sort | O(N log N) | sort workspace |
-| rendering | O(N) plus pad width | block buffer |
-| output | block flushes | block buffer |
-
-The per-case cost grows mainly with N.
+| input read | one pass over the input bytes | 1 MiB block plus the buffer |
+| counting | O(N) increments plus O(1000) reset | 1001 buckets |
+| rendering | O(1000) buckets plus every emitted leaf | 128 KiB block |
+| output | block flushes | 128 KiB block |
 
 | measure | Big O |
 |---|---|
-| time | O(T * N log N) |
-| space | O(N) |
+| time | O(T * (N + 1000 + output)) |
+| space | O(1000 + output block) |
 
-Sorting each stem group separately adds list overhead and more comparisons.
+The naive form sorts each case in O(N log N) and formats every number on the fly. Both cost more per value than one bucket increment.
 
-Takeaway: sort once, then stream aligned lines from the ordered values.
+Takeaway: bounded values allow bucket counting, and counting makes both orderings free.

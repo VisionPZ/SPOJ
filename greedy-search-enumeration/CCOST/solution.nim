@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const flushBlockBytes = 1 shl 17
 
 type PointRecord = tuple[x: int, y: int, value: int, yIndex: int]

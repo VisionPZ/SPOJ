@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const infiniteToll = high(int) div 4
 const flushBlockBytes = 1 shl 18
 

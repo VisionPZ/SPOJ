@@ -84,7 +84,7 @@ The four interior depths are 2, 0, 1, and 2. They sum to the sample answer, 5.
 **Input setup.** Compiler directives, constants, bulk input, and the scanner set up the run.
 
 ```nim
-{.passC: "-O2".}
+{.passC: "-O3".}
 {.push checks: off.}
 
 const firstDigitValue = 48

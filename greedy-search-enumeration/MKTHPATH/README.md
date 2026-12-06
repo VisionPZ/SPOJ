@@ -66,28 +66,27 @@ None
 
 ## Idea
 
-Grow paths one edge at a time, shortest first, like pulling slips from a sorted pile. This is best-first enumeration with a priority queue ordered by length, then by node sequence.
+Use Yen's algorithm with Lawler's branching optimization to generate the `k` shortest simple paths in polynomial time.
 
-Store each partial path as one linked record, so extending it adds a single node instead of copying a sequence. A bit mask rejects any path that would visit a node twice.
-
-A shortest-distance map to the goal removes extensions that can never finish. The first k complete paths popped are the answer.
+After accepting the `p`-th shortest path, branch from each spur node starting at its `branchIdx`, forbidding earlier root nodes and any outgoing spur edge already taken by an accepted path with the same root prefix. Run backward Dijkstra from the goal to the spur node on the remaining subgraph, then walk forward picking the smallest-numbered neighbor `v` with `w(u, v) + dist[v] == dist[u]`. Because all edge weights are positive, that walk is guaranteed to be simple and lexicographically smallest among all shortest spur paths.
 
 ## Why It Works
 
-1. Every edge has positive length, so extending a path always increases its total.
-2. A partial path is popped before all of its extensions, since its length is smaller.
-3. The heap orders equal-length paths by their node sequences, matching the required tie break.
-4. The bit mask keeps every store path simple, as the statement requires.
-5. The first time the goal is reached gives the shortest path; the k-th time gives the k-th path.
+1. Every shortest simple path other than the first must deviate from some earlier accepted path at a spur node `i`.
+2. Forbidding the root prefix nodes guarantees the spur path cannot revisit any root node, so the combined path is simple.
+3. Forbidding edges `(spurNode, Q[i+1])` used by accepted paths `Q` sharing the same prefix prevents regenerating already-accepted paths.
+4. Backward Dijkstra from the goal computes exact remaining distances on the allowed subgraph; picking the smallest neighbor `v` with `w(u, v) + dist[v] == dist[u]` yields the lexicographically smallest shortest spur path.
+5. Lawler's optimization only branches at `i >= branchIdx`, and skipping duplicate pops from the min-heap produces the exact first `k` simple paths in `(cost, lex)` order.
 
 | term | meaning |
 |---|---|
-| `pathNodes` | last node of each stored path record |
-| `pathParents` | record index of the preceding node |
-| `pathMasks` | bit set of nodes already present in a path |
-| `distanceToGoal` | shortest remaining length from each node |
+| `accepted` | the accepted shortest simple paths so far |
+| `candPool`, `heap` | candidate pool and min-heap ordered by `(cost, lex)` |
+| `outAdj`, `inAdj` | sorted outgoing and incoming adjacency lists |
+| `backwardDijkstra` | reverse Dijkstra from `goalNode` avoiding forbidden nodes/edges |
+| `distToGoal` | shortest distance to `goalNode` in the current allowed subgraph |
 
-The term table names the structures that keep path growth cheap.
+The term table names the fixed-size arrays that keep memory under 2 MB.
 
 A worked example from the sample ranks the first paths of the first dataset:
 
@@ -102,25 +101,30 @@ Equal lengths follow node order, so the path starting 1-2-3 comes before the one
 
 ## Code
 
-**Input and scanning.** One pass loads all datasets, and a hand scanner reads the integers.
+**Types, I/O, and heap.** Fixed-size pools store accepted paths, candidate paths, and the min-heap.
 
 ```nim
+{.push checks: off.}
+{.passC: "-O3".}
+
 const flushBlockBytes = 1 shl 17
 const maxNodes = 50
+const maxK = 205
+const maxCandidates = 12000
 const unreachableCost = 1000000000
 
 type
-  HeapItem = object
+  PathData = object
     cost: int
-    node: int
-    pathId: int
+    len: int
+    branchIdx: int
+    nodes: array[maxNodes, uint8]
 
-var inputData = ""
-var inputLine = ""
-while readLine(stdin, inputLine):
-  inputData.add inputLine
-  inputData.add '\n'
+  Edge = object
+    other: int
+    weight: int
 
+var inputData = readAll(stdin)
 var scanPos = 0
 
 proc nextInt(data: string, pos: var int): int =
@@ -131,15 +135,7 @@ proc nextInt(data: string, pos: var int): int =
     value = value * 10 + int(data[pos]) - 48
     pos += 1
   return value
-```
 
-All input items in this problem are non-negative.
-A heap item names a path record instead of holding the sequence.
-Loading the input once keeps parsing separate from the search.
-
-**Buffered output.** Answer lines collect in a single string.
-
-```nim
 var outputBuffer = ""
 
 proc appendOutput(text: string) =
@@ -147,222 +143,270 @@ proc appendOutput(text: string) =
   if outputBuffer.len >= flushBlockBytes:
     stdout.write outputBuffer
     outputBuffer.setLen 0
-```
 
-The buffer writes in large blocks, not once per dataset.
-A final write drains the remaining text.
+var edgeWeight: array[maxNodes + 1, array[maxNodes + 1, int]]
+var outAdj: array[maxNodes + 1, array[maxNodes, Edge]]
+var outDeg: array[maxNodes + 1, int]
+var inAdj: array[maxNodes + 1, array[maxNodes, Edge]]
+var inDeg: array[maxNodes + 1, int]
 
-**Path records and heap order.** Linked records and bit masks describe every partial path.
+var accepted: array[maxK, PathData]
+var acceptedCount = 0
 
-```nim
-var edgeWeights: array[maxNodes + 1, array[maxNodes + 1, int]]
-var distanceToGoal: array[maxNodes + 1, int]
-var goalNode = 0
-var nodeCount = 0
-var pathNodes = newSeq[int](0)
-var pathParents = newSeq[int](0)
-var pathMasks = newSeq[uint64](0)
+var candPool: array[maxCandidates, PathData]
+var candCount = 0
+var heap: array[maxCandidates, int]
+var heapLen = 0
 
-proc lexLessPath(firstId: int, secondId: int): bool =
-  var firstOrder: array[maxNodes + 1, int]
-  var secondOrder: array[maxNodes + 1, int]
-  var firstLength = 0
-  var currentId = firstId
-  while currentId >= 0:
-    firstOrder[firstLength] = pathNodes[currentId]
-    firstLength = firstLength + 1
-    currentId = pathParents[currentId]
-  var secondLength = 0
-  currentId = secondId
-  while currentId >= 0:
-    secondOrder[secondLength] = pathNodes[currentId]
-    secondLength = secondLength + 1
-    currentId = pathParents[currentId]
-  var firstPos = firstLength - 1
-  var secondPos = secondLength - 1
-  while firstPos >= 0 and secondPos >= 0:
-    if firstOrder[firstPos] != secondOrder[secondPos]:
-      return firstOrder[firstPos] < secondOrder[secondPos]
-    firstPos = firstPos - 1
-    secondPos = secondPos - 1
-  return firstLength <= secondLength
+var distToGoal: array[maxNodes + 1, int]
+var settled: array[maxNodes + 1, bool]
 
-proc heapLess(firstItem: HeapItem, secondItem: HeapItem): bool =
-  if firstItem.cost != secondItem.cost:
-    return firstItem.cost < secondItem.cost
-  return lexLessPath(firstItem.pathId, secondItem.pathId)
-```
+proc pathLess(aId: int, bId: int): bool =
+  if candPool[aId].cost != candPool[bId].cost:
+    return candPool[aId].cost < candPool[bId].cost
+  let la = candPool[aId].len
+  let lb = candPool[bId].len
+  let common = if la < lb: la else: lb
+  for i in 0 ..< common:
+    let va = candPool[aId].nodes[i]
+    let vb = candPool[bId].nodes[i]
+    if va != vb:
+      return va < vb
+  return la < lb
 
-Walking parents rebuilds each sequence without allocation.
-The heap compares cost first, then the node sequence.
-Bit masks make the repeated-node check a single operation.
+proc samePath(a: PathData, b: PathData): bool =
+  if a.cost != b.cost or a.len != b.len:
+    return false
+  for i in 0 ..< a.len:
+    if a.nodes[i] != b.nodes[i]:
+      return false
+  return true
 
-**Heap operations.** A binary heap keeps the next path ready.
-
-```nim
-proc pushItem(heap: var seq[HeapItem], item: HeapItem) =
-  heap.add item
-  var index = heap.len - 1
-  while index > 0:
-    let parentIndex = (index - 1) div 2
-    if heapLess(heap[index], heap[parentIndex]):
-      swap heap[index], heap[parentIndex]
-      index = parentIndex
+proc heapPush(id: int) =
+  var idx = heapLen
+  heap[idx] = id
+  heapLen += 1
+  while idx > 0:
+    let parent = (idx - 1) shr 1
+    if pathLess(heap[idx], heap[parent]):
+      let tmp = heap[idx]
+      heap[idx] = heap[parent]
+      heap[parent] = tmp
+      idx = parent
     else:
       break
 
-proc popItem(heap: var seq[HeapItem]): HeapItem =
+proc heapPop(): int =
   result = heap[0]
-  let lastIndex = heap.len - 1
-  heap[0] = heap[lastIndex]
-  heap.setLen(lastIndex)
-  var index = 0
+  heapLen -= 1
+  if heapLen == 0:
+    return
+  heap[0] = heap[heapLen]
+  var idx = 0
   while true:
-    let leftChild = 2 * index + 1
-    let rightChild = leftChild + 1
-    var smallestIndex = index
-    if leftChild < heap.len and heapLess(heap[leftChild], heap[smallestIndex]):
-      smallestIndex = leftChild
-    if rightChild < heap.len and heapLess(heap[rightChild], heap[smallestIndex]):
-      smallestIndex = rightChild
-    if smallestIndex == index:
+    let left = (idx shl 1) + 1
+    let right = left + 1
+    var best = idx
+    if left < heapLen and pathLess(heap[left], heap[best]):
+      best = left
+    if right < heapLen and pathLess(heap[right], heap[best]):
+      best = right
+    if best == idx:
       break
-    swap heap[index], heap[smallestIndex]
-    index = smallestIndex
+    let tmp = heap[idx]
+    heap[idx] = heap[best]
+    heap[best] = tmp
+    idx = best
 ```
 
-Sift-up restores order after an insertion.
-Sift-down restores order after removing the minimum.
-Each operation touches one root-to-leaf branch of the heap.
+Each candidate path fits in a 50-byte array, avoiding dynamic sequence allocations.
 
-**Goal distances and output.** Reverse Dijkstra prunes paths that cannot finish.
+**Backward Dijkstra and Yen's loop.** Find the shortest spur path and reconstruct it lexicographically.
 
 ```nim
-proc findGoalDistances() =
-  var visited: array[maxNodes + 1, bool]
-  for node in 1 .. nodeCount:
-    distanceToGoal[node] = unreachableCost
-    visited[node] = false
-  distanceToGoal[goalNode] = 0
+proc backwardDijkstra(nodeCount: int, spurNode: int, goalNode: int,
+                      forbNodes: uint64, forbSpurEdges: uint64): int =
+  for u in 1 .. nodeCount:
+    distToGoal[u] = unreachableCost
+    settled[u] = false
+  distToGoal[goalNode] = 0
   for step in 1 .. nodeCount:
-    var chosenNode = 0
-    var bestDistance = unreachableCost
-    for node in 1 .. nodeCount:
-      if not visited[node] and distanceToGoal[node] < bestDistance:
-        bestDistance = distanceToGoal[node]
-        chosenNode = node
-    if chosenNode == 0:
+    var chosen = 0
+    var bestD = unreachableCost
+    for u in 1 .. nodeCount:
+      if not settled[u] and ((forbNodes and (1'u64 shl u)) == 0'u64) and distToGoal[u] < bestD:
+        bestD = distToGoal[u]
+        chosen = u
+    if chosen == 0 or chosen == spurNode:
       break
-    visited[chosenNode] = true
-    for predecessor in 1 .. nodeCount:
-      let edgeLength = edgeWeights[predecessor][chosenNode]
-      if edgeLength > 0 and not visited[predecessor]:
-        let candidate = bestDistance + edgeLength
-        if candidate < distanceToGoal[predecessor]:
-          distanceToGoal[predecessor] = candidate
+    settled[chosen] = true
+    let deg = inDeg[chosen]
+    for ei in 0 ..< deg:
+      let pred = inAdj[chosen][ei].other
+      if settled[pred] or ((forbNodes and (1'u64 shl pred)) != 0'u64):
+        continue
+      if pred == spurNode and ((forbSpurEdges and (1'u64 shl chosen)) != 0'u64):
+        continue
+      let nd = bestD + inAdj[chosen][ei].weight
+      if nd < distToGoal[pred]:
+        distToGoal[pred] = nd
+  return distToGoal[spurNode]
 
-proc appendPathFromId(pathId: int) =
-  var pathOrder: array[maxNodes + 1, int]
-  var pathLength = 0
-  var currentId = pathId
-  while currentId >= 0:
-    pathOrder[pathLength] = pathNodes[currentId]
-    pathLength = pathLength + 1
-    currentId = pathParents[currentId]
-  var pathText = ""
-  var position = pathLength - 1
-  while position >= 0:
-    if position < pathLength - 1:
-      pathText.add '-'
-    pathText.add $pathOrder[position]
-    position = position - 1
-  appendOutput(pathText)
-  outputBuffer.add '\n'
-```
-
-The reverse pass scans the transposed edges from the goal.
-Nodes with no route to the goal are skipped during expansion.
-The output walk reverses parent links into start-to-goal order.
-
-**Path enumeration.** Each pop either records a finished path or extends it.
-
-```nim
 while true:
-  let datasetNodes = nextInt(inputData, scanPos)
-  let datasetEdges = nextInt(inputData, scanPos)
+  let nodeCount = nextInt(inputData, scanPos)
+  let edgeCount = nextInt(inputData, scanPos)
   let wantedRank = nextInt(inputData, scanPos)
   let startNode = nextInt(inputData, scanPos)
-  goalNode = nextInt(inputData, scanPos)
-  if datasetNodes == 0 and datasetEdges == 0 and wantedRank == 0 and
+  let goalNode = nextInt(inputData, scanPos)
+  if nodeCount == 0 and edgeCount == 0 and wantedRank == 0 and
      startNode == 0 and goalNode == 0:
     break
-  nodeCount = datasetNodes
-  for fromNode in 1 .. nodeCount:
-    for toNode in 1 .. nodeCount:
-      edgeWeights[fromNode][toNode] = 0
-  for edgeIndex in 0 .. datasetEdges - 1:
-    let fromNode = nextInt(inputData, scanPos)
-    let toNode = nextInt(inputData, scanPos)
-    let edgeLength = nextInt(inputData, scanPos)
-    edgeWeights[fromNode][toNode] = edgeLength
-  findGoalDistances()
-  pathNodes.setLen(0)
-  pathParents.setLen(0)
-  pathMasks.setLen(0)
-  pathNodes.add startNode
-  pathParents.add -1
-  pathMasks.add uint64(1) shl uint64(startNode)
-  var heap = newSeq[HeapItem](0)
-  pushItem(heap, HeapItem(cost: 0, node: startNode, pathId: 0))
-  var foundPaths = newSeq[int](0)
-  while heap.len > 0 and foundPaths.len < wantedRank:
-    let currentItem = popItem(heap)
-    if currentItem.node == goalNode:
-      foundPaths.add currentItem.pathId
-      continue
-    for neighbour in 1 .. nodeCount:
-      let edgeLength = edgeWeights[currentItem.node][neighbour]
-      if edgeLength == 0 or distanceToGoal[neighbour] >= unreachableCost:
-        continue
-      let neighbourBit = uint64(1) shl uint64(neighbour)
-      if (pathMasks[currentItem.pathId] and neighbourBit) != 0:
-        continue
-      let newPathId = pathNodes.len
-      pathNodes.add neighbour
-      pathParents.add currentItem.pathId
-      pathMasks.add pathMasks[currentItem.pathId] or neighbourBit
-      pushItem(heap, HeapItem(cost: currentItem.cost + edgeLength,
-                              node: neighbour, pathId: newPathId))
-  if foundPaths.len >= wantedRank:
-    appendPathFromId(foundPaths[wantedRank - 1])
-  else:
-    appendOutput("None")
+  if nodeCount < 2 or nodeCount > maxNodes or startNode < 1 or startNode > nodeCount or
+     goalNode < 1 or goalNode > nodeCount or startNode == goalNode:
+    for ei in 0 ..< edgeCount:
+      discard nextInt(inputData, scanPos)
+      discard nextInt(inputData, scanPos)
+      discard nextInt(inputData, scanPos)
+    appendOutput("None\n")
+    continue
+
+  for u in 1 .. nodeCount:
+    outDeg[u] = 0
+    inDeg[u] = 0
+    for v in 1 .. nodeCount:
+      edgeWeight[u][v] = 0
+
+  for ei in 0 ..< edgeCount:
+    let u = nextInt(inputData, scanPos)
+    let v = nextInt(inputData, scanPos)
+    let w = nextInt(inputData, scanPos)
+    if u >= 1 and u <= nodeCount and v >= 1 and v <= nodeCount and u != v and w > 0:
+      edgeWeight[u][v] = w
+
+  for u in 1 .. nodeCount:
+    for v in 1 .. nodeCount:
+      let w = edgeWeight[u][v]
+      if w > 0:
+        outAdj[u][outDeg[u]] = Edge(other: v, weight: w)
+        outDeg[u] += 1
+        inAdj[v][inDeg[v]] = Edge(other: u, weight: w)
+        inDeg[v] += 1
+
+  acceptedCount = 0
+  candCount = 0
+  heapLen = 0
+
+  let firstDist = backwardDijkstra(nodeCount, startNode, goalNode, 0'u64, 0'u64)
+  if firstDist < unreachableCost:
+    var p: PathData
+    p.cost = firstDist
+    p.branchIdx = 0
+    var cur = startNode
+    var plen = 0
+    p.nodes[plen] = uint8(cur)
+    plen += 1
+    while cur != goalNode:
+      let deg = outDeg[cur]
+      for ei in 0 ..< deg:
+        let nxt = outAdj[cur][ei].other
+        if distToGoal[nxt] < unreachableCost and outAdj[cur][ei].weight + distToGoal[nxt] == distToGoal[cur]:
+          cur = nxt
+          p.nodes[plen] = uint8(cur)
+          plen += 1
+          break
+    p.len = plen
+    accepted[0] = p
+    acceptedCount = 1
+
+    while acceptedCount < wantedRank:
+      let prevIdx = acceptedCount - 1
+      let prevLen = accepted[prevIdx].len
+      var rootCost = 0
+      var forbNodes = 0'u64
+      for i in 0 ..< prevLen - 1:
+        let spurNode = int(accepted[prevIdx].nodes[i])
+        if i >= accepted[prevIdx].branchIdx:
+          var forbEdges = 0'u64
+          for q in 0 ..< acceptedCount:
+            if accepted[q].len > i + 1:
+              var match = true
+              for t in 0 .. i:
+                if accepted[q].nodes[t] != accepted[prevIdx].nodes[t]:
+                  match = false
+                  break
+              if match:
+                forbEdges = forbEdges or (1'u64 shl int(accepted[q].nodes[i + 1]))
+          let spurDist = backwardDijkstra(nodeCount, spurNode, goalNode, forbNodes, forbEdges)
+          if spurDist < unreachableCost:
+            let cid = candCount
+            candCount += 1
+            candPool[cid].cost = rootCost + spurDist
+            candPool[cid].branchIdx = i
+            for t in 0 .. i:
+              candPool[cid].nodes[t] = accepted[prevIdx].nodes[t]
+            var plen = i + 1
+            var cur = spurNode
+            while cur != goalNode:
+              let deg = outDeg[cur]
+              for ei in 0 ..< deg:
+                let nxt = outAdj[cur][ei].other
+                if ((forbNodes and (1'u64 shl nxt)) != 0'u64):
+                  continue
+                if cur == spurNode and ((forbEdges and (1'u64 shl nxt)) != 0'u64):
+                  continue
+                if distToGoal[nxt] < unreachableCost and outAdj[cur][ei].weight + distToGoal[nxt] == distToGoal[cur]:
+                  cur = nxt
+                  candPool[cid].nodes[plen] = uint8(cur)
+                  plen += 1
+                  break
+            candPool[cid].len = plen
+            heapPush(cid)
+        forbNodes = forbNodes or (1'u64 shl spurNode)
+        rootCost += edgeWeight[spurNode][int(accepted[prevIdx].nodes[i + 1])]
+
+      var gotNext = false
+      while heapLen > 0:
+        let cid = heapPop()
+        if samePath(candPool[cid], accepted[acceptedCount - 1]):
+          continue
+        accepted[acceptedCount] = candPool[cid]
+        acceptedCount += 1
+        gotNext = true
+        break
+      if not gotNext:
+        break
+
+  if acceptedCount >= wantedRank:
+    let ans = accepted[wantedRank - 1]
+    var line = ""
+    for i in 0 ..< ans.len:
+      if i > 0:
+        line.add '-'
+      line.add $int(ans.nodes[i])
+    appendOutput(line)
     outputBuffer.add '\n'
+  else:
+    appendOutput("None\n")
 
 stdout.write outputBuffer
 outputBuffer.setLen 0
 ```
 
-The search stops as soon as k goal paths are recorded.
-A reached goal is not expanded, so every recorded path is complete.
-A dataset with too few paths prints the single word `None`.
+`outAdj` is built in ascending node order, so the first matching neighbor on a shortest path is automatically the lexicographically smallest.
 
 ## Complexity
 
-The heap expands only paths shorter than the k-th answer.
+Each of the `k` accepted paths triggers at most `n` backward Dijkstra runs on an `n`-node graph.
 
 | phase | time | space |
 |---|---|---|
-| input read | one pass over edge lines | input string |
-| reverse Dijkstra | O(n^2) per dataset | distance array |
-| path search | one expansion per popped partial path | path records and heap |
+| input read | `O(m)` per dataset | `O(n^2)` |
+| Yen's spur search | `O(k * n * (n^2 + m))` | `O(k * n^2)` candidate pool |
 | output | one block flush per 128 KiB | output buffer |
-
-The phase table shows that the rank bound limits the search.
 
 | measure | Big O |
 |---|---|
-| time | O(k * (m log k + n)) for typical graphs |
-| space | O(number of expanded path records) |
+| time | `O(k * n^3)` per dataset |
+| space | `O(k * n^2)` |
 
-Enumerating every simple path can take exponential time, while best-first search stops after the k-th goal path.
+Unlike A* enumeration, which can expand exponentially many partial paths on equal-weight or cyclic graphs, Yen's algorithm is strictly polynomial in `n` and `k`.

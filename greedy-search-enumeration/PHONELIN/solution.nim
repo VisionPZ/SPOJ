@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const flushBlockBytes = 1 shl 17
 const flowInfinity: int64 = 1 shl 60
 
@@ -40,11 +43,9 @@ proc appendOutput(text: string) =
 proc bestProfit(rangeLimit: int, cityPositions: seq[int], towerLocations: seq[int],
                 towerCosts: seq[int]): int64 =
   let towerCount = towerLocations.len
-  var nodeWeight = newSeq[int64](towerCount)
-  for towerIndex in 0 .. towerCount - 1:
-    nodeWeight[towerIndex] = -int64(towerCosts[towerIndex])
-  var laterTowers = newSeq[int](0)
-  var earlierTowers = newSeq[int](0)
+  var paymentTower = newSeq[int](0)
+  var paymentPrevious = newSeq[int](0)
+  var paymentWeight = newSeq[int64](0)
   for cityIndex in 0 .. cityPositions.len - 1:
     let cityX = cityPositions[cityIndex]
     var nearestIndex = -1
@@ -54,19 +55,20 @@ proc bestProfit(rangeLimit: int, cityPositions: seq[int], towerLocations: seq[in
       else:
         break
     var chainIndex = nearestIndex
+    var previousPayment = -1
     while chainIndex >= 0:
       let distance = cityX - towerLocations[chainIndex]
       if distance > rangeLimit:
         break
-      nodeWeight[chainIndex] = nodeWeight[chainIndex] + int64(rangeLimit - distance)
-      let nextIndex = chainIndex - 4
-      if nextIndex >= 0 and cityX - towerLocations[nextIndex] <= rangeLimit:
-        laterTowers.add nextIndex
-        earlierTowers.add chainIndex
-      chainIndex = nextIndex
-  let sourceNode = towerCount
-  let sinkNode = towerCount + 1
-  let nodeCount = towerCount + 2
+      paymentTower.add chainIndex
+      paymentPrevious.add previousPayment
+      paymentWeight.add int64(rangeLimit - distance)
+      previousPayment = paymentTower.len - 1
+      chainIndex -= 4
+  let paymentCount = paymentTower.len
+  let sourceNode = towerCount + paymentCount
+  let sinkNode = sourceNode + 1
+  let nodeCount = sinkNode + 1
   var edgeHead = newSeq[int](nodeCount)
   for nodeIndex in 0 .. nodeCount - 1:
     edgeHead[nodeIndex] = -1
@@ -79,19 +81,22 @@ proc bestProfit(rangeLimit: int, cityPositions: seq[int], towerLocations: seq[in
     addDirected(to, frm, 0)
   var positiveTotal: int64 = 0
   for towerIndex in 0 .. towerCount - 1:
-    if nodeWeight[towerIndex] > 0:
-      positiveTotal = positiveTotal + nodeWeight[towerIndex]
-      addLink(sourceNode, towerIndex, nodeWeight[towerIndex])
-    elif nodeWeight[towerIndex] < 0:
-      addLink(towerIndex, sinkNode, -nodeWeight[towerIndex])
-  for linkIndex in 0 .. laterTowers.len - 1:
-    addLink(laterTowers[linkIndex], earlierTowers[linkIndex], flowInfinity)
+    if towerCosts[towerIndex] > 0:
+      addLink(towerIndex, sinkNode, int64(towerCosts[towerIndex]))
+  for paymentIndex in 0 .. paymentCount - 1:
+    let paymentNode = towerCount + paymentIndex
+    addLink(paymentNode, paymentTower[paymentIndex], flowInfinity)
+    if paymentPrevious[paymentIndex] >= 0:
+      addLink(paymentNode, towerCount + paymentPrevious[paymentIndex], flowInfinity)
+    if paymentWeight[paymentIndex] > 0:
+      positiveTotal = positiveTotal + paymentWeight[paymentIndex]
+      addLink(sourceNode, paymentNode, paymentWeight[paymentIndex])
   var level = newSeq[int](nodeCount)
   var iteratorEdge = newSeq[int](nodeCount)
+  var queue = newSeq[int](nodeCount)
   proc breadthFirst(): bool =
     for nodeIndex in 0 .. nodeCount - 1:
       level[nodeIndex] = -1
-    var queue = newSeq[int](nodeCount)
     var queueHead = 0
     var queueTail = 0
     level[sourceNode] = 0

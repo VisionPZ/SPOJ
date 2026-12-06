@@ -41,25 +41,25 @@ Sample output:
 
 ## Idea
 
-Treat every award as a dated event, like entries on a calendar, then scan the events in time order. A group produces one event per completed stun round and one poison event when two or more seconds remain. Sorting a short event list finds the first crossing of the goal without stepping through every second. Replaying each round second by second would do more work, so batching equal timestamps keeps the check tight.
+Jump straight to each player's crossing timestamp with one division, like reading an arrival board instead of ticking a clock second by second. For each group, integer division gives the number of completed seven-second stun cycles and whether at least two seconds remain for poison. Each player either finishes in a known second computed directly from the remaining experience needed, or takes the group's full round gain in constant time. Building and sorting per-second events would repeat work on every round, so direct arithmetic keeps every round O(1) with zero heap allocations.
 
 ## Why It Works
 
 1. Each team sends its earliest arrival to the first group, with the lower identifier winning a tie.
-2. A group starts when its slowest member arrives.
-3. Stun rounds finish at start plus 7, plus 14, and so on, up to second 240.
-4. Poison is awarded at second 240 when at least two seconds remain after the last stun.
-5. All awards at one second are applied before checking the goal, and the lowest identifier wins ties.
+2. A group starts at `startSecond`, the maximum arrival time among its three members.
+3. The group completes `stunRounds = (240 - startSecond) div 7` stun cycles and earns `poisonBonus = 1800` at second 240 if at least 2 seconds remain.
+4. A player needing `needed` experience reaches the goal at `startSecond + ceil(needed / 300) * 7` if `needed <= stunRounds * 300`, or at second 240 if `needed <= stunRounds * 300 + poisonBonus`.
+5. Across all six players in the round, the smallest `finishSecond` wins, with the lowest player identifier breaking ties.
 
 | term | meaning |
 |---|---|
 | `groupMembers` | the three players in each boosting group |
-| `groupStarts` | latest arrival second for each group |
-| `eventTimes` | seconds when rewards are granted |
-| `eventRewards` | experience granted by each event |
-| `winnerRound` | round in which the goal was first reached |
+| `startSecond` | latest arrival second for the current group |
+| `stunTotal` | total experience from completed stun cycles in the round |
+| `poisonBonus` | 1800 if at least 2 seconds remain, else 0 |
+| `finishSecond` | exact second a player reaches or passes the goal |
 
-Each event belongs to one group and one second.
+Every round evaluates six players in constant time without allocating or sorting events.
 
 Script-generated trace for the second sample case:
 
@@ -81,9 +81,10 @@ No player reaches 650000, so the six final totals are printed.
 
 ## Code
 
-**Bulk input and buffered output.** All numbers come from one string, and answers leave in blocks.
+**Streaming input and buffered output.** Input streams in 64 KiB chunks with zero dynamic growth, and answers leave in 128 KiB blocks.
 
 ```nim
+const readBlockBytes = 1 shl 16
 const flushBlockBytes = 1 shl 17
 const roundSeconds = 240
 const stunSeconds = 7
@@ -93,23 +94,28 @@ const poisonMinimum = 2
 const playerCount = 6
 const teamCount = 3
 const groupCount = 2
-const maximumEvents = 80
 
-var inputData = ""
-var inputLine = ""
-while readLine(stdin, inputLine):
-  inputData.add inputLine
-  inputData.add '\n'
+var readBufferData: array[readBlockBytes, char]
+var readPos = 0
+var readLen = 0
 
-var scanPos = 0
+proc nextChar(): char {.inline.} =
+  if readPos >= readLen:
+    readLen = readBuffer(stdin, addr readBufferData[0], readBlockBytes)
+    readPos = 0
+    if readLen == 0:
+      return '\0'
+  result = readBufferData[readPos]
+  readPos += 1
 
-proc nextInt(data: string, pos: var int): int =
-  while pos < data.len and (data[pos] < '0' or data[pos] > '9'):
-    pos += 1
+proc nextInt(): int {.inline.} =
+  var ch = nextChar()
+  while ch != '\0' and (ch < '0' or ch > '9'):
+    ch = nextChar()
   var value = 0
-  while pos < data.len and data[pos] >= '0' and data[pos] <= '9':
-    value = value * 10 + int(data[pos]) - 48
-    pos += 1
+  while ch >= '0' and ch <= '9':
+    value = value * 10 + int(ch) - 48
+    ch = nextChar()
   return value
 
 var outputBuffer = ""
@@ -121,21 +127,24 @@ proc appendOutput(text: string) =
     outputBuffer.setLen 0
 ```
 
-The constants mirror the rules of the game.
-The scanner skips spaces and line breaks.
-The buffer flushes once it reaches 128 KiB.
+Fixed buffers cap IO memory regardless of input file size.
+`nextInt` skips whitespace and parses non-negative integers inline.
+`appendOutput` flushes whenever the output buffer hits 128 KiB.
 
-**Grouping and event replay.** Each round builds, sorts, and applies its reward events.
+**Constant-time round evaluation.** Fixed arrays hold player state and compute each player's exact finish second directly.
 
 ```nim
+var playerExperience: array[playerCount, int]
+var arrivalTimes: array[playerCount, int]
+var groupMembers: array[groupCount, array[teamCount, int]]
+
 while true:
-  let goalExperience = nextInt(inputData, scanPos)
-  let roundTotal = nextInt(inputData, scanPos)
+  let goalExperience = nextInt()
+  let roundTotal = nextInt()
   if goalExperience == 0 and roundTotal == 0:
     break
-  var playerExperience = newSeq[int](playerCount)
   for playerIndex in 0 .. playerCount - 1:
-    playerExperience[playerIndex] = nextInt(inputData, scanPos)
+    playerExperience[playerIndex] = nextInt()
   var winnerIdentifier = 0
   var winnerRound = 0
   for playerIndex in 0 .. playerCount - 1:
@@ -143,14 +152,10 @@ while true:
       winnerIdentifier = playerIndex + 1
       break
   for roundNumber in 1 .. roundTotal:
-    var arrivalTimes = newSeq[int](playerCount)
     for playerIndex in 0 .. playerCount - 1:
-      arrivalTimes[playerIndex] = nextInt(inputData, scanPos)
+      arrivalTimes[playerIndex] = nextInt()
     if winnerIdentifier != 0:
       continue
-    var groupMembers = newSeq[seq[int]]()
-    for groupIndex in 0 .. groupCount - 1:
-      groupMembers.add newSeq[int](teamCount)
     for teamIndex in 0 .. teamCount - 1:
       let lowerPlayer = teamIndex * 2
       let higherPlayer = teamIndex * 2 + 1
@@ -160,63 +165,44 @@ while true:
       else:
         groupMembers[0][teamIndex] = higherPlayer
         groupMembers[1][teamIndex] = lowerPlayer
-    var groupStarts = newSeq[int](groupCount)
+    var bestSecond = roundSeconds + 1
+    var roundWinner = 0
+    var groupGain: array[groupCount, int]
     for groupIndex in 0 .. groupCount - 1:
-      var latestArrival = 0
+      var startSecond = arrivalTimes[groupMembers[groupIndex][0]]
+      let secondArrival = arrivalTimes[groupMembers[groupIndex][1]]
+      let thirdArrival = arrivalTimes[groupMembers[groupIndex][2]]
+      if secondArrival > startSecond: startSecond = secondArrival
+      if thirdArrival > startSecond: startSecond = thirdArrival
+      var stunRounds = (roundSeconds - startSecond) div stunSeconds
+      if stunRounds < 0: stunRounds = 0
+      let stunTotal = stunRounds * stunReward
+      let remainingSeconds = roundSeconds - startSecond - stunRounds * stunSeconds
+      let poisonBonus = if remainingSeconds >= poisonMinimum: poisonReward else: 0
+      let totalGain = stunTotal + poisonBonus
+      groupGain[groupIndex] = totalGain
       for memberIndex in 0 .. teamCount - 1:
         let playerIndex = groupMembers[groupIndex][memberIndex]
-        if arrivalTimes[playerIndex] > latestArrival:
-          latestArrival = arrivalTimes[playerIndex]
-      groupStarts[groupIndex] = latestArrival
-    var eventTimes = newSeq[int](maximumEvents)
-    var eventGroups = newSeq[int](maximumEvents)
-    var eventRewards = newSeq[int](maximumEvents)
-    var eventCount = 0
-    for groupIndex in 0 .. groupCount - 1:
-      let startSecond = groupStarts[groupIndex]
-      let stunRounds = (roundSeconds - startSecond) div stunSeconds
-      for stunIndex in 1 .. stunRounds:
-        eventTimes[eventCount] = startSecond + stunIndex * stunSeconds
-        eventGroups[eventCount] = groupIndex
-        eventRewards[eventCount] = stunReward
-        eventCount += 1
-      let remainingSeconds = roundSeconds - startSecond - stunRounds * stunSeconds
-      if remainingSeconds >= poisonMinimum:
-        eventTimes[eventCount] = roundSeconds
-        eventGroups[eventCount] = groupIndex
-        eventRewards[eventCount] = poisonReward
-        eventCount += 1
-    for eventIndex in 1 .. eventCount - 1:
-      let heldTime = eventTimes[eventIndex]
-      let heldGroup = eventGroups[eventIndex]
-      let heldReward = eventRewards[eventIndex]
-      var previousIndex = eventIndex - 1
-      while previousIndex >= 0 and eventTimes[previousIndex] > heldTime:
-        eventTimes[previousIndex + 1] = eventTimes[previousIndex]
-        eventGroups[previousIndex + 1] = eventGroups[previousIndex]
-        eventRewards[previousIndex + 1] = eventRewards[previousIndex]
-        previousIndex -= 1
-      eventTimes[previousIndex + 1] = heldTime
-      eventGroups[previousIndex + 1] = heldGroup
-      eventRewards[previousIndex + 1] = heldReward
-    var eventIndex = 0
-    while eventIndex < eventCount:
-      let currentSecond = eventTimes[eventIndex]
-      while eventIndex < eventCount and eventTimes[eventIndex] == currentSecond:
-        let groupIndex = eventGroups[eventIndex]
-        let rewardValue = eventRewards[eventIndex]
+        let needed = goalExperience - playerExperience[playerIndex]
+        if needed <= totalGain:
+          let finishSecond =
+            if needed <= stunTotal:
+              startSecond + ((needed + stunReward - 1) div stunReward) * stunSeconds
+            else:
+              roundSeconds
+          if finishSecond < bestSecond or
+              (finishSecond == bestSecond and (roundWinner == 0 or playerIndex + 1 < roundWinner)):
+            bestSecond = finishSecond
+            roundWinner = playerIndex + 1
+    if roundWinner != 0:
+      winnerIdentifier = roundWinner
+      winnerRound = roundNumber
+    else:
+      for groupIndex in 0 .. groupCount - 1:
+        let totalGain = groupGain[groupIndex]
         for memberIndex in 0 .. teamCount - 1:
           let playerIndex = groupMembers[groupIndex][memberIndex]
-          playerExperience[playerIndex] += rewardValue
-        eventIndex += 1
-      for playerIndex in 0 .. playerCount - 1:
-        if playerExperience[playerIndex] >= goalExperience:
-          if winnerIdentifier == 0 or playerIndex + 1 < winnerIdentifier:
-            winnerIdentifier = playerIndex + 1
-          break
-      if winnerIdentifier != 0:
-        winnerRound = roundNumber
-        break
+          playerExperience[playerIndex] += totalGain
   if winnerIdentifier != 0:
     appendOutput($winnerIdentifier)
     outputBuffer.add ' '
@@ -233,30 +219,19 @@ stdout.write outputBuffer
 outputBuffer.setLen 0
 ```
 
-Ties inside a team favour the lower identifier.
-Insertion sort handles at most 70 events per round.
-All awards sharing a second are applied together.
-The final branch writes either a winner or six totals.
+Ties inside a team favor the lower identifier.
+Once a winner is found, remaining round lines are consumed without extra work.
+When no player crosses the goal in a round, each player receives the group's total gain in one pass.
 
 ## Complexity
 
-Each round generates at most 34 stun events per group and one poison event.
+Every round performs a fixed number of integer operations with zero dynamic allocations.
 
 | phase | time | space |
 |---|---|---|
-| input read | one pass over all arrival times | one input string |
-| event build | one entry per stun round and poison | three short arrays |
-| event sort | at most 64 entries per round | block buffer |
-| output | one line per test case | block buffer |
+| input stream | O(total rounds) | O(1) fixed 64 KiB buffer |
+| round evaluation | O(1) per round | O(1) fixed arrays |
+| output | O(test cases) | O(1) fixed 128 KiB buffer |
+| total | O(total rounds) | O(1) |
 
-The event count stays bounded no matter how many rounds are played.
-
-| measure | Big O |
-|---|---|
-| time per round | O(events log events) |
-| time per case | O(rounds times events log events) |
-| space per case | O(events) |
-
-Stepping through 240 seconds for every round would repeat empty checks.
-
-The event list keeps the simulation focused on award moments.
+Event-based simulation takes O(70 log 70) per round plus heap churn, whereas closed-form arithmetic runs in O(1) per round and constant memory.

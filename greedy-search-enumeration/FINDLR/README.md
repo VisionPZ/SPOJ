@@ -16,7 +16,7 @@ Output holds one line per case: a(2K) modulo M.
 | order K | 1 to 50 |
 | modulus M | 1 to 2147483647 |
 | known terms | 2K integers from 0 to M-1 |
-| judge limit | 5000 ms, 1536 MB |
+| judge limit | 5000 ms (page range 5 s to 15 s), 1536 MB |
 
 Every input value fits in a signed 32-bit integer, but intermediate products need 64 bits.
 
@@ -55,30 +55,45 @@ Each output line is the next sequence term for the matching case.
 
 ## Idea
 
-Split the modulus into prime powers and solve the recurrence there, like paying a bill in several currencies before converting the total. A composite modulus blocks ordinary division, while a prime-power ring allows division by any value not divisible by that prime.
+A linear recurrence is a rule that says how to build the next term from the last K terms. The program finds that rule modulo each prime power of M, then recombines the answers.
 
-The program factors M once per case, then solves K congruences by Gaussian elimination inside each prime-power ring. Pivot selection uses the exponent of the prime dividing each entry. Results from the rings are combined with the Chinese remainder theorem. Solving directly modulo M would fail whenever a pivot shares a factor with M.
+Think of splitting a bill into several currencies. A prime currency has small change for every amount. A prime-power currency sometimes has no small change, so the program uses a different payment routine there.
 
-Work in prime-power rings, then recombine the predicted term.
+Modulo a prime, every nonzero value has an inverse. Berlekamp-Massey reads the 2K terms and finds the shortest fitting rule in O(K^2) steps.
+
+Modulo a prime power, division can fail. Gaussian elimination picks a pivot by how many copies of the prime it holds. Dividing that prime power out of the row leaves a pivot with an inverse.
+
+The Chinese remainder theorem glues the per-prime-power answers into one residue modulo M.
+
+A prime modulus costs O(K^2), and only prime-power moduli pay O(K^3).
+
+Find the rule where division is safe, then recombine.
 
 ## Why It Works
 
-1. For n from K to 2K-1, the recurrence gives a_n = sum of c_i times a(n-i).
-2. Those K equations form a linear system with K unknown coefficients.
-3. A modulus M factors into coprime prime powers, and solving in each ring can be recombined.
-4. In a ring modulo p^e, dividing an entry by p^d leaves a value coprime to p when d is its valuation.
-5. Choosing the smallest available valuation as pivot keeps elimination valid at every step.
-6. Back substitution solves for a coefficient modulo p^(e-d), which gives one valid solution.
-7. Any valid coefficient vector predicts a(2K) = sum of c_i times a(2K-i) modulo M.
+1. The sequence satisfies an order-K recurrence, so the first 2K terms determine a(2K) uniquely.
+2. Modulo a prime p, the terms form a field, and Berlekamp-Massey finds the shortest recurrence of order at most K.
+3. Applying that recurrence once gives a(2K) modulo p.
+4. Modulo p^e, the K equations have K unknown coefficients.
+5. A pivot with valuation d is divisible by p^d; dividing the row by p^d leaves a pivot coprime to p.
+6. Choosing the smallest valuation keeps every elimination step valid.
+7. A zero column is free; the solver sets that coefficient to zero.
+8. Any coefficient vector that fits the 2K terms predicts the same next term.
+9. The difference between two fitting vectors satisfies the true recurrence and starts with K zeros, so it stays zero.
+10. The Chinese remainder theorem combines the residues because the prime powers are coprime.
 
 | term | meaning |
 |---|---|
 | `primeValuation` | count of prime factors dividing an entry |
+| `connection` | current recurrence rule inside Berlekamp-Massey |
+| `discrepancy` | mismatch between the rule and the next known term |
 | `pivotColumns` | column holding the pivot of each elimination row |
 | `coefficients` | recurrence coefficients found inside one prime-power ring |
 | `combined` | result rebuilt by Chinese remaindering |
 
-The ring solver returns one predicted term for each prime power.
+The prime-field solver returns one residue for each prime factor. The ring solver returns one residue for each prime power.
+
+For prime M = 1000000007 and terms 0, 1, 1, 2, the equations give c1 = 1 and c1 + c2 = 2. So c2 = 1 and the next term is 3. Berlekamp-Massey finds the pair in one pass.
 
 For case `2 64` with terms 13, 21, 34, 56, the two equations are:
 
@@ -89,7 +104,7 @@ For case `2 64` with terms 13, 21, 34, 56, the two equations are:
 
 The determinant is -1, so the coefficients are c1 = 14 and c2 = 44 modulo 64. The predicted term is 14 times 56 plus 44 times 34, which is 2280, and 2280 modulo 64 is 40.
 
-The generator checked small composite cases by enumerating every coefficient tuple. It checked prime cases with the Berlekamp-Massey algorithm, a separate method.
+The generator checked small composite cases by enumerating every coefficient tuple. It checked large generated cases by running the chosen recurrence forward.
 
 A zero entry gets a large valuation so it never becomes a pivot. A right side that is not divisible by the pivot power signals inconsistent data, which the input excludes.
 
@@ -125,7 +140,7 @@ The scanner skips whitespace between all tokens.
 
 Values are non-negative, so the sign branch is omitted.
 
-**Output and number theory helpers.** Buffered output and modular inverse support the ring solver.
+**Output and number theory helpers.** Buffered output, powers, and prime valuations support both solvers.
 
 ```nim
 var outputBuffer = ""
@@ -152,11 +167,9 @@ proc primeValuation(value: int64, prime: int64): int =
 
 The inverse uses the extended Euclidean algorithm on coprime values.
 
-Prime powers are rebuilt from repeated multiplication.
-
 Zero entries report a valuation too large to win pivot selection.
 
-**Prime sieve and factorization.** Trial division produces the coprime ring moduli.
+**Inverse, tables, and factorization.** Trial division produces the coprime ring moduli.
 
 ```nim
 proc extendedGcd(firstValue: int64, secondValue: int64, firstCoeff: var int64, secondCoeff: var int64): int64 =
@@ -178,108 +191,194 @@ proc inverseMod(value: int64, modulus: int64): int64 =
   result = firstCoeff mod modulus
   if result < 0:
     result += modulus
-
-var primes = newSeq[int](0)
-var compositeFlags = newSeq[bool](maxFactorBase + 1)
-for candidate in 2 .. maxFactorBase:
-  if not compositeFlags[candidate]:
-    primes.add candidate
-    var multiple = candidate * 2
-    while multiple <= maxFactorBase:
-      compositeFlags[multiple] = true
-      multiple += candidate
-
-proc factorModulus(modulus: int64, factors: var seq[int64], exponents: var seq[int]) =
-  var remaining = modulus
-  for primeValue in primes:
-    if int64(primeValue) * int64(primeValue) > remaining:
-      break
-    if remaining mod int64(primeValue) == 0:
-      var exponent = 0
-      while remaining mod int64(primeValue) == 0:
-        remaining = remaining div int64(primeValue)
-        exponent += 1
-      factors.add int64(primeValue)
-      exponents.add exponent
-  if remaining > 1:
-    factors.add remaining
-    exponents.add 1
 ```
 
 Trial division stops once the prime square exceeds the remaining value.
 
 The remaining value is prime when the loop ends.
 
-**Ring solver.** Pivots with the smallest prime valuation keep elimination valid.
+Small rings get lookup tables for multiplication and valuations.
+
+```nim
+proc buildValuationTable(prime: int64, primePower: int64): seq[int8] =
+  result = newSeq[int8](int(primePower))
+  for value in 1 .. int(primePower) - 1:
+    var current = value
+    var valuation = 0
+    while current mod int(prime) == 0:
+      current = current div int(prime)
+      valuation += 1
+    result[value] = int8(valuation)
+
+proc buildMultiplyTable(primePower: int64): seq[int32] =
+  let tableSize = int(primePower)
+  result = newSeq[int32](tableSize * tableSize)
+  for left in 0 .. tableSize - 1:
+    for right in 0 .. tableSize - 1:
+      result[left * tableSize + right] = int32(left * right mod tableSize)
+```
+
+The multiplication table replaces a division in the busy loop.
+
+The valuation table turns pivot selection into one lookup.
+
+**Prime-field solver.** Berlekamp-Massey finds the shortest recurrence modulo a prime.
+
+```nim
+proc berlekampMasseyResidue(reducedTerms: seq[int64], order: int, prime: int64, multiplyTable: seq[int32]): int64 =
+  let termCount = 2 * order
+  var connection = newSeq[int64](termCount + 1)
+  var previous = newSeq[int64](termCount + 1)
+  var saved = newSeq[int64](termCount + 1)
+  connection[0] = 1
+  previous[0] = 1
+  var currentLength = 0
+  var shift = 1
+  var lastDiscrepancy: int64 = 1
+  for position in 0 .. termCount - 1:
+    var discrepancy = reducedTerms[position]
+    if multiplyTable.len > 0:
+      let primeInt = int(prime)
+      for offset in 1 .. currentLength:
+        discrepancy += int64(multiplyTable[int(connection[offset]) * primeInt + int(reducedTerms[position - offset])])
+        if discrepancy >= prime:
+          discrepancy -= prime
+    else:
+      for offset in 1 .. currentLength:
+        discrepancy = (discrepancy + connection[offset] * reducedTerms[position - offset]) mod prime
+    if discrepancy == 0:
+      shift += 1
+      continue
+    let scale = discrepancy * inverseMod(lastDiscrepancy, prime) mod prime
+    for index in 0 .. termCount:
+      saved[index] = connection[index]
+    if multiplyTable.len > 0:
+      let primeInt = int(prime)
+      let scaleBase = int(scale) * primeInt
+      for index in 0 .. termCount - shift:
+        var updated = connection[index + shift] - int64(multiplyTable[scaleBase + int(previous[index])])
+        if updated < 0:
+          updated += prime
+        connection[index + shift] = updated
+    else:
+      for index in 0 .. termCount - shift:
+        var updated = (connection[index + shift] - scale * previous[index]) mod prime
+        if updated < 0:
+          updated += prime
+        connection[index + shift] = updated
+    if 2 * currentLength <= position:
+      currentLength = position + 1 - currentLength
+      for index in 0 .. termCount:
+        previous[index] = saved[index]
+      lastDiscrepancy = discrepancy
+      shift = 1
+    else:
+      shift += 1
+  if currentLength > order:
+    return -1
+  var resultValue: int64 = 0
+  for index in 0 .. currentLength - 1:
+    let coefficient = (prime - connection[index + 1]) mod prime
+    resultValue = (resultValue + coefficient * reducedTerms[2 * order - 1 - index]) mod prime
+  resultValue
+```
+
+One discrepancy pass costs O(K), and the total is O(K^2).
+
+A zero discrepancy leaves the current rule unchanged.
+
+The final rule is applied once to the last K terms.
+
+**Prime-power solver.** Pivots with the smallest prime valuation keep elimination valid.
+
+```nim
+    if exponent == 1:
+      for rowIndex in pivotRow .. order - 1:
+        if equations[rowIndex * width + columnIndex] != ElementType(0):
+          bestRow = rowIndex
+          bestValuation = 0
+          break
+    elif valuationTable.len > 0:
+      for rowIndex in pivotRow .. order - 1:
+        let entry = int(equations[rowIndex * width + columnIndex])
+        let valuation = if entry == 0: 1000000000 else: int(valuationTable[entry])
+        if valuation < bestValuation:
+          bestValuation = valuation
+          bestRow = rowIndex
+          if valuation == 0:
+            break
+```
+
+A prime factor takes the first nonzero pivot.
+
+A prime power takes the entry with the fewest prime factors.
+
+```nim
+      if multiplyTable.len > 0:
+        let tableBase = int(fullFactor) * int(primePower)
+        for updateColumn in columnIndex + 1 .. order:
+          var updated = int(equations[rowBase + updateColumn]) - int(multiplyTable[tableBase + int(equations[pivotBase + updateColumn])])
+          if updated < 0:
+            updated += int(primePower)
+          equations[rowBase + updateColumn] = ElementType(updated)
+      else:
+        for updateColumn in columnIndex + 1 .. order:
+          var updated = (equations[rowBase + updateColumn] - fullFactor * equations[pivotBase + updateColumn]) mod modulusValue
+          if updated < ElementType(0):
+            updated += modulusValue
+          equations[rowBase + updateColumn] = updated
+```
+
+The pivot column becomes zero by construction.
+
+The table path replaces each multiplication and modulo with one load.
+
+```nim
+    let valuation = primeValuation(int64(equations[rowBase + columnIndex]), prime)
+    let divisor = powerInt(prime, valuation)
+    let reducedModulus = primePower div divisor
+    var rightSide = int64(equations[rowBase + order])
+    for laterColumn in columnIndex + 1 .. order - 1:
+      rightSide = (rightSide - int64(equations[rowBase + laterColumn]) * coefficients[laterColumn]) mod primePower
+      if rightSide < 0:
+        rightSide += primePower
+    let reducedRightSide = (rightSide div divisor) mod reducedModulus
+    let reducedPivot = (int64(equations[rowBase + columnIndex]) div divisor) mod reducedModulus
+    coefficients[columnIndex] = reducedRightSide * inverseMod(reducedPivot, reducedModulus) mod reducedModulus
+```
+
+Back substitution treats non-pivot columns as zero.
+
+After dividing the pivot power out, the reduced pivot is invertible.
+
+**Dispatch and case driver.** Prime factors take the fast solver; prime powers take the ring solver.
 
 ```nim
 proc solveForPrimePower(terms: seq[int64], order: int, prime: int64, exponent: int): int64 =
   let primePower = powerInt(prime, exponent)
-  var equations = newSeq[seq[int64]](order)
-  for rowIndex in 0 .. order - 1:
-    equations[rowIndex] = newSeq[int64](order + 1)
-    let equationIndex = order + rowIndex
-    for columnIndex in 0 .. order - 1:
-      equations[rowIndex][columnIndex] = terms[equationIndex - 1 - columnIndex] mod primePower
-    equations[rowIndex][order] = terms[equationIndex] mod primePower
-  var pivotColumns = newSeq[int](order)
-  for columnIndex in 0 .. order - 1:
-    pivotColumns[columnIndex] = -1
-  var pivotRow = 0
-  for columnIndex in 0 .. order - 1:
-    var bestRow = -1
-    var bestValuation = 1000000000
-    for rowIndex in pivotRow .. order - 1:
-      let valuation = primeValuation(equations[rowIndex][columnIndex], prime)
-      if valuation < bestValuation:
-        bestValuation = valuation
-        bestRow = rowIndex
-    if bestRow < 0 or bestValuation >= exponent:
-      continue
-    swap equations[bestRow], equations[pivotRow]
-    let divisor = powerInt(prime, bestValuation)
-    let reducedModulus = primePower div divisor
-    let reducedPivot = (equations[pivotRow][columnIndex] div divisor) mod reducedModulus
-    let pivotInverse = inverseMod(reducedPivot, reducedModulus)
-    for rowIndex in pivotRow + 1 .. order - 1:
-      let reducedEntry = (equations[rowIndex][columnIndex] div divisor) mod reducedModulus
-      let fullFactor = reducedEntry * pivotInverse mod reducedModulus
-      for updateColumn in columnIndex .. order:
-        var updated = (equations[rowIndex][updateColumn] - fullFactor * equations[pivotRow][updateColumn]) mod primePower
-        if updated < 0:
-          updated += primePower
-        equations[rowIndex][updateColumn] = updated
-    pivotColumns[pivotRow] = columnIndex
-    pivotRow += 1
-  var coefficients = newSeq[int64](order)
-  var rowIndex = pivotRow
-  while rowIndex > 0:
-    rowIndex -= 1
-    let columnIndex = pivotColumns[rowIndex]
-    let valuation = primeValuation(equations[rowIndex][columnIndex], prime)
-    let divisor = powerInt(prime, valuation)
-    let reducedModulus = primePower div divisor
-    var rightSide = equations[rowIndex][order]
-    for laterColumn in columnIndex + 1 .. order - 1:
-      rightSide = (rightSide - equations[rowIndex][laterColumn] * coefficients[laterColumn]) mod primePower
-      if rightSide < 0:
-        rightSide += primePower
-    let reducedRightSide = (rightSide div divisor) mod reducedModulus
-    let reducedPivot = (equations[rowIndex][columnIndex] div divisor) mod reducedModulus
-    coefficients[columnIndex] = reducedRightSide * inverseMod(reducedPivot, reducedModulus) mod reducedModulus
-  var resultValue: int64 = 0
-  for offset in 1 .. order:
-    resultValue = (resultValue + coefficients[offset - 1] * terms[2 * order - offset]) mod primePower
-  return resultValue
+  var reducedTerms = newSeq[int64](terms.len)
+  for termIndex in 0 .. terms.len - 1:
+    reducedTerms[termIndex] = terms[termIndex] mod primePower
+  if exponent == 1:
+    let multiplyTable = if primePower <= 64: buildMultiplyTable(primePower) else: newSeq[int32](0)
+    let primeResidue = berlekampMasseyResidue(reducedTerms, order, prime, multiplyTable)
+    if primeResidue >= 0:
+      return primeResidue
+  let valuations = if exponent > 1 and primePower <= 4096: buildValuationTable(prime, primePower) else: newSeq[int8](0)
+  if primePower <= 64:
+    let tables = buildMultiplyTable(primePower)
+    solveRingCore(int32, reducedTerms, order, prime, exponent, primePower, tables, valuations)
+  elif primePower <= 46340:
+    solveRingCore(int32, reducedTerms, order, prime, exponent, primePower, newSeq[int32](0), valuations)
+  else:
+    solveRingCore(int64, reducedTerms, order, prime, exponent, primePower, newSeq[int32](0), valuations)
 ```
 
-Each row stores its coefficient matrix and right side in one sequence.
+An exponent of one means a prime ring, where Berlekamp-Massey applies.
 
-After dividing out the pivot power, the reduced pivot is invertible.
+Larger elements use 64-bit arithmetic; smaller ones stay in 32 bits.
 
-Back substitution treats non-pivot columns as zero, giving one valid solution.
-
-**Case driver.** Results from all prime powers are merged into one residue.
+The Chinese remainder step uses an inverse because the ring moduli are coprime.
 
 ```nim
 let testCount = nextInt(inputData, scanPos)
@@ -311,30 +410,32 @@ stdout.write outputBuffer
 outputBuffer.setLen 0
 ```
 
-The Chinese remainder step uses an inverse because the ring moduli are coprime.
-
 The final residue is printed through the shared output buffer.
+
+A modulus of one has no factors, so its answer is zero.
 
 ## Complexity
 
-Factorization runs once per case, and the ring solver runs once per distinct prime factor.
+Factorization runs once per case. The prime-field solver runs once per distinct prime factor. The ring solver runs once per distinct prime power.
 
 | phase | time | space |
 |---|---|---|
 | sieve | one pass up to 46341 | flag array |
 | factorization | trial division up to square root of M | factor lists |
-| ring solving | up to K cubed steps per prime power | K by K matrix |
+| prime-field solving | O(K^2) per prime factor | O(K) |
+| prime-power solving | O(K^3) per prime power | K by K matrix |
 | recombination | one inverse per prime power | output buffer |
 
-The largest prime-power rings dominate the running time.
+A squarefree modulus with nine small primes is the common worst case, and all nine rings take the O(K^2) path.
 
 | measure | Big O |
 |---|---|
 | factorization | O(sqrt M) worst case |
-| ring solving | O(K^3) per prime factor |
+| prime-field solving | O(K^2) per prime factor |
+| prime-power solving | O(K^3) per prime power |
 | space | O(K^2) |
 
-At K equal to 50 the matrix stays small, so all cases finish quickly.
+At K equal to 50 the matrices stay small, so all cases finish quickly.
 
 Solving the system directly modulo a composite M without splitting would need a harder normal form.
 

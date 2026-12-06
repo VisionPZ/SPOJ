@@ -1,176 +1,236 @@
+{.push checks: off.}
+{.push stackTrace: off.}
+{.push lineTrace: off.}
+{.passC: "-O3".}
+
 const flushBlockBytes = 1 shl 17
-const firstDigitValue = 48
+const maxCards = 100005
+
+type TreapNode = object
+  left: int32
+  right: int32
+  parent: int32
+  size: int32
+  priority: uint32
+  rev: uint8
 
 var inputData = ""
-var inputLine = ""
-while readLine(stdin, inputLine):
-  inputData.add inputLine
-  inputData.add '\n'
+var readChunk = newString(1 shl 17)
+while true:
+  let got = readBuffer(stdin, addr readChunk[0], readChunk.len)
+  if got <= 0:
+    break
+  let oldLen = inputData.len
+  inputData.setLen(oldLen + got)
+  copyMem(addr inputData[oldLen], addr readChunk[0], got)
 
 var scanPos = 0
 
-proc nextInt(data: string, pos: var int): int =
+proc nextInt(data: string, pos: var int): int32 {.inline.} =
   while pos < data.len and (data[pos] < '0' or data[pos] > '9'):
     pos += 1
-  var value = 0
+  var value: int32 = 0
   while pos < data.len and data[pos] >= '0' and data[pos] <= '9':
-    value = value * 10 + int(data[pos]) - firstDigitValue
+    value = value * 10 + int32(ord(data[pos]) - 48)
     pos += 1
   return value
 
-var outputBuffer = ""
+var outBuf: array[0 .. flushBlockBytes + 32, char]
+var outLen = 0
 
-proc appendOutput(text: string) =
-  outputBuffer.add text
-  if outputBuffer.len >= flushBlockBytes:
-    stdout.write outputBuffer
-    outputBuffer.setLen 0
+proc flushOut() {.inline.} =
+  if outLen > 0:
+    discard writeBuffer(stdout, addr outBuf[0], outLen)
+    outLen = 0
 
-let cardCount = nextInt(inputData, scanPos)
-let operationCount = nextInt(inputData, scanPos)
+proc writeIntLine(v: int32) {.inline.} =
+  var digits: array[0 .. 11, char]
+  var n = v
+  var k = 0
+  if n == 0:
+    digits[0] = '0'
+    k = 1
+  else:
+    while n > 0:
+      digits[k] = char(48 + (n mod 10))
+      n = n div 10
+      k += 1
+  while k > 0:
+    k -= 1
+    outBuf[outLen] = digits[k]
+    outLen += 1
+  outBuf[outLen] = '\n'
+  outLen += 1
+  if outLen >= flushBlockBytes:
+    flushOut()
 
-var leftChild = newSeq[int](cardCount + 1)
-var rightChild = newSeq[int](cardCount + 1)
-var parentNode = newSeq[int](cardCount + 1)
-var subtreeSize = newSeq[int](cardCount + 1)
-var nodePriority = newSeq[int](cardCount + 1)
-var reverseFlag = newSeq[bool](cardCount + 1)
+var nodes: array[0 .. maxCards, TreapNode]
+var buildStack: array[0 .. maxCards, int32]
 
 var randomState: uint32 = 2463534242'u32
-proc nextPriority(): int =
+proc nextPriority(): uint32 {.inline.} =
   randomState = randomState xor (randomState shl 13)
   randomState = randomState xor (randomState shr 17)
   randomState = randomState xor (randomState shl 5)
-  return int(randomState)
+  return randomState
 
-proc pullNode(nodeIndex: int) =
-  subtreeSize[nodeIndex] = subtreeSize[leftChild[nodeIndex]] + subtreeSize[rightChild[nodeIndex]] + 1
-  if leftChild[nodeIndex] != 0:
-    parentNode[leftChild[nodeIndex]] = nodeIndex
-  if rightChild[nodeIndex] != 0:
-    parentNode[rightChild[nodeIndex]] = nodeIndex
+proc pullNode(idx: int32) {.inline.} =
+  let l = nodes[idx].left
+  let r = nodes[idx].right
+  nodes[idx].size = nodes[l].size + nodes[r].size + 1
+  if l != 0:
+    nodes[l].parent = idx
+  if r != 0:
+    nodes[r].parent = idx
 
-proc pushNode(nodeIndex: int) =
-  if reverseFlag[nodeIndex]:
-    let firstChild = leftChild[nodeIndex]
-    let secondChild = rightChild[nodeIndex]
-    if firstChild != 0:
-      let firstLeft = leftChild[firstChild]
-      leftChild[firstChild] = rightChild[firstChild]
-      rightChild[firstChild] = firstLeft
-      reverseFlag[firstChild] = not reverseFlag[firstChild]
-    if secondChild != 0:
-      let secondLeft = leftChild[secondChild]
-      leftChild[secondChild] = rightChild[secondChild]
-      rightChild[secondChild] = secondLeft
-      reverseFlag[secondChild] = not reverseFlag[secondChild]
-    reverseFlag[nodeIndex] = false
+proc flipNode(idx: int32) {.inline.} =
+  if idx != 0:
+    let tmp = nodes[idx].left
+    nodes[idx].left = nodes[idx].right
+    nodes[idx].right = tmp
+    nodes[idx].rev = nodes[idx].rev xor 1'u8
 
-proc mergeTrees(firstRoot: int, secondRoot: int): int =
-  if firstRoot == 0:
-    if secondRoot != 0:
-      parentNode[secondRoot] = 0
-    return secondRoot
-  if secondRoot == 0:
-    parentNode[firstRoot] = 0
-    return firstRoot
-  if nodePriority[firstRoot] > nodePriority[secondRoot]:
-    pushNode(firstRoot)
-    let mergedRight = mergeTrees(rightChild[firstRoot], secondRoot)
-    rightChild[firstRoot] = mergedRight
-    pullNode(firstRoot)
-    parentNode[firstRoot] = 0
-    return firstRoot
-  pushNode(secondRoot)
-  let mergedLeft = mergeTrees(firstRoot, leftChild[secondRoot])
-  leftChild[secondRoot] = mergedLeft
-  pullNode(secondRoot)
-  parentNode[secondRoot] = 0
-  return secondRoot
+proc pushNode(idx: int32) {.inline.} =
+  if nodes[idx].rev != 0'u8:
+    flipNode(nodes[idx].left)
+    flipNode(nodes[idx].right)
+    nodes[idx].rev = 0'u8
 
-proc splitTree(rootIndex: int, prefixSize: int, leftRoot: var int, rightRoot: var int) =
-  if rootIndex == 0:
+proc mergeTrees(a, b: int32): int32 =
+  if a == 0:
+    if b != 0:
+      nodes[b].parent = 0
+    return b
+  if b == 0:
+    nodes[a].parent = 0
+    return a
+  if nodes[a].priority > nodes[b].priority:
+    pushNode(a)
+    let mr = mergeTrees(nodes[a].right, b)
+    nodes[a].right = mr
+    pullNode(a)
+    nodes[a].parent = 0
+    return a
+  pushNode(b)
+  let ml = mergeTrees(a, nodes[b].left)
+  nodes[b].left = ml
+  pullNode(b)
+  nodes[b].parent = 0
+  return b
+
+proc splitTree(root, prefixSize: int32, leftRoot, rightRoot: var int32) =
+  if root == 0:
     leftRoot = 0
     rightRoot = 0
     return
-  pushNode(rootIndex)
-  if subtreeSize[leftChild[rootIndex]] >= prefixSize:
-    var newLeft = 0
-    splitTree(leftChild[rootIndex], prefixSize, leftRoot, newLeft)
-    leftChild[rootIndex] = newLeft
-    pullNode(rootIndex)
-    parentNode[rootIndex] = 0
-    rightRoot = rootIndex
+  pushNode(root)
+  let leftSize = nodes[nodes[root].left].size
+  if leftSize >= prefixSize:
+    var newLeft: int32 = 0
+    splitTree(nodes[root].left, prefixSize, leftRoot, newLeft)
+    nodes[root].left = newLeft
+    pullNode(root)
+    nodes[root].parent = 0
+    rightRoot = root
   else:
-    var newRight = 0
-    splitTree(rightChild[rootIndex], prefixSize - subtreeSize[leftChild[rootIndex]] - 1, newRight, rightRoot)
-    rightChild[rootIndex] = newRight
-    pullNode(rootIndex)
-    parentNode[rootIndex] = 0
-    leftRoot = rootIndex
+    var newRight: int32 = 0
+    splitTree(nodes[root].right, prefixSize - leftSize - 1, newRight, rightRoot)
+    nodes[root].right = newRight
+    pullNode(root)
+    nodes[root].parent = 0
+    leftRoot = root
 
-proc nodeAtPosition(rootIndex: int, position: int): int =
-  var current = rootIndex
-  var remaining = position
+proc nodeAtPosition(root, position: int32): int32 {.inline.} =
+  var cur = root
+  var rem = position
   while true:
-    pushNode(current)
-    let leftSize = subtreeSize[leftChild[current]]
-    if remaining <= leftSize:
-      current = leftChild[current]
-    elif remaining == leftSize + 1:
-      return current
+    pushNode(cur)
+    let leftSize = nodes[nodes[cur].left].size
+    if rem <= leftSize:
+      cur = nodes[cur].left
+    elif rem == leftSize + 1:
+      return cur
     else:
-      remaining = remaining - leftSize - 1
-      current = rightChild[current]
+      rem = rem - leftSize - 1
+      cur = nodes[cur].right
 
-proc rankOfNode(nodeIndex: int): int =
-  var current = nodeIndex
-  var answer = subtreeSize[leftChild[current]] + 1
-  while parentNode[current] != 0:
-    let ancestor = parentNode[current]
-    let leftSize = subtreeSize[leftChild[ancestor]]
-    let rightSize = subtreeSize[rightChild[ancestor]]
-    if reverseFlag[ancestor]:
-      if current == leftChild[ancestor]:
-        answer = leftSize + 1 - answer
+proc rankOfNode(idx: int32): int32 {.inline.} =
+  var cur = idx
+  var ans = nodes[nodes[cur].left].size + 1
+  var anc = nodes[cur].parent
+  while anc != 0:
+    let l = nodes[anc].left
+    let leftSize = nodes[l].size
+    if nodes[anc].rev != 0'u8:
+      if cur == l:
+        ans = leftSize + 1 - ans
       else:
-        answer = leftSize + rightSize + 2 - answer
-    elif current == rightChild[ancestor]:
-      answer = answer + leftSize + 1
-    current = ancestor
-  return answer
+        ans = leftSize + nodes[nodes[anc].right].size + 2 - ans
+    elif cur != l:
+      ans = ans + leftSize + 1
+    cur = anc
+    anc = nodes[cur].parent
+  return ans
 
-var treapRoot = 0
-for cardNumber in 1 .. cardCount:
-  subtreeSize[cardNumber] = 1
-  nodePriority[cardNumber] = nextPriority()
-  treapRoot = mergeTrees(treapRoot, cardNumber)
+proc buildTreap(n: int32): int32 =
+  var top: int32 = 0
+  for i in 1'i32 .. n:
+    nodes[i].priority = nextPriority()
+    nodes[i].size = 1
+    var lastPopped: int32 = 0
+    while top > 0 and nodes[buildStack[top]].priority < nodes[i].priority:
+      lastPopped = buildStack[top]
+      top -= 1
+    nodes[i].left = lastPopped
+    if top > 0:
+      nodes[buildStack[top]].right = i
+    top += 1
+    buildStack[top] = i
+  let root = buildStack[1]
+  var orderIdx: int32 = 1
+  buildStack[1] = root
+  var postIdx: int32 = 0
+  var postOrder: array[0 .. maxCards, int32]
+  while orderIdx > 0:
+    let u = buildStack[orderIdx]
+    orderIdx -= 1
+    postIdx += 1
+    postOrder[postIdx] = u
+    if nodes[u].left != 0:
+      orderIdx += 1
+      buildStack[orderIdx] = nodes[u].left
+    if nodes[u].right != 0:
+      orderIdx += 1
+      buildStack[orderIdx] = nodes[u].right
+  while postIdx > 0:
+    pullNode(postOrder[postIdx])
+    postIdx -= 1
+  nodes[root].parent = 0
+  return root
 
-for operationIndex in 0 .. operationCount - 1:
-  let nephewNumber = nextInt(inputData, scanPos)
-  if nephewNumber == 1:
-    let leftPosition = nextInt(inputData, scanPos)
-    let rightPosition = nextInt(inputData, scanPos)
-    var middleTree = 0
-    var tailTree = 0
-    splitTree(treapRoot, rightPosition, middleTree, tailTree)
-    var headTree = 0
-    splitTree(middleTree, leftPosition - 1, headTree, middleTree)
-    if middleTree != 0:
-      let firstChild = leftChild[middleTree]
-      leftChild[middleTree] = rightChild[middleTree]
-      rightChild[middleTree] = firstChild
-      reverseFlag[middleTree] = not reverseFlag[middleTree]
-      parentNode[middleTree] = 0
-    treapRoot = mergeTrees(mergeTrees(headTree, middleTree), tailTree)
-  elif nephewNumber == 2:
-    let askedPosition = nextInt(inputData, scanPos)
-    appendOutput($(nodeAtPosition(treapRoot, askedPosition)))
-    outputBuffer.add '\n'
+let cardCount = nextInt(inputData, scanPos)
+let operationCount = nextInt(inputData, scanPos)
+var treapRoot = buildTreap(cardCount)
+
+for op in 0'i32 ..< operationCount:
+  let nephew = nextInt(inputData, scanPos)
+  if nephew == 1:
+    let lPos = nextInt(inputData, scanPos)
+    let rPos = nextInt(inputData, scanPos)
+    var midTree: int32 = 0
+    var tailTree: int32 = 0
+    splitTree(treapRoot, rPos, midTree, tailTree)
+    var headTree: int32 = 0
+    splitTree(midTree, lPos - 1, headTree, midTree)
+    if midTree != 0:
+      flipNode(midTree)
+      nodes[midTree].parent = 0
+    treapRoot = mergeTrees(mergeTrees(headTree, midTree), tailTree)
+  elif nephew == 2:
+    let pos = nextInt(inputData, scanPos)
+    writeIntLine(nodeAtPosition(treapRoot, pos))
   else:
-    let askedCard = nextInt(inputData, scanPos)
-    appendOutput($(rankOfNode(askedCard)))
-    outputBuffer.add '\n'
+    let card = nextInt(inputData, scanPos)
+    writeIntLine(rankOfNode(card))
 
-stdout.write outputBuffer
-outputBuffer.setLen 0
+flushOut()

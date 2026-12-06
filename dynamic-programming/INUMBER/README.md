@@ -81,7 +81,7 @@ The first state with remainder 0 belongs to 190, so the answer for 10 is 190.
 **Constants.** The table sizes follow from the largest allowed n.
 
 ```nim
-{.passC: "-O2".}
+{.passC: "-O3".}
 {.push checks: off.}
 const firstDigitValue = 48
 const flushBlockBytes = 1 shl 18

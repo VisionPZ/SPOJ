@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const flushBlockBytes = 1 shl 17
 const resultModulus = 1000000007'i64
 const exponentModulus = 1000000006'i64

@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const flushBlockBytes = 1 shl 17
 const modulusValue = 1000000000
 
@@ -26,6 +29,15 @@ proc appendOutput(text: string) =
     stdout.write outputBuffer
     outputBuffer.setLen 0
 
+proc zeroMultiples(ways: var seq[int64], divisor: int, stateCount: int) =
+  var step = divisor
+  if step < 1:
+    step = stateCount
+  var multiple = 0
+  while multiple < stateCount:
+    ways[multiple] = 0
+    multiple += step
+
 let caseCount = nextInt(inputData, scanPos)
 for caseIndex in 0 .. caseCount - 1:
   let sequenceLength = nextInt(inputData, scanPos)
@@ -38,34 +50,28 @@ for caseIndex in 0 .. caseCount - 1:
   var complementOf = newSeq[int](stateCount)
   for value in 0 .. stateCount - 1:
     complementOf[value] = fullMask xor value
-  var allowedByDivisor = newSeq[seq[bool]](2 * bitCount + 1)
-  for divisor in 1 .. 2 * bitCount:
-    var allowedHere = newSeq[bool](stateCount)
-    for value in 0 .. stateCount - 1:
-      allowedHere[value] = value mod divisor != 0
-    allowedByDivisor[divisor] = allowedHere
   var waysEnding = newSeq[int64](stateCount)
   var nextWays = newSeq[int64](stateCount)
   var subsetTotals = newSeq[int64](stateCount)
-  let firstAllowed = allowedByDivisor[forbiddenDivisors[0]]
   for value in 0 .. stateCount - 1:
-    if firstAllowed[value]:
-      waysEnding[value] = 1
+    waysEnding[value] = 1
+  zeroMultiples(waysEnding, forbiddenDivisors[0], stateCount)
   if sequenceLength > 1:
     for position in 1 .. sequenceLength - 1:
       for value in 0 .. stateCount - 1:
         subsetTotals[value] = waysEnding[value]
-      for bitIndex in 0 .. bitCount - 1:
-        let bitValue = 1 shl bitIndex
-        for value in 0 .. stateCount - 1:
-          if (value and bitValue) != 0:
-            subsetTotals[value] = subsetTotals[value] + subsetTotals[value - bitValue]
-      let allowedHere = allowedByDivisor[forbiddenDivisors[position]]
+      var bitValue = 1
+      while bitValue < stateCount:
+        var blockStart = 0
+        while blockStart < stateCount:
+          let upperStart = blockStart + bitValue
+          for offset in 0 .. bitValue - 1:
+            subsetTotals[upperStart + offset] = subsetTotals[upperStart + offset] + subsetTotals[blockStart + offset]
+          blockStart += bitValue * 2
+        bitValue *= 2
       for value in 0 .. stateCount - 1:
-        if allowedHere[value]:
-          nextWays[value] = subsetTotals[complementOf[value]] mod int64(modulusValue)
-        else:
-          nextWays[value] = 0
+        nextWays[value] = subsetTotals[complementOf[value]] mod int64(modulusValue)
+      zeroMultiples(nextWays, forbiddenDivisors[position], stateCount)
       swap waysEnding, nextWays
   var totalWays: int64 = 0
   for value in 0 .. stateCount - 1:

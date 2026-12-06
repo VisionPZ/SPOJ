@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const maxPins = 10
 const maxColours = 100
 const maxGuesses = 100

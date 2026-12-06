@@ -1,14 +1,24 @@
-const flushBlockBytes = 1 shl 17
+{.push checks: off.}
+{.passC: "-O3".}
+
+const radixBits = 16
+const radixSize = 1 shl radixBits
+const radixMask = radixSize - 1
 
 type Soldier = object
   coordX: int
   coordY: int
 
-var inputData = ""
-var inputLine = ""
-while readLine(stdin, inputLine):
-  inputData.add inputLine
-  inputData.add '\n'
+var inputData = newString(1 shl 20)
+var usedBytes = 0
+while true:
+  if usedBytes == inputData.len:
+    inputData.setLen(inputData.len * 2)
+  let gotBytes = stdin.readBuffer(addr inputData[usedBytes], inputData.len - usedBytes)
+  if gotBytes <= 0:
+    break
+  usedBytes += gotBytes
+inputData.setLen(usedBytes)
 
 var scanPos = 0
 
@@ -21,47 +31,23 @@ proc nextInt(data: string, pos: var int): int =
     pos += 1
   return value
 
-proc comesBefore(leftSoldier: Soldier, rightSoldier: Soldier): bool =
-  if leftSoldier.coordX != rightSoldier.coordX:
-    return leftSoldier.coordX < rightSoldier.coordX
-  return leftSoldier.coordY < rightSoldier.coordY
-
-proc sortSoldiers(values: var seq[Soldier], lowIndex: int, highIndex: int) =
-  if highIndex - lowIndex < 16:
-    var sortIndex = lowIndex + 1
-    while sortIndex <= highIndex:
-      let heldSoldier = values[sortIndex]
-      var shiftIndex = sortIndex
-      while shiftIndex > lowIndex and comesBefore(heldSoldier, values[shiftIndex - 1]):
-        values[shiftIndex] = values[shiftIndex - 1]
-        shiftIndex -= 1
-      values[shiftIndex] = heldSoldier
-      sortIndex += 1
-    return
-  let pivotSoldier = values[(lowIndex + highIndex) div 2]
-  var leftIndex = lowIndex
-  var rightIndex = highIndex
-  while leftIndex <= rightIndex:
-    while comesBefore(values[leftIndex], pivotSoldier):
-      leftIndex += 1
-    while comesBefore(pivotSoldier, values[rightIndex]):
-      rightIndex -= 1
-    if leftIndex <= rightIndex:
-      swap(values[leftIndex], values[rightIndex])
-      leftIndex += 1
-      rightIndex -= 1
-  if lowIndex < rightIndex:
-    sortSoldiers(values, lowIndex, rightIndex)
-  if leftIndex < highIndex:
-    sortSoldiers(values, leftIndex, highIndex)
-
-var outputBuffer = ""
-
-proc appendOutput(text: string) =
-  outputBuffer.add text
-  if outputBuffer.len >= flushBlockBytes:
-    stdout.write outputBuffer
-    outputBuffer.setLen 0
+proc radixSortByX(values: var seq[Soldier], scratch: var seq[Soldier]) =
+  var bucketStart = newSeq[int](radixSize)
+  for shift in [0, radixBits]:
+    for bucket in 0 .. radixSize - 1:
+      bucketStart[bucket] = 0
+    for soldier in values:
+      bucketStart[(soldier.coordX shr shift) and radixMask] += 1
+    var nextIndex = 0
+    for bucket in 0 .. radixSize - 1:
+      let bucketCount = bucketStart[bucket]
+      bucketStart[bucket] = nextIndex
+      nextIndex += bucketCount
+    for soldier in values:
+      let bucket = (soldier.coordX shr shift) and radixMask
+      scratch[bucketStart[bucket]] = soldier
+      bucketStart[bucket] += 1
+    swap(values, scratch)
 
 let soldierCount = nextInt(inputData, scanPos)
 var soldiers = newSeq[Soldier](soldierCount)
@@ -75,7 +61,8 @@ for soldierIndex in 1 .. soldierCount - 1:
     needsSorting = true
     break
 if needsSorting:
-  sortSoldiers(soldiers, 0, soldierCount - 1)
+  var scratch = newSeq[Soldier](soldierCount)
+  radixSortByX(soldiers, scratch)
 
 var frontlineCount = 0
 var bestRightHeight = -1
@@ -91,7 +78,7 @@ while scanIndex >= 0:
     frontlineCount += 1
     bestRightHeight = groupHeight
 
-appendOutput($frontlineCount)
+var outputBuffer = ""
+outputBuffer.add $frontlineCount
 outputBuffer.add '\n'
 stdout.write outputBuffer
-outputBuffer.setLen 0

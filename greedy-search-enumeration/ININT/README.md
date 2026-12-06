@@ -4,18 +4,18 @@
 
 ## Problem
 
-Starting from one, add any one digit of the current number to itself. For each query number, report the fewest steps to reach it and how many shortest paths exist, modulo 1000000007.
+Starting from 1, each move adds one digit of the current number to the number. For each query K, print the fewest moves to reach K and the number of shortest move sequences modulo 1000000007, or `IMPOSSIBLE` when no sequence reaches K.
 
-Every line of input holds one query integer, and input ends at end of file. Print `steps solutions` per line, or `IMPOSSIBLE` when no path reaches the number.
+Every line of input holds one query integer, and input ends at end of file.
 
 | item | bound |
 |---|---|
 | query value K | 1 to 1000000000 |
-| number of queries | up to 100 |
-| answer modulo | 1000000007 |
+| number of queries | at most 100 |
+| path-count modulus | 1000000007 |
 | judge limit | 1000 ms, 1536 MB |
 
-The digit choices, not the digits' positions, define distinct paths.
+The digit values, not the digit positions, define distinct moves.
 
 Sample input:
 
@@ -35,180 +35,233 @@ IMPOSSIBLE
 
 ## Idea
 
-Think of each number as a room with doors labeled by its digit values. Breadth-first search walks through these doors layer by layer, so the first arrival at a number is a shortest path.
+The size of K is the hard part, not the move rule. Every path moves upward, so it must cross each aligned block boundary on the way. At a boundary, the only useful memory is the last digit and the set of digits in the fixed high part.
 
-Each room stores its step count and the number of ways to reach it. When another shortest path arrives, the way counts add. Repeated equal digits open one door, not several.
+This is like crossing a river at bridges: you do not map every stone in the water, only the two ends of each bridge. The block boundaries are the bridge ends.
 
-Skipping layers and guessing a path would miss the exact shortest count.
+The program precomputes the cheapest crossing of a block of size 10^d, from block start + i to the next block start + j. The key is `mask`, a 9-bit set of the digits that appear in the fixed high part. Ten crossings of size 10^(d-1) compose into one crossing of size 10^d, so doubling builds every block size up to 10^9.
 
-One breadth-first pass answers every query together.
+Each macro stores two numbers: the fewest moves and the number of shortest crossings modulo the prime. Composition adds distances and combines path counts. A query then walks its decimal digits from the most significant down, applies the matching macros, and finishes with a short walk inside the last decade.
+
+A naive breadth-first search over every number to K visits up to 10^9 states and needs three arrays of that size, which cannot fit the 1-second limit.
 
 ## Why It Works
 
-1. Starting from 1, every move adds one nonzero digit of the current number.
-2. Breadth-first search reaches each number first in the fewest steps.
-3. Equal digit values give one move, even when a digit appears twice.
-4. Another path of the same length contributes its way count to that number.
-5. A number with no assigned step count is unreachable and prints `IMPOSSIBLE`.
+1. Every move adds 1 to 9, so the numbers on a path strictly increase.
+2. An increasing path crosses each aligned block boundary exactly once.
+3. The first number in the next block is block start + j with j from 0 to 8. The last number below the boundary is block start - 1, and a move adds at most 9.
+4. Inside a block, the available digits are the digits of the fixed high prefix plus the digits of the low part. Only the high prefix's digit set matters, and 512 masks cover every set.
+5. `levelDistances` stores the fewest moves from block start + i to the next block start + j. `levelWays` counts those crossings modulo the prime.
+6. Ten sub-block crossings of size 10^(level-1) compose into one crossing of size 10^level. Distances add; path counts multiply per sub-crossing and add on ties.
+7. The digits of K select a nested sequence of blocks. Chaining the matching macros and the final decade walk gives the exact minimum and count.
+
+Table of terms.
 
 | term | meaning |
 |---|---|
-| `stepCount` | fewest steps to reach a number |
-| `pathWays` | shortest-path count modulo the prime |
-| `usedDigits` | bit mask removing duplicate digit choices |
-| `largestQuery` | maximum query, which bounds the search |
+| `digitMask` | bit d-1 set when digit d appears in the fixed high part |
+| `levelDistances` | fewest moves across one aligned block |
+| `levelWays` | shortest crossings modulo the prime |
+| `prefixMask` | digit set of the query digits already fixed |
+| `currentDistance`, `currentWays` | state at the start of the current block |
 
-A worked trace follows for the sample target 100.
+The trace below comes from the same tables and covers the two sample targets.
+
+| query | block crossing | moves | ways |
+|---|---|---|---|
+| 16 | 1 to 16 inside the first 10-block | 4 | 1 |
+| 100 | 1 to 100 inside the first 100-block | 17 | 2 |
+
+The two shortest 17-move paths to 100 match the sample count of 2.
 
 ```
-1 to 2 to 4 to 8 to 16 takes 4 steps
-16 to 17 to 24 to 28 to 36 to 39 to 48 to 56
-56 to 62 to 68 to 76 to 83 to 91 to 100
-two shortest paths reach 100
+1-2-4-8-16-17-24-28-36-39-48-56-62-68-76-83-91-100
+1-2-4-8-16-22-24-28-36-39-48-56-62-68-76-83-91-100
 ```
 
-The trace matches the sample answer `17 2`.
+The tables answer both sample queries with no search over the number line.
 
 ## Code
 
-**Input and buffered output.** All queries are read before the search begins.
+**Macro table.** One flat index holds every block crossing for every digit mask.
 
 ```nim
+const solutionModulus = 1000000007
+const infinity = 1000000000
 const flushBlockBytes = 1 shl 17
-const solutionModulus = int64(1000000007)
+const maskCount = 512
+const macroStates = 9
+const maxLevel = 9
 
-var inputData = ""
-var inputLine = ""
-while readLine(stdin, inputLine):
-  inputData.add inputLine
-  inputData.add '\n'
+var levelDistances = newSeq[int32]((maxLevel + 1) * maskCount * macroStates * macroStates)
+var levelWays = newSeq[int32]((maxLevel + 1) * maskCount * macroStates * macroStates)
 
-var scanPos = 0
-
-proc nextInt(data: string, pos: var int): int =
-  while pos < data.len and (data[pos] < '0' or data[pos] > '9'):
-    pos += 1
-  var value = 0
-  while pos < data.len and data[pos] >= '0' and data[pos] <= '9':
-    value = value * 10 + int(data[pos]) - 48
-    pos += 1
-  return value
-
-var outputBuffer = ""
-
-proc appendOutput(text: string) =
-  outputBuffer.add text
-  if outputBuffer.len >= flushBlockBytes:
-    stdout.write outputBuffer
-    outputBuffer.setLen 0
+proc macroIndex(level, mask, startDigit, finishDigit: int): int =
+  ((level * maskCount + mask) * macroStates + startDigit) * macroStates + finishDigit
 ```
 
-Queries arrive one per line until end of file.
-The scanner skips the newline after each query.
-Output lines accumulate in one buffer.
+The table has 9 levels, 512 masks, and 9 start and finish digits. One flat index keeps the hot rows close in memory.
 
-**Query collection.** The largest query fixes the search bound.
+**Base level.** The decade crossing walks from `startDigit` to 9 and then steps into the next decade.
 
 ```nim
-var queries = newSeq[int](0)
-while true:
-  while scanPos < inputData.len and (inputData[scanPos] < '0' or inputData[scanPos] > '9'):
-    scanPos += 1
-  if scanPos >= inputData.len:
-    break
-  queries.add nextInt(inputData, scanPos)
+      for number in startDigit .. 9:
+        if localDistance[number] == int32(infinity):
+          continue
+        let currentDistance = localDistance[number]
+        let currentWays = localWays[number]
+        var digitSet = digitMask
+        if number > 0:
+          digitSet = digitSet or (1 shl (number - 1))
+        for digit in 1 .. 9:
+          if (digitSet and (1 shl (digit - 1))) == 0:
+            continue
+          let reached = number + digit
+          if reached <= 9:
+            if currentDistance + 1 < localDistance[reached]:
+              localDistance[reached] = currentDistance + 1
+              localWays[reached] = currentWays
+            elif currentDistance + 1 == localDistance[reached]:
+              localWays[reached] = int32((int64(localWays[reached]) + int64(currentWays)) mod int64(solutionModulus))
+          else:
+            let finishDigit = reached - 10
+            if finishDigit >= 0 and finishDigit < macroStates:
+              if currentDistance + 1 < crossDistance[finishDigit]:
+                crossDistance[finishDigit] = currentDistance + 1
+                crossWays[finishDigit] = currentWays
+              elif currentDistance + 1 == crossDistance[finishDigit]:
+                crossWays[finishDigit] = int32((int64(crossWays[finishDigit]) + int64(currentWays)) mod int64(solutionModulus))
+```
 
-var largestQuery = 1
+A move past 9 is the crossing step. The loop visits numbers in increasing order, so each distance is final when used.
+
+**Doubling.** Ten sub-block crossings build the next block size; distances add and path counts compose.
+
+```nim
+        for blockDigit in 0 .. 9:
+          var innerMask = digitMask
+          if blockDigit > 0:
+            innerMask = innerMask or (1 shl (blockDigit - 1))
+          var nextDistance: array[macroStates, int32]
+          var nextWays: array[macroStates, int32]
+          for index in 0 .. macroStates - 1:
+            nextDistance[index] = int32(infinity)
+            nextWays[index] = 0
+          for startIndex in 0 .. macroStates - 1:
+            let startWays = pendingWays[startIndex]
+            if startWays == 0:
+              continue
+            let startDistance = pendingDistance[startIndex]
+            let rowBase = macroIndex(level - 1, innerMask, startIndex, 0)
+            for finishIndex in 0 .. macroStates - 1:
+              let finishWays = levelWays[rowBase + finishIndex]
+              if finishWays == 0:
+                continue
+              let reachedDistance = startDistance + levelDistances[rowBase + finishIndex]
+              let reachedWays = int32((int64(startWays) * int64(finishWays)) mod int64(solutionModulus))
+              if reachedDistance < nextDistance[finishIndex]:
+                nextDistance[finishIndex] = reachedDistance
+                nextWays[finishIndex] = reachedWays
+              elif reachedDistance == nextDistance[finishIndex]:
+                nextWays[finishIndex] = int32((int64(nextWays[finishIndex]) + int64(reachedWays)) mod int64(solutionModulus))
+```
+
+`innerMask` adds the sub-block digit to the high prefix. A tie between two sub-crossings adds their path counts.
+
+**Query walk.** The digits of K from left to right select the block crossings.
+
+```nim
+  for position in 0 .. digitCount - 2:
+    let currentDigit = orderedDigits[position]
+    let level = digitCount - 1 - position
+    for blockDigit in 0 .. currentDigit - 1:
+      var innerMask = prefixMask
+      if blockDigit > 0:
+        innerMask = innerMask or (1 shl (blockDigit - 1))
+      for index in 0 .. 9:
+        nextDistance[index] = int32(infinity)
+        nextWays[index] = 0
+      for startIndex in 0 .. macroStates - 1:
+        let startWays = currentWays[startIndex]
+        if startWays == 0:
+          continue
+        let startDistance = currentDistance[startIndex]
+        let rowBase = macroIndex(level, innerMask, startIndex, 0)
+        for finishIndex in 0 .. macroStates - 1:
+          let finishWays = levelWays[rowBase + finishIndex]
+          if finishWays == 0:
+            continue
+          let reachedDistance = startDistance + levelDistances[rowBase + finishIndex]
+          let reachedWays = int32((int64(startWays) * int64(finishWays)) mod int64(solutionModulus))
+          if reachedDistance < nextDistance[finishIndex]:
+            nextDistance[finishIndex] = reachedDistance
+            nextWays[finishIndex] = reachedWays
+          elif reachedDistance == nextDistance[finishIndex]:
+            nextWays[finishIndex] = int32((int64(nextWays[finishIndex]) + int64(reachedWays)) mod int64(solutionModulus))
+      for index in 0 .. 9:
+        currentDistance[index] = nextDistance[index]
+        currentWays[index] = nextWays[index]
+    if currentDigit > 0:
+      prefixMask = prefixMask or (1 shl (currentDigit - 1))
+```
+
+Each block digit crosses one aligned block. The mask carries the digits of the prefix fixed so far.
+
+**Final decade.** The last digit is reached with the moves available inside the last ten numbers.
+
+```nim
+  let lastDigit = orderedDigits[digitCount - 1]
+  for startIndex in 0 .. macroStates - 1:
+    if currentWays[startIndex] == 0:
+      continue
+    var digitSet = prefixMask
+    if startIndex > 0:
+      digitSet = digitSet or (1 shl (startIndex - 1))
+    for finishIndex in startIndex + 1 .. 9:
+      if (digitSet and (1 shl (finishIndex - startIndex - 1))) == 0:
+        continue
+      let reachedDistance = currentDistance[startIndex] + 1
+      let reachedWays = currentWays[startIndex]
+      if reachedDistance < currentDistance[finishIndex]:
+        currentDistance[finishIndex] = reachedDistance
+        currentWays[finishIndex] = reachedWays
+      elif reachedDistance == currentDistance[finishIndex]:
+        currentWays[finishIndex] = int32((int64(currentWays[finishIndex]) + int64(reachedWays)) mod int64(solutionModulus))
+  return (currentDistance[lastDigit], currentWays[lastDigit])
+```
+
+The loop relaxes digits from low to high, so a two-step path uses the updated entry of the middle digit.
+
+**Output.** One buffered line per query; a zero count prints the impossible message.
+
+```nim
 for queryValue in queries:
-  if queryValue > largestQuery:
-    largestQuery = queryValue
-```
-
-Every query is stored in encounter order.
-The stop check ignores trailing whitespace.
-The largest value bounds both arrays.
-
-**Breadth-first search.** Distinct digits drive each relaxation.
-
-```nim
-var stepCount = newSeq[int](largestQuery + 1)
-var pathWays = newSeq[int64](largestQuery + 1)
-for index in 0 .. largestQuery:
-  stepCount[index] = -1
-stepCount[1] = 0
-pathWays[1] = 1
-
-var queue = newSeq[int](largestQuery + 1)
-var queueHead = 0
-var queueTail = 0
-queue[queueTail] = 1
-queueTail += 1
-while queueHead < queueTail:
-  let currentNumber = queue[queueHead]
-  queueHead += 1
-  let nextStep = stepCount[currentNumber] + 1
-  var remainder = currentNumber
-  var usedDigits = 0
-  while remainder > 0:
-    let digitValue = remainder mod 10
-    remainder = remainder div 10
-    if digitValue == 0:
-      continue
-    let digitBit = 1 shl digitValue
-    if (usedDigits and digitBit) != 0:
-      continue
-    usedDigits = usedDigits or digitBit
-    let nextNumber = currentNumber + digitValue
-    if nextNumber > largestQuery:
-      continue
-    if stepCount[nextNumber] < 0:
-      stepCount[nextNumber] = nextStep
-      pathWays[nextNumber] = pathWays[currentNumber]
-      queue[queueTail] = nextNumber
-      queueTail += 1
-    elif stepCount[nextNumber] == nextStep:
-      pathWays[nextNumber] = (pathWays[nextNumber] + pathWays[currentNumber]) mod solutionModulus
-```
-
-A bit mask removes repeated digit values.
-A first visit fixes the steps and copies the ways.
-A tied visit adds the ways modulo the prime.
-
-**Answer loop.** Each query reads one pair of table entries.
-
-```nim
-for queryValue in queries:
-  if stepCount[queryValue] < 0:
+  let answer = answerQuery(queryValue)
+  if answer.ways == 0:
     appendOutput("IMPOSSIBLE")
   else:
-    appendOutput($stepCount[queryValue] & " " & $pathWays[queryValue])
+    appendOutput($answer.distance & " " & $answer.ways)
   outputBuffer.add '\n'
 
 stdout.write outputBuffer
 outputBuffer.setLen 0
 ```
 
-Unvisited numbers print the impossible message.
-Visited numbers print steps and ways together.
-The final flush writes all remaining lines.
+All answers share one buffer, and the final flush writes the remaining lines.
 
 ## Complexity
 
-The breadth-first pass dominates the runtime.
-
 | phase | time | space |
 |---|---|---|
-| input read | one pass over query tokens | input string |
-| shortest paths | O(K log 10) relaxations | step and way arrays |
-| output | one buffered write per block | block buffer |
-
-Each number enters the queue once and yields up to nine moves.
+| macro precompute | 512 · 9 · 9 · 10 · 9 · 9 pair updates | two int32 tables, about 3.3 MB |
+| per query | at most 10 digits · 9 crossings · 81 pair updates | 10 state pairs |
+| total for 100 queries | precompute plus 100 short walks | about 3.3 MB |
 
 | measure | Big O |
 |---|---|
-| time | O(K) for the largest query K |
-| space | O(K) |
+| time | O(512 · 9² · 10 · 9 + T · 10 · 9 · 9²) |
+| space | O(512 · 9² · 10) |
 
-Trying to guess a path without the search cannot give exact step counts.
+The naive table uses O(K) time and O(K) space, which is 10^9 states at the largest query. The block table replaces those states with 512 digit masks and a short walk per query.
 
-The search visits each number once, so all queries share one table.
+Takeaway: the precompute is fixed, and each query costs a few thousand table reads.

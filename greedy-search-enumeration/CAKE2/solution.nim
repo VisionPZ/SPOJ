@@ -1,15 +1,25 @@
-import algorithm
+{.push checks: off.}
+{.push stackTrace: off.}
+{.push lineTrace: off.}
+{.passC: "-O3".}
 
-const flushBlockBytes = 1 shl 17
 const firstDigitValue = 48
+const maxLines = 3005
 
-type Fraction = tuple[numerator: int64, denominator: int64]
+type Crossing = object
+  key: float64
+  numerator: int32
+  denominator: int32
 
 var inputData = ""
-var inputLine = ""
-while readLine(stdin, inputLine):
-  inputData.add inputLine
-  inputData.add '\n'
+var readChunk = newString(1 shl 17)
+while true:
+  let got = readBuffer(stdin, addr readChunk[0], readChunk.len)
+  if got <= 0:
+    break
+  let oldLen = inputData.len
+  inputData.setLen(oldLen + got)
+  copyMem(addr inputData[oldLen], addr readChunk[0], got)
 
 var scanPos = 0
 
@@ -26,49 +36,81 @@ proc nextInt(data: string, pos: var int): int =
     pos += 1
   return signValue * value
 
-proc greatestCommonDivisor(firstValue: int64, secondValue: int64): int64 =
-  var largerValue = firstValue
-  var smallerValue = secondValue
-  if largerValue < 0:
-    largerValue = -largerValue
-  if smallerValue < 0:
-    smallerValue = -smallerValue
-  while smallerValue != 0:
-    let remainderValue = largerValue mod smallerValue
-    largerValue = smallerValue
-    smallerValue = remainderValue
-  return largerValue
+var crossings: array[0 .. maxLines, Crossing]
 
-proc compareFractions(leftFraction: Fraction, rightFraction: Fraction): int =
-  let leftCross = leftFraction.numerator * rightFraction.denominator
-  let rightCross = rightFraction.numerator * leftFraction.denominator
-  if leftCross < rightCross:
-    return -1
-  if leftCross > rightCross:
-    return 1
-  return 0
+proc sortCrossings(leftBound, rightBound: int) =
+  var stackL: array[0 .. 63, int]
+  var stackR: array[0 .. 63, int]
+  var top = 0
+  stackL[0] = leftBound
+  stackR[0] = rightBound
+  while top >= 0:
+    let lo = stackL[top]
+    let hi = stackR[top]
+    top -= 1
+    if hi - lo <= 16:
+      for i in lo + 1 .. hi:
+        let cur = crossings[i]
+        var j = i - 1
+        while j >= lo and crossings[j].key > cur.key:
+          crossings[j + 1] = crossings[j]
+          j -= 1
+        crossings[j + 1] = cur
+      continue
+    let mid = (lo + hi) shr 1
+    if crossings[mid].key < crossings[lo].key:
+      swap(crossings[mid], crossings[lo])
+    if crossings[hi].key < crossings[lo].key:
+      swap(crossings[hi], crossings[lo])
+    if crossings[mid].key < crossings[hi].key:
+      swap(crossings[mid], crossings[hi])
+    let pivot = crossings[hi].key
+    var i = lo
+    var j = hi
+    while true:
+      while crossings[i].key < pivot:
+        i += 1
+      j -= 1
+      while j > lo and crossings[j].key > pivot:
+        j -= 1
+      if i >= j:
+        break
+      swap(crossings[i], crossings[j])
+      i += 1
+    swap(crossings[i], crossings[hi])
+    if i - 1 - lo > hi - (i + 1):
+      if lo < i - 1:
+        top += 1
+        stackL[top] = lo
+        stackR[top] = i - 1
+      if i + 1 < hi:
+        top += 1
+        stackL[top] = i + 1
+        stackR[top] = hi
+    else:
+      if i + 1 < hi:
+        top += 1
+        stackL[top] = i + 1
+        stackR[top] = hi
+      if lo < i - 1:
+        top += 1
+        stackL[top] = lo
+        stackR[top] = i - 1
 
-var outputBuffer = ""
-
-proc appendOutput(text: string) =
-  outputBuffer.add text
-  if outputBuffer.len >= flushBlockBytes:
-    stdout.write outputBuffer
-    outputBuffer.setLen 0
+var lineA: array[0 .. maxLines, int32]
+var lineB: array[0 .. maxLines, int32]
+var lineC: array[0 .. maxLines, int32]
+var lineDirX: array[0 .. maxLines, int32]
+var lineDirY: array[0 .. maxLines, int32]
+var lineX1: array[0 .. maxLines, int32]
+var lineY1: array[0 .. maxLines, int32]
 
 let lineCount = nextInt(inputData, scanPos)
-var lineA = newSeq[int64](lineCount)
-var lineB = newSeq[int64](lineCount)
-var lineC = newSeq[int64](lineCount)
-var lineDirX = newSeq[int64](lineCount)
-var lineDirY = newSeq[int64](lineCount)
-var lineX1 = newSeq[int64](lineCount)
-var lineY1 = newSeq[int64](lineCount)
 for lineIndex in 0 ..< lineCount:
-  let firstX = int64(nextInt(inputData, scanPos))
-  let firstY = int64(nextInt(inputData, scanPos))
-  let secondX = int64(nextInt(inputData, scanPos))
-  let secondY = int64(nextInt(inputData, scanPos))
+  let firstX = int32(nextInt(inputData, scanPos))
+  let firstY = int32(nextInt(inputData, scanPos))
+  let secondX = int32(nextInt(inputData, scanPos))
+  let secondY = int32(nextInt(inputData, scanPos))
   let directionX = secondX - firstX
   let directionY = secondY - firstY
   lineDirX[lineIndex] = directionX
@@ -81,33 +123,47 @@ for lineIndex in 0 ..< lineCount:
 
 var regionCount: int64 = 1
 for lineIndex in 0 ..< lineCount:
-  var intersectionParameters = newSeq[Fraction](lineIndex)
   var parameterCount = 0
+  let curDirX = lineDirX[lineIndex]
+  let curDirY = lineDirY[lineIndex]
+  let curX1 = lineX1[lineIndex]
+  let curY1 = lineY1[lineIndex]
   for previousLine in 0 ..< lineIndex:
-    let denominatorValue = lineA[previousLine] * lineDirX[lineIndex] + lineB[previousLine] * lineDirY[lineIndex]
+    let denominatorValue = lineA[previousLine] * curDirX + lineB[previousLine] * curDirY
     if denominatorValue == 0:
       continue
-    var numeratorValue = -(lineA[previousLine] * lineX1[lineIndex] + lineB[previousLine] * lineY1[lineIndex] + lineC[previousLine])
-    var positiveDenominator = denominatorValue
-    if positiveDenominator < 0:
-      positiveDenominator = -positiveDenominator
-      numeratorValue = -numeratorValue
-    let commonDivisor = greatestCommonDivisor(numeratorValue, positiveDenominator)
-    intersectionParameters[parameterCount].numerator = numeratorValue div commonDivisor
-    intersectionParameters[parameterCount].denominator = positiveDenominator div commonDivisor
+    let numeratorValue = -(lineA[previousLine] * curX1 + lineB[previousLine] * curY1 + lineC[previousLine])
+    crossings[parameterCount].key = float64(numeratorValue) / float64(denominatorValue)
+    crossings[parameterCount].numerator = numeratorValue
+    crossings[parameterCount].denominator = denominatorValue
     parameterCount += 1
-  intersectionParameters.setLen(parameterCount)
-  sort(intersectionParameters, compareFractions)
+  if parameterCount > 1:
+    sortCrossings(0, parameterCount - 1)
   var distinctPoints = 0
   var scanIndex = 0
   while scanIndex < parameterCount:
-    distinctPoints += 1
-    while scanIndex + 1 < parameterCount and intersectionParameters[scanIndex] == intersectionParameters[scanIndex + 1]:
-      scanIndex += 1
-    scanIndex += 1
+    var runEnd = scanIndex
+    let keyVal = crossings[scanIndex].key
+    while runEnd + 1 < parameterCount and crossings[runEnd + 1].key == keyVal:
+      runEnd += 1
+    if runEnd == scanIndex:
+      distinctPoints += 1
+    else:
+      var uniqueCount = 0
+      for idx in scanIndex .. runEnd:
+        var seen = false
+        let numI = int64(crossings[idx].numerator)
+        let denI = int64(crossings[idx].denominator)
+        for prev in scanIndex ..< scanIndex + uniqueCount:
+          if numI * int64(crossings[prev].denominator) == int64(crossings[prev].numerator) * denI:
+            seen = true
+            break
+        if not seen:
+          crossings[scanIndex + uniqueCount] = crossings[idx]
+          uniqueCount += 1
+      distinctPoints += uniqueCount
+    scanIndex = runEnd + 1
   regionCount = regionCount + int64(distinctPoints + 1)
 
-appendOutput($regionCount)
-outputBuffer.add '\n'
+var outputBuffer = $regionCount & "\n"
 stdout.write outputBuffer
-outputBuffer.setLen 0

@@ -1,13 +1,12 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 import math
 import strutils
 
-const firstDigitValue = 48
 const flushBlockBytes = 1 shl 17
-
-type
-  AffinePair = object
-    scaledPart: float64
-    fixedPart: float64
+const firstDigitValue = 48
+const negativeInfinity = -1e300
 
 var inputData = ""
 var inputLine = ""
@@ -47,103 +46,6 @@ proc nextReal(data: string, pos: var int): float64 =
       scale = scale * 10.0
   return float64(wholePart) + float64(fractionalPart) / scale
 
-var keepFactor: float64
-var nodeCosts: seq[float64]
-var childrenOf: seq[seq[int]]
-var forbiddenCuts: seq[bool]
-var cycleFlags: seq[bool]
-var cachedFrontiers: seq[seq[seq[AffinePair]]]
-var cacheReady: seq[bool]
-var maximumBudget = 0
-var depthPowers: seq[float64]
-
-proc comesFirst(leftPair: AffinePair, rightPair: AffinePair): bool =
-  if leftPair.scaledPart == rightPair.scaledPart:
-    return leftPair.fixedPart > rightPair.fixedPart
-  return leftPair.scaledPart > rightPair.scaledPart
-
-proc sortPairs(pairs: var seq[AffinePair], lowIndex: int, highIndex: int) =
-  if lowIndex >= highIndex:
-    return
-  var leftIndex = lowIndex
-  var rightIndex = highIndex
-  let pivotPair = pairs[(lowIndex + highIndex) div 2]
-  while leftIndex <= rightIndex:
-    while comesFirst(pairs[leftIndex], pivotPair):
-      leftIndex += 1
-    while comesFirst(pivotPair, pairs[rightIndex]):
-      rightIndex -= 1
-    if leftIndex <= rightIndex:
-      swap pairs[leftIndex], pairs[rightIndex]
-      leftIndex += 1
-      rightIndex -= 1
-  if lowIndex < rightIndex:
-    sortPairs(pairs, lowIndex, rightIndex)
-  if leftIndex < highIndex:
-    sortPairs(pairs, leftIndex, highIndex)
-
-proc prunePairs(candidatePairs: seq[AffinePair]): seq[AffinePair] =
-  var sortedPairs = candidatePairs
-  if sortedPairs.len > 1:
-    sortPairs(sortedPairs, 0, sortedPairs.len - 1)
-  var skyLine = newSeq[AffinePair]()
-  var bestFixed = -1e300
-  for candidate in sortedPairs:
-    if candidate.fixedPart > bestFixed + 1e-12:
-      skyLine.add candidate
-      bestFixed = candidate.fixedPart
-  if skyLine.len <= depthPowers.len:
-    return skyLine
-  var bestIndexes = newSeq[int](depthPowers.len)
-  var bestValues = newSeq[float64](depthPowers.len)
-  for depthIndex in 0 .. depthPowers.len - 1:
-    bestIndexes[depthIndex] = -1
-    bestValues[depthIndex] = -1e300
-  for pairIndex in 0 .. skyLine.len - 1:
-    let currentPair = skyLine[pairIndex]
-    for depthIndex in 0 .. depthPowers.len - 1:
-      let projectedValue = depthPowers[depthIndex] * currentPair.scaledPart +
-                           currentPair.fixedPart
-      if projectedValue > bestValues[depthIndex] + 1e-12:
-        bestValues[depthIndex] = projectedValue
-        bestIndexes[depthIndex] = pairIndex
-  var envelope = newSeq[AffinePair]()
-  for pairIndex in bestIndexes:
-    if pairIndex >= 0:
-      envelope.add skyLine[pairIndex]
-  return envelope
-
-proc buildFrontier(nodeIndex: int): seq[seq[AffinePair]] =
-  if not cycleFlags[nodeIndex] and cacheReady[nodeIndex]:
-    return cachedFrontiers[nodeIndex]
-  let budgetLimit = maximumBudget
-  result = newSeq[seq[AffinePair]](budgetLimit + 1)
-  result[0].add AffinePair(scaledPart: nodeCosts[nodeIndex], fixedPart: 0.0)
-  for childIndex in childrenOf[nodeIndex]:
-    let childFrontier = buildFrontier(childIndex)
-    var nextFrontier = newSeq[seq[AffinePair]](budgetLimit + 1)
-    for budget in 0 .. budgetLimit:
-      var combined = newSeq[AffinePair]()
-      for usedCuts in 0 .. budget:
-        for parentPair in result[budget - usedCuts]:
-          for childPair in childFrontier[usedCuts]:
-            combined.add AffinePair(
-              scaledPart: parentPair.scaledPart + keepFactor * childPair.scaledPart,
-              fixedPart: parentPair.fixedPart + childPair.fixedPart)
-        if usedCuts + 1 <= budget and not forbiddenCuts[childIndex]:
-          for parentPair in result[budget - usedCuts - 1]:
-            for childPair in childFrontier[usedCuts]:
-              combined.add AffinePair(
-                scaledPart: parentPair.scaledPart,
-                fixedPart: parentPair.fixedPart + keepFactor * childPair.scaledPart +
-                           childPair.fixedPart)
-      nextFrontier[budget] = prunePairs(combined)
-    result = nextFrontier
-  if not cycleFlags[nodeIndex]:
-    cachedFrontiers[nodeIndex] = result
-    cacheReady[nodeIndex] = true
-
-
 var outputBuffer = ""
 
 proc appendOutput(text: string) =
@@ -152,68 +54,184 @@ proc appendOutput(text: string) =
     stdout.write outputBuffer
     outputBuffer.setLen 0
 
-while true:
-  let nexusCount = nextInt(inputData, scanPos)
-  if nexusCount == 0:
-    break
-  let modificationLimit = nextInt(inputData, scanPos)
-  let keepFactorInput = nextReal(inputData, scanPos)
-  var originalParents = newSeq[int](nexusCount)
-  for nexusIndex in 0 .. nexusCount - 1:
-    originalParents[nexusIndex] = nextInt(inputData, scanPos) - 1
-  nodeCosts = newSeq[float64](nexusCount)
-  for nexusIndex in 0 .. nexusCount - 1:
-    nodeCosts[nexusIndex] = nextReal(inputData, scanPos)
+var nodeCount = 0
+var budgetLimit = 0
+var keepFactor = 0.0
+var nodeCosts: seq[float64]
+var parents: seq[int]
+var childrenOf: seq[seq[int]]
+var reachable: seq[bool]
+var traversalOrder: seq[int]
+var cycleNodes: seq[int]
+var cyclePosition: seq[int]
+var maxDepth = 0
+var depthPower: seq[float64]
+var keepTable: seq[seq[seq[float64]]]
+var cutTable: seq[seq[float64]]
 
-  var cycleNodes = newSeq[int]()
-  var currentNode = 0
-  while true:
-    cycleNodes.add currentNode
-    currentNode = originalParents[currentNode]
-    if currentNode == 0:
-      break
+proc convolve(left, right: seq[float64], limit: int): seq[float64] =
+  result = newSeq[float64](limit + 1)
+  for used in 0 .. limit:
+    var best = negativeInfinity
+    for take in 0 .. used:
+      let firstValue = left[used - take]
+      let secondValue = right[take]
+      if firstValue > negativeInfinity / 2 and secondValue > negativeInfinity / 2 and
+          firstValue + secondValue > best:
+        best = firstValue + secondValue
+    result[used] = best
 
-  keepFactor = keepFactorInput
-  cycleFlags = newSeq[bool](nexusCount)
-  for cycleNode in cycleNodes:
-    cycleFlags[cycleNode] = true
-  cachedFrontiers = newSeq[seq[seq[AffinePair]]](nexusCount)
-  cacheReady = newSeq[bool](nexusCount)
-  maximumBudget = modificationLimit
-  depthPowers = newSeq[float64](nexusCount + 1)
-  for depthIndex in 0 .. nexusCount:
-    depthPowers[depthIndex] = pow(keepFactor, float64(depthIndex))
-  var bestSafety = -1.0
-  for cutPosition in 1 .. cycleNodes.len:
-    var effectiveParents = newSeq[int](nexusCount)
-    effectiveParents[0] = -1
-    for nexusIndex in 1 .. nexusCount - 1:
-      effectiveParents[nexusIndex] = originalParents[nexusIndex]
-    var cycleCuts = 0
-    if cutPosition < cycleNodes.len:
-      effectiveParents[cycleNodes[cutPosition]] = 0
-      cycleCuts = 1
-    let remainingBudget = modificationLimit - cycleCuts
-    if remainingBudget < 0:
+proc buildForest(excluded: seq[bool], budget: int) =
+  keepTable = newSeq[seq[seq[float64]]](nodeCount)
+  cutTable = newSeq[seq[float64]](nodeCount)
+  for node in 0 .. nodeCount - 1:
+    keepTable[node] = newSeq[seq[float64]](maxDepth + 1)
+    cutTable[node] = newSeq[float64](budget + 1)
+    for used in 0 .. budget:
+      cutTable[node][used] = negativeInfinity
+  for orderIndex in countdown(traversalOrder.len - 1, 0):
+    let node = traversalOrder[orderIndex]
+    if excluded[node]:
       continue
-    childrenOf = newSeq[seq[int]](nexusCount)
-    for nexusIndex in 1 .. nexusCount - 1:
-      childrenOf[effectiveParents[nexusIndex]].add nexusIndex
-    forbiddenCuts = newSeq[bool](nexusCount)
-    for cycleIndex in 1 .. cutPosition - 1:
-      forbiddenCuts[cycleNodes[cycleIndex]] = true
-    maximumBudget = modificationLimit
-    let rootFrontier = buildFrontier(0)
-    var cycleLength = cycleNodes.len
-    if cutPosition < cycleNodes.len:
-      cycleLength = cutPosition + 1
-    let cycleGain = 1.0 / (1.0 - pow(keepFactor, float64(cycleLength)))
-    for budget in 0 .. remainingBudget:
-      for answerPair in rootFrontier[budget]:
-        let safetyValue = cycleGain * (answerPair.scaledPart + answerPair.fixedPart)
-        if safetyValue > bestSafety:
-          bestSafety = safetyValue
+    for depth in 1 .. maxDepth:
+      var accumulated = newSeq[float64](budget + 1)
+      for used in 0 .. budget:
+        accumulated[used] = negativeInfinity
+      accumulated[0] = depthPower[depth] * nodeCosts[node]
+      for child in childrenOf[node]:
+        if excluded[child]:
+          continue
+        var options = newSeq[float64](budget + 1)
+        for used in 0 .. budget:
+          var value = cutTable[child][used]
+          if depth + 1 <= maxDepth and keepTable[child][depth + 1][used] > value:
+            value = keepTable[child][depth + 1][used]
+          options[used] = value
+        accumulated = convolve(accumulated, options, budget)
+      keepTable[node][depth] = accumulated
+    var accumulated = newSeq[float64](budget + 1)
+    for used in 0 .. budget:
+      accumulated[used] = negativeInfinity
+    accumulated[0] = keepFactor * nodeCosts[node]
+    for child in childrenOf[node]:
+      if excluded[child]:
+        continue
+      var options = newSeq[float64](budget + 1)
+      for used in 0 .. budget:
+        var value = cutTable[child][used]
+        if keepTable[child][2][used] > value:
+          value = keepTable[child][2][used]
+        options[used] = value
+      accumulated = convolve(accumulated, options, budget)
+    for used in 1 .. budget:
+      cutTable[node][used] = accumulated[used - 1]
 
+proc solveCase(): float64 =
+  var best = -1.0
+  let cycleLength = cycleNodes.len
+  for cutPosition in 0 .. cycleLength - 1:
+    var excluded = newSeq[bool](nodeCount)
+    excluded[0] = true
+    if cutPosition == 0:
+      for index in 1 .. cycleLength - 1:
+        excluded[cycleNodes[index]] = true
+    else:
+      for index in 1 .. cutPosition:
+        excluded[cycleNodes[index]] = true
+    var budget = budgetLimit - (if cutPosition > 0: 1 else: 0)
+    if budget < 0:
+      continue
+    let activeCycleLength = if cutPosition > 0: cutPosition + 1 else: cycleLength
+    var numerator = nodeCosts[0]
+    if cutPosition == 0:
+      for index in 1 .. cycleLength - 1:
+        numerator += depthPower[cycleLength - index] * nodeCosts[cycleNodes[index]]
+    else:
+      for index in 1 .. cutPosition:
+        numerator += depthPower[cutPosition + 1 - index] * nodeCosts[cycleNodes[index]]
+    buildForest(excluded, budget)
+    var combined = newSeq[float64](budget + 1)
+    for used in 0 .. budget:
+      combined[used] = negativeInfinity
+    combined[0] = numerator
+    for node in 1 .. nodeCount - 1:
+      if excluded[node] or not reachable[node]:
+        continue
+      let parent = parents[node]
+      var startDepth = 0
+      if parent == 0:
+        startDepth = 1
+      elif cyclePosition[parent] >= 0 and (cutPosition == 0 or cyclePosition[parent] <= cutPosition):
+        let exponent = if cutPosition == 0: cycleLength - cyclePosition[parent]
+                       else: cutPosition + 1 - cyclePosition[parent]
+        startDepth = exponent + 1
+      else:
+        continue
+      var options = newSeq[float64](budget + 1)
+      for used in 0 .. budget:
+        var value = cutTable[node][used]
+        if keepTable[node][startDepth][used] > value:
+          value = keepTable[node][startDepth][used]
+        options[used] = value
+      combined = convolve(combined, options, budget)
+    let denominator = 1.0 - pow(keepFactor, float64(activeCycleLength))
+    for used in 0 .. budget:
+      if combined[used] < negativeInfinity / 2:
+        continue
+      let safetyValue = combined[used] / denominator
+      if safetyValue > best:
+        best = safetyValue
+  return best
+
+while true:
+  nodeCount = nextInt(inputData, scanPos)
+  if nodeCount == 0:
+    break
+  budgetLimit = nextInt(inputData, scanPos)
+  keepFactor = nextReal(inputData, scanPos)
+  parents = newSeq[int](nodeCount)
+  for node in 0 .. nodeCount - 1:
+    parents[node] = nextInt(inputData, scanPos) - 1
+  nodeCosts = newSeq[float64](nodeCount)
+  for node in 0 .. nodeCount - 1:
+    nodeCosts[node] = nextReal(inputData, scanPos)
+
+  cycleNodes = newSeq[int](0)
+  cyclePosition = newSeq[int](nodeCount)
+  for node in 0 .. nodeCount - 1:
+    cyclePosition[node] = -1
+  cycleNodes.add 0
+  while true:
+    let nextNode = parents[cycleNodes[cycleNodes.len - 1]]
+    if nextNode == 0:
+      break
+    cycleNodes.add nextNode
+  for index in 0 .. cycleNodes.len - 1:
+    cyclePosition[cycleNodes[index]] = index
+
+  childrenOf = newSeq[seq[int]](nodeCount)
+  for node in 1 .. nodeCount - 1:
+    childrenOf[parents[node]].add node
+  reachable = newSeq[bool](nodeCount)
+  traversalOrder = newSeq[int](0)
+  reachable[0] = true
+  traversalOrder.add 0
+  var queueHead = 0
+  while queueHead < traversalOrder.len:
+    let node = traversalOrder[queueHead]
+    queueHead += 1
+    for child in childrenOf[node]:
+      if not reachable[child]:
+        reachable[child] = true
+        traversalOrder.add child
+
+  maxDepth = 2 * nodeCount + 2
+  depthPower = newSeq[float64](maxDepth + 2)
+  depthPower[0] = 1.0
+  for depth in 1 .. maxDepth + 1:
+    depthPower[depth] = depthPower[depth - 1] * keepFactor
+
+  let bestSafety = solveCase()
   appendOutput(formatFloat(bestSafety, ffDecimal, 2))
   outputBuffer.add '\n'
 

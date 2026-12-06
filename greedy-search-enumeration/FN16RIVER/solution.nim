@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 import algorithm
 
 const flushBlockBytes = 1 shl 17
@@ -25,11 +28,6 @@ proc hasNextToken(data: string, pos: int): bool =
       return true
     checkPos += 1
   return false
-
-proc decimalValue(token: string): int =
-  result = 0
-  for character in token:
-    result = result * 10 + int(character) - 48
 
 proc base64Value(token: string): int64 =
   result = 0
@@ -124,14 +122,15 @@ var childLists = newSeq[seq[int]](0)
 var sweepLength: int64 = 0
 var longCount: int64 = 0
 
-proc notifyParent(childNode: int)
-
 proc notifyParent(childNode: int) =
-  let parentNode = parentNodeOf(childNode)
-  if parentNode == -1:
-    return
-  activeChildren[parentNode] -= 1
-  if activeChildren[parentNode] == 0 and nodeStates[parentNode] == 0:
+  var currentNode = childNode
+  while true:
+    let parentNode = parentNodeOf(currentNode)
+    if parentNode == -1:
+      break
+    activeChildren[parentNode] -= 1
+    if activeChildren[parentNode] != 0 or nodeStates[parentNode] != 0:
+      break
     var bestArrival: int64 = high(int64)
     for downstreamNode in childLists[parentNode]:
       let arriving = flowLengths[downstreamNode] + edgeLengths[downstreamNode]
@@ -143,9 +142,10 @@ proc notifyParent(childNode: int) =
       nodeStates[parentNode] = 1
       longCount += 1
       pushEvent(arrivingAtParent, parentNode)
+      break
     else:
       nodeStates[parentNode] = 2
-      notifyParent(parentNode)
+      currentNode = parentNode
 
 var outputBuffer = ""
 
@@ -227,8 +227,8 @@ proc readRiverSystem(): bool =
     return false
   let firstToken = nextToken(inputData, scanPos)
   let nextCountToken = nextToken(inputData, scanPos)
-  sourceCount = decimalValue(firstToken)
-  let confluenceCount = decimalValue(nextCountToken)
+  sourceCount = int(base64Value(firstToken))
+  let confluenceCount = int(base64Value(nextCountToken))
   let nodeCount = sourceCount + confluenceCount
   parentLabels = newSeq[int](nodeCount)
   edgeLengths = newSeq[int64](nodeCount)

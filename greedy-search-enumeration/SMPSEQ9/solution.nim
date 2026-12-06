@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 proc nextInt(inputData: string, pos: var int): int =
   while pos < inputData.len and inputData[pos] != '-' and
         (inputData[pos] < '0' or inputData[pos] > '9'):
