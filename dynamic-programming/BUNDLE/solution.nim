@@ -1,4 +1,5 @@
 {.checks: off.}
+{.passC: "-O3".}
 {.optimization: speed.}
 
 const wildcardType = 10
