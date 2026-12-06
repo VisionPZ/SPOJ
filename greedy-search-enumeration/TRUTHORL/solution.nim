@@ -1,4 +1,8 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const flushBlockBytes = 1 shl 17
+const maxQuestionCount = 200
 
 var inputData = ""
 var inputLine = ""
@@ -26,18 +30,20 @@ proc findRoot(parents: var seq[int], parities: var seq[int], node: int): int =
   parents[node] = root
   return root
 
-proc powerOfTwoString(exponent: int): string =
-  result = "1"
-  for step in 0 .. exponent - 1:
-    var carry = 0
-    var digitIndex = result.len - 1
-    while digitIndex >= 0:
-      let doubled = 2 * (int(result[digitIndex]) - 48) + carry
-      result[digitIndex] = char(doubled mod 10 + 48)
-      carry = doubled div 10
-      digitIndex -= 1
-    if carry > 0:
-      result = "1" & result
+var powerTexts = newSeq[string](maxQuestionCount + 1)
+powerTexts[0] = "1"
+for exponent in 1 .. maxQuestionCount:
+  var doubled = powerTexts[exponent - 1]
+  var carry = 0
+  var digitIndex = doubled.len - 1
+  while digitIndex >= 0:
+    let digitValue = 2 * (int(doubled[digitIndex]) - 48) + carry
+    doubled[digitIndex] = char(digitValue mod 10 + 48)
+    carry = digitValue div 10
+    digitIndex -= 1
+  if carry > 0:
+    doubled = "1" & doubled
+  powerTexts[exponent] = doubled
 
 var outputBuffer = ""
 
@@ -83,10 +89,7 @@ for caseIndex in 0 .. caseCount - 1:
     for questionIndex in 0 .. questionCount - 1:
       if parents[questionIndex] == questionIndex:
         componentCount += 1
-    if componentCount == questionCount:
-      appendOutput("No Inference")
-    else:
-      appendOutput(powerOfTwoString(componentCount))
+    appendOutput(powerTexts[componentCount])
   outputBuffer.add '\n'
 stdout.write outputBuffer
 outputBuffer.setLen 0
