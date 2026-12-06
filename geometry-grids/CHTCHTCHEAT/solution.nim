@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const cowSentenceCount = 5
 const cowSentences = [
   "Cow is a domesticated animal.",
