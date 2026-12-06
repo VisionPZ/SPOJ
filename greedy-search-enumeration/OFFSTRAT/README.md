@@ -66,55 +66,88 @@ In the first sample test, the pass runs from `(0, 1)` to `(2, 1)`. The endpoint 
 
 ## Code
 
-**Input and helpers.** The scanner reads integers from one buffer, and each answer is queued.
+**Input and helpers.** One bulk read loads all of stdin; the scanner walks that buffer.
 
 ```nim
-const flushBlockBytes = 1 shl 17
 const emptyEdge = 0
+const firstDigitValue = 48
+const initialBufferBytes = 1 shl 20
 
-var inputData = ""
-var inputLine = ""
-while readLine(stdin, inputLine):
-  inputData.add inputLine
-  inputData.add '\n'
+var inputBuffer: ptr UncheckedArray[char]
+var inputLength = 0
+var fallbackInput = ""
 
-var scanPos = 0
+proc loadInput() =
+  var reportedSize: int64 = 0
+  try:
+    reportedSize = getFileSize(stdin)
+  except IOError:
+    reportedSize = 0
+  if reportedSize > 0:
+    let totalBytes = int(reportedSize)
+    inputBuffer = cast[ptr UncheckedArray[char]](alloc(totalBytes + 1))
+    var loadedBytes = 0
+    while loadedBytes < totalBytes:
+      let gotBytes = stdin.readBuffer(addr inputBuffer[loadedBytes], totalBytes - loadedBytes)
+      if gotBytes <= 0:
+        break
+      loadedBytes += gotBytes
+    inputBuffer[loadedBytes] = '\n'
+    inputLength = loadedBytes
+  else:
+    fallbackInput = newString(initialBufferBytes)
+    var loadedBytes = 0
+    while true:
+      if loadedBytes == fallbackInput.len:
+        fallbackInput.setLen(fallbackInput.len * 2)
+      let gotBytes = stdin.readBuffer(addr fallbackInput[loadedBytes], fallbackInput.len - loadedBytes)
+      if gotBytes <= 0:
+        break
+      loadedBytes += gotBytes
+    fallbackInput.setLen(loadedBytes + 1)
+    fallbackInput[loadedBytes] = '\n'
+    inputLength = loadedBytes
+    inputBuffer = cast[ptr UncheckedArray[char]](addr fallbackInput[0])
 
-proc nextInt(data: string, pos: var int): int =
-  while pos < data.len and (data[pos] < '0' or data[pos] > '9'):
-    pos += 1
+loadInput()
+
+var scanIndex = 0
+
+proc nextInt(): int =
+  var index = scanIndex
+  while index < inputLength and (inputBuffer[index] < '0' or inputBuffer[index] > '9'):
+    index += 1
   var value = 0
-  while pos < data.len and data[pos] >= '0' and data[pos] <= '9':
-    value = value * 10 + int(data[pos]) - 48
-    pos += 1
+  while true:
+    let digit = int(inputBuffer[index]) - firstDigitValue
+    if digit < 0 or digit > 9:
+      break
+    value = value * 10 + digit
+    index += 1
+  scanIndex = index
   return value
-
-var outputBuffer = ""
-
-proc appendOutput(text: string) =
-  outputBuffer.add text
-  if outputBuffer.len >= flushBlockBytes:
-    stdout.write outputBuffer
-    outputBuffer.setLen 0
 
 proc answerText(isStrong: bool): string =
   if isStrong:
     return "Yes"
   return "No"
+
+var outputBuffer = ""
 ```
 
 Blank lines need no special handling.
-The sentinel zero ends each reverse edge chain.
-The output buffer flushes only when full.
+A regular file reports its size, so one allocation holds every byte.
+A pipe falls back to a growing buffer, so both stdin shapes work.
+The sentinel newline stops the digit loop without a length test.
 
 **Read the passes.** Each pass is checked and stored in reverse form.
 
 ```nim
-let caseCount = nextInt(inputData, scanPos)
+let caseCount = nextInt()
 for caseNumber in 0 .. caseCount - 1:
-  let fieldWidth = nextInt(inputData, scanPos)
-  let fieldHeight = nextInt(inputData, scanPos)
-  let passCount = nextInt(inputData, scanPos)
+  let fieldWidth = nextInt()
+  let fieldHeight = nextInt()
+  let passCount = nextInt()
   let rowLength = fieldHeight + 1
   let siteCount = (fieldWidth + 1) * rowLength
   let goalSite = fieldWidth * rowLength + fieldHeight div 2
@@ -125,10 +158,10 @@ for caseNumber in 0 .. caseCount - 1:
   var isStrong = true
   var edgeIndex = 0
   for passNumber in 0 .. passCount - 1:
-    let startX = nextInt(inputData, scanPos)
-    let startY = nextInt(inputData, scanPos)
-    let endX = nextInt(inputData, scanPos)
-    let endY = nextInt(inputData, scanPos)
+    let startX = nextInt()
+    let startY = nextInt()
+    let endX = nextInt()
+    let endY = nextInt()
     if endX < startX:
       isStrong = false
     let startSite = startX * rowLength + startY
@@ -180,7 +213,7 @@ Unreachable positions stay false after the search ends.
       if usedSite[siteIndex] and not reachable[siteIndex]:
         isStrong = false
         break
-  appendOutput(answerText(isStrong))
+  outputBuffer.add answerText(isStrong)
   outputBuffer.add '\n'
 stdout.write outputBuffer
 outputBuffer.setLen 0
@@ -188,7 +221,7 @@ outputBuffer.setLen 0
 
 A failed monotonicity check skips the scan.
 One answer line is emitted per test.
-The final flush writes all buffered lines at once.
+One write sends every answer line at the end.
 
 ## Complexity
 
