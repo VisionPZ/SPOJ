@@ -1,3 +1,8 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
+import algorithm
+
 const flushBlockBytes = 1 shl 17
 
 var inputData = ""
@@ -25,76 +30,76 @@ proc appendOutput(text: string) =
     stdout.write outputBuffer
     outputBuffer.setLen 0
 
-var currentPadCount = 0
-var currentJumpDistance = 0
-var memoKeys = newSeq[string](0)
-var memoValues = newSeq[int](0)
+type
+  WaterState = tuple[water: int, swims: int]
 
-proc stateKey(stepIndex: int, gaps: seq[int], slacks: seq[int]): string =
-  result = $stepIndex
-  for gapValue in gaps:
-    result.add '|'
-    result.add $gapValue
-  for slackValue in slacks:
-    result.add '|'
-    result.add $slackValue
-
-proc fewestSwims(stepIndex: int, gaps: seq[int], slacks: seq[int]): int =
-  if stepIndex == currentPadCount + 1:
-    return 0
-  let key = stateKey(stepIndex, gaps, slacks)
-  for memoIndex in 0 .. memoKeys.len - 1:
-    if memoKeys[memoIndex] == key:
-      return memoValues[memoIndex]
-  var bestCost = 1 shl 29
-  let neededPull = gaps[stepIndex] - currentJumpDistance
-  if neededPull <= 0:
-    bestCost = fewestSwims(stepIndex + 1, gaps, slacks)
-  else:
-    bestCost = 1 + fewestSwims(stepIndex + 1, gaps, slacks)
-    var availablePull = 0
-    if stepIndex < currentPadCount:
-      for slackIndex in stepIndex + 1 .. currentPadCount:
-        availablePull = availablePull + slacks[slackIndex]
-    if neededPull <= availablePull:
-      var nextGaps = gaps
-      var nextSlacks = slacks
-      nextGaps[stepIndex] = nextGaps[stepIndex] - neededPull
-      var remainingPull = neededPull
-      var slackIndex = stepIndex + 1
-      while remainingPull > 0 and slackIndex <= currentPadCount:
-        let usedSlack = min(remainingPull, nextSlacks[slackIndex])
-        nextSlacks[slackIndex] = nextSlacks[slackIndex] - usedSlack
-        nextGaps[slackIndex] = nextGaps[slackIndex] + usedSlack
-        remainingPull = remainingPull - usedSlack
-        slackIndex += 1
-      let jumpCost = fewestSwims(stepIndex + 1, nextGaps, nextSlacks)
-      if jumpCost < bestCost:
-        bestCost = jumpCost
-  memoKeys.add key
-  memoValues.add bestCost
-  return bestCost
+proc compareWater(first, second: WaterState): int =
+  if first.water < second.water: return -1
+  if first.water > second.water: return 1
+  return 0
 
 let caseCount = nextInt(inputData, scanPos)
 for caseIndex in 1 .. caseCount:
   let padCount = nextInt(inputData, scanPos)
   let jumpDistance = nextInt(inputData, scanPos)
-  currentPadCount = padCount
-  currentJumpDistance = jumpDistance
   var positions = newSeq[int](padCount + 2)
   for positionIndex in 0 .. padCount + 1:
     positions[positionIndex] = nextInt(inputData, scanPos)
   var gaps = newSeq[int](padCount + 1)
-  var slacks = newSeq[int](padCount + 1)
+  var slack = newSeq[int](padCount + 1)
   for gapIndex in 0 .. padCount:
     gaps[gapIndex] = positions[gapIndex + 1] - positions[gapIndex]
   for ropeIndex in 0 .. padCount:
-    let ropeLength = nextInt(inputData, scanPos)
-    slacks[ropeIndex] = ropeLength - gaps[ropeIndex]
+    slack[ropeIndex] = nextInt(inputData, scanPos) - gaps[ropeIndex]
 
-  memoKeys = newSeq[string](0)
-  memoValues = newSeq[int](0)
-  let answer = fewestSwims(0, gaps, slacks)
+  var suffixSlack = newSeq[int](padCount + 2)
+  var suffixIndex = padCount
+  while suffixIndex >= 0:
+    suffixSlack[suffixIndex] = suffixSlack[suffixIndex + 1] + slack[suffixIndex]
+    suffixIndex -= 1
+
+  var frontier = newSeq[WaterState](1)
+  frontier[0] = (0, 0)
+  var candidates = newSeq[WaterState](0)
+  var gapIndex = 0
+  while gapIndex <= padCount:
+    candidates.setLen 0
+    let gapBase = gaps[gapIndex]
+    let gapSlack = slack[gapIndex]
+    for stateIndex in 0 .. frontier.len - 1:
+      let water = frontier[stateIndex].water
+      let swims = frontier[stateIndex].swims
+      let currentGap = gapBase + min(gapSlack, water)
+      let passWater = max(0, water - gapSlack)
+      if currentGap <= jumpDistance:
+        candidates.add((passWater, swims))
+      else:
+        candidates.add((passWater, swims + 1))
+        if gapIndex < padCount:
+          let pullAmount = currentGap - jumpDistance
+          let nextWater = water - (jumpDistance - gapBase)
+          if pullAmount <= suffixSlack[gapIndex + 1] - passWater:
+            candidates.add((nextWater, swims))
+    candidates.sort(compareWater)
+    var compacted = newSeq[WaterState](0)
+    var candidateIndex = 0
+    while candidateIndex < candidates.len:
+      let water = candidates[candidateIndex].water
+      var bestSwims = candidates[candidateIndex].swims
+      candidateIndex += 1
+      while candidateIndex < candidates.len and candidates[candidateIndex].water == water:
+        if candidates[candidateIndex].swims < bestSwims:
+          bestSwims = candidates[candidateIndex].swims
+        candidateIndex += 1
+      if compacted.len == 0 or bestSwims < compacted[compacted.len - 1].swims:
+        compacted.add((water, bestSwims))
+    frontier = compacted
+    gapIndex += 1
+
+  var answer = 1 shl 29
+  for stateIndex in 0 .. frontier.len - 1:
+    if frontier[stateIndex].swims < answer:
+      answer = frontier[stateIndex].swims
   appendOutput("Case " & $caseIndex & ": " & $answer)
   outputBuffer.add '\n'
 
