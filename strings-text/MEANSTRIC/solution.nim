@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 {.passL: "-lm".}
 
 const flushBlockBytes = 1 shl 17
