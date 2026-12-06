@@ -4,18 +4,18 @@
 
 ## Problem
 
-Given a star and two spheres in space, decide what kind of solar eclipse the first body casts on the second. The answer ranges from no eclipse through partial and total, with an extra flag telling whether the whole target is covered.
+A star and two spheres sit in space. The first sphere casts a shadow; decide whether the second sphere lands in the dark core (a total eclipse), in the lighter fringe (a partial eclipse), or in neither, and whether the whole second sphere is covered.
 
-Input consists of consecutive groups of three lines, each line holding `x y z r` for one body. The first line is the star, the second is the occluding body, and the third is the target. A line containing `-1` ends the input. Output one classification per test case.
+Input is a sequence of test cases. Each case is three lines, each line holding `x y z r` for one body: the star, the occluder, then the target. A line containing `-1` ends the input. Print one classification per case.
 
 | item | bound |
 |---|---|
-| radius r | 1 to 1000000 |
+| radius | 1 to 1000000 |
 | center coordinates | 0 to 1000000000 |
 | test cases | until the `-1` sentinel |
 | judge limit | 30000 ms, 1536 MB |
 
-The radii and coordinates drive the geometry; a two-body separation guarantee keeps boundaries stable.
+Bodies are at least 1 unit apart. Moving the target by 1 unit never changes the answer, so the judge cases stay away from every boundary.
 
 Sample input:
 
@@ -38,40 +38,44 @@ Entire total solar eclipse
 
 ## Idea
 
-Picture a flashlight shining past a ball onto a second ball, like a hand making a shadow puppet. The dark core is a cone that narrows to a point, and the fuzzy outer cone widens forever. We compare the target sphere with each cone by measuring the perpendicular distance from its center to the cone surface.
+Picture a lamp shining past a ball onto a second ball. The shadow is two cones around the line from the star to the occluder. The inner cone is the umbra; the outer cone is the penumbra.
 
-The algorithm builds the two shadow cones from the homothety centers of the star and occluder. It then uses point-to-line distance in the meridian plane to test whether the target sphere lies entirely inside a cone or only touches it.
+Both cones are tangent to the two spheres. That tangency fixes the slope: it is `(R ± r) / sqrt(d² - (R ± r)²)`, not `(R ± r) / d`. A point is inside a cone when its sideways distance from the axis is below the cone radius at its axial position. A sphere is entirely inside a cone when the perpendicular distance from its center to the cone surface is at least its radius. It touches the cone when that distance is at most its radius.
 
-A dense ray trace over many surface points would be slow and approximate; the distance test is exact and constant time.
+A surface sampler would miss a thin crossing. The tangent-line distance is exact and constant time.
 
 ## Why It Works
 
-1. The star-to-occluder axis gives an axial coordinate `t` and a sideways distance `r` for the target center.
-2. The penumbra boundary uses the internal homothety center and has radius `moonRadius + t * (rs + ra) / d`.
-3. The umbra boundary uses the external homothety center; it narrows when `rs > ra` and widens otherwise.
-4. In the meridian plane the cone surface is a line, so the signed distance from a point to that line is easy to compute.
-5. A sphere lies entirely inside a cone when that distance is at least its radius; it touches when the distance exceeds minus its radius.
+1. Put the axis along the star-to-occluder line. Let `d` be the center distance, `t` the target's axial position measured from the occluder, and `s` its sideways distance from the axis.
+2. The penumbra cone touches the star and the occluder on opposite sides. Its tangent slope is `(R + r) / sqrt(d² - (R + r)²)`. At axial position `t` its radius is `penumbraIntercept + penumbraSlope * t`, where `penumbraIntercept = r * d / sqrt(d² - (R + r)²)`.
+3. The umbra cone touches them on the same side. When `R > r` it narrows to an apex at `t = r * d / (R - r)`, and its radius is `umbraIntercept - umbraSlope * t`. When `R <= r` it widens, and its radius is `umbraIntercept + umbraSlope * t`.
+4. The tangent line does not pass through the occluder's equator. Its intercept is `r * d / sqrt(...)`, which is larger than `r` for close bodies. Replacing the square root with `d` overstates the cone angle when `d` is close to `R ± r`.
+5. In the meridian plane each cone is a line. The signed distance from `(t, s)` to the line is `(lineRadius - s) / sqrt(1 + slope²)`.
+6. A sphere of radius `q` is entirely inside a cone when its axial span stays inside the cone's legal range and the signed distance is at least `q`. It intersects the cone when the distance from its center to the truncated cone, including the apex and the base rim, is at most `q`.
 
 | term | meaning |
 |---|---|
 | `axialPosition` | target center distance behind the occluder along the axis |
 | `sidewaysDistance` | target center distance from the shadow axis |
+| `penumbraIntercept` | penumbra radius where the axial position is zero |
+| `penumbraSlope` | penumbra radius growth per axial unit |
 | `penumbraDistance` | signed distance to the penumbra surface |
+| `umbraIntercept` | umbra radius where the axial position is zero |
+| `umbraSlope` | umbra radius change per axial unit |
+| `umbraApex` | axial point where a narrowing umbra reaches zero radius |
 | `umbraDistance` | signed distance to the umbra surface |
-| `umbraApex` | point where the umbra narrows to zero, when it exists |
 
-For the first sample case, the umbra radius near Earth is about 0.6, smaller than the target radius 7. The sphere crosses the umbra surface, so the answer is a part total eclipse.
+For the first sample case, the centers give `d ≈ 157801`, `t ≈ 316.2`, and `s ≈ 2.00`. The penumbra slope is about `0.004449` and the umbra slope about `0.004423`, so the umbra radius at the target is about `0.601`. The target center is `1.403` outside the umbra line, less than its radius `7`, so the sphere crosses the umbra surface. The answer is `Part total solar eclipse`.
 
 ## Code
 
-**Input and vector tools.** The scanner reads signed integers, and simple helpers build the shadow axis.
+**Input and vector tools.** The scanner reads signed integers, and the helpers build the axis frame.
 
 ```nim
 import math
 
 const flushBlockBytes = 1 shl 17
 const geometryEpsilon = 1e-9
-const farDistanceValue = 1e30
 
 var inputData = ""
 var inputLine = ""
@@ -117,9 +121,46 @@ proc scaleVector(vectorValue: Point3, factor: float): Point3 =
 
 The minus branch recognizes the `-1` sentinel.
 Coordinates fit in double precision exactly.
-Vector helpers keep the cone formulas short.
+The vector helpers keep the cone formulas short.
 
-**Cone classification.** The two cone distances decide all five verdicts.
+**Distance helpers.** The two closest-point routines handle a cone that ends at an apex or a base rim.
+
+```nim
+proc distanceToSegment(pointX, pointY, firstX, firstY, secondX, secondY: float): float =
+  let edgeX = secondX - firstX
+  let edgeY = secondY - firstY
+  let offsetX = pointX - firstX
+  let offsetY = pointY - firstY
+  let projection = edgeX * offsetX + edgeY * offsetY
+  if projection <= 0.0:
+    return sqrt(offsetX * offsetX + offsetY * offsetY)
+  let edgeLengthSquared = edgeX * edgeX + edgeY * edgeY
+  if projection >= edgeLengthSquared:
+    let farX = pointX - secondX
+    let farY = pointY - secondY
+    return sqrt(farX * farX + farY * farY)
+  let ratio = projection / edgeLengthSquared
+  let nearX = pointX - (firstX + ratio * edgeX)
+  let nearY = pointY - (firstY + ratio * edgeY)
+  return sqrt(nearX * nearX + nearY * nearY)
+
+proc distanceToRay(pointX, pointY, originX, originY, directionX, directionY: float): float =
+  let offsetX = pointX - originX
+  let offsetY = pointY - originY
+  var ratio = (offsetX * directionX + offsetY * directionY) /
+              (directionX * directionX + directionY * directionY)
+  if ratio < 0.0:
+    ratio = 0.0
+  let nearX = pointX - (originX + ratio * directionX)
+  let nearY = pointY - (originY + ratio * directionY)
+  return sqrt(nearX * nearX + nearY * nearY)
+```
+
+The segment routine clamps the projection at both ends.
+The ray routine clamps the projection at its origin.
+Both return the Euclidean distance from a point in the meridian plane.
+
+**Cone classification.** The two tangent cones decide all five verdicts.
 
 ```nim
 proc classifyEclipse(starCenter: Point3, starRadius: float,
@@ -133,47 +174,93 @@ proc classifyEclipse(starCenter: Point3, starRadius: float,
   let sidewaysVector = subtractPoints(moonToPlanet, scaleVector(axisUnit, axialPosition))
   let sidewaysDistance = vectorLength(sidewaysVector)
 
-  let penumbraSlope = (starRadius + moonRadius) / centerDistance
-  let penumbraRadius = moonRadius + axialPosition * penumbraSlope
-  let penumbraInner = penumbraRadius - sidewaysDistance
-  let penumbraDistance = penumbraInner / sqrt(1.0 + penumbraSlope * penumbraSlope)
+  let penumbraSum = starRadius + moonRadius
+  let penumbraRoot = sqrt(centerDistance * centerDistance - penumbraSum * penumbraSum)
+  let penumbraSlope = penumbraSum / penumbraRoot
+  let penumbraIntercept = moonRadius * centerDistance / penumbraRoot
+  let penumbraLineY = penumbraIntercept + penumbraSlope * axialPosition
+  let penumbraDistance = (penumbraLineY - sidewaysDistance) /
+                         sqrt(1.0 + penumbraSlope * penumbraSlope)
 
-  var umbraSlope: float = 0.0
-  var umbraRadius: float = 0.0
-  var umbraApex = farDistanceValue
+  var umbraSlope = 0.0
+  var umbraIntercept = moonRadius
+  var umbraApex = 0.0
+  var umbraBounded = false
   if starRadius > moonRadius:
-    umbraSlope = -(starRadius - moonRadius) / centerDistance
-    umbraApex = moonRadius * centerDistance / (starRadius - moonRadius)
-    umbraRadius = moonRadius + umbraSlope * axialPosition
+    let radiusGap = starRadius - moonRadius
+    let umbraRoot = sqrt(centerDistance * centerDistance - radiusGap * radiusGap)
+    umbraSlope = radiusGap / umbraRoot
+    umbraIntercept = moonRadius * centerDistance / umbraRoot
+    umbraApex = moonRadius * centerDistance / radiusGap
+    umbraBounded = true
+  elif starRadius < moonRadius:
+    let radiusGap = moonRadius - starRadius
+    let umbraRoot = sqrt(centerDistance * centerDistance - radiusGap * radiusGap)
+    umbraSlope = radiusGap / umbraRoot
+    umbraIntercept = moonRadius * centerDistance / umbraRoot
   else:
-    umbraSlope = (moonRadius - starRadius) / centerDistance
-    umbraRadius = moonRadius + umbraSlope * axialPosition
-  let umbraInner = umbraRadius - sidewaysDistance
-  let umbraDistance = umbraInner / sqrt(1.0 + umbraSlope * umbraSlope)
+    umbraSlope = 0.0
+    umbraIntercept = moonRadius
 
-  let behindMoon = axialPosition + planetRadius > geometryEpsilon
-  let clearOfMoon = axialPosition - planetRadius > -geometryEpsilon
-  var beforeApexForEntire = true
-  var beforeApexForIntersection = true
-  if umbraApex < 1e29:
-    if axialPosition + planetRadius > umbraApex + geometryEpsilon:
-      beforeApexForEntire = false
-    if axialPosition - planetRadius >= umbraApex + geometryEpsilon:
-      beforeApexForIntersection = false
+  var umbraLineY = umbraIntercept + umbraSlope * axialPosition
+  if umbraBounded:
+    umbraLineY = umbraIntercept - umbraSlope * axialPosition
+  let umbraDistance = (umbraLineY - sidewaysDistance) /
+                      sqrt(1.0 + umbraSlope * umbraSlope)
 
-  if behindMoon and clearOfMoon and beforeApexForEntire and umbraDistance >= planetRadius - geometryEpsilon:
+  var entireTotal = axialPosition - planetRadius > -geometryEpsilon
+  if umbraDistance < planetRadius - geometryEpsilon:
+    entireTotal = false
+  if umbraBounded and umbraApex - axialPosition < planetRadius - geometryEpsilon:
+    entireTotal = false
+  if entireTotal:
     return "Entire total solar eclipse"
-  if behindMoon and beforeApexForIntersection and umbraDistance > -planetRadius - geometryEpsilon:
+
+  var insideUmbra = axialPosition >= -geometryEpsilon and
+                    sidewaysDistance <= umbraLineY + geometryEpsilon
+  if umbraBounded and axialPosition > umbraApex + geometryEpsilon:
+    insideUmbra = false
+  var partTotal = insideUmbra
+  if not partTotal:
+    var nearest = distanceToSegment(axialPosition, sidewaysDistance,
+                                    0.0, 0.0, 0.0, umbraIntercept)
+    var lateralDistance: float
+    if umbraBounded:
+      lateralDistance = distanceToSegment(axialPosition, sidewaysDistance,
+                                          0.0, umbraIntercept, umbraApex, 0.0)
+    else:
+      lateralDistance = distanceToRay(axialPosition, sidewaysDistance,
+                                      0.0, umbraIntercept, 1.0, umbraSlope)
+    if lateralDistance < nearest:
+      nearest = lateralDistance
+    partTotal = nearest <= planetRadius + geometryEpsilon
+  if partTotal:
     return "Part total solar eclipse"
-  if behindMoon and clearOfMoon and penumbraDistance >= planetRadius - geometryEpsilon:
+
+  var entirePartial = axialPosition - planetRadius > -geometryEpsilon
+  if penumbraDistance < planetRadius - geometryEpsilon:
+    entirePartial = false
+  if entirePartial:
     return "Entire partial solar eclipse"
-  if behindMoon and penumbraDistance > -planetRadius - geometryEpsilon:
+
+  var insidePenumbra = axialPosition >= -geometryEpsilon and
+                       sidewaysDistance <= penumbraLineY + geometryEpsilon
+  var partPartial = insidePenumbra
+  if not partPartial:
+    var nearest = distanceToSegment(axialPosition, sidewaysDistance,
+                                    0.0, 0.0, 0.0, penumbraIntercept)
+    let lateralDistance = distanceToRay(axialPosition, sidewaysDistance,
+                                        0.0, penumbraIntercept, 1.0, penumbraSlope)
+    if lateralDistance < nearest:
+      nearest = lateralDistance
+    partPartial = nearest <= planetRadius + geometryEpsilon
+  if partPartial:
     return "Part partial solar eclipse"
   return "No solar eclipse"
 ```
 
-The penumbra radius includes the occluder radius at its mouth.
-The umbra apex check is stricter for an entire eclipse.
+The intercept and slope come from the tangent line, not from the equator.
+The apex check is strict for an entire eclipse.
 A total verdict wins over a partial verdict when both are possible.
 
 **Driver.** Each group of three lines produces one line of output.
@@ -212,7 +299,6 @@ while true:
   outputBuffer.add '\n'
 
 stdout.write outputBuffer
-outputBuffer.setLen 0
 ```
 
 The loop stops at the sentinel.
@@ -225,15 +311,15 @@ Each test case uses a constant amount of arithmetic.
 
 | phase | time | space |
 |---|---|---|
-| input read | one pass over all lines | one input string |
-| cone construction | a few vector operations | fixed-size vectors |
-| classification | two distance tests | block buffer |
+| input read | one pass over all input | one input string |
+| cone construction | a few square roots | fixed-size numbers |
+| classification | a constant number of distance tests | block buffer |
 
 The number of test cases is the only scaling factor.
 
 | measure | Big O |
 |---|---|
 | time | O(1) per test case |
-| space | O(1) beyond the input buffer |
+| space | O(1) beyond the input and output buffers |
 
-A sampled ray trace would spend many steps per case and still approximate the boundary.
+A surface sampler would spend many steps per case and still miss thin crossings.

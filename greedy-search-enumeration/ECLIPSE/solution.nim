@@ -1,8 +1,10 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 import math
 
 const flushBlockBytes = 1 shl 17
 const geometryEpsilon = 1e-9
-const farDistanceValue = 1e30
 
 var inputData = ""
 var inputLine = ""
@@ -45,6 +47,35 @@ proc scaleVector(vectorValue: Point3, factor: float): Point3 =
           yPos: vectorValue.yPos * factor,
           zPos: vectorValue.zPos * factor)
 
+proc distanceToSegment(pointX, pointY, firstX, firstY, secondX, secondY: float): float =
+  let edgeX = secondX - firstX
+  let edgeY = secondY - firstY
+  let offsetX = pointX - firstX
+  let offsetY = pointY - firstY
+  let projection = edgeX * offsetX + edgeY * offsetY
+  if projection <= 0.0:
+    return sqrt(offsetX * offsetX + offsetY * offsetY)
+  let edgeLengthSquared = edgeX * edgeX + edgeY * edgeY
+  if projection >= edgeLengthSquared:
+    let farX = pointX - secondX
+    let farY = pointY - secondY
+    return sqrt(farX * farX + farY * farY)
+  let ratio = projection / edgeLengthSquared
+  let nearX = pointX - (firstX + ratio * edgeX)
+  let nearY = pointY - (firstY + ratio * edgeY)
+  return sqrt(nearX * nearX + nearY * nearY)
+
+proc distanceToRay(pointX, pointY, originX, originY, directionX, directionY: float): float =
+  let offsetX = pointX - originX
+  let offsetY = pointY - originY
+  var ratio = (offsetX * directionX + offsetY * directionY) /
+              (directionX * directionX + directionY * directionY)
+  if ratio < 0.0:
+    ratio = 0.0
+  let nearX = pointX - (originX + ratio * directionX)
+  let nearY = pointY - (originY + ratio * directionY)
+  return sqrt(nearX * nearX + nearY * nearY)
+
 proc classifyEclipse(starCenter: Point3, starRadius: float,
                      moonCenter: Point3, moonRadius: float,
                      planetCenter: Point3, planetRadius: float): string =
@@ -56,41 +87,87 @@ proc classifyEclipse(starCenter: Point3, starRadius: float,
   let sidewaysVector = subtractPoints(moonToPlanet, scaleVector(axisUnit, axialPosition))
   let sidewaysDistance = vectorLength(sidewaysVector)
 
-  let penumbraSlope = (starRadius + moonRadius) / centerDistance
-  let penumbraRadius = moonRadius + axialPosition * penumbraSlope
-  let penumbraInner = penumbraRadius - sidewaysDistance
-  let penumbraDistance = penumbraInner / sqrt(1.0 + penumbraSlope * penumbraSlope)
+  let penumbraSum = starRadius + moonRadius
+  let penumbraRoot = sqrt(centerDistance * centerDistance - penumbraSum * penumbraSum)
+  let penumbraSlope = penumbraSum / penumbraRoot
+  let penumbraIntercept = moonRadius * centerDistance / penumbraRoot
+  let penumbraLineY = penumbraIntercept + penumbraSlope * axialPosition
+  let penumbraDistance = (penumbraLineY - sidewaysDistance) /
+                         sqrt(1.0 + penumbraSlope * penumbraSlope)
 
-  var umbraSlope: float = 0.0
-  var umbraRadius: float = 0.0
-  var umbraApex = farDistanceValue
+  var umbraSlope = 0.0
+  var umbraIntercept = moonRadius
+  var umbraApex = 0.0
+  var umbraBounded = false
   if starRadius > moonRadius:
-    umbraSlope = -(starRadius - moonRadius) / centerDistance
-    umbraApex = moonRadius * centerDistance / (starRadius - moonRadius)
-    umbraRadius = moonRadius + umbraSlope * axialPosition
+    let radiusGap = starRadius - moonRadius
+    let umbraRoot = sqrt(centerDistance * centerDistance - radiusGap * radiusGap)
+    umbraSlope = radiusGap / umbraRoot
+    umbraIntercept = moonRadius * centerDistance / umbraRoot
+    umbraApex = moonRadius * centerDistance / radiusGap
+    umbraBounded = true
+  elif starRadius < moonRadius:
+    let radiusGap = moonRadius - starRadius
+    let umbraRoot = sqrt(centerDistance * centerDistance - radiusGap * radiusGap)
+    umbraSlope = radiusGap / umbraRoot
+    umbraIntercept = moonRadius * centerDistance / umbraRoot
   else:
-    umbraSlope = (moonRadius - starRadius) / centerDistance
-    umbraRadius = moonRadius + umbraSlope * axialPosition
-  let umbraInner = umbraRadius - sidewaysDistance
-  let umbraDistance = umbraInner / sqrt(1.0 + umbraSlope * umbraSlope)
+    umbraSlope = 0.0
+    umbraIntercept = moonRadius
 
-  let behindMoon = axialPosition + planetRadius > geometryEpsilon
-  let clearOfMoon = axialPosition - planetRadius > -geometryEpsilon
-  var beforeApexForEntire = true
-  var beforeApexForIntersection = true
-  if umbraApex < 1e29:
-    if axialPosition + planetRadius > umbraApex + geometryEpsilon:
-      beforeApexForEntire = false
-    if axialPosition - planetRadius >= umbraApex + geometryEpsilon:
-      beforeApexForIntersection = false
+  var umbraLineY = umbraIntercept + umbraSlope * axialPosition
+  if umbraBounded:
+    umbraLineY = umbraIntercept - umbraSlope * axialPosition
+  let umbraDistance = (umbraLineY - sidewaysDistance) /
+                      sqrt(1.0 + umbraSlope * umbraSlope)
 
-  if behindMoon and clearOfMoon and beforeApexForEntire and umbraDistance >= planetRadius - geometryEpsilon:
+  var entireTotal = axialPosition - planetRadius > -geometryEpsilon
+  if umbraDistance < planetRadius - geometryEpsilon:
+    entireTotal = false
+  if umbraBounded and umbraApex - axialPosition < planetRadius - geometryEpsilon:
+    entireTotal = false
+  if entireTotal:
     return "Entire total solar eclipse"
-  if behindMoon and beforeApexForIntersection and umbraDistance > -planetRadius - geometryEpsilon:
+
+  var insideUmbra = axialPosition >= -geometryEpsilon and
+                    sidewaysDistance <= umbraLineY + geometryEpsilon
+  if umbraBounded and axialPosition > umbraApex + geometryEpsilon:
+    insideUmbra = false
+  var partTotal = insideUmbra
+  if not partTotal:
+    var nearest = distanceToSegment(axialPosition, sidewaysDistance,
+                                    0.0, 0.0, 0.0, umbraIntercept)
+    var lateralDistance: float
+    if umbraBounded:
+      lateralDistance = distanceToSegment(axialPosition, sidewaysDistance,
+                                          0.0, umbraIntercept, umbraApex, 0.0)
+    else:
+      lateralDistance = distanceToRay(axialPosition, sidewaysDistance,
+                                      0.0, umbraIntercept, 1.0, umbraSlope)
+    if lateralDistance < nearest:
+      nearest = lateralDistance
+    partTotal = nearest <= planetRadius + geometryEpsilon
+  if partTotal:
     return "Part total solar eclipse"
-  if behindMoon and clearOfMoon and penumbraDistance >= planetRadius - geometryEpsilon:
+
+  var entirePartial = axialPosition - planetRadius > -geometryEpsilon
+  if penumbraDistance < planetRadius - geometryEpsilon:
+    entirePartial = false
+  if entirePartial:
     return "Entire partial solar eclipse"
-  if behindMoon and penumbraDistance > -planetRadius - geometryEpsilon:
+
+  var insidePenumbra = axialPosition >= -geometryEpsilon and
+                       sidewaysDistance <= penumbraLineY + geometryEpsilon
+  var partPartial = insidePenumbra
+  if not partPartial:
+    var nearest = distanceToSegment(axialPosition, sidewaysDistance,
+                                    0.0, 0.0, 0.0, penumbraIntercept)
+    let lateralDistance = distanceToRay(axialPosition, sidewaysDistance,
+                                        0.0, penumbraIntercept, 1.0, penumbraSlope)
+    if lateralDistance < nearest:
+      nearest = lateralDistance
+    partPartial = nearest <= planetRadius + geometryEpsilon
+  if partPartial:
     return "Part partial solar eclipse"
   return "No solar eclipse"
 
