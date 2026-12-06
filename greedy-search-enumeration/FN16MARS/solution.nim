@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const flushBlockBytes = 1 shl 17
 
 var inputData = ""
@@ -86,22 +89,20 @@ while hasMoreData(inputData, scanPos):
   var currentPriorities = newSeq[int](taskCount)
   var runningTasks = newSeq[bool](taskCount)
   var blockedTasks = newSeq[bool](taskCount)
-  var clockValue = 0
+  var blockers = newSeq[seq[int]](taskCount)
   for taskIndex in 0 .. taskCount - 1:
-    if startTimes[taskIndex] < clockValue:
-      clockValue = startTimes[taskIndex]
+    blockers[taskIndex] = @[]
+  var clockValue = 0
   var remainingTasks = taskCount
   while remainingTasks > 0:
     for taskIndex in 0 .. taskCount - 1:
       runningTasks[taskIndex] = not completedTasks[taskIndex] and
-        startTimes[taskIndex] <= clockValue and
-        instructionPositions[taskIndex] < instructionKinds[taskIndex].len
+        startTimes[taskIndex] <= clockValue
       currentPriorities[taskIndex] = basePriorities[taskIndex]
-    var changed = true
-    var passCount = 0
-    while changed and passCount <= taskCount:
-      changed = false
-      passCount += 1
+    while true:
+      for taskIndex in 0 .. taskCount - 1:
+        blockedTasks[taskIndex] = false
+        blockers[taskIndex].setLen 0
       for taskIndex in 0 .. taskCount - 1:
         if not runningTasks[taskIndex]:
           continue
@@ -109,37 +110,29 @@ while hasMoreData(inputData, scanPos):
         if instructionKinds[taskIndex][position] != 'L':
           continue
         let requestedResource = instructionArguments[taskIndex][position]
-        var inheritedPriority = basePriorities[taskIndex]
-        if resourceOwners[requestedResource] != -1:
-          let blocker = resourceOwners[requestedResource]
-          if currentPriorities[blocker] > inheritedPriority:
-            inheritedPriority = currentPriorities[blocker]
-        for ownedResource in 1 .. resourceCount:
-          let blocker = resourceOwners[ownedResource]
-          if blocker != -1 and blocker != taskIndex and
-             priorityCeilings[ownedResource] >= currentPriorities[taskIndex] and
-             currentPriorities[blocker] > inheritedPriority:
-            inheritedPriority = currentPriorities[blocker]
-        if inheritedPriority > currentPriorities[taskIndex]:
-          currentPriorities[taskIndex] = inheritedPriority
-          changed = true
-    for taskIndex in 0 .. taskCount - 1:
-      blockedTasks[taskIndex] = false
-      if not runningTasks[taskIndex]:
-        continue
-      let position = instructionPositions[taskIndex]
-      if instructionKinds[taskIndex][position] != 'L':
-        continue
-      let requestedResource = instructionArguments[taskIndex][position]
-      if resourceOwners[requestedResource] != -1:
-        blockedTasks[taskIndex] = true
-        continue
-      for ownedResource in 1 .. resourceCount:
-        let blocker = resourceOwners[ownedResource]
-        if blocker != -1 and blocker != taskIndex and
-           priorityCeilings[ownedResource] >= currentPriorities[taskIndex]:
-          blockedTasks[taskIndex] = true
-          break
+        for resourceIndex in 1 .. resourceCount:
+          let owner = resourceOwners[resourceIndex]
+          if owner != -1 and owner != taskIndex and
+             (resourceIndex == requestedResource or
+              priorityCeilings[resourceIndex] >= currentPriorities[taskIndex]):
+            blockedTasks[taskIndex] = true
+            var present = false
+            for existing in blockers[taskIndex]:
+              if existing == owner:
+                present = true
+                break
+            if not present:
+              blockers[taskIndex].add owner
+      var raised = false
+      for taskIndex in 0 .. taskCount - 1:
+        if not blockedTasks[taskIndex]:
+          continue
+        for blocker in blockers[taskIndex]:
+          if currentPriorities[taskIndex] > currentPriorities[blocker]:
+            currentPriorities[blocker] = currentPriorities[taskIndex]
+            raised = true
+      if not raised:
+        break
     var selectedTask = -1
     for taskIndex in 0 .. taskCount - 1:
       if runningTasks[taskIndex] and not blockedTasks[taskIndex]:
@@ -166,10 +159,8 @@ while hasMoreData(inputData, scanPos):
       completionTimes[selectedTask] = clockValue
       remainingTasks -= 1
   for taskIndex in 0 .. taskCount - 1:
-    if taskIndex > 0:
-      appendOutput(" ")
     appendOutput($completionTimes[taskIndex])
-  appendOutput("\n")
+    outputBuffer.add '\n'
 
 stdout.write outputBuffer
 outputBuffer.setLen 0
