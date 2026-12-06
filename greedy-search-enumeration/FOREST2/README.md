@@ -58,7 +58,7 @@ Each test scans the current union once, so a case costs O(n^2). Testing every ra
 
 1. A circle at distance `d` with radius `r` covers directions within `arcsin(r / d)` of its center bearing.
 2. A ray from the origin meets a circle exactly when its direction lies in that circle's direction interval.
-3. Processing trees by increasing center distance puts every possible blocker before the tree it blocks.
+3. Processing trees by increasing squared tangent distance `d^2 - r^2` puts every possible blocker before the tree it blocks, because every ray hits a circle between `d - r` and `sqrt(d^2 - r^2)` on entry and exits past `sqrt(d^2 - r^2)`.
 4. A tree is visible when its direction interval has a part outside the union of earlier intervals.
 5. The reported distance is `d - r`, the length from the origin to the closest border point.
 
@@ -66,7 +66,7 @@ The main terms:
 
 | term | meaning |
 |---|---|
-| `centerDistance` | distance from the origin to the circle center |
+| `tangentDistanceSq` | squared tangent length `x^2 + y^2 - r^2`, the valid occlusion order |
 | `halfAngle` | angular half width of the circle as seen from the origin |
 | `coveredAngles` | sorted merged intervals of directions blocked by nearer trees |
 | `nearestDistance` | center distance minus radius, the value printed for a visible tree |
@@ -181,16 +181,21 @@ while true:
     break
   var trees = newSeq[TreeInfo](treeCount)
   for treeIndex in 0 .. treeCount - 1:
-    let centerX = float(nextInt(inputData, scanPos))
-    let centerY = float(nextInt(inputData, scanPos))
-    let radius = float(nextInt(inputData, scanPos))
+    let rawX = nextInt(inputData, scanPos)
+    let rawY = nextInt(inputData, scanPos)
+    let rawR = nextInt(inputData, scanPos)
+    let centerX = float(rawX)
+    let centerY = float(rawY)
+    let radius = float(rawR)
     let distanceSquared = centerX * centerX + centerY * centerY
     let centerDistance = sqrt(distanceSquared)
     var rayAngle = arctan2(centerY, centerX)
     if rayAngle < 0.0:
       rayAngle += fullTurn
     let halfAngle = arcsin(radius / centerDistance)
-    trees[treeIndex].centerDistance = centerDistance
+    trees[treeIndex].tangentDistanceSq = int64(rawX) * int64(rawX) +
+                                         int64(rawY) * int64(rawY) -
+                                         int64(rawR) * int64(rawR)
     trees[treeIndex].rayAngle = rayAngle
     trees[treeIndex].halfAngle = halfAngle
     trees[treeIndex].nearestDistance = centerDistance - radius
@@ -199,7 +204,7 @@ while true:
   while sortIndex < treeCount:
     let currentTree = trees[sortIndex]
     var previousIndex = sortIndex - 1
-    while previousIndex >= 0 and trees[previousIndex].centerDistance > currentTree.centerDistance:
+    while previousIndex >= 0 and trees[previousIndex].tangentDistanceSq > currentTree.tangentDistanceSq:
       trees[previousIndex + 1] = trees[previousIndex]
       previousIndex -= 1
     trees[previousIndex + 1] = currentTree
@@ -238,7 +243,7 @@ stdout.write outputBuffer
 outputBuffer.setLen 0
 ```
 
-The insertion sort uses center distance as its key.
+The insertion sort uses squared tangent distance as its key.
 Wrapped intervals are split at angle zero before testing and insertion.
 The scaled integer produces exactly three fractional digits.
 
