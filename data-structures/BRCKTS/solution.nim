@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const
   spaceCode = 32
   firstDigitCode = 48
