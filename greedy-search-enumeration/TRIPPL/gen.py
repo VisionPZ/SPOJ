@@ -1,19 +1,15 @@
 #!/usr/bin/env python3
-"""Test-data generator and statement-derived oracle for TRIPPL.
-
-The rendered statement collapses the sample's whitespace onto one line.
-The logical sample holds three test cases with three, four and five teams.
-The oracle uses separate parity formulas verified by exhaustive search.
-The solution instead derives the answer from the minimising win distribution.
-"""
 import random
 import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-
-SAMPLE_INPUT = "3\n3\n4\n5\n"
-SAMPLE_OUTPUT = "1\n2\n5\n"
+REPO_ROOT = ROOT.parent.parent
+for candidate in (REPO_ROOT / "skills" / "spoj" / "tools", REPO_ROOT / "bin"):
+    if (candidate / "spoj_hardcases.py").exists():
+        sys.path.insert(0, str(candidate))
+        break
+from spoj_hardcases import Suite
 
 
 def choose_two(value):
@@ -24,19 +20,22 @@ def choose_three(value):
     return value * (value - 1) * (value - 2) // 6
 
 
-def parity_answer(team_count):
-    if team_count < 3:
-        return 0
-    total = choose_three(team_count)
-    if team_count % 2 == 1:
-        degree = (team_count - 1) // 2
-        return total - team_count * choose_two(degree)
-    degree = team_count // 2
-    return total - (team_count // 2) * (
-        choose_two(degree) + choose_two(degree - 1))
+def count_cycles(wins):
+    team_count = len(wins)
+    cyclic = 0
+    for first in range(team_count):
+        for second in range(first + 1, team_count):
+            for third in range(second + 1, team_count):
+                if wins[first][second] and wins[second][third] and wins[third][first]:
+                    cyclic += 1
+                elif wins[second][first] and wins[third][second] and wins[first][third]:
+                    cyclic += 1
+    return cyclic
 
 
 def brute_answer(team_count):
+    if team_count < 3:
+        return 0
     pairs = [(first, second) for first in range(team_count)
              for second in range(first + 1, team_count)]
     best = 0
@@ -47,57 +46,198 @@ def brute_answer(team_count):
                 wins[first][second] = True
             else:
                 wins[second][first] = True
-        cyclic = 0
-        for first in range(team_count):
-            for second in range(first + 1, team_count):
-                for third in range(second + 1, team_count):
-                    forward = (wins[first][second] and wins[second][third]
-                               and wins[third][first])
-                    backward = (wins[second][first] and wins[third][second]
-                                and wins[first][third])
-                    if forward or backward:
-                        cyclic += 1
+        cyclic = count_cycles(wins)
         if cyclic > best:
             best = cyclic
     return best
 
 
+def carousel(team_count):
+    wins = [[False] * team_count for _ in range(team_count)]
+    half = team_count // 2
+    if team_count % 2 == 1:
+        for vertex in range(team_count):
+            for step in range(1, half + 1):
+                wins[vertex][(vertex + step) % team_count] = True
+        return wins
+    for vertex in range(team_count):
+        for step in range(1, half):
+            wins[vertex][(vertex + step) % team_count] = True
+    for vertex in range(half):
+        if vertex % 2 == 0:
+            wins[vertex][vertex + half] = True
+        else:
+            wins[vertex + half][vertex] = True
+    return wins
+
+
+def closed_answer(team_count):
+    if team_count < 3:
+        return 0
+    if team_count % 2 == 1:
+        return team_count * (team_count - 1) * (team_count + 1) // 24
+    return team_count * (team_count - 2) * (team_count + 2) // 24
+
+
+BRUTE_TABLE = {team_count: brute_answer(team_count) for team_count in range(7)}
+
+
+def answer(team_count):
+    if team_count in BRUTE_TABLE:
+        return BRUTE_TABLE[team_count]
+    return closed_answer(team_count)
+
+
 def oracle(text):
     values = [int(token) for token in text.split()]
+    if not values:
+        return ""
     case_count = values[0]
-    return "".join(str(parity_answer(values[index + 1])) + "\n"
-                   for index in range(case_count))
+    answers = []
+    for index in range(case_count):
+        value = values[index + 1] if index + 1 < len(values) else 0
+        answers.append(str(answer(value)))
+    return "".join(line + "\n" for line in answers)
 
 
-def write(name, counts):
-    input_text = (str(len(counts)) + "\n" +
-                  "".join(str(value) + "\n" for value in counts))
-    (ROOT / "in" / f"{name}.txt").write_text(input_text)
-    (ROOT / "out" / f"{name}.out").write_text(oracle(input_text))
+def case_text(counts):
+    return str(len(counts)) + "\n" + "".join(str(value) + "\n" for value in counts)
 
 
-assert oracle(SAMPLE_INPUT) == SAMPLE_OUTPUT
-assert SAMPLE_OUTPUT == "1\n2\n5\n"
-assert "".join(SAMPLE_INPUT.split()) == "3345"
-for small_count in range(1, 6):
-    assert brute_answer(small_count) == parity_answer(small_count)
-assert parity_answer(3) == 1 and parity_answer(4) == 2
-assert parity_answer(5) == 5 and parity_answer(6) == 8
+assert oracle("3\n3\n4\n5\n") == "1\n2\n5\n"
+assert [answer(value) for value in range(10)] == [0, 0, 0, 1, 2, 5, 8, 14, 20, 30]
+assert answer(1000000) == 41666666666500000
+assert answer(999999) == 41666541666750000
+assert answer(999998) == 41666416667000000
+assert closed_answer(8) == 20
+for team_count in range(7):
+    assert BRUTE_TABLE[team_count] == closed_answer(team_count)
+for team_count in range(3, 41):
+    assert count_cycles(carousel(team_count)) == answer(team_count)
+
+suite = Suite("TRIPPL", oracle, ROOT)
+suite.sample("""3
+3
+4
+5
+""")
+suite.add_many("02_tiny", [
+    case_text([]),
+    case_text([0, 1, 2]),
+    case_text([2, 2, 2]),
+    case_text([3, 2, 1]),
+    case_text([3, 0, 3]),
+    case_text([1, 1, 1, 1]),
+    case_text([0] * 5),
+])
+suite.add_many("03_boundary", [
+    case_text([17]),
+    case_text(list(range(18))),
+    case_text([4, 5, 6, 7, 8, 9, 10]),
+    case_text([1, 1000000]),
+    case_text([1000000, 999999]),
+    case_text([999998, 999997]),
+    case_text([0] * 100000),
+    case_text([3] * 100000),
+    case_text([1000000] * 1000),
+])
+ascending = list(range(1, 201))
+descending = list(range(200, 0, -1))
+duplicates = [7] * 50 + [8] * 50 + [9] * 50 + [10] * 50
+alternating = [1 if index % 2 == 0 else 1000000 for index in range(200)]
+clustered = [3] * 100 + [1000000] * 100
+powers = [1 << shift for shift in range(20)]
+triangular = [value * (value + 1) // 2 for value in range(1, 200)
+              if value * (value + 1) // 2 <= 1000000]
+evens = list(range(2, 402, 2))
+odds = list(range(1, 401, 2))
+suite.add_many("04_structured", [
+    case_text(ascending),
+    case_text(descending),
+    case_text([1000000] * 200),
+    case_text(duplicates),
+    case_text(alternating),
+    case_text(clustered),
+    case_text(powers),
+    case_text(triangular),
+    case_text(evens),
+    case_text(odds),
+])
+parity_trap = list(range(8, 31, 2))
+even_run = list(range(8, 2001, 2))
+suite.add_many("05_adversarial", [
+    case_text(parity_trap),
+    case_text(even_run),
+    case_text([1000000, 999998, 999996, 999994]),
+    case_text([8, 999999, 10, 1000000, 12, 999998]),
+    case_text([3, 4, 5, 6, 7, 8, 9, 10]),
+])
 
 
-def build():
-    write("2_edges", [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10])
-    write("3_wide", [1000000, 999999, 1000000, 1, 2, 999998, 3])
-    random.seed(2026)
-    write("4_random", [random.randint(1, 1000000) for _ in range(3000)])
-    write("5_io", [1000000 if index % 2 == 0 else 999999
-                   for index in range(100000)])
+def random_block(rng, count):
+    counts = []
+    for index in range(count):
+        mode = index % 4
+        if mode == 0:
+            counts.append(rng.randint(0, 1000000))
+        elif mode == 1:
+            counts.append(rng.randint(0, 20))
+        elif mode == 2:
+            counts.append(rng.randrange(0, 1000001, 2))
+        else:
+            counts.append(rng.randrange(1, 1000001, 2))
+    return case_text(counts)
+
+
+suite.random_cases(random_block, seeds=16, per_seed=200)
+
+
+def exhaustive_blocks():
+    for value in range(17):
+        yield "single_" + str(value), case_text([value])
+    for first in range(8):
+        for second in range(8):
+            yield "pair_" + str(first) + "_" + str(second), case_text([first, second])
+    yield "ascending", case_text(list(range(17)))
+
+
+suite.exhaustive_cases(exhaustive_blocks)
+suite.add("08_max_input", "max_cases_max_teams", case_text([1000000] * 100000))
+suite.add("09_max_output", "max_cases_near_max_teams", case_text([999999] * 100000))
+suite.add_many("10_format", [
+    "3\r\n3\r\n4\r\n5\r\n",
+    "3\n3 4 5\n",
+    "3\n 3\n4\n5 \n",
+    "3\n\n3\n\n4\n\n5\n\n",
+    "3\t3\t4\t5\n",
+    "3\n3\n4\n6",
+    "3\r\n3 4 5\r\n",
+    "  3  \n  3  4  5  \n",
+])
+suite.add_many("11_state", [
+    case_text([7] * 1000),
+    case_text([8] * 1000),
+    case_text([7, 8] * 500),
+    case_text([3, 4, 5, 6, 7, 8, 9, 10] * 125),
+    case_text([1000000, 0] * 500),
+    case_text([999999, 1000000, 1] * 333),
+])
+suite.add_many("12_numeric", [
+    case_text([1000000]),
+    case_text([999999]),
+    case_text([999998]),
+    case_text([999983]),
+    case_text([524288]),
+    case_text([65536]),
+    case_text([1000000, 500000]),
+    case_text([999999, 500001, 1]),
+    case_text([999998, 500000, 2]),
+    case_text([3, 1000000, 4, 999999]),
+])
 
 
 def trace_example():
     for team_count in [3, 4, 5, 6]:
-        if team_count < 3:
-            continue
         degree_sum = team_count * (team_count - 1) // 2
         base = degree_sum // team_count
         extra = degree_sum % team_count
@@ -111,7 +251,5 @@ def trace_example():
 if "--trace" in sys.argv:
     trace_example()
 else:
-    (ROOT / "in").mkdir(exist_ok=True)
-    (ROOT / "out").mkdir(exist_ok=True)
-    write("1_sample", [3, 4, 5])
-    build()
+    report = suite.write()
+    print(f"{report['case_count']} cases across {len(set(c['class'] for c in report['cases']))} classes")

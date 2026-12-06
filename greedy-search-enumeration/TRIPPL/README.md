@@ -12,7 +12,8 @@ Print one maximum per case, on its own line.
 | Test cases | T ≤ 100000 |
 | Teams per case | n ≤ 1000000 |
 | Time limit | 1000 ms |
-| Memory | not stated |
+| Memory | 1536 MB |
+| Source limit | 50000 B |
 
 Two formulas settle each case in constant time.
 
