@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 import algorithm
 
 const flushBlockBytes = 1 shl 17
@@ -146,7 +149,7 @@ proc collectComponent(startNode: int): seq[int] =
 proc findCentroid(componentNodes: seq[int]): int =
   for nodeIndex in componentNodes:
     subtreeSize[nodeIndex] = 1
-  for nodePosition in componentNodes.len - 1 .. 0:
+  for nodePosition in countdown(componentNodes.len - 1, 0):
     let currentNode = componentNodes[nodePosition]
     let parentNode = componentParent[currentNode]
     if parentNode != 0:
