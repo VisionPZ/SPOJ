@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const flushBlockBytes = 1 shl 17
 const directionNames = ["Down", "Left", "Right", "Up"]
 const directionSteps = [(1, 0), (0, -1), (0, 1), (-1, 0)]
