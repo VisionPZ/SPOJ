@@ -217,7 +217,6 @@ for caseIndex in 0 .. testCount - 1:
   outputBuffer.add '\n'
 stdout.write outputBuffer
 outputBuffer.setLen 0
-
 ```
 
 Each accepted join adds its cost to `totalCost`.
