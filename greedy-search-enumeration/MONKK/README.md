@@ -15,7 +15,7 @@ The first line gives the test count T. Each case gives row count r and column co
 | cell symbols | B, ., T |
 | judge limit | 1000 ms, 1536 MB |
 
-A B contributes one banana and a T costs one; a dot contributes nothing.
+A B contributes one banana and a T costs one; a dot contributes nothing. A grid with no profitable square reports zero.
 
 Sample input:
 
@@ -46,44 +46,45 @@ Case 2: 16
 
 Treat each square as a rectangle whose sum can be read from four corners, like finding the weight of a crate from four scale readings. A cumulative table stores sums from the top-left corner to every cell, so each candidate square costs four lookups.
 
-The algorithm builds a summed-area table, then tests every square once. Building the table costs one pass over the grid; testing squares costs O(r * c * min(r, c)). Recomputing each square cell by cell would multiply that cost by the square side.
+The algorithm builds the table, then tests square sides from the largest down. Testing squares costs O(r * c * min(r, c)). The scan stops once side² is no larger than the best total found, because a square of side s holds at most s² bananas. Testing every square in increasing size order throws that shortcut away; recomputing each square cell by cell multiplies the cost again.
 
 The result is printed with the case number, one line per case.
 
 ## Why It Works
 
 1. Assign 1 to B, -1 to T, and 0 to a dot.
-2. The cumulative table at (row, column) holds the sum above and left of that cell.
+2. The table entry for a row and column holds the sum of the rectangle from the top-left corner down to that cell, with one extra zero row and column.
 3. Four table entries give the sum inside any rectangle in constant time.
-4. Every square area has a top-left corner and a side length, so enumerating both covers all choices.
-5. Tracking the largest sum found yields the best square.
+4. Every square is fixed by its top row, left column, and side length, so enumerating them covers all choices.
+5. A square of side s contains s² cells, each worth at most one, so its sum is at most s². Once s² is no larger than the best total, no smaller side can beat it.
 
 | term | meaning |
 |---|---|
-| `cumulative` | summed-area table with one extra top row and left column |
+| `buildTable` | fills the cumulative table from the scanned grid symbols |
+| `cumulative` | summed-area table with one extra zero top row and left column |
 | `stride` | table width, equal to c + 1 |
+| `bestSquare` | scans sides from largest to smallest and returns the best total |
 | `squareTotal` | net bananas in one candidate square |
-| `bestTotal` | largest square sum seen in the current case |
+| `bestRow` | largest square total for the current side |
+| `bestTotal` | largest square total seen so far |
 | `nextCell` | reader that skips whitespace and returns one grid symbol |
 
 The running row sum fills each table row in a single left-to-right pass.
 
-A script-generated trace for the second sample grid:
+A script-generated trace for the sample cases:
 
 ```
-side 1 best 1
-side 2 best 4
-side 3 best 9
-side 4 best 16
-side 5 best 16
-answer 16
+case 1, side 3: best 9
+case 1, side 2: 2*2 = 4 <= 9, stop
+case 2, side 5: best 16
+case 2, side 4: 4*4 = 16 <= 16, stop
 ```
 
-The largest value 16 matches the second sample line.
+Both answers match the sample output. The trace shows the cutoff at work: the remaining sides are skipped.
 
 ## Code
 
-**Input and scanning.** The reader loads all lines, then extracts numbers and grid symbols.
+**Reader and output buffer.** The reader loads all lines, then extracts numbers and grid symbols.
 
 ```nim
 const flushBlockBytes = 1 shl 17
@@ -108,10 +109,76 @@ proc nextInt(data: string, pos: var int): int =
 proc nextCell(data: string, pos: var int): char =
   while pos < data.len and data[pos] <= ' ':
     pos += 1
-  let cellChar = data[pos]
+  result = data[pos]
   pos += 1
-  return cellChar
+```
 
+Blank lines between cases cause no trouble for the scanners.
+The cell reader returns the next B, T, or dot.
+One input buffer holds the whole file.
+
+**Table build.** A row-wise pass fills `cumulative`, so each cell costs one add.
+
+```nim
+proc buildTable(data: string, pos: var int, rowCount, columnCount: int): seq[int32] =
+  let stride = columnCount + 1
+  var cumulative = newSeq[int32]((rowCount + 1) * stride)
+  for rowIndex in 0 ..< rowCount:
+    var rowTotal = 0'i32
+    let currentBase = (rowIndex + 1) * stride
+    let previousBase = rowIndex * stride
+    for columnIndex in 0 ..< columnCount:
+      let cellChar = nextCell(data, pos)
+      var cellValue = 0'i32
+      if cellChar == 'B':
+        cellValue = 1
+      elif cellChar == 'T':
+        cellValue = -1
+      rowTotal += cellValue
+      cumulative[currentBase + columnIndex + 1] = cumulative[previousBase + columnIndex + 1] + rowTotal
+  return cumulative
+```
+
+The extra zero row and column make the top and left edges cheap.
+A 32-bit cell is enough because any sum stays inside ±10000.
+
+**Square scan.** Sides run from the largest down, and the cutoff ends the scan early.
+
+```nim
+proc bestSquare(rowCount, columnCount: int, cumulative: seq[int32]): int32 =
+  let stride = columnCount + 1
+  let table = cast[ptr UncheckedArray[int32]](unsafeAddr cumulative[0])
+  var best = 0'i32
+  var sideLength = min(rowCount, columnCount)
+  while sideLength >= 1:
+    if sideLength * sideLength <= int(best):
+      break
+    let windowEnd = columnCount - sideLength
+    var topRow = 0
+    while topRow + sideLength <= rowCount:
+      let upperBase = topRow * stride
+      let lowerBase = (topRow + sideLength) * stride
+      var bestRow = 0'i32
+      var leftColumn = 0
+      while leftColumn <= windowEnd:
+        let squareTotal = table[lowerBase + leftColumn + sideLength] - table[upperBase + leftColumn + sideLength] - table[lowerBase + leftColumn] + table[upperBase + leftColumn]
+        if squareTotal > bestRow:
+          bestRow = squareTotal
+        leftColumn += 1
+      if bestRow > best:
+        best = bestRow
+      topRow += 1
+    sideLength -= 1
+  return best
+```
+
+`windowEnd` is the last legal left column for the current side.
+The four table reads walk four fixed strides, so no per-square multiply runs.
+An empty grid reports zero because `sideLength` starts at zero.
+
+**Driver.** Each case builds its table, scans it, and appends one line.
+
+```nim
 var outputBuffer = ""
 
 proc appendOutput(text: string) =
@@ -119,63 +186,31 @@ proc appendOutput(text: string) =
   if outputBuffer.len >= flushBlockBytes:
     stdout.write outputBuffer
     outputBuffer.setLen 0
-```
 
-Blank lines between cases cause no trouble for the scanners.
-The cell reader returns the next B, T, or dot.
-Output is buffered for all cases together.
-
-**Table and squares.** A row-wise pass fills `cumulative`, then every square is tested.
-
-```nim
 let caseCount = nextInt(inputData, scanPos)
 for caseIndex in 1 .. caseCount:
   let rowCount = nextInt(inputData, scanPos)
   let columnCount = nextInt(inputData, scanPos)
-  let stride = columnCount + 1
-  var cumulative = newSeq[int]((rowCount + 1) * stride)
-  for rowIndex in 0 ..< rowCount:
-    var rowTotal = 0
-    for columnIndex in 0 ..< columnCount:
-      let cellChar = nextCell(inputData, scanPos)
-      var cellValue = 0
-      if cellChar == 'B':
-        cellValue = 1
-      elif cellChar == 'T':
-        cellValue = -1
-      rowTotal = rowTotal + cellValue
-      cumulative[(rowIndex + 1) * stride + columnIndex + 1] = cumulative[rowIndex * stride + columnIndex + 1] + rowTotal
-  var bestTotal = 0
-  for topRow in 0 ..< rowCount:
-    for leftColumn in 0 ..< columnCount:
-      let largestSide = min(rowCount - topRow, columnCount - leftColumn)
-      for sideLength in 1 .. largestSide:
-        let bottomRight = (topRow + sideLength) * stride + leftColumn + sideLength
-        let topRight = topRow * stride + leftColumn + sideLength
-        let bottomLeft = (topRow + sideLength) * stride + leftColumn
-        let topLeft = topRow * stride + leftColumn
-        let squareTotal = cumulative[bottomRight] - cumulative[topRight] - cumulative[bottomLeft] + cumulative[topLeft]
-        if squareTotal > bestTotal:
-          bestTotal = squareTotal
+  let cumulative = buildTable(inputData, scanPos, rowCount, columnCount)
+  let bestTotal = bestSquare(rowCount, columnCount, cumulative)
   appendOutput("Case " & $caseIndex & ": " & $bestTotal & "\n")
 
 stdout.write outputBuffer
 outputBuffer.setLen 0
 ```
 
-Empty grids produce zero without entering either loop.
-Sides stop at the grid edge through `largestSide`.
-The best total starts at zero, so a grid with no gain reports zero.
+The scanners consume cases in order, so blank lines and CRLF need no extra branch.
+Output is buffered and flushed once at the end.
 
 ## Complexity
 
-The table costs one cell pass; the square scan examines each valid square once.
+The table costs one cell pass; the square scan examines each valid square once and may stop before the small sides.
 
 | phase | time | space |
 |---|---|---|
 | input read | one pass over input bytes | one input string |
-| table build | one visit per grid cell | (r + 1)(c + 1) integers |
-| square scan | one look-up per square | block buffer |
+| table build | one visit per grid cell | (r + 1)(c + 1) 32-bit integers |
+| square scan | one look-up per square, largest sides first | block buffer |
 
 Squares dominate the cost when r and c both reach 100.
 
@@ -184,4 +219,4 @@ Squares dominate the cost when r and c both reach 100.
 | time | O(r * c * min(r, c)) per case |
 | space | O(r * c) |
 
-Adding every square cell by hand would cost roughly another factor of min(r, c) per case.
+Adding every square cell by hand would cost another factor of min(r, c) per case.
