@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const
   positionsCount = 6
   moveCount = 4
