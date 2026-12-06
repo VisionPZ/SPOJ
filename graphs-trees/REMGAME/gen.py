@@ -1,14 +1,21 @@
 #!/usr/bin/env python3
 import random
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
+REPO = ROOT
+while not (REPO / "skills/spoj/tools/spoj_hardcases.py").exists():
+    REPO = REPO.parent
+sys.path.insert(0, str(REPO / "skills/spoj/tools"))
+from spoj_hardcases import Suite
+
+DIRECTIONS = ((1, 0), (0, 1))
 
 
 def all_moves(stones):
     found = set()
-    directions = ((1, 0), (0, 1))
-    for delta_row, delta_col in directions:
+    for delta_row, delta_col in DIRECTIONS:
         for start_row in range(5):
             for start_col in range(5):
                 position = start_row * 5 + start_col
@@ -27,8 +34,15 @@ def all_moves(stones):
     return found
 
 
+BOARD_CACHE = {}
+
+
 def oracle_board(stones):
+    cached = BOARD_CACHE.get(stones)
+    if cached is not None:
+        return cached
     if stones == 0:
+        BOARD_CACHE[stones] = "losing"
         return "losing"
     winning = set()
     submask = stones
@@ -45,31 +59,48 @@ def oracle_board(stones):
             if next_mask and next_mask not in winning:
                 winning.add(mask)
                 break
-    return "winning" if stones in winning else "losing"
+    answer = "winning" if stones in winning else "losing"
+    BOARD_CACHE[stones] = answer
+    return answer
 
 
 def oracle(text):
-    tokens = text.split()
+    tokens = [int(token) for token in text.split()]
     cursor = 0
-    case_count = int(tokens[cursor]); cursor += 1
+    case_count = tokens[cursor]
+    cursor += 1
     answers = []
     for _ in range(case_count):
         stones = 0
         for cell in range(25):
-            if int(tokens[cursor + cell]):
+            if tokens[cursor + cell]:
                 stones |= 1 << cell
         cursor += 25
         answers.append(oracle_board(stones))
     return "\n".join(answers) + "\n"
 
 
-def grid_text(rows):
-    return "\n".join(" ".join(str(value) for value in row) for row in rows) + "\n"
+def board_text(boards):
+    lines = [str(len(boards))]
+    for cells in boards:
+        for row in range(5):
+            lines.append(" ".join(str(value) for value in cells[row * 5:(row + 1) * 5]))
+    return "\n".join(lines) + "\n"
 
 
-def write(name, text):
-    (ROOT / "in" / f"{name}.txt").write_text(text)
-    (ROOT / "out" / f"{name}.out").write_text(oracle(text))
+def mask_to_cells(stones):
+    return [1 if stones >> position & 1 else 0 for position in range(25)]
+
+
+def board_from_positions(positions):
+    cells = [0] * 25
+    for position in positions:
+        cells[position] = 1
+    return cells
+
+
+def random_board(rng, piece_count):
+    return board_from_positions(rng.sample(range(25), piece_count))
 
 
 SAMPLE = ("1 \n"
@@ -86,42 +117,121 @@ assert oracle_board(3) == "winning"
 assert oracle_board(1 | (1 << 6)) == "winning"
 
 
+def find_cheap_dense(seed, piece_count):
+    rng = random.Random(seed)
+    return mask_to_cells(sum(1 << position for position in rng.sample(range(25), piece_count)))
+
+
+def build_winning_boards(rng, piece_count, count):
+    boards = []
+    seen = set()
+    while len(boards) < count:
+        positions = tuple(sorted(rng.sample(range(25), piece_count)))
+        if positions in seen:
+            continue
+        seen.add(positions)
+        stones = sum(1 << position for position in positions)
+        if oracle_board(stones) == "winning":
+            boards.append(board_from_positions(positions))
+    return boards
+
+
+def build_random_case(rng):
+    boards = [random_board(rng, rng.randint(1, 12)) for _ in range(20)]
+    return board_text(boards)
+
+
+def build_exhaustive():
+    positions = [0, 1, 2, 5, 6, 7]
+    cases = []
+    for mask in range(1 << 6):
+        cells = [0] * 25
+        for index, position in enumerate(positions):
+            if mask >> index & 1:
+                cells[position] = 1
+        cases.append((f"e{mask:02d}", board_text([cells])))
+    return cases
+
+
 def build():
-    empty = [[0] * 5 for _ in range(5)]
-    one = [row[:] for row in empty]; one[2][2] = 1
-    pair = [row[:] for row in empty]; pair[2][2] = pair[2][3] = 1
-    diagonal = [row[:] for row in empty]; diagonal[2][2] = diagonal[3][3] = 1
-    whole_row = [row[:] for row in empty]; whole_row[1] = [1] * 5
-    edge_boards = (empty, one, pair, diagonal, whole_row)
-    write("2_edges", str(len(edge_boards)) + "\n" +
-          "".join(grid_text(board) for board in edge_boards))
-    write("3_wide", "1\n" + grid_text([
-        [1, 0, 0, 0, 0],
-        [1, 1, 0, 0, 0],
-        [1, 1, 1, 0, 0],
-        [1, 1, 1, 1, 0],
-        [1, 1, 1, 1, 1],
-    ]))
-    rng = random.Random(20261126)
-    random_boards = []
-    for _ in range(20):
-        cells = [0] * 25
-        for position in rng.sample(range(25), rng.randint(1, 10)):
-            cells[position] = 1
-        random_boards.append([cells[row * 5:(row + 1) * 5] for row in range(5)])
-    write("4_random", str(len(random_boards)) + "\n" +
-          "".join(grid_text(board) for board in random_boards))
-    io_boards = []
-    for _ in range(100):
-        cells = [0] * 25
-        for position in rng.sample(range(25), rng.randint(1, 7)):
-            cells[position] = 1
-        io_boards.append([cells[row * 5:(row + 1) * 5] for row in range(5)])
-    write("5_io", str(len(io_boards)) + "\n" +
-          "".join(grid_text(board) for board in io_boards))
+    suite = Suite("REMGAME", oracle, ROOT, level=2,
+                  max_input_bytes=50000, max_output_bytes=8000)
+    suite.sample(SAMPLE)
+
+    suite.add("02_tiny", "empty_and_single", board_text([
+        [0] * 25, board_from_positions([12]), board_from_positions([0])]))
+    suite.add("02_tiny", "one_piece_each_corner", board_text([
+        board_from_positions([0]), board_from_positions([4]),
+        board_from_positions([20]), board_from_positions([24])]))
+
+    suite.add("03_boundary", "full_rows_and_columns", board_text([
+        board_from_positions([0, 1, 2, 3, 4]),
+        board_from_positions([0, 5, 10, 15, 20]),
+        board_from_positions([20, 21, 22, 23, 24]),
+        board_from_positions([4, 9, 14, 19, 24])]))
+    suite.add("03_boundary", "top_and_bottom", board_text([
+        board_from_positions([0, 1, 2, 3, 4, 20, 21, 22, 23, 24])]))
+
+    suite.add("04_structured", "checkerboard", board_text([
+        board_from_positions([position for position in range(25) if (position // 5 + position % 5) % 2 == 0])]))
+    suite.add("04_structured", "two_rows", board_text([
+        board_from_positions(list(range(0, 5)) + list(range(5, 10)))]))
+    suite.add("04_structured", "diagonal", board_text([
+        board_from_positions([0, 6, 12, 18, 24])]))
+    suite.add("04_structured", "l_shape", board_text([
+        board_from_positions([0, 5, 10, 15, 20, 21, 22, 23, 24])]))
+
+    suite.add("05_adversarial", "dense_nineteen", board_text([find_cheap_dense(7, 19)]))
+
+    suite.random_cases(lambda rng, count: build_random_case(rng), seeds=32, per_seed=200)
+
+    suite.exhaustive_cases(build_exhaustive)
+
+    rng = random.Random(20261204)
+    suite.add("08_max_input", "thousand_sparse", board_text(
+        [random_board(rng, 8) for _ in range(1000)]))
+    suite.add("09_max_output", "thousand_wins", board_text(
+        build_winning_boards(rng, 8, 1000)))
+
+    suite.add("10_format", "crlf_tabs", "1\r\n\r\n1\t0\t0\t0\t0\r\n"
+              "1 1 0 0 0\r\n1 1 1 0 0\r\n1 1 1 1 0\r\n1 1 1 1 1\r\n")
+    suite.add("10_format", "blank_separators", "\n\n2\n\n0 0 0 0 0\n0 0 0 0 0\n"
+              "0 0 0 0 0\n0 0 0 0 0\n0 0 0 0 0\n\n"
+              "1 0 0 0 0\n0 0 0 0 0\n0 0 0 0 0\n0 0 0 0 0\n0 0 0 0 0\n")
+
+    suite.add("11_state", "repeated_board", board_text([
+        board_from_positions([0, 1, 5, 6])] * 6))
+    suite.add("11_state", "mixed_boards", board_text([
+        board_from_positions([0, 1, 5, 6]),
+        board_from_positions([12]),
+        board_from_positions([0, 1, 5, 6]),
+        board_from_positions([20, 21]),
+        board_from_positions([0, 1, 5, 6])]))
+
+    suite.add("12_numeric", "last_cell", board_text([
+        board_from_positions([24]), board_from_positions([20, 24])]))
+    suite.add("12_numeric", "full_middle_row", board_text([
+        board_from_positions([10, 11, 12, 13, 14])]))
+
+    suite.add("13_long_run", "thousand_medium", board_text(
+        [random_board(rng, 10) for _ in range(1000)]))
+    suite.add("14_extreme", "combined_maxima", board_text(
+        [random_board(rng, 8) for _ in range(1000)] + [find_cheap_dense(40, 19)]))
+
+    suite.add("15_envelope", "no_trailing_newline", "1\n1 0 0 0 0\n0 1 0 0 0\n"
+              "0 0 0 0 0\n0 0 0 0 0\n0 0 0 0 0", raw=True)
+    suite.add("15_envelope", "tabs_crlf", "\t1\r\n\r\n1\t1\t0\t0\t0\r\n"
+              "0 0 0 0 0\r\n0 0 0 0 0\r\n0 0 0 0 0\r\n0 0 0 0 0\r\n")
+
+    suite.skip("16_recursion", "the board holds only 25 cells, so the minimax recursion depth is at most 25")
+    suite.add("17_memory", "outcome_table_touch", board_text([find_cheap_dense(24, 19)]))
+    suite.skip("18_precision", "the board cells and the answers are discrete marks with no floating-point value")
+    suite.skip("19_collision", "the solution indexes a bitmask array and uses no hash container or keyed lookup")
+    suite.skip("20_heuristic_trap", "the demanded result is an exact minimax value, so no greedy choice exists")
+
+    report = suite.write()
+    print(f"REMGAME suite cases={report['case_count']} classes={len(report['classes'])}")
 
 
-(ROOT / "in").mkdir(exist_ok=True)
-(ROOT / "out").mkdir(exist_ok=True)
-write("1_sample", SAMPLE)
-build()
+if __name__ == "__main__":
+    build()
