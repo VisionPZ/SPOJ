@@ -1,6 +1,7 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const flushBlockBytes = 1 shl 17
-const alphabetSize = 26
-const impossible = 1000000007
 
 var inputData = ""
 var inputLine = ""
@@ -41,42 +42,22 @@ for testIndex in 0 .. testCount - 1:
   let soldierCount = nextInt(inputData, scanPos)
   let strokeWidth = nextInt(inputData, scanPos)
   let colorText = nextWord(inputData, scanPos)
-  var candidatePos: array[alphabetSize, seq[int]]
-  var candidateValue: array[alphabetSize, seq[int]]
-  var dequeHead: array[alphabetSize, int]
-  var dequeTail: array[alphabetSize, int]
-  for colorIndex in 0 .. alphabetSize - 1:
-    candidatePos[colorIndex] = newSeq[int](soldierCount + 1)
-    candidateValue[colorIndex] = newSeq[int](soldierCount + 1)
-    dequeHead[colorIndex] = 0
-    dequeTail[colorIndex] = 0
-  var dp = newSeq[int](soldierCount + 1)
-  dp[0] = 0
-  let lastStart = soldierCount - strokeWidth
-  for soldierIndex in 1 .. soldierCount:
-    let colorIndex = int(colorText[soldierIndex - 1]) - int('a')
-    if soldierIndex == 1 or int(colorText[soldierIndex - 2]) - int('a') != colorIndex:
-      dequeHead[colorIndex] = 0
-      dequeTail[colorIndex] = 0
-    if soldierIndex - 1 <= lastStart and dp[soldierIndex - 1] < impossible:
-      var tailIndex = dequeTail[colorIndex] - 1
-      while tailIndex >= dequeHead[colorIndex] and candidateValue[colorIndex][tailIndex] >= dp[soldierIndex - 1]:
-        tailIndex -= 1
-      dequeTail[colorIndex] = tailIndex + 1
-      candidatePos[colorIndex][dequeTail[colorIndex]] = soldierIndex - 1
-      candidateValue[colorIndex][dequeTail[colorIndex]] = dp[soldierIndex - 1]
-      dequeTail[colorIndex] += 1
-    let earliestStart = soldierIndex - strokeWidth
-    while dequeHead[colorIndex] < dequeTail[colorIndex] and candidatePos[colorIndex][dequeHead[colorIndex]] < earliestStart:
-      dequeHead[colorIndex] += 1
-    if dequeHead[colorIndex] < dequeTail[colorIndex]:
-      dp[soldierIndex] = candidateValue[colorIndex][dequeHead[colorIndex]] + 1
-    else:
-      dp[soldierIndex] = impossible
-  if dp[soldierCount] >= impossible:
+  var strokeCount = 0
+  var longestRun = 0
+  var runStart = 0
+  while runStart < soldierCount:
+    var runEnd = runStart + 1
+    while runEnd < soldierCount and colorText[runEnd] == colorText[runStart]:
+      runEnd += 1
+    let runLength = runEnd - runStart
+    if runLength > longestRun:
+      longestRun = runLength
+    strokeCount += (runLength + strokeWidth - 1) div strokeWidth
+    runStart = runEnd
+  if longestRun < strokeWidth:
     appendOutput("-1\n")
   else:
-    appendOutput($dp[soldierCount])
+    appendOutput($strokeCount)
     outputBuffer.add '\n'
 stdout.write outputBuffer
 outputBuffer.setLen 0
