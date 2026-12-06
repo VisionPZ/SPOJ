@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const flushBlockBytes = 1 shl 17
 
 var inputData = ""
@@ -27,37 +30,92 @@ proc appendOutput(text: string) =
 
 let caseCount = nextInt(inputData, scanPos)
 var numberLimits = newSeq[int](caseCount)
-var progressionOffsets = newSeq[int](caseCount)
+var progressionSteps = newSeq[int](caseCount)
 var largestLimit = 0
 for caseIndex in 0 .. caseCount - 1:
-  numberLimits[caseIndex] = nextInt(inputData, scanPos)
-  progressionOffsets[caseIndex] = nextInt(inputData, scanPos)
-  if numberLimits[caseIndex] > largestLimit:
-    largestLimit = numberLimits[caseIndex]
+  let numberLimit = nextInt(inputData, scanPos)
+  let progressionStep = nextInt(inputData, scanPos)
+  numberLimits[caseIndex] = numberLimit
+  progressionSteps[caseIndex] = progressionStep
+  if numberLimit > largestLimit:
+    largestLimit = numberLimit
 
-var divisorCounts = newSeq[int16](largestLimit + 1)
-for divisor in 1 .. largestLimit:
-  var multiple = divisor
-  while multiple <= largestLimit:
-    inc divisorCounts[multiple]
-    multiple += divisor
-
+var stepLargestLimit = newSeq[int](101)
+var stepPresent = newSeq[bool](101)
 for caseIndex in 0 .. caseCount - 1:
-  let numberLimit = numberLimits[caseIndex]
-  let progressionStep = progressionOffsets[caseIndex]
-  var bestNumber = 0
-  var bestDivisors = 0
+  let progressionStep = progressionSteps[caseIndex]
+  stepPresent[progressionStep] = true
+  if numberLimits[caseIndex] > stepLargestLimit[progressionStep]:
+    stepLargestLimit[progressionStep] = numberLimits[caseIndex]
+
+var smallestFactor = newSeq[int16](largestLimit + 1)
+var factorCandidate = 2
+while factorCandidate * factorCandidate <= largestLimit:
+  if smallestFactor[factorCandidate] == 0:
+    var multiple = factorCandidate * factorCandidate
+    while multiple <= largestLimit:
+      if smallestFactor[multiple] == 0:
+        smallestFactor[multiple] = int16(factorCandidate)
+      multiple += factorCandidate
+  factorCandidate += 1
+
+proc countDivisors(value: int, smallestFactor: seq[int16]): int =
+  var remaining = value
+  var total = 1
+  while smallestFactor[remaining] != 0:
+    let prime = int(smallestFactor[remaining])
+    var exponent = 0
+    while remaining mod prime == 0:
+      remaining = remaining div prime
+      exponent += 1
+    total = total * (exponent + 1)
+  if remaining > 1:
+    total = total * 2
+  return total
+
+var prefixValues = newSeq[seq[int]](101)
+var prefixCounts = newSeq[seq[int]](101)
+for progressionStep in 0 .. 100:
+  if not stepPresent[progressionStep]:
+    continue
+  let numberLimit = stepLargestLimit[progressionStep]
+  var bestValues = newSeq[int]()
+  var bestCounts = newSeq[int]()
   var termIndex = 0
+  var bestValue = 0
+  var bestCount = 0
   while true:
     let termValue = 1 + termIndex * progressionStep + termIndex * (termIndex + 1) div 2
     if termValue > numberLimit:
       break
-    let divisorTotal = int(divisorCounts[termValue])
-    if divisorTotal > bestDivisors:
-      bestDivisors = divisorTotal
-      bestNumber = termValue
+    let divisorCount = countDivisors(termValue, smallestFactor)
+    if divisorCount > bestCount:
+      bestCount = divisorCount
+      bestValue = termValue
+    bestValues.add bestValue
+    bestCounts.add bestCount
     termIndex += 1
-  appendOutput("Scenario #" & $(caseIndex + 1) & ": " & $bestNumber & " " & $bestDivisors)
+  prefixValues[progressionStep] = bestValues
+  prefixCounts[progressionStep] = bestCounts
+
+proc lastTermIndex(numberLimit: int, progressionStep: int): int =
+  var high = 0
+  while 1 + high * progressionStep + high * (high + 1) div 2 <= numberLimit:
+    high = high * 2 + 1
+  var low = 0
+  while low < high:
+    let middle = (low + high + 1) div 2
+    let termValue = 1 + middle * progressionStep + middle * (middle + 1) div 2
+    if termValue <= numberLimit:
+      low = middle
+    else:
+      high = middle - 1
+  return low
+
+for caseIndex in 0 .. caseCount - 1:
+  let progressionStep = progressionSteps[caseIndex]
+  let termIndex = lastTermIndex(numberLimits[caseIndex], progressionStep)
+  appendOutput("Scenario #" & $(caseIndex + 1) & ": " & $prefixValues[progressionStep][termIndex] & " " & $prefixCounts[progressionStep][termIndex])
   outputBuffer.add '\n'
 stdout.write outputBuffer
 outputBuffer.setLen 0
