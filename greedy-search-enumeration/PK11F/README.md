@@ -71,159 +71,257 @@ CAB:4:A ABC B
 
 ## Idea
 
-Skip words that cannot win before doing any real work, like ignoring books whose title length is wrong. Each insertion or deletion changes length by one and costs two, so length difference alone gives a lower bound. Once one good match is found, that bound and a narrow DP band cut most comparisons.
+Sort the dictionary into a trie, so words with the same prefix share one path. For a query, walk that trie once and carry the edit-distance row for the current prefix. A row whose smallest value is already above the best distance can stop the whole subtree, like abandoning a road once it is longer than the best route found.
 
-The algorithm runs two passes: one to find the best distance, one to collect all words at that distance. A full matrix DP computes every comparison in the oracle; the solution computes only a band around the diagonal and stops a row early when all values exceed the cap.
+The DP row uses four moves: delete a dictionary character (cost 2), insert one (cost 2), substitute a query character (cost 1 or 2), and swap two adjacent characters (cost 2). Each terminal node tests the last cell of its row and remembers the smallest distance and every word that reaches it.
 
-The second pass guarantees a complete sorted list of suggestions.
+Scanning all 150000 words for each of 5000 queries would cost O(D · Q · L²). The shared trie plus the row bound removes most of that work, and one pass collects all best matches.
 
 ## Why It Works
 
-1. Each rule is symmetric, so a near substitution costs one in either direction.
-2. A word pair with length difference `d` needs at least 2*d insertion or deletion cost.
-3. A path with total cost at most `cap` never leaves the band where column minus row exceeds `cap`.
-4. Every DP entry increases along a path, so a row whose minimum exceeds `cap` cannot lead to a better answer.
-5. The first pass fixes the true minimum, and the second pass collects exactly the words matching it.
+1. A trie node at depth i represents one dictionary prefix of length i.
+2. The DP row for that prefix is exactly the edit distance to every prefix of the query.
+3. Extending a prefix adds one row in O(L), using the two rows above it.
+4. The minimum of a row can only grow as the prefix grows, so a row above the current best can never lead to a better match.
+5. A word length outside the best distance's reach cannot improve, so the subtree's smallest and largest word lengths prune it too.
+6. A terminal node's last row cell is the distance to that dictionary word.
+7. Every visited terminal compares its distance with the current best and replaces or extends the match list.
 
 | term | meaning |
 |---|---|
-| `nearSubstitution` | symmetric table of one-cost character pairs |
-| `wordsByLength` | dictionary indices grouped by word length |
-| `editDistance` | banded distance, capped at the current best |
-| `bestDistance` | smallest distance found for the current query |
+| `nodeFirstChild` | first child of a trie node, in sorted word order |
+| `nodeDepth` | length of the prefix at a node |
+| `subtreeMinLength` | shortest dictionary word below a node |
+| `subtreeMaxLength` | longest dictionary word below a node |
+| `dpRows` | one DP row per depth, reused between branches |
+| `matchedWordIndexes` | dictionary entries at the current best distance |
 
-Length buckets are visited nearest first, so a small cap arrives early.
+For the sample, the query `angre` reaches `anger` by swapping the last two letters, cost 2. The words `angle` and `angry` also cost 2 through one far substitution. The trie visits their shared `ang` prefix once and reports all three.
 
-The sample query angrt reaches anger by substituting `r` with `e` and `t` with `r`. Both pairs are near substitutions, so the total is 2.
-
-```
-angrt -> anger: two near substitutions -> distance 2
-angrt -> angry: one far substitution -> distance 2
-matches -> anger angry
-```
-
-The trace matches the sample line for angrt.
+A query equal to a dictionary word stops at distance zero, because no score can beat it.
 
 ## Code
 
-**Reading and trimming.** Lines keep punctuation, and blank lines split the three sections.
+**Costs and input.** The rule table turns each character pair into a substitution cost.
 
 ```nim
-const flushBlockBytes = 1 shl 17
-const maximumCharacters = 160
-const unreachableCost = 1000000
-```
+proc substitutionCost(firstCharacter, secondCharacter: char): int =
+  if firstCharacter == secondCharacter:
+    return 0
+  if nearSubstitution[int(firstCharacter)][int(secondCharacter)]:
+    return 1
+  return 2
 
-`nextLine` preserves empty lines as section markers.
+var inputData = ""
+var inputLine = ""
+while readLine(stdin, inputLine):
+  inputData.add inputLine
+  inputData.add '\n'
 
-`trimmed` removes edge spaces without touching word contents.
+var scanPos = 0
 
-**Rules and dictionary.** Near pairs are stored in both directions.
+proc nextLine(data: string, pos: var int): string =
+  var lineText = ""
+  while pos < data.len and data[pos] != '\n':
+    if data[pos] != '\r':
+      lineText.add data[pos]
+    pos += 1
+  if pos < data.len:
+    pos += 1
+  return lineText
 
-```nim
+proc trimmed(text: string): string =
+  var firstIndex = 0
+  var lastIndex = text.len - 1
+  while firstIndex <= lastIndex and text[firstIndex] <= ' ':
+    firstIndex += 1
+  while lastIndex >= firstIndex and text[lastIndex] <= ' ':
+    lastIndex -= 1
+  if firstIndex > lastIndex:
+    return ""
+  return text[firstIndex .. lastIndex]
+
+var outputBuffer = ""
+
+proc appendOutput(text: string) =
+  outputBuffer.add text
+  if outputBuffer.len >= flushBlockBytes:
+    stdout.write outputBuffer
+    outputBuffer.setLen 0
+
+var textLines = newSeq[string]()
+while scanPos < inputData.len:
+  textLines.add nextLine(inputData, scanPos)
+
 var lineIndex = 0
 while lineIndex < textLines.len and trimmed(textLines[lineIndex]) != "":
   let ruleText = trimmed(textLines[lineIndex])
-  let ruleCharacter = int(ruleText[0])
+  let ruleCharacter = ruleText[0]
   var fieldIndex = 1
   while fieldIndex < ruleText.len and ruleText[fieldIndex] <= ' ':
     fieldIndex += 1
   while fieldIndex < ruleText.len:
-    let pairedCharacter = int(ruleText[fieldIndex])
-    nearSubstitution[ruleCharacter][pairedCharacter] = true
-    nearSubstitution[pairedCharacter][ruleCharacter] = true
+    if ruleText[fieldIndex] > ' ':
+      nearSubstitution[int(ruleCharacter)][int(ruleText[fieldIndex])] = true
+      nearSubstitution[int(ruleText[fieldIndex])][int(ruleCharacter)] = true
     fieldIndex += 1
   lineIndex += 1
+
 ```
 
-Dictionary words are grouped by length.
-
-Queries are all remaining non-empty lines.
-
-**Cost model.** Equal characters cost zero, near pairs cost one, and all others cost two.
+**Sorted trie build.** Words arrive sorted, so each new word shares a prefix with the previous one and only the tail creates nodes.
 
 ```nim
-proc substitutionCost(firstCharacter: char, secondCharacter: char): int =
-  let firstCode = int(firstCharacter)
-  let secondCode = int(secondCharacter)
-  if firstCode == secondCode:
-    return 0
-  if nearSubstitution[firstCode][secondCode]:
-    return 1
-  return 2
+proc createNode(character: char, parentIndex: int): int =
+  nodeCharacter.add character
+  nodeParent.add parentIndex
+  nodeFirstChild.add -1
+  nodeLastChild.add -1
+  nodeNextSibling.add -1
+  nodeDepth.add(if parentIndex < 0: 0 else: nodeDepth[parentIndex] + 1)
+  nodeIsWord.add false
+  nodeWordIndex.add -1
+  subtreeMinLength.add(unreachableCost)
+  subtreeMaxLength.add(-1)
+  return nodeCharacter.len - 1
+
+proc buildTrie() =
+  discard createNode('\0', -1)
+  var previousWord = ""
+  var path = @[0]
+  for wordIndex in 0 .. dictionaryWords.len - 1:
+    let word = dictionaryWords[wordIndex]
+    var commonLength = 0
+    let commonLimit = min(previousWord.len, word.len)
+    while commonLength < commonLimit and previousWord[commonLength] == word[commonLength]:
+      commonLength += 1
+    path.setLen(commonLength + 1)
+    for position in commonLength .. word.len - 1:
+      let parentIndex = path[path.len - 1]
+      let freshNode = createNode(word[position], parentIndex)
+      if nodeFirstChild[parentIndex] == -1:
+        nodeFirstChild[parentIndex] = freshNode
+      else:
+        nodeNextSibling[nodeLastChild[parentIndex]] = freshNode
+      nodeLastChild[parentIndex] = freshNode
+      path.add freshNode
+    let terminalNode = path[path.len - 1]
+    nodeIsWord[terminalNode] = true
+    nodeWordIndex[terminalNode] = wordIndex
+    previousWord = word
+  for nodeIndex in countdown(nodeCharacter.len - 1, 0):
+    if nodeIsWord[nodeIndex]:
+      if nodeDepth[nodeIndex] < subtreeMinLength[nodeIndex]:
+        subtreeMinLength[nodeIndex] = nodeDepth[nodeIndex]
+      if nodeDepth[nodeIndex] > subtreeMaxLength[nodeIndex]:
+        subtreeMaxLength[nodeIndex] = nodeDepth[nodeIndex]
+    let parentIndex = nodeParent[nodeIndex]
+    if parentIndex >= 0:
+      if subtreeMinLength[nodeIndex] < subtreeMinLength[parentIndex]:
+        subtreeMinLength[parentIndex] = subtreeMinLength[nodeIndex]
+      if subtreeMaxLength[nodeIndex] > subtreeMaxLength[parentIndex]:
+        subtreeMaxLength[parentIndex] = subtreeMaxLength[nodeIndex]
+
+buildTrie()
+
 ```
 
-Byte codes cover punctuation as well as letters.
-
-The table lookup is constant time.
-
-**Banded DP.** Three rows hold the diagonal offsets needed by transposition.
+**One row per trie node.** The row bound and the subtree length bounds stop whole branches early.
 
 ```nim
-  var olderRow = newSeq[int](targetLength + 1)
-  var previousRow = newSeq[int](targetLength + 1)
-  var currentRow = newSeq[int](targetLength + 1)
-  for columnIndex in 0 .. targetLength:
-    if columnIndex <= bandWidth:
-      previousRow[columnIndex] = 2 * columnIndex
-    else:
-      previousRow[columnIndex] = unreachableCost
+proc visitTrie(nodeIndex: int) =
+  let depth = nodeDepth[nodeIndex]
+  if depth > 0:
+    let rowBase = depth * rowWidth
+    let previousBase = (depth - 1) * rowWidth
+    let olderBase = (depth - 2) * rowWidth
+    let currentCharacter = nodeCharacter[nodeIndex]
+    let previousCharacter = if depth >= 2: nodeCharacter[nodeParent[nodeIndex]] else: '\0'
+    var rowMinimum = 2 * depth
+    dpRows[rowBase] = rowMinimum
+    for columnIndex in 1 .. rowWidth - 1:
+      var cellValue = dpRows[previousBase + columnIndex] + 2
+      let insertValue = dpRows[rowBase + columnIndex - 1] + 2
+      if insertValue < cellValue:
+        cellValue = insertValue
+      let changeValue = dpRows[previousBase + columnIndex - 1] +
+                        substitutionCost(currentCharacter, queryText[columnIndex - 1])
+      if changeValue < cellValue:
+        cellValue = changeValue
+      if depth >= 2 and columnIndex >= 2 and
+         currentCharacter == queryText[columnIndex - 2] and
+         previousCharacter == queryText[columnIndex - 1]:
+        let swapValue = dpRows[olderBase + columnIndex - 2] + 2
+        if swapValue < cellValue:
+          cellValue = swapValue
+      dpRows[rowBase + columnIndex] = cellValue
+      if cellValue < rowMinimum:
+        rowMinimum = cellValue
+    if rowMinimum > bestDistance:
+      return
+    if 2 * (queryLength - subtreeMaxLength[nodeIndex]) > bestDistance or
+       2 * (subtreeMinLength[nodeIndex] - queryLength) > bestDistance:
+      return
+    if nodeIsWord[nodeIndex]:
+      let candidateDistance = dpRows[rowBase + rowWidth - 1]
+      if candidateDistance < bestDistance:
+        bestDistance = candidateDistance
+        matchedWordIndexes.setLen(0)
+        matchedWordIndexes.add nodeWordIndex[nodeIndex]
+      elif candidateDistance == bestDistance:
+        matchedWordIndexes.add nodeWordIndex[nodeIndex]
+  if bestDistance == 0:
+    return
+  var childIndex = nodeFirstChild[nodeIndex]
+  while childIndex != -1:
+    visitTrie(childIndex)
+    childIndex = nodeNextSibling[childIndex]
+
 ```
 
-Cells outside the band hold a large sentinel.
-
-The length bound rejects hopeless pairs before allocation.
+**Query loop and matches.** Each query resets the best distance, walks the trie, and prints the sorted matches.
 
 ```nim
-      if sourceIndex >= 2 and columnIndex >= 2 and
-         sourceWord[sourceIndex - 1] == targetWord[columnIndex - 2] and
-         sourceWord[sourceIndex - 2] == targetWord[columnIndex - 1]:
-        let swapValue = olderRow[columnIndex - 2] + 2
-        if swapValue < bestValue:
-          bestValue = swapValue
-      currentRow[columnIndex] = bestValue
+for queryIndex in 0 .. queryWords.len - 1:
+  queryText = queryWords[queryIndex]
+  queryLength = queryText.len
+  rowWidth = queryLength + 1
+  for columnIndex in 0 .. rowWidth - 1:
+    dpRows[columnIndex] = 2 * columnIndex
+  bestDistance = 2 * max(queryLength, longestWordLength)
+  matchedWordIndexes.setLen(0)
+  if dictionaryWords.len > 0:
+    visitTrie(0)
+  var matchTexts = newSeq[string](matchedWordIndexes.len)
+  for matchIndex in 0 .. matchedWordIndexes.len - 1:
+    matchTexts[matchIndex] = dictionaryWords[matchedWordIndexes[matchIndex]]
+  matchTexts.sort(proc(leftWord, rightWord: string): int = cmp(leftWord, rightWord))
+  appendOutput(queryText)
+  appendOutput(":")
+  appendOutput($bestDistance)
+  appendOutput(":")
+  for matchIndex in 0 .. matchTexts.len - 1:
+    if matchIndex > 0:
+      appendOutput(" ")
+    appendOutput(matchTexts[matchIndex])
+  outputBuffer.add '\n'
+
 ```
-
-A transposition reads two rows back.
-
-Early abort fires when the row minimum exceeds the cap.
-
-**Two passes.** The first pass finds the distance, and the second pass builds the sorted list.
-
-```nim
-  var bestMatches = newSeq[string]()
-  for wordLength in candidateLengths:
-    if 2 * abs(wordLength - queryWord.len) > bestDistance:
-      break
-    for wordIndex in wordsByLength[wordLength]:
-      let candidateDistance = editDistance(queryWord, dictionaryWords[wordIndex], bestDistance)
-      if candidateDistance == bestDistance:
-        bestMatches.add dictionaryWords[wordIndex]
-  insertionSort(bestMatches)
-```
-
-Length buckets stop once the lower bound passes the best distance.
-
-Insertion sort gives the required ascending order.
 
 ## Complexity
 
-Length buckets and the DP band reduce the work per dictionary word.
+Let D be the dictionary words, Q the queries, and L the longest word.
 
 | phase | time | space |
 |---|---|---|
-| input read | one pass over all sections | input string and lines |
-| rule setup | one constant-time mark per near pair | character table |
-| comparison | band width times word length | three DP rows |
-| output | one line per query | block buffer |
-
-The number of surviving comparisons drives the total running time.
+| rule table | O(total rule characters) | O(256² bits) |
+| sort and trie build | O(D log D + total word bytes) | O(total word bytes) |
+| one query | O(visited nodes · L) | O(L²) rows |
+| output | O(matches log matches) | O(matches) |
 
 | measure | Big O |
 |---|---|
-| time | O(Q * W * L * B) |
-| space | O(D + L) |
+| time | O(D log D + Q · visited · L) |
+| space | O(total word bytes + L²) |
 
-Q is the query count, W the compared words, L the word length, B the band width, and D the dictionary size.
-
-A full matrix for every pair pays L squared per word, while the band and length bound skip most pairs entirely.
+Scanning every dictionary word per query would cost O(Q · D · L²); the shared trie and the row bound cut the visited node count.

@@ -1,6 +1,19 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
+import algorithm
+
 const flushBlockBytes = 1 shl 17
-const maximumCharacters = 160
 const unreachableCost = 1000000
+
+var nearSubstitution: array[0..255, array[0..255, bool]]
+
+proc substitutionCost(firstCharacter, secondCharacter: char): int =
+  if firstCharacter == secondCharacter:
+    return 0
+  if nearSubstitution[int(firstCharacter)][int(secondCharacter)]:
+    return 1
+  return 2
 
 var inputData = ""
 var inputLine = ""
@@ -39,8 +52,6 @@ proc appendOutput(text: string) =
     stdout.write outputBuffer
     outputBuffer.setLen 0
 
-var nearSubstitution: array[0..255, array[0..255, bool]]
-
 var textLines = newSeq[string]()
 while scanPos < inputData.len:
   textLines.add nextLine(inputData, scanPos)
@@ -48,14 +59,14 @@ while scanPos < inputData.len:
 var lineIndex = 0
 while lineIndex < textLines.len and trimmed(textLines[lineIndex]) != "":
   let ruleText = trimmed(textLines[lineIndex])
-  let ruleCharacter = int(ruleText[0])
+  let ruleCharacter = ruleText[0]
   var fieldIndex = 1
   while fieldIndex < ruleText.len and ruleText[fieldIndex] <= ' ':
     fieldIndex += 1
   while fieldIndex < ruleText.len:
-    let pairedCharacter = int(ruleText[fieldIndex])
-    nearSubstitution[ruleCharacter][pairedCharacter] = true
-    nearSubstitution[pairedCharacter][ruleCharacter] = true
+    if ruleText[fieldIndex] > ' ':
+      nearSubstitution[int(ruleCharacter)][int(ruleText[fieldIndex])] = true
+      nearSubstitution[int(ruleText[fieldIndex])][int(ruleCharacter)] = true
     fieldIndex += 1
   lineIndex += 1
 
@@ -63,12 +74,8 @@ while lineIndex < textLines.len and trimmed(textLines[lineIndex]) == "":
   lineIndex += 1
 
 var dictionaryWords = newSeq[string]()
-var wordsByLength: array[0..maximumCharacters, seq[int]]
 while lineIndex < textLines.len and trimmed(textLines[lineIndex]) != "":
-  let wordText = trimmed(textLines[lineIndex])
-  dictionaryWords.add wordText
-  if wordText.len <= maximumCharacters:
-    wordsByLength[wordText.len].add dictionaryWords.len - 1
+  dictionaryWords.add trimmed(textLines[lineIndex])
   lineIndex += 1
 
 while lineIndex < textLines.len and trimmed(textLines[lineIndex]) == "":
@@ -81,120 +88,158 @@ while lineIndex < textLines.len:
     queryWords.add wordText
   lineIndex += 1
 
-proc substitutionCost(firstCharacter: char, secondCharacter: char): int =
-  let firstCode = int(firstCharacter)
-  let secondCode = int(secondCharacter)
-  if firstCode == secondCode:
-    return 0
-  if nearSubstitution[firstCode][secondCode]:
-    return 1
-  return 2
+dictionaryWords.sort(proc(leftWord, rightWord: string): int = cmp(leftWord, rightWord))
 
-proc editDistance(sourceWord: string, targetWord: string, cap: int): int =
-  let sourceLength = sourceWord.len
-  let targetLength = targetWord.len
-  if 2 * abs(sourceLength - targetLength) > cap:
-    return cap + 1
-  let bandWidth = cap + 4
-  var olderRow = newSeq[int](targetLength + 1)
-  var previousRow = newSeq[int](targetLength + 1)
-  var currentRow = newSeq[int](targetLength + 1)
-  for columnIndex in 0 .. targetLength:
-    if columnIndex <= bandWidth:
-      previousRow[columnIndex] = 2 * columnIndex
-    else:
-      previousRow[columnIndex] = unreachableCost
-  var sourceIndex = 1
-  while sourceIndex <= sourceLength:
-    var lowColumn = sourceIndex - bandWidth
-    if lowColumn < 0:
-      lowColumn = 0
-    var highColumn = sourceIndex + bandWidth
-    if highColumn > targetLength:
-      highColumn = targetLength
-    for columnIndex in 0 .. targetLength:
-      currentRow[columnIndex] = unreachableCost
-    if sourceIndex <= bandWidth:
-      currentRow[0] = 2 * sourceIndex
-    var rowMinimum = currentRow[0]
-    var columnIndex = lowColumn
-    if columnIndex == 0:
-      columnIndex = 1
-    while columnIndex <= highColumn:
-      var bestValue = previousRow[columnIndex] + 2
-      let insertValue = currentRow[columnIndex - 1] + 2
-      if insertValue < bestValue:
-        bestValue = insertValue
-      let changeValue = previousRow[columnIndex - 1] +
-                        substitutionCost(sourceWord[sourceIndex - 1], targetWord[columnIndex - 1])
-      if changeValue < bestValue:
-        bestValue = changeValue
-      if sourceIndex >= 2 and columnIndex >= 2 and
-         sourceWord[sourceIndex - 1] == targetWord[columnIndex - 2] and
-         sourceWord[sourceIndex - 2] == targetWord[columnIndex - 1]:
-        let swapValue = olderRow[columnIndex - 2] + 2
-        if swapValue < bestValue:
-          bestValue = swapValue
-      currentRow[columnIndex] = bestValue
-      if bestValue < rowMinimum:
-        rowMinimum = bestValue
-      columnIndex += 1
-    if rowMinimum > cap:
-      return cap + 1
-    olderRow = previousRow
-    previousRow = currentRow
-    sourceIndex += 1
-  if previousRow[targetLength] > cap:
-    return cap + 1
-  return previousRow[targetLength]
+var nodeCharacter = newSeq[char]()
+var nodeParent = newSeq[int]()
+var nodeFirstChild = newSeq[int]()
+var nodeLastChild = newSeq[int]()
+var nodeNextSibling = newSeq[int]()
+var nodeDepth = newSeq[int]()
+var nodeIsWord = newSeq[bool]()
+var nodeWordIndex = newSeq[int]()
+var subtreeMinLength = newSeq[int]()
+var subtreeMaxLength = newSeq[int]()
 
-proc orderedLengths(queryLength: int): seq[int] =
-  result = newSeq[int]()
-  var shorter = queryLength
-  var longer = queryLength + 1
-  while shorter >= 0 or longer <= maximumCharacters:
-    if shorter >= 0:
-      result.add shorter
-      shorter -= 1
-    if longer <= maximumCharacters:
-      result.add longer
-      longer += 1
+proc createNode(character: char, parentIndex: int): int =
+  nodeCharacter.add character
+  nodeParent.add parentIndex
+  nodeFirstChild.add -1
+  nodeLastChild.add -1
+  nodeNextSibling.add -1
+  nodeDepth.add(if parentIndex < 0: 0 else: nodeDepth[parentIndex] + 1)
+  nodeIsWord.add false
+  nodeWordIndex.add -1
+  subtreeMinLength.add(unreachableCost)
+  subtreeMaxLength.add(-1)
+  return nodeCharacter.len - 1
 
-proc insertionSort(words: var seq[string]) =
-  var wordIndex = 1
-  while wordIndex < words.len:
-    let wordValue = words[wordIndex]
-    var previousIndex = wordIndex - 1
-    while previousIndex >= 0 and words[previousIndex] > wordValue:
-      words[previousIndex + 1] = words[previousIndex]
-      previousIndex -= 1
-    words[previousIndex + 1] = wordValue
-    wordIndex += 1
+proc buildTrie() =
+  discard createNode('\0', -1)
+  var previousWord = ""
+  var path = @[0]
+  for wordIndex in 0 .. dictionaryWords.len - 1:
+    let word = dictionaryWords[wordIndex]
+    var commonLength = 0
+    let commonLimit = min(previousWord.len, word.len)
+    while commonLength < commonLimit and previousWord[commonLength] == word[commonLength]:
+      commonLength += 1
+    path.setLen(commonLength + 1)
+    for position in commonLength .. word.len - 1:
+      let parentIndex = path[path.len - 1]
+      let freshNode = createNode(word[position], parentIndex)
+      if nodeFirstChild[parentIndex] == -1:
+        nodeFirstChild[parentIndex] = freshNode
+      else:
+        nodeNextSibling[nodeLastChild[parentIndex]] = freshNode
+      nodeLastChild[parentIndex] = freshNode
+      path.add freshNode
+    let terminalNode = path[path.len - 1]
+    nodeIsWord[terminalNode] = true
+    nodeWordIndex[terminalNode] = wordIndex
+    previousWord = word
+  for nodeIndex in countdown(nodeCharacter.len - 1, 0):
+    if nodeIsWord[nodeIndex]:
+      if nodeDepth[nodeIndex] < subtreeMinLength[nodeIndex]:
+        subtreeMinLength[nodeIndex] = nodeDepth[nodeIndex]
+      if nodeDepth[nodeIndex] > subtreeMaxLength[nodeIndex]:
+        subtreeMaxLength[nodeIndex] = nodeDepth[nodeIndex]
+    let parentIndex = nodeParent[nodeIndex]
+    if parentIndex >= 0:
+      if subtreeMinLength[nodeIndex] < subtreeMinLength[parentIndex]:
+        subtreeMinLength[parentIndex] = subtreeMinLength[nodeIndex]
+      if subtreeMaxLength[nodeIndex] > subtreeMaxLength[parentIndex]:
+        subtreeMaxLength[parentIndex] = subtreeMaxLength[nodeIndex]
 
-for queryWord in queryWords:
-  var bestDistance = unreachableCost
-  var candidateLengths = orderedLengths(queryWord.len)
-  for wordLength in candidateLengths:
-    if 2 * abs(wordLength - queryWord.len) > bestDistance:
-      break
-    for wordIndex in wordsByLength[wordLength]:
-      let candidateDistance = editDistance(queryWord, dictionaryWords[wordIndex], bestDistance)
+buildTrie()
+
+var bestDistance = 0
+var matchedWordIndexes = newSeq[int]()
+var dpRows = newSeq[int]()
+var rowWidth = 0
+var queryText = ""
+var queryLength = 0
+
+proc visitTrie(nodeIndex: int) =
+  let depth = nodeDepth[nodeIndex]
+  if depth > 0:
+    let rowBase = depth * rowWidth
+    let previousBase = (depth - 1) * rowWidth
+    let olderBase = (depth - 2) * rowWidth
+    let currentCharacter = nodeCharacter[nodeIndex]
+    let previousCharacter = if depth >= 2: nodeCharacter[nodeParent[nodeIndex]] else: '\0'
+    var rowMinimum = 2 * depth
+    dpRows[rowBase] = rowMinimum
+    for columnIndex in 1 .. rowWidth - 1:
+      var cellValue = dpRows[previousBase + columnIndex] + 2
+      let insertValue = dpRows[rowBase + columnIndex - 1] + 2
+      if insertValue < cellValue:
+        cellValue = insertValue
+      let changeValue = dpRows[previousBase + columnIndex - 1] +
+                        substitutionCost(currentCharacter, queryText[columnIndex - 1])
+      if changeValue < cellValue:
+        cellValue = changeValue
+      if depth >= 2 and columnIndex >= 2 and
+         currentCharacter == queryText[columnIndex - 2] and
+         previousCharacter == queryText[columnIndex - 1]:
+        let swapValue = dpRows[olderBase + columnIndex - 2] + 2
+        if swapValue < cellValue:
+          cellValue = swapValue
+      dpRows[rowBase + columnIndex] = cellValue
+      if cellValue < rowMinimum:
+        rowMinimum = cellValue
+    if rowMinimum > bestDistance:
+      return
+    if 2 * (queryLength - subtreeMaxLength[nodeIndex]) > bestDistance or
+       2 * (subtreeMinLength[nodeIndex] - queryLength) > bestDistance:
+      return
+    if nodeIsWord[nodeIndex]:
+      let candidateDistance = dpRows[rowBase + rowWidth - 1]
       if candidateDistance < bestDistance:
         bestDistance = candidateDistance
-  var bestMatches = newSeq[string]()
-  for wordLength in candidateLengths:
-    if 2 * abs(wordLength - queryWord.len) > bestDistance:
-      break
-    for wordIndex in wordsByLength[wordLength]:
-      let candidateDistance = editDistance(queryWord, dictionaryWords[wordIndex], bestDistance)
-      if candidateDistance == bestDistance:
-        bestMatches.add dictionaryWords[wordIndex]
-  insertionSort(bestMatches)
-  appendOutput(queryWord & ":" & $bestDistance & ":")
-  for matchIndex in 0 .. bestMatches.len - 1:
+        matchedWordIndexes.setLen(0)
+        matchedWordIndexes.add nodeWordIndex[nodeIndex]
+      elif candidateDistance == bestDistance:
+        matchedWordIndexes.add nodeWordIndex[nodeIndex]
+  if bestDistance == 0:
+    return
+  var childIndex = nodeFirstChild[nodeIndex]
+  while childIndex != -1:
+    visitTrie(childIndex)
+    childIndex = nodeNextSibling[childIndex]
+
+var longestWordLength = 0
+for word in dictionaryWords:
+  if word.len > longestWordLength:
+    longestWordLength = word.len
+var longestQueryLength = 0
+for word in queryWords:
+  if word.len > longestQueryLength:
+    longestQueryLength = word.len
+dpRows = newSeq[int]((longestWordLength + 3) * (longestQueryLength + 1))
+
+for queryIndex in 0 .. queryWords.len - 1:
+  queryText = queryWords[queryIndex]
+  queryLength = queryText.len
+  rowWidth = queryLength + 1
+  for columnIndex in 0 .. rowWidth - 1:
+    dpRows[columnIndex] = 2 * columnIndex
+  bestDistance = 2 * max(queryLength, longestWordLength)
+  matchedWordIndexes.setLen(0)
+  if dictionaryWords.len > 0:
+    visitTrie(0)
+  var matchTexts = newSeq[string](matchedWordIndexes.len)
+  for matchIndex in 0 .. matchedWordIndexes.len - 1:
+    matchTexts[matchIndex] = dictionaryWords[matchedWordIndexes[matchIndex]]
+  matchTexts.sort(proc(leftWord, rightWord: string): int = cmp(leftWord, rightWord))
+  appendOutput(queryText)
+  appendOutput(":")
+  appendOutput($bestDistance)
+  appendOutput(":")
+  for matchIndex in 0 .. matchTexts.len - 1:
     if matchIndex > 0:
       appendOutput(" ")
-    appendOutput(bestMatches[matchIndex])
+    appendOutput(matchTexts[matchIndex])
   outputBuffer.add '\n'
 
 stdout.write outputBuffer
