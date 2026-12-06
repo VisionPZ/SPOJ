@@ -1,6 +1,8 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const flushBlockBytes = 1 shl 17
 const forbiddenEachSide = 2
-const minimumLosingCells = 2
 
 var inputData = ""
 var inputLine = ""
@@ -62,7 +64,7 @@ for cellCount in 1 .. largestCellCount:
 
 for caseIndex in 0 .. caseCount - 1:
   let cellCount = cellCounts[caseIndex]
-  if cellCount == minimumLosingCells or (cellCount > minimumLosingCells and grundyValues[cellCount] == 0):
+  if grundyValues[cellCount] == 0:
     appendOutput("Bane\n")
   else:
     appendOutput("Joker\n")

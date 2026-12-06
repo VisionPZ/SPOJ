@@ -6,15 +6,15 @@
 
 Two villains alternate opening cells in a row. The first player who makes three opened cells consecutive wins, and Joker moves first. Report the winner for each row length.
 
-The first input value is the test count. Each following value is one row length. Print one winner name per test.
+The first input value is the test count. Each following value is one row length. Print Bane if Bane wins, else Joker.
 
 | item | bound |
 |---|---|
 | test count T | 1 to 3333 |
-| row length N | 2 to 3333 |
+| row length N | 3 to 3333 (the judge data also contains N = 2) |
 | judge limit | 1000 ms, 1536 MB |
 
-A length of two cannot form a hole, so normal last-move play decides it.
+A length of one or two cannot contain a crime hole. The output rule names Bane only when he wins, so those lengths print Joker.
 
 Sample input:
 
@@ -35,7 +35,7 @@ Bane
 
 ## Idea
 
-Treat a fresh strip like a heap in a take-and-break game: one move blocks a small window and leaves two shorter independent strips. This is Treblecross, an impartial game solved by Grundy numbers.
+Treat a fresh strip like a heap in a take-and-break game: one move blocks a small window and leaves two shorter independent strips. This is a Treblecross variant, an impartial game solved by Grundy numbers.
 
 Each candidate opening costs three operations, so a strip of length n costs O(n) to evaluate. Searching the move tree would cost exponential time. Precompute every Grundy value once, then answer each test with one lookup.
 
@@ -45,27 +45,26 @@ Each candidate opening costs three operations, so a strip of length n costs O(n)
 2. The two remaining free stretches have lengths p-3 and n-p-2.
 3. Their combined Grundy value is the bitwise xor of the two stretch values.
 4. The Grundy value of length n is the smallest value absent from all openings.
-5. A zero Grundy value means the player to move loses, except that length two has no winning move for anyone.
+5. A zero Grundy value means the player to move loses. Lengths one and two cannot contain a crime hole; the table gives them value one, so the lookup prints Joker.
 
 | term | meaning |
 |---|---|
 | `grundyValues` | Grundy number for each strip length |
 | `seenValues` | marks values already produced by candidate openings |
 | `forbiddenEachSide` | cells blocked on each side of the chosen opening |
-| `minimumLosingCells` | length with no possible hole |
 
 Script-generated trace for length six:
 
 | opening | left stretch | right stretch | xor value |
 |---|---|---|---|
 | 1 | 0 | 3 | 1 |
-| 2 | 0 | 2 | 2 |
+| 2 | 0 | 2 | 1 |
 | 3 | 0 | 1 | 1 |
 | 4 | 1 | 0 | 1 |
-| 5 | 2 | 0 | 2 |
+| 5 | 2 | 0 | 1 |
 | 6 | 3 | 0 | 1 |
 
-The mex of 1 and 2 is 0, so Bane wins length six.
+Every opening leaves value 1, so the mex is 0, and Bane wins length six.
 
 ## Code
 
@@ -74,7 +73,6 @@ The mex of 1 and 2 is 0, so Bane wins length six.
 ```nim
 const flushBlockBytes = 1 shl 17
 const forbiddenEachSide = 2
-const minimumLosingCells = 2
 
 var inputData = ""
 var inputLine = ""
@@ -144,7 +142,7 @@ for cellCount in 1 .. largestCellCount:
 
 for caseIndex in 0 .. caseCount - 1:
   let cellCount = cellCounts[caseIndex]
-  if cellCount == minimumLosingCells or (cellCount > minimumLosingCells and grundyValues[cellCount] == 0):
+  if grundyValues[cellCount] == 0:
     appendOutput("Bane\n")
   else:
     appendOutput("Joker\n")
@@ -152,7 +150,7 @@ stdout.write outputBuffer
 outputBuffer.setLen 0
 ```
 
-Short stretches contribute a zero value.
+Out-of-board stretches contribute zero.
 The flag array is cleared before each length.
 The final flush writes every winner line.
 
