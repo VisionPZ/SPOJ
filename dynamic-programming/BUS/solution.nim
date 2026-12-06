@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const infiniteTime = 1000000000
 const flushBlockBytes = 1 shl 17
 

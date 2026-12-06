@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const limbBase = 1000000000
 const limbWidth = 9
 const naiveCut = 24

@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const flushBlockBytes = 1 shl 17
 const maxPersonIndex = 999999
 const maxCubePosition: int64 = 999999'i64 * 999999'i64 * 999999'i64

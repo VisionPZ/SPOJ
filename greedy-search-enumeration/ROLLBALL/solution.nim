@@ -1,15 +1,26 @@
 import math
 
+{.push checks: off.}
+{.passC: "-O3".}
+
 const flushBlockBytes = 1 shl 17
 const degreesToRadians = 0.017453292519943295
 const spinFactor = 2.5
 const largeSpinFactor = 11.25
 
-var inputData = ""
-var inputLine = ""
-while readLine(stdin, inputLine):
-  inputData.add inputLine
-  inputData.add '\n'
+proc readStreamBytes(): string =
+  var resultText = ""
+  var chunk = newString(1 shl 16)
+  while true:
+    let got = readBuffer(stdin, addr chunk[0], chunk.len)
+    if got <= 0:
+      break
+    let oldLength = resultText.len
+    resultText.setLen(oldLength + got)
+    copyMem(addr resultText[oldLength], addr chunk[0], got)
+  return resultText
+
+var inputData = readStreamBytes()
 
 var scanPos = 0
 
@@ -28,6 +39,13 @@ proc hasAnotherNumber(data: string, pos: int): bool =
     cursor += 1
   return cursor < data.len
 
+var sineTable: array[91, float]
+var cosineTable: array[91, float]
+for degree in 0 .. 90:
+  let angle = float(degree) * degreesToRadians
+  sineTable[degree] = sin(angle)
+  cosineTable[degree] = cos(angle)
+
 var outputBuffer = ""
 
 proc appendOutput(text: string) =
@@ -40,16 +58,15 @@ while hasAnotherNumber(inputData, scanPos):
   let centerRadius = nextInt(inputData, scanPos)
   let ballRadius = nextInt(inputData, scanPos)
   let coneDegrees = nextInt(inputData, scanPos)
-  let angle = float(coneDegrees) * degreesToRadians
-  let sineValue = sin(angle)
-  let cosineValue = cos(angle)
-  let radiusRatio = float(centerRadius) / float(ballRadius)
+  let sineValue = sineTable[coneDegrees]
+  let cosineValue = cosineTable[coneDegrees]
+  let centerRadiusValue = float(centerRadius)
   let sineSquared = sineValue * sineValue
   let cosineSquared = cosineValue * cosineValue
-  let crossTerm = 2.0 * cosineValue * radiusRatio * (1.0 + spinFactor * sineSquared)
-  let squareTerm = radiusRatio * radiusRatio * (1.0 + largeSpinFactor * sineSquared)
+  let crossTerm = 2.0 * cosineValue * centerRadiusValue * (1.0 + spinFactor * sineSquared)
+  let squareTerm = centerRadiusValue * centerRadiusValue * (1.0 + largeSpinFactor * sineSquared)
   let denominator = sqrt(cosineSquared + crossTerm + squareTerm)
-  let contactCircleRadius = float(ballRadius) * cosineValue * (radiusRatio + cosineValue) / denominator
+  let contactCircleRadius = float(ballRadius) * cosineValue * (centerRadiusValue + cosineValue) / denominator
   appendOutput($(int(contactCircleRadius + 0.5)))
   outputBuffer.add '\n'
 stdout.write outputBuffer

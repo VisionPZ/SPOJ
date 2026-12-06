@@ -6,7 +6,7 @@
 
 Two animals walk toward their own homes on a small grid. They move one cell per minute or stay put, pay a delay when leaving burrs for meadow, and chat once if they meet. Find the earliest minute when both are home.
 
-Input starts with four integers: rows, columns, chat minutes, and burr minutes. The next rows hold grid characters. A dot is meadow, B is burrs, T is trees. F and W mark the two homes; f and w mark the starts. Output the minimum finish time, or -1 when no plan works.
+Input starts with four integers: rows, columns, chat minutes, and burr minutes. The next rows hold grid characters. A dot is meadow, B is burrs, T is trees. F and W mark the two homes; f and w mark the starts. The dot, start, and home squares are all ordinary meadow ground for the burr rule. Output the minimum finish time, or -1 when no plan works.
 
 The bounds from the statement:
 
@@ -48,7 +48,7 @@ The algorithm is a breadth-first search over joint states. A state records each 
 ## Why It Works
 
 1. At each minute an animal stays or moves to a side neighbor, never into a tree or the other home.
-2. Moving from a burr into a meadow adds burr minutes of standing still for that animal only.
+2. Moving from a burr into a meadow adds burr minutes of standing still for that animal only; the start and home squares count as meadow.
 3. The other animal keeps moving during that pause, so each animal needs its own timer.
 4. A meeting happens on the same cell at the same minute or on a swap of cells.
 5. The chat adds chat minutes to both animals, overlapping with any burr pause at that same minute.
@@ -153,7 +153,7 @@ else:
   var isMeadow = newSeq[bool](cellCount)
   for cell in 0 .. cellCount - 1:
     isBurr[cell] = grid[cell] == 'B'
-    isMeadow[cell] = grid[cell] == '.'
+    isMeadow[cell] = grid[cell] != 'B' and grid[cell] != 'T'
 
   var foxMoveStart = newSeq[int](cellCount)
   var wolfMoveStart = newSeq[int](cellCount)

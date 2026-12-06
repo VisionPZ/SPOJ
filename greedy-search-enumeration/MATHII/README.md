@@ -4,9 +4,9 @@
 
 ## Problem
 
-Count ordered triples of positive integers whose product does not exceed N. Print the count for each input line with a case number.
+For each limit N, count the ordered triples of positive whole numbers (a, b, c) with a·b·c ≤ N. The program prints one labeled count per input line.
 
-Input contains one integer N per line until end of file. Output one line per case in the form `Case X: Y`.
+Input holds one integer N per line and ends at EOF. Output holds one line per case in the form `Case X: Y`.
 
 | item | bound |
 |---|---|
@@ -14,7 +14,7 @@ Input contains one integer N per line until end of file. Output one line per cas
 | answer | fits in a signed 64-bit integer |
 | judge limit | 3000 ms, 1536 MB |
 
-The size of N rules out enumerating triples and drives a divisor-based split.
+The upper bound rules out walking over triples, so the work must grow much slower than N.
 
 Sample input:
 
@@ -42,24 +42,41 @@ Case 7: 246
 
 ## Idea
 
-Every triple has a smallest entry, and that entry is at most the cube root of N, like finding the shortest side of a box. Split triples by which position holds that smallest entry and count the other two entries with divisor sums. Each level needs one hyperbola count plus a short prefix sum, so the work grows as a fractional power of N. Enumerating triples would grow linearly in N and cannot finish. Takeaway: partition by the smallest factor and reuse pair counts.
+Sort the three entries before counting, like laying three sticks in order of length. One sorted shape stands for six ordered triples, so the overcount disappears before any addition.
+
+The program loops over the two smallest entries a ≤ b. One division gives the number of possible largest entries. Each sorted shape then adds its permutation count: 6 when all entries differ, 3 when exactly two agree, 1 when all agree. Each sorted pair costs one division, and a limit N has about 1.5·N^(2/3) of them. A direct triple loop is O(N²) and cannot finish.
+
+Repeated limits are answered from a cache, so equal input lines cost nothing after the first one. Takeaway: sorting removes the overcount, and one division per sorted pair is all the arithmetic.
 
 ## Why It Works
 
-1. In any triple with product at most N, the minimum is at most the cube root of N.
-2. Partition triples by the first position that attains the minimum, with ties assigned to the earliest position.
-3. For a fixed minimum value d, the remaining pair has product at most N/d.
-4. The count of pairs with product at most v is `pairCount`, found by the divisor hyperbola.
-5. Subtracting pairs with a smaller coordinate removes words that belong to another partition class.
+1. Every ordered triple has exactly one sorted arrangement with a ≤ b ≤ c.
+2. In a sorted triple with product at most N, the smallest entry a is at most the cube root of N.
+3. With a and b fixed, the largest entry runs from b to floor(N / (a·b)).
+4. Each shape has a fixed number of orderings. The shape a < b < c has 6, both two-equal shapes have 3, and a = b = c has 1.
+5. Weight times count, summed over every sorted shape, is the number of ordered triples.
 
 | term | meaning |
 |---|---|
-| `pairCount` | number of ordered pairs with product at most a limit |
-| `tripleCount` | number of ordered triples with product at most a limit |
-| `splitIndex` | integer cube root of the limit |
-| `integerSquareRoot` | exact floor square root used by the hyperbola |
+| `smallest`, `middle` | the two smallest entries of a sorted triple |
+| `reducedValue` | floor(N / smallest), the product left for the other two entries |
+| `middleBound` | floor of the square root of `reducedValue`, the largest possible middle entry |
+| `quotientSum` | sum of floor(`reducedValue` / middle) over the middle range |
+| `fastQuotient` | exact floor division from a reciprocal estimate plus one repair step |
 
-A script trace for small limits:
+Roots and quotients are repaired with integer products, so float rounding cannot move a boundary.
+
+A script trace for N = 10 shows every sorted shape and its weight:
+
+```
+a=1 b=1 q=10  weight 1 + 3*(10-1) = 28
+a=1 b=2 q=5  weight 3 + 6*(5-2) = 21
+a=1 b=3 q=3  weight 3 + 6*(3-3) = 3
+a=2 b=2 q=2  weight 1 + 3*(2-2) = 1
+total 53
+```
+
+The same count for a few limits:
 
 ```
 N  : triples
@@ -74,16 +91,24 @@ N  : triples
 
 Each value counts ordered factorizations of every number up to N.
 
-Square and cube roots are adjusted with integer products, so float rounding cannot change a boundary.
-
 ## Code
 
-**Input and helpers.** The reader stores every limit and supplies exact integer roots.
+**Input and reciprocal table.** The reader stores every limit, and the table holds one reciprocal per possible middle entry.
 
 ```nim
 import math
+import tables
 
 const flushBlockBytes = 1 shl 17
+const inverseBound = 400000
+
+var inverseTable: array[inverseBound + 1, float64]
+
+proc buildInverseTable() =
+  var divisorValue = 1
+  while divisorValue <= inverseBound:
+    inverseTable[divisorValue] = 1.0 / float64(divisorValue)
+    divisorValue += 1
 
 var inputData = ""
 var inputLine = ""
@@ -92,7 +117,14 @@ while readLine(stdin, inputLine):
   inputData.add '\n'
 
 var scanPos = 0
+```
 
+The whole stream is read once.
+The table covers every middle entry, since the square root of the largest limit is below 316228.
+
+**Scanner, output buffer and exact roots.** All input is parsed before any counting.
+
+```nim
 proc nextInt(data: string, pos: var int): int =
   while pos < data.len and (data[pos] < '0' or data[pos] > '9'):
     pos += 1
@@ -127,94 +159,90 @@ proc integerCubeRoot(value: int64): int64 =
   return guess
 ```
 
-The scanner parses all limits before any table work.
-Both roots start from a float estimate and end with exact integer checks.
-All products stay inside int64 for the stated range.
+Each root starts from a float estimate and ends with exact integer checks.
+The output buffer flushes in 128 KiB blocks, so a long file never holds all its text at once.
 
-**Pair count.** The hyperbola counts pairs with product at most a limit.
-
-```nim
-proc pairCount(limitValue: int64): int64 =
-  let rootValue = integerSquareRoot(limitValue)
-  var totalPairs: int64 = 0
-  var divisorValue: int64 = 1
-  while divisorValue <= rootValue:
-    totalPairs = totalPairs + limitValue div divisorValue
-    divisorValue += 1
-  return 2 * totalPairs - rootValue * rootValue
-```
-
-The loop visits divisors up to the square root.
-The square term removes the double-counted center.
-One call costs a square-root number of divisions.
-
-**Triple count.** Three partition classes sum into the answer.
+**Quotient and triple count.** The inner loop sums quotients over the middle range.
 
 ```nim
+proc fastQuotient(numerator: int64, denominator: int64): int64 {.inline.} =
+  var guess = int64(float64(numerator) * inverseTable[int(denominator)])
+  let product = guess * denominator
+  if product > numerator:
+    guess -= 1
+  elif product + denominator <= numerator:
+    guess += 1
+  return guess
+
 proc tripleCount(limitValue: int64): int64 =
-  let splitIndex = integerCubeRoot(limitValue)
+  let smallestBound = integerCubeRoot(limitValue)
   var answer: int64 = 0
-  var levelIndex: int64 = 1
-  while levelIndex <= splitIndex:
-    let remainingValue = limitValue div levelIndex
-    let allPairs = pairCount(remainingValue)
-    var prefixBefore: int64 = 0
-    var prefixThrough: int64 = 0
-    var divisorValue: int64 = 1
-    while divisorValue <= levelIndex:
-      prefixThrough = prefixThrough + remainingValue div divisorValue
-      if divisorValue < levelIndex:
-        prefixBefore = prefixThrough
-      divisorValue += 1
-    let beforeCount = allPairs - 2 * prefixBefore + (levelIndex - 1) * (levelIndex - 1)
-    let middleCount = allPairs - prefixThrough - prefixBefore + levelIndex * (levelIndex - 1)
-    let afterCount = allPairs - 2 * prefixThrough + levelIndex * levelIndex
-    answer = answer + beforeCount + middleCount + afterCount
-    levelIndex += 1
+  var smallest: int64 = 1
+  while smallest <= smallestBound:
+    let reducedValue = limitValue div smallest
+    let middleBound = integerSquareRoot(reducedValue)
+    answer = answer + 1 + 3 * (fastQuotient(reducedValue, smallest) - smallest)
+    var quotientSum: int64 = 0
+    var middle: int64 = smallest + 1
+    while middle <= middleBound:
+      quotientSum = quotientSum + fastQuotient(reducedValue, middle)
+      middle += 1
+    let middleCount = middleBound - smallest
+    let middleSum = (smallest + 1 + middleBound) * middleCount div 2
+    answer = answer + 3 * middleCount + 6 * quotientSum - 6 * middleSum
+    smallest += 1
   return answer
 ```
 
-The minimum ranges only up to the cube root.
-Two prefix sums handle the subtractions for all three classes.
-Every level reuses one pair count.
+The outer loop stops at the cube root of the limit.
+The first term handles the case a = b, and the closed form for the middle sum removes a second loop.
+`fastQuotient` replaces a hardware division with a multiply and one repair, and it stays exact.
 
-**Output.** One labeled answer is written per input line.
+**Output.** Equal limits share one cached answer.
 
 ```nim
+buildInverseTable()
+
+var answerCache = initTable[int64, int64]()
+
 var caseIndex = 0
 while scanPos < inputData.len:
   let limitValue = nextInt(inputData, scanPos)
-  if limitValue == 0 and scanPos >= inputData.len:
-    break
   if limitValue < 1:
     continue
   caseIndex += 1
-  appendOutput("Case " & $caseIndex & ": " & $tripleCount(int64(limitValue)))
+  let key = int64(limitValue)
+  if answerCache.hasKey(key):
+    appendOutput("Case " & $caseIndex & ": " & $answerCache[key])
+  else:
+    let computed = tripleCount(key)
+    answerCache[key] = computed
+    appendOutput("Case " & $caseIndex & ": " & $computed)
   outputBuffer.add '\n'
 stdout.write outputBuffer
 outputBuffer.setLen 0
 ```
 
-Trailing whitespace cannot add a case.
-The answer is computed once per case.
+A limit below one is skipped, and a trailing zero cannot add a case.
+The answer is computed once per distinct limit.
 The buffer flushes after the last line.
 
 ## Complexity
 
-The cube-root split controls the total work.
+The sorted-pair loop sets the cost.
 
 | phase | time | space |
 |---|---|---|
-| input read | one pass over limit lines | one input string |
-| pair counts | square-root divisions per level | a few integers |
-| prefix sums | up to cube-root terms per level | a few integers |
+| input read | one pass over the input bytes | one input string |
+| outer loop | cube root of N steps | a few integers |
+| inner loops | square root terms per step | a few integers |
 | output | one line per case | block buffer |
 
-Each level pays about the square root of N divided by that level.
+Each outer step pays about the square root of N divided by that step.
 
 | measure | Big O |
 |---|---|
-| time | O(N^(2/3)) per case |
-| space | O(1) |
+| time | O(N^(2/3)) per distinct limit |
+| space | O(D) for D distinct limits, plus a fixed reciprocal table |
 
-A triple loop would take O(N) or worse per case. Takeaway: the three-class split keeps large limits affordable.
+A triple loop would take O(N²) or O(N) per limit. Takeaway: the sorted-pair loop keeps a limit near 10^11 inside a second of work.

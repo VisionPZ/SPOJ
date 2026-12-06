@@ -1,0 +1,5 @@
+build/
+got_*.txt
+in/
+out/
+.nimcache/

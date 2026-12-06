@@ -9,7 +9,7 @@ Each next line gives a positive 32-bit degree and one decimal value.
 
 | item | bound |
 |---|---|
-| test cases | not stated; generated inputs use about 80 |
+| test cases | not stated; the stress suite uses 2000 |
 | degree | positive 32-bit integer |
 | input value | positive floating decimal, plain or exponent notation |
 | working digits | 180 fractional digits, raised for tiny arguments |
@@ -50,7 +50,7 @@ Stop when the estimate changes by at most one lowest limb unit.
 2. Shifting by a multiple of the degree leaves the root's significant digits unchanged.
 3. Dynamic precision keeps small powers above the guard-digit threshold.
 4. Integer exponentiation proves exact powers for degrees above the Newton threshold.
-5. A near-integer snap matches the reference when the gap is below 380 digits.
+5. A near-integer snap handles degrees up to 340; above that a 101-digit input only holds the exact root 1.
 6. Newton's update is ((d-1)y + x/y^(d-1))/d, which doubles correct digits each step.
 7. Long division normalizes the divisor, then subtracts one scaled product per quotient limb.
 8. Formatting takes 101 significant digits by truncation and strips trailing zeros.
@@ -628,10 +628,17 @@ for caseIndex in 1 .. caseCount:
   var parsed = parseDecimal(argumentToken)
   if degree == 1:
     parsed = roundedDigits380(parsed.digits, parsed.exponent)
+  if degree > 1 and degree <= 100000:
+    let exponentSteps = floorDivide(parsed.exponent + degree div 2, degree)
+    parsed.exponent = parsed.exponent - exponentSteps * degree
   let neededDigits = requiredFractionDigits(parsed.digits, parsed.exponent, degree)
   fractionalDigits = ((neededDigits + 8) div 9) * 9
   fixedUnit = powerOfTen(fractionalDigits)
-  let exactAnswer = exactIntegerAnswer(parsed.digits, parsed.exponent, degree)
+  var exactAnswer = ""
+  if degree <= 340:
+    exactAnswer = exactIntegerAnswer(parsed.digits, parsed.exponent, degree)
+  elif parsed.digits == "1" and parsed.exponent == 0:
+    exactAnswer = "1"
   if exactAnswer.len > 0:
     outputBuffer.add exactAnswer
   else:

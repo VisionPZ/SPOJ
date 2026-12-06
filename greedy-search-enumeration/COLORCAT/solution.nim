@@ -1,4 +1,8 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const flushBlockBytes = 1 shl 17
+const divideByThreeMagic = 43691
 
 var inputData = ""
 var inputLine = ""
@@ -31,35 +35,63 @@ proc appendOutput(text: string) =
 
 let catCount = nextInt(inputData, scanPos)
 let stepCount = nextInt(inputData, scanPos)
-skipSpace(inputData, scanPos)
-var colorValues = newSeq[uint8](catCount)
+var state = newSeq[uint8](catCount)
 for catIndex in 0 .. catCount - 1:
-  let symbol = inputData[scanPos]
-  scanPos += 1
-  if symbol == 'W':
-    colorValues[catIndex] = 0'u8
-  elif symbol == 'R':
-    colorValues[catIndex] = 1'u8
-  else:
-    colorValues[catIndex] = 2'u8
-var combineTable: array[9, uint8]
-for leftColor in 0 .. 2:
-  for rightColor in 0 .. 2:
-    combineTable[leftColor * 3 + rightColor] = uint8((3 - ((leftColor + rightColor) mod 3)) mod 3)
-for stepIndex in 0 .. stepCount - 1:
-  var leftColor = colorValues[0]
-  for pairIndex in 0 .. catCount - 2:
-    let rightColor = colorValues[pairIndex + 1]
-    let newColor = combineTable[int(leftColor) * 3 + int(rightColor)]
-    colorValues[pairIndex] = newColor
-    leftColor = newColor
-  let finalColor = combineTable[int(leftColor) * 3 + int(colorValues[0])]
-  colorValues[catCount - 1] = finalColor
-  colorValues[0] = finalColor
+  skipSpace(inputData, scanPos)
+  var value = 0
+  if scanPos < inputData.len:
+    let symbol = inputData[scanPos]
+    scanPos += 1
+    if symbol == 'R':
+      value = 1
+    elif symbol == 'G':
+      value = 2
+  if (catIndex and 1) == 1:
+    value = (3 - value) mod 3
+  state[catIndex] = uint8(value)
+
+if catCount > 2:
+  let tailSign = if (catCount and 1) == 1: 1 else: 2
+  for stepIndex in 0 .. stepCount - 1:
+    let firstColor = int(state[0])
+    let secondColor = int(state[1])
+    var runningSum = 2 * firstColor + secondColor
+    var pairIndex = 2
+    while pairIndex + 3 <= catCount - 1:
+      runningSum += int(state[pairIndex])
+      var quotient = (runningSum * divideByThreeMagic) shr 17
+      state[pairIndex - 1] = uint8(runningSum - quotient * 3)
+      runningSum += int(state[pairIndex + 1])
+      quotient = (runningSum * divideByThreeMagic) shr 17
+      state[pairIndex] = uint8(runningSum - quotient * 3)
+      runningSum += int(state[pairIndex + 2])
+      quotient = (runningSum * divideByThreeMagic) shr 17
+      state[pairIndex + 1] = uint8(runningSum - quotient * 3)
+      runningSum += int(state[pairIndex + 3])
+      quotient = (runningSum * divideByThreeMagic) shr 17
+      state[pairIndex + 2] = uint8(runningSum - quotient * 3)
+      pairIndex += 4
+    while pairIndex <= catCount - 1:
+      runningSum += int(state[pairIndex])
+      let quotient = (runningSum * divideByThreeMagic) shr 17
+      state[pairIndex - 1] = uint8(runningSum - quotient * 3)
+      pairIndex += 1
+    let head = runningSum * tailSign
+    let finalColor = (head + firstColor - secondColor) mod 3
+    state[0] = uint8((finalColor + 3) mod 3)
+    state[catCount - 1] = uint8((tailSign * finalColor + 6) mod 3)
+elif catCount == 2 and stepCount > 0:
+  let pairColor = (3 - (int(state[0]) - int(state[1]) + 3) mod 3) mod 3
+  state[0] = uint8(pairColor)
+  state[1] = uint8((3 - pairColor) mod 3)
+
 const colorLetters = "WRG"
 var resultText = newString(catCount)
 for catIndex in 0 .. catCount - 1:
-  resultText[catIndex] = colorLetters[int(colorValues[catIndex])]
+  var value = int(state[catIndex])
+  if (catIndex and 1) == 1:
+    value = (3 - value) mod 3
+  resultText[catIndex] = colorLetters[value]
 appendOutput(resultText)
 outputBuffer.add '\n'
 stdout.write outputBuffer

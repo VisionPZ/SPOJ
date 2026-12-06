@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const maxValue = 1000000
 const printStep = 108
 const flushBlockBytes = 1 shl 18

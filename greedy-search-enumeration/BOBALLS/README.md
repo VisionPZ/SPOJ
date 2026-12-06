@@ -17,7 +17,7 @@ The bounds from the statement:
 | cell symbols | digits 0 to 9 or P |
 | judge limit | 1000 ms |
 
-Platforms never touch a grid boundary, and a ball never rebounds along a row.
+Platforms never touch a grid boundary, no two platforms are diagonal neighbors, and a ball never rebounds along a row.
 
 Sample input:
 
@@ -63,31 +63,30 @@ Sample output:
 
 Think of the two balls as raindrops on a tiled roof: each tile pays once even when both drops cross it. The trick is to compute each ball's chance of visiting every cell, then subtract the chance that both visit it.
 
-The algorithm runs a forward probability pass for each starting column. A ball either drops one row or rolls across a contiguous run of platforms beneath it, taking a fair coin only for the roll direction. After all starts are processed, one weighted inner product over cells gives the overlap for every pair of columns.
+The program moves all starting columns at once. For each row it keeps one probability per (column, start) pair. A platform run of length L turns every crossing ball into one shared sum, so the whole run costs one vector sum instead of L separate walks. The visits then feed a double-row loop that adds the shared-score matrix two start rows at a time.
 
-Enumerating every pair of complete random paths would grow exponentially with the row count. The probability pass keeps one number per cell and start instead.
+Building the matrix costs one multiply per start pair per visited cell. Enumerating complete random paths would cost an exponential number of paths. A direct per-start walk is correct but writes the cell table one start at a time, which is slower than the shared run sums and the blocked pair loop.
 
 All probabilities are sums of powers of one half, so the final score is exact in binary floating point before rounding.
-
-Taking the best pair after the overlap step gives the required maximum.
 
 ## Why It Works
 
 1. A ball drops straight down while the cell below has no platform.
-2. When the cell below is a platform, the ball picks left or right with equal chance and keeps that direction across consecutive platforms.
-3. The forward pass adds the ball's probability to each cell it visits, so the sum for one cell is the chance that start reaches it.
-4. The two balls move independently, so the chance both reach a cell is the product of their two cell probabilities.
-5. Expected union score equals the sum of both single scores minus the expected double count at every cell.
-6. Rounding the best score to four decimals gives the printed answer.
+2. When the cell below is a platform, the ball rolls left or right with equal chance and keeps that direction across the run.
+3. Every ball inside a platform run reaches the run's two exits, so the sum over a run is shared by all its cells.
+4. For a cell inside a run, the visit chance is half of its own chance plus half of the run sum.
+5. The two balls move independently, so the chance both reach a cell is the product of their two cell probabilities.
+6. Expected union score equals the sum of both single scores minus the expected double count at every cell.
+7. Rounding the best score to four decimals gives the printed answer.
 
 The main terms and formulas:
 
 | term | meaning |
 |---|---|
-| `cellProbability` | chance that a start column visits a cell |
+| `visits` | chance that a start column visits a cell |
 | `singleExpected` | expected score of one ball for one start |
 | `overlap` | expected score counted twice by the two balls |
-| `directionSign` | minus one when rolling left, plus one when rolling right |
+| `runSum` | sum of current probabilities across one platform run |
 
 The table names the arrays that drive the pass and the pair scan.
 
@@ -147,83 +146,125 @@ Grid rows are read as whole fields.
 Platform cells store a zero score.
 The scanner ignores line breaks between rows.
 
-**Probability pass.** Each start spreads its chance over the cells it may visit.
+**Probability pass.** Each row updates all starts, and each platform run is one shared sum.
 
 ```nim
-let testCount = nextInt(inputData, scanPos)
-for testIndex in 0 .. testCount - 1:
-  let rowCount = nextInt(inputData, scanPos)
-  let columnCount = nextInt(inputData, scanPos)
-  var grid = newSeq[string](rowCount)
-  for rowIndex in 0 .. rowCount - 1:
-    grid[rowIndex] = nextField(inputData, scanPos)
-  let cellCount = rowCount * columnCount
-  var cellValues = newSeq[int](cellCount)
-  for rowIndex in 0 .. rowCount - 1:
-    for columnIndex in 0 .. columnCount - 1:
-      let cellChar = grid[rowIndex][columnIndex]
-      if cellChar != 'P':
-        cellValues[rowIndex * columnCount + columnIndex] = int(cellChar) - 48
-  var cellProbability = newSeq[float](cellCount * columnCount)
+  var currentProb = newSeq[float](columnCount * columnCount)
+  var nextProb = newSeq[float](columnCount * columnCount)
+  var visits = newSeq[float](columnCount * columnCount)
   var singleExpected = newSeq[float](columnCount)
+  var overlap = newSeq[float](columnCount * columnCount)
+  var runSum = newSeq[float](columnCount)
   for startColumn in 0 .. columnCount - 1:
-    var currentProb = newSeq[float](columnCount)
-    currentProb[startColumn] = 1.0
-    for rowIndex in 0 .. rowCount - 1:
-      var nextProb = newSeq[float](columnCount)
-      for columnIndex in 0 .. columnCount - 1:
-        let probability = currentProb[columnIndex]
-        if probability == 0.0:
-          continue
-        let cellIndex = rowIndex * columnCount + columnIndex
-        cellProbability[cellIndex * columnCount + startColumn] += probability
-        singleExpected[startColumn] += probability * float(cellValues[cellIndex])
-        if rowIndex == rowCount - 1:
-          continue
-        if grid[rowIndex + 1][columnIndex] != 'P':
-          nextProb[columnIndex] += probability
-        else:
-          for directionIndex in 0 .. 1:
-            var directionSign = 1
-            if directionIndex == 0:
-              directionSign = -1
-            var stepColumn = columnIndex + directionSign
-            while stepColumn >= 0 and stepColumn < columnCount and grid[rowIndex + 1][stepColumn] == 'P':
-              let stepCell = rowIndex * columnCount + stepColumn
-              cellProbability[stepCell * columnCount + startColumn] += probability * 0.5
-              singleExpected[startColumn] += probability * 0.5 * float(cellValues[stepCell])
-              stepColumn += directionSign
-            let exitCell = rowIndex * columnCount + stepColumn
-            cellProbability[exitCell * columnCount + startColumn] += probability * 0.5
-            singleExpected[startColumn] += probability * 0.5 * float(cellValues[exitCell])
-            nextProb[stepColumn] += probability * 0.5
-      currentProb = nextProb
+    currentProb[startColumn * columnCount + startColumn] = 1.0
+  for rowIndex in 0 .. rowCount - 1:
+    for indexValue in 0 .. columnCount * columnCount - 1:
+      nextProb[indexValue] = 0.0
+      visits[indexValue] = 0.0
+    let rowBase = rowIndex * columnCount
+    for columnIndex in 0 .. columnCount - 1:
+      let offset = columnIndex * columnCount
+      if rowIndex < rowCount - 1 and grid[rowIndex + 1][columnIndex] == 'P':
+        continue
+      for startColumn in 0 .. columnCount - 1:
+        let probability = currentProb[offset + startColumn]
+        if probability != 0.0:
+          visits[offset + startColumn] = probability
+          if rowIndex < rowCount - 1:
+            nextProb[offset + startColumn] = nextProb[offset + startColumn] + probability
 ```
 
 A clear cell below sends the ball straight down.
-A platform below splits the chance in half.
-The roll keeps one direction across a platform run.
+The stay case copies the probability into both the visit row and the next row.
 
-**Pair scan and output.** Overlap is removed once per cell, then the best pair is rounded.
+**Platform runs.** One run sum serves every cell of the run, and both exits receive half of it.
 
 ```nim
-  var overlap = newSeq[float](columnCount * columnCount)
-  for cellIndex in 0 .. cellCount - 1:
-    let cellValue = float(cellValues[cellIndex])
-    if cellValue == 0.0:
-      continue
-    let cellOffset = cellIndex * columnCount
-    for firstColumn in 0 .. columnCount - 1:
-      let firstProbability = cellProbability[cellOffset + firstColumn]
-      if firstProbability == 0.0:
-        continue
-      for secondColumn in firstColumn .. columnCount - 1:
-        let secondProbability = cellProbability[cellOffset + secondColumn]
-        if secondProbability == 0.0:
+    if rowIndex < rowCount - 1:
+      let platformRow = grid[rowIndex + 1]
+      var columnIndex = 1
+      while columnIndex < columnCount - 1:
+        if platformRow[columnIndex] != 'P':
+          columnIndex += 1
           continue
-        let overlapIndex = firstColumn * columnCount + secondColumn
-        overlap[overlapIndex] += cellValue * firstProbability * secondProbability
+        let runStart = columnIndex
+        while columnIndex < columnCount - 1 and platformRow[columnIndex] == 'P':
+          columnIndex += 1
+        let runEnd = columnIndex - 1
+        let leftExit = runStart - 1
+        let rightExit = runEnd + 1
+        for startColumn in 0 .. columnCount - 1:
+          runSum[startColumn] = 0.0
+        for runColumn in runStart .. runEnd:
+          let offset = runColumn * columnCount
+          for startColumn in 0 .. columnCount - 1:
+            runSum[startColumn] = runSum[startColumn] + currentProb[offset + startColumn]
+        let half = 0.5
+        for runColumn in runStart .. runEnd:
+          let offset = runColumn * columnCount
+          for startColumn in 0 .. columnCount - 1:
+            let probability = currentProb[offset + startColumn]
+            if probability != 0.0 or runSum[startColumn] != 0.0:
+              visits[offset + startColumn] = visits[offset + startColumn] + half * (probability + runSum[startColumn])
+        for startColumn in 0 .. columnCount - 1:
+          let halfSum = half * runSum[startColumn]
+          if halfSum != 0.0:
+            visits[leftExit * columnCount + startColumn] = visits[leftExit * columnCount + startColumn] + halfSum
+            visits[rightExit * columnCount + startColumn] = visits[rightExit * columnCount + startColumn] + halfSum
+            nextProb[leftExit * columnCount + startColumn] = nextProb[leftExit * columnCount + startColumn] + halfSum
+            nextProb[rightExit * columnCount + startColumn] = nextProb[rightExit * columnCount + startColumn] + halfSum
+```
 
+The run sum is built once per run.
+The visit chance is half of own plus half of run sum.
+Both exits take half of the run sum into the next row.
+
+**Pair scan and output.** Visits are added to the overlap matrix two starts at a time, then the best pair is rounded.
+
+```nim
+    for cellIndex in 0 .. columnCount - 1:
+      let cellValue = float(cellValues[rowBase + cellIndex])
+      if cellValue == 0.0:
+        continue
+      let offset = cellIndex * columnCount
+      var lowActive = 0
+      while lowActive < columnCount and visits[offset + lowActive] == 0.0:
+        lowActive += 1
+      if lowActive == columnCount:
+        continue
+      var highActive = columnCount - 1
+      while visits[offset + highActive] == 0.0:
+        highActive -= 1
+      var firstColumn = lowActive
+      while firstColumn + 1 <= highActive:
+        let firstWeight = visits[offset + firstColumn]
+        let secondWeight = visits[offset + firstColumn + 1]
+        if firstWeight != 0.0:
+          singleExpected[firstColumn] = singleExpected[firstColumn] + cellValue * firstWeight
+        if secondWeight != 0.0:
+          singleExpected[firstColumn + 1] = singleExpected[firstColumn + 1] + cellValue * secondWeight
+        let scaledFirst = firstWeight * cellValue
+        let scaledSecond = secondWeight * cellValue
+        let firstBase = firstColumn * columnCount
+        let secondBase = firstBase + columnCount
+        let diagonalSlot = firstBase + firstColumn
+        overlap[diagonalSlot] = overlap[diagonalSlot] + scaledFirst * firstWeight
+        for secondColumn in firstColumn + 1 .. highActive:
+          let sourceValue = visits[offset + secondColumn]
+          let firstSlot = firstBase + secondColumn
+          overlap[firstSlot] = overlap[firstSlot] + scaledFirst * sourceValue
+          let secondSlot = secondBase + secondColumn
+          overlap[secondSlot] = overlap[secondSlot] + scaledSecond * sourceValue
+        firstColumn += 2
+```
+
+Only active start columns are touched.
+Two rows share each load of the source vector.
+Zero-value cells skip the pair loop.
+
+**Final score.** The best pair is read from the single sums minus the shared part.
+
+```nim
   var bestExpected = 0.0
   for firstColumn in 0 .. columnCount - 1:
     for secondColumn in firstColumn .. columnCount - 1:
@@ -243,22 +284,23 @@ stdout.write outputBuffer
 outputBuffer.setLen 0
 ```
 
-Only upper-triangle pairs are stored.
-Zero-value cells skip the overlap loop.
+Only upper-triangle pairs are scanned.
 Adding one half before truncation rounds to four decimals.
+The last write flushes the remaining block.
 
 ## Complexity
 
-The probability pass touches every cell for every start, and the pair scan visits each cell once for every column pair.
+The probability pass touches every cell for every start once per row, and the pair scan visits each cell once for every active start pair.
 
 | phase | time | space |
 |---|---|---|
 | input read | one pass over grid rows | grid strings |
-| probability pass | N times M starts over each row | M values per row |
-| pair scan | N times M cells times M squared pairs | M squared overlaps |
+| probability pass | N rows times M columns times M starts | M squared values per row |
+| run sums | N rows times P cells times M starts | M values per run |
+| pair scan | N times M cells times A squared pairs | M squared overlaps |
 | output | one line per test | block buffer |
 
-The pair scan dominates when both grid sides are large.
+Here A is the number of active start columns at a cell, at most M.
 
 The overall asymptotic bounds:
 
@@ -269,4 +311,4 @@ The overall asymptotic bounds:
 
 Enumerating all random path pairs for all starts would grow exponentially in the row count.
 
-The cell-probability matrix turns that exponential work into one bounded pair scan.
+The cell-probability table turns that exponential work into one bounded pair scan.

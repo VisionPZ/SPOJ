@@ -1,94 +1,145 @@
 #!/usr/bin/env python3
-from collections import deque
 import random
+import sys
+from collections import deque
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
+REPO_ROOT = ROOT.parent.parent
+for candidate in (REPO_ROOT / "skills" / "spoj" / "tools", REPO_ROOT / "bin"):
+    if (candidate / "spoj_hardcases.py").exists():
+        sys.path.insert(0, str(candidate))
+        break
+from spoj_hardcases import Suite
+
+MAX_LAND = 200
+MAX_ROCKS = 5000
+MAX_DEPTH = 10000
 INF = 10 ** 9
 
 
-def oracle(text):
-    tokens = text.split()
-    land_length = int(tokens[0])
-    rock_count = int(tokens[1])
+def parse(text):
+    tokens = [int(value) for value in text.split()]
+    land_length = tokens[0]
+    rock_count = tokens[1]
     rocks = []
-    for index in range(rock_count):
-        rocks.append((int(tokens[2 + 2 * index]), int(tokens[3 + 2 * index])))
-    treasure_depth = int(tokens[2 + 2 * rock_count])
-    treasure_column = int(tokens[3 + 2 * rock_count])
-    columns = land_length + 1
-    column_rocks = [[] for _ in range(columns)]
+    cursor = 2
+    for _ in range(rock_count):
+        rocks.append((tokens[cursor], tokens[cursor + 1]))
+        cursor += 2
+    treasure_depth = tokens[cursor]
+    treasure_column = tokens[cursor + 1]
+    return land_length, rocks, treasure_depth, treasure_column
+
+
+def next_stop(column_rocks, column, depth):
+    depths = column_rocks[column]
+    low, high = 0, len(depths)
+    while low < high:
+        middle = (low + high) // 2
+        if depths[middle] <= depth:
+            low = middle + 1
+        else:
+            high = middle
+    return depths[low] if low < len(depths) else None
+
+
+def advance(depth, column, rock, treasure_depth, treasure_column, carried):
+    if carried:
+        return carried
+    if depth == treasure_depth:
+        return 1
+    if depth > treasure_depth:
+        return -1
+    if column == treasure_column:
+        if rock is None or rock > treasure_depth + 1:
+            return -1
+        return 1 if rock == treasure_depth + 1 else 0
+    if abs(column - treasure_column) == 1:
+        if rock is None or rock >= treasure_depth + 1:
+            return 1
+    return 0
+
+
+def oracle(text):
+    land_length, rocks, treasure_depth, treasure_column = parse(text)
+    column_count = land_length + 1
+    deepest = max([treasure_depth] + [depth for depth, _ in rocks])
+    column_rocks = [[] for _ in range(column_count)]
     for depth, column in rocks:
         column_rocks[column].append(depth)
     for depths in column_rocks:
         depths.sort()
-    max_depth = max([0] + [depth for depth, _ in rocks] + [treasure_depth]) + 1
-    total_states = (max_depth + 1) * columns * 2
-    distances = [INF] * total_states
+    best = [[INF, INF] for _ in range(deepest + 2)]
+    for depth in range(deepest, -1, -1):
+        for carried in (1, 0):
+            result = INF
+            for column in range(column_count):
+                rock = next_stop(column_rocks, column, depth)
+                next_carried = advance(depth, column, rock, treasure_depth,
+                                       treasure_column, carried)
+                if next_carried < 0:
+                    continue
+                if rock is None:
+                    if next_carried == 1:
+                        result = 0
+                    continue
+                stop = rock - 1
+                if stop <= depth:
+                    continue
+                candidate = 1 + best[stop][next_carried]
+                if candidate < result:
+                    result = candidate
+            best[depth][carried] = result
+    answer = best[0][0]
+    if answer >= INF:
+        return "Use dynamite\n"
+    return str(answer) + "\n"
+
+
+def oracle_bfs(text):
+    land_length, rocks, treasure_depth, treasure_column = parse(text)
+    column_count = land_length + 1
+    column_rocks = [[] for _ in range(column_count)]
+    for depth, column in rocks:
+        column_rocks[column].append(depth)
+    for depths in column_rocks:
+        depths.sort()
+    max_depth = max([0, treasure_depth] + [depth for depth, _ in rocks]) + 1
+    state_count = (max_depth + 1) * column_count * 2
+    distance = [INF] * state_count
     queue = deque()
 
-    def state_index(depth, column, flag):
-        return (depth * columns + column) * 2 + flag
-
-    def first_below(depth, column):
-        depths = column_rocks[column]
-        left, right = 0, len(depths)
-        while left < right:
-            middle = (left + right) // 2
-            if depths[middle] <= depth:
-                left = middle + 1
-            else:
-                right = middle
-        return depths[left] if left < len(depths) else None
-
-    def replacement_flag(depth, column, rock_ahead, flag):
-        if flag:
-            return 1
-        if depth == treasure_depth:
-            return 1
-        if depth > treasure_depth:
-            return -1
-        if column == treasure_column:
-            if rock_ahead is None or rock_ahead > treasure_depth + 1:
-                return -1
-            return 1 if rock_ahead == treasure_depth + 1 else 0
-        if column == treasure_column - 1 or column == treasure_column + 1:
-            return 1 if (rock_ahead is None or rock_ahead >= treasure_depth + 1) else 0
-        return 0
-
-    for column in range(columns):
-        start = state_index(0, column, 0)
-        distances[start] = 0
-        queue.append(start)
+    for column in range(column_count):
+        state = (0 * column_count + column) * 2
+        distance[state] = 0
+        queue.append(state)
     answer = INF
     while queue:
-        current = queue.popleft()
-        cost = distances[current]
-        without_flag = current % 2
-        remainder = current // 2
-        column = remainder % columns
-        depth = remainder // columns
-        if without_flag == 0 and depth == treasure_depth:
-            target = state_index(depth, column, 1)
-            if cost < distances[target]:
-                distances[target] = cost
-                queue.append(target)
-        if without_flag == 0 and depth > treasure_depth:
-            continue
-        for next_column in range(columns):
-            rock_ahead = first_below(depth, next_column)
-            flag = replacement_flag(depth, next_column, rock_ahead, without_flag)
-            if flag < 0:
+        state = queue.popleft()
+        cost = distance[state]
+        flag = state % 2
+        remainder = state // 2
+        column = remainder % column_count
+        depth = remainder // column_count
+        for next_column in range(column_count):
+            rock = next_stop(column_rocks, next_column, depth)
+            next_flag = advance(depth, next_column, rock, treasure_depth,
+                                treasure_column, flag)
+            if next_flag < 0:
                 continue
-            if rock_ahead is None:
-                if flag == 1 and cost < answer:
+            if rock is None:
+                if next_flag == 1 and cost < answer:
                     answer = cost
-            else:
-                target = state_index(rock_ahead - 1, next_column, flag)
-                if cost + 1 < distances[target]:
-                    distances[target] = cost + 1
-                    queue.append(target)
-    if answer == INF:
+                continue
+            next_depth = rock - 1
+            if next_depth <= depth:
+                continue
+            target = (next_depth * column_count + next_column) * 2 + next_flag
+            if cost + 1 < distance[target]:
+                distance[target] = cost + 1
+                queue.append(target)
+    if answer >= INF:
         return "Use dynamite\n"
     return str(answer) + "\n"
 
@@ -119,50 +170,156 @@ SAMPLE = """10 20
 SAMPLE_OUT = """3
 """
 assert oracle(SAMPLE) == SAMPLE_OUT
+assert oracle_bfs(SAMPLE) == SAMPLE_OUT
 assert oracle("1 0\n5 0\n") == "0\n"
 assert oracle("1 2\n2 0\n2 1\n5 0\n") == "Use dynamite\n"
+assert oracle_bfs("1 2\n2 0\n2 1\n5 0\n") == "Use dynamite\n"
+assert oracle("2 1\n10 0\n5 2\n") == "0\n"
+
+rng_check = random.Random(44)
+for _ in range(300):
+    land_length = rng_check.randint(1, 3)
+    rock_count = rng_check.randint(0, 5)
+    rock_set = set()
+    while len(rock_set) < rock_count:
+        rock_set.add((rng_check.randint(1, 5), rng_check.randint(0, land_length)))
+    treasure = (rng_check.randint(1, 5), rng_check.randint(0, land_length))
+    while treasure in rock_set:
+        treasure = (rng_check.randint(1, 5), rng_check.randint(0, land_length))
+    body = f"{land_length} {len(rock_set)}\n" + "".join(
+        f"{depth} {column}\n" for depth, column in sorted(rock_set)) + \
+        f"{treasure[0]} {treasure[1]}\n"
+    assert oracle(body) == oracle_bfs(body), body
 
 
-def write(name, land_length, rocks, treasure_depth, treasure_column):
+def make_input(land_length, rocks, treasure_depth, treasure_column):
     lines = [f"{land_length} {len(rocks)}"]
     lines.extend(f"{depth} {column}" for depth, column in rocks)
     lines.append(f"{treasure_depth} {treasure_column}")
-    text = "\n".join(lines) + "\n"
-    (ROOT / "in" / f"{name}.txt").write_text(text)
-    (ROOT / "out" / f"{name}.out").write_text(oracle(text))
+    return "\n".join(lines) + "\n"
 
 
-def build():
-    write("2_edges", 2, [(2, 0), (2, 1)], 5, 0)
-    rng = random.Random(20261126)
-    wide = set()
-    while len(wide) < 60:
-        wide.add((rng.randint(1, 12), rng.randint(0, 200)))
-    write("3_wide", 200, sorted(wide), 15, 100)
-    rock_set = set()
-    while len(rock_set) < 14:
-        rock_set.add((rng.randint(1, 12), rng.randint(0, 10)))
-    treasure = (rng.randint(1, 14), rng.randint(0, 10))
-    while treasure in rock_set:
-        treasure = (rng.randint(1, 14), rng.randint(0, 10))
-    write("4_random", 10, sorted(rock_set), treasure[0], treasure[1])
-    big_set = set()
-    while len(big_set) < 2000:
-        big_set.add((rng.randint(1, 12), rng.randint(0, 200)))
-    write("5_io", 200, sorted(big_set), 15, 100)
+def random_block(rng, item_count):
+    rocks = set()
+    while len(rocks) < item_count:
+        rocks.add((rng.randint(1, 12), rng.randint(0, 8)))
+    treasure = (rng.randint(1, 14), rng.randint(0, 8))
+    while treasure in rocks:
+        treasure = (rng.randint(1, 14), rng.randint(0, 8))
+    return make_input(8, sorted(rocks), treasure[0], treasure[1])
 
 
-(ROOT / "in").mkdir(exist_ok=True)
-(ROOT / "out").mkdir(exist_ok=True)
-(ROOT / "in" / "1_sample.txt").write_text(SAMPLE)
-(ROOT / "out" / "1_sample.out").write_text(SAMPLE_OUT)
-def trace_example():
-    print("surface -> column 7: rock at depth 4, stop at 3, bits 1")
-    print("depth 3 -> column 5: rock at depth 5, stop at 4, bits 2")
-    print("depth 4 -> column 7: rock at depth 10, stop at 9, bits 3")
-    print("treasure at depth 8 is passed in column 7")
-    print("depth 9 -> column 10: no rock below, finish")
+def max_rock_set():
+    rocks = [(depth, column) for depth in range(9977, 10001)
+             for column in range(201)]
+    for column in range(176):
+        rocks.append((9976, column))
+    return rocks
 
 
-build()
-trace_example()
+def exhaustive_blocks():
+    cells = [(depth, column) for depth in range(1, 4) for column in range(3)]
+    for depth, column in cells:
+        for treasure_depth in (1, 2, 3):
+            for treasure_column in range(3):
+                if (treasure_depth, treasure_column) == (depth, column):
+                    continue
+                label = f"r{depth}c{column}y{treasure_depth}x{treasure_column}"
+                yield label, make_input(2, [(depth, column)], treasure_depth,
+                                        treasure_column)
+    pair_cells = [((1, 0), (2, 1)), ((1, 1), (2, 0)), ((1, 2), (2, 1)),
+                  ((2, 0), (1, 2)), ((3, 1), (1, 0)), ((3, 2), (2, 2))]
+    for index, (first, second) in enumerate(pair_cells):
+        for treasure_column in range(3):
+            if (1, treasure_column) in (first, second):
+                continue
+            yield f"pair{index}x{treasure_column}", make_input(
+                2, [first, second], 1, treasure_column)
+
+
+MAX_ROCKS_SET = max_rock_set()
+assert len(MAX_ROCKS_SET) == MAX_ROCKS
+
+suite = Suite("RETDIG", oracle, ROOT, level=2,
+              max_input_bytes=43000, max_output_bytes=13)
+suite.sample(SAMPLE)
+suite.add_many("02_tiny", [
+    make_input(1, [], 1, 0),
+    make_input(1, [], 1, 1),
+    make_input(1, [(1, 0)], 1, 0),
+    make_input(1, [(1, 0)], 1, 1),
+    make_input(1, [(2, 0)], 1, 0),
+    make_input(1, [(1, 0), (1, 1)], 2, 0),
+    make_input(2, [(1, 0), (1, 1), (1, 2)], 3, 1),
+])
+suite.add_many("03_boundary", [
+    make_input(1, [], 2, 0),
+    make_input(1, [], 10000, 0),
+    make_input(200, [], 10000, 200),
+    make_input(200, [(10000, 200)], 10000, 200),
+    make_input(1, [(10000, 0), (10000, 1)], 10000, 1),
+    make_input(2, [(9999, 0), (10000, 1)], 10000, 0),
+    make_input(200, [(1, column) for column in range(201)], 2, 100),
+])
+suite.add_many("04_structured", [
+    make_input(4, [(1, column) for column in range(5)], 2, 2),
+    make_input(4, [(depth, 0) for depth in range(1, 6)], 6, 4),
+    make_input(4, [(depth, depth - 1) for depth in range(1, 5)], 6, 2),
+    make_input(4, [(depth, 4 - (depth - 1)) for depth in range(1, 5)], 6, 2),
+    make_input(6, [(depth, column) for depth in range(1, 4) for column in range(7)], 4, 3),
+    make_input(6, [(2, 0), (2, 2), (2, 4), (2, 6), (4, 1), (4, 3), (4, 5)], 6, 6),
+])
+suite.add_many("05_adversarial", [
+    make_input(200, [(depth, column) for depth in range(1, 26) for column in range(0, 201, 2)],
+               26, 100),
+    make_input(200, [(depth, column) for depth in range(1, 26) for column in range(1, 201, 2)],
+               26, 101),
+    make_input(1, [(depth, 0) for depth in range(1, 60)], 61, 1),
+    make_input(2, [(depth, 0) for depth in range(1, 60)], 61, 2),
+])
+suite.random_cases(random_block, seeds=32, per_seed=30)
+suite.exhaustive_cases(exhaustive_blocks)
+suite.add("08_max_input", "full", make_input(MAX_LAND, MAX_ROCKS_SET, MAX_DEPTH, 100))
+suite.add("09_max_output", "dynamite", make_input(
+    1, [(MAX_DEPTH, 0), (MAX_DEPTH, 1)], MAX_DEPTH, 0))
+suite.add_many("10_format", [
+    SAMPLE.replace("\n", "\r\n"),
+    "\n\n" + SAMPLE + "\n",
+    "3   2\n 2 1\n 5 2\n7 3\n",
+    "4 3\n0002 0001\n0005 0002\n0007 0003\n0004 0001\n",
+    "3 2\n2 1\n5 2\n7 3",
+])
+suite.add_many("11_state", [
+    make_input(3, [(1, 0), (2, 0), (3, 0), (1, 1), (2, 1), (3, 1)], 4, 0),
+    make_input(3, [(2, 0), (2, 1), (2, 2), (4, 1), (4, 2), (4, 3)], 3, 1),
+    make_input(3, [(1, 0), (1, 1), (2, 2), (2, 3), (3, 0), (3, 3)], 2, 0),
+])
+suite.add_many("12_numeric", [
+    make_input(1, [(10000, 0), (9999, 1)], 10000, 1),
+    make_input(200, [(10000, 0), (10000, 200)], 10000, 100),
+    make_input(200, [(9999, 100), (10000, 100)], 10000, 100),
+    make_input(1, [(1, 0)], 10000, 0),
+])
+suite.add("13_long_run", "many_rocks", make_input(MAX_LAND, MAX_ROCKS_SET, MAX_DEPTH, 0))
+suite.add("14_extreme", "combined", make_input(
+    MAX_LAND, MAX_ROCKS_SET, 1, 200))
+suite.add("15_envelope", "no_newline",
+          "3 2\n2 1\n5 2\n7 3", raw=True)
+suite.add("15_envelope", "tabs",
+          "3\t2\n2\t1\n5\t2\n7\t3\n", raw=True)
+suite.add("15_envelope", "leading_zeros",
+          "4 1\n0005 0002\n0007 0003\n", raw=True)
+suite.add("15_envelope", "crlf_no_final",
+          "3\r\n2\r\n2 1\r\n5 2\r\n7 3", raw=True)
+suite.add("16_recursion", "long_stop_chain", make_input(
+    1, [(depth, 0) for depth in range(1, MAX_ROCKS + 1)], 5001, 1))
+suite.add("17_memory", "max_arrays", make_input(
+    MAX_LAND, [(depth, column) for depth in range(1, 26) for column in range(0, 201)],
+    25, 100))
+suite.skip("18_precision", "Every depth, column and bit count is an integer; the statement has no fractional values.")
+suite.skip("19_collision", "Rocks are stored in per-column sorted arrays, not in a hash container, so collisions cannot occur.")
+suite.add("20_heuristic_trap", "start_column_not_near_treasure", make_input(
+    6, [(1, 4), (1, 5), (1, 6), (6, 0)], 5, 5))
+
+report = suite.write()
+print(f"{report['case_count']} cases across {len(set(c['class'] for c in report['cases']))} classes")

@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const flushBlockBytes = 1 shl 17
 const limbBase = 1000000000
 const precisionDigits = 60
@@ -157,30 +160,62 @@ proc shiftDecimal(value: LargeNumber, digits: int): LargeNumber =
     return multiplySmall(result, int64(multiplier))
   return result
 
+proc compareWindow(remainder: seq[int], shift: int, productValue: seq[int], windowLength: int): int =
+  for index in countdown(windowLength - 1, 0):
+    let leftLimb = remainder[shift + index]
+    let rightLimb = if index < productValue.len: productValue[index] else: 0
+    if leftLimb != rightLimb:
+      return if leftLimb < rightLimb: -1 else: 1
+  return 0
+
 proc divideNumbers(dividend: LargeNumber, divisor: LargeNumber): tuple[quotient: LargeNumber, remainder: LargeNumber] =
-  if compareNumbers(dividend, divisor) < 0:
-    return (newSeq[int](0), dividend)
-  var quotient = newSeq[int](dividend.len)
-  var remainder = newSeq[int](0)
-  var index = dividend.len - 1
-  while index >= 0:
-    remainder = multiplySmall(remainder, int64(limbBase))
-    if dividend[index] > 0:
-      remainder = addNumbers(remainder, @[dividend[index]])
-    var low = 0
-    var high = limbBase - 1
-    while low < high:
-      let middle = (low + high + 1) div 2
-      if compareNumbers(multiplySmall(divisor, int64(middle)), remainder) <= 0:
-        low = middle
-      else:
-        high = middle - 1
-    quotient[index] = low
-    if low > 0:
-      remainder = subtractNumbers(remainder, multiplySmall(divisor, int64(low)))
-    index -= 1
+  if divisor.len == 0 or compareNumbers(dividend, divisor) < 0:
+    return (newSeq[int](0), newSeq[int](0))
+  if divisor.len == 1:
+    let smallDivisor = divisor[0]
+    var quotient = newSeq[int](dividend.len)
+    var carry = 0'i64
+    for index in countdown(dividend.len - 1, 0):
+      let current = carry * int64(limbBase) + int64(dividend[index])
+      quotient[index] = int(current div int64(smallDivisor))
+      carry = current mod int64(smallDivisor)
+    normalizeNumber(quotient)
+    return (quotient, newSeq[int](0))
+  let scale = limbBase div (divisor[divisor.len - 1] + 1)
+  var scaledDividend = dividend
+  var scaledDivisor = divisor
+  if scale > 1:
+    scaledDividend = multiplySmall(dividend, int64(scale))
+    scaledDivisor = multiplySmall(divisor, int64(scale))
+  let divisorLength = scaledDivisor.len
+  var remainder = newSeq[int](scaledDividend.len + 2)
+  for index in 0 .. scaledDividend.len - 1:
+    remainder[index] = scaledDividend[index]
+  var quotient = newSeq[int](scaledDividend.len - divisorLength + 1)
+  let topDivisorLimb = int64(scaledDivisor[divisorLength - 1])
+  for shift in countdown(scaledDividend.len - divisorLength, 0):
+    let topPair = int64(remainder[shift + divisorLength]) * int64(limbBase) + int64(remainder[shift + divisorLength - 1])
+    var estimate = topPair div topDivisorLimb
+    if estimate >= int64(limbBase):
+      estimate = int64(limbBase) - 1
+    var productValue = multiplySmall(scaledDivisor, estimate)
+    while compareWindow(remainder, shift, productValue, divisorLength + 1) < 0:
+      estimate -= 1
+      productValue = multiplySmall(scaledDivisor, estimate)
+    quotient[shift] = int(estimate)
+    if estimate > 0:
+      var borrow = 0
+      for index in 0 .. divisorLength - 1:
+        var difference = remainder[shift + index] - productValue[index] - borrow
+        if difference < 0:
+          difference += limbBase
+          borrow = 1
+        else:
+          borrow = 0
+        remainder[shift + index] = difference
+      remainder[shift + divisorLength] = remainder[shift + divisorLength] - borrow
   normalizeNumber(quotient)
-  return (quotient, remainder)
+  return (quotient, newSeq[int](0))
 
 proc halfNumber(value: LargeNumber): LargeNumber =
   result = newSeq[int](value.len)

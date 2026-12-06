@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const flushBlockBytes = 1 shl 17
 const quadraticTimeLimit: int64 = 100000000
 const linearTimeLimit: int64 = 10000000000

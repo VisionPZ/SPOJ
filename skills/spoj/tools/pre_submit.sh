@@ -1,22 +1,30 @@
 #!/usr/bin/env bash
 set -u
 SELF=$(readlink -f "$0" 2>/dev/null || echo "$0")
-REPO=$(cd "$(dirname "$SELF")/../../.." && pwd)
+REPO=$(cd "$(dirname "$SELF")" && pwd)
+while [ "$REPO" != "/" ] && [ ! -d "$REPO/skills/spoj" ]; do REPO=$(dirname "$REPO"); done
 CODE=""
 DIR=""
 LEGACY=0
 MAX_SOURCE=0
-MIN_CLASSES=12
+MIN_CLASSES=20
+MIN_CASES=60
+MIN_SEEDS=32
+REQUIRE_EXTENDED=1
 SKIP_COMMENTS=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --dir) DIR=$2; shift 2 ;;
-    --legacy) LEGACY=1; shift ;;
+    --legacy) LEGACY=1; REQUIRE_EXTENDED=0; shift ;;
     --max-source) MAX_SOURCE=$2; shift 2 ;;
     --min-classes) MIN_CLASSES=$2; shift 2 ;;
+    --min-cases) MIN_CASES=$2; shift 2 ;;
+    --min-seeds) MIN_SEEDS=$2; shift 2 ;;
+    --no-require-extended) REQUIRE_EXTENDED=0; shift ;;
+    --require-extended) REQUIRE_EXTENDED=1; shift ;;
     --skip-comments) SKIP_COMMENTS=1; shift ;;
     -h|--help)
-      echo "usage: bin/pre_submit.sh CODE [--dir DIR] [--legacy] [--max-source N] [--min-classes N]"
+      echo "usage: bin/pre_submit.sh CODE [--dir DIR] [--legacy] [--max-source N] [--min-classes N] [--min-cases N] [--min-seeds N]"
       exit 2 ;;
     --*) echo "unknown flag $1"; exit 2 ;;
     *) CODE=$1; shift ;;
@@ -54,12 +62,12 @@ if ! grep -q '^## Problem$' README.md 2>/dev/null ||
 fi
 if [ "$SKIP_COMMENTS" = 0 ]; then
   case "$EXT" in
-    nim|c|py)
+    nim|py)
       if grep -nE '^[[:space:]]*#' "$SRC" | grep -vE '^1:#!' >/dev/null; then
         note "FAIL comments in $SRC"; fail=1
       fi ;;
-    cpp|cc|cxx)
-      if grep -nE '(^|[^:])//' "$SRC" >/dev/null; then
+    c|cpp|cc|cxx)
+      if grep -nE '//|/\*' "$SRC" >/dev/null; then
         note "FAIL comments in $SRC"; fail=1
       fi ;;
   esac
@@ -70,7 +78,9 @@ if [ "$LIMIT_BYTES" -eq 0 ] && [ -f "$REPO/.spoj/source_limits.tsv" ]; then
   LIMIT_BYTES=$(awk -F'\t' -v c="$CODE" '$1==c{print $2}' "$REPO/.spoj/source_limits.tsv" | head -1)
 fi
 if [ "$LEGACY" = 0 ] && [ -f "$REPO/skills/spoj/tools/hardcase_audit.py" ]; then
-  python3 "$REPO/skills/spoj/tools/hardcase_audit.py" "$DIR" --min-classes "$MIN_CLASSES" || fail=1
+  AUDIT_ARGS="--min-classes $MIN_CLASSES --min-cases $MIN_CASES --min-seeds $MIN_SEEDS"
+  [ "$REQUIRE_EXTENDED" = 1 ] && AUDIT_ARGS="$AUDIT_ARGS --require-extended"
+  python3 "$REPO/skills/spoj/tools/hardcase_audit.py" "$DIR" $AUDIT_ARGS || fail=1
 fi
 if [ -n "${LIMIT_BYTES:-}" ] && [ "$LIMIT_BYTES" -gt 0 ] && [ "$SOURCE_BYTES" -gt "$LIMIT_BYTES" ]; then
   note "FAIL source $SOURCE_BYTES bytes over the $LIMIT_BYTES byte judge cap"; fail=1
@@ -119,6 +129,9 @@ report = {
     "source_sha256": digest,
     "cases": manifest.get("case_count", 0),
     "classes": sorted({case["class"] for case in manifest.get("cases", [])}),
+    "suite_level": manifest.get("suite_level", 1),
+    "random_seed_count": manifest.get("random_seed_count", 0),
+    "coverage_classes": len({case["class"] for case in manifest.get("cases", [])}) + len(manifest.get("skips", {})),
     "test_exit": int(rc),
     "duration_s": int(end) - int(start),
     "finished_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),

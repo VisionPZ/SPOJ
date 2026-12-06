@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const digitBase = 48
 const flushBlockBytes = 1 shl 17
 const maxWindmills = 100

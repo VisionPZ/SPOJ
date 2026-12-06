@@ -1,8 +1,10 @@
-import math
-import algorithm
+{.push checks: off.}
+{.passC: "-O3".}
 
 const flushBlockBytes = 1 shl 17
 const maxLetters = 26
+const maxWords = 16
+const savedStride = maxLetters + 1
 
 var inputData = ""
 var inputLine = ""
@@ -45,12 +47,14 @@ var wordCount = 0
 var maxDistance = 0
 var distanceTable: seq[uint8]
 var lessMasks: seq[uint64]
-var lessEqualMasks: seq[uint64]
 var fullMasks: seq[uint64]
 var cellLetters: seq[seq[int]]
 var letterOrder: seq[int]
 var candidateMasks: seq[seq[uint64]]
 var chosenSites: seq[int]
+var siteOrder: seq[seq[int]]
+var cachedWidth = -1
+var cachedHeight = -1
 
 proc allDistances() =
   distanceTable = newSeq[uint8](cellCount * cellCount)
@@ -64,101 +68,193 @@ proc allDistances() =
           distanceTable[firstCell * cellCount + secondCell] = uint8(manhattan)
 
 proc buildMasks() =
-  lessMasks = newSeq[uint64](cellCount * (maxDistance + 1) * wordCount)
-  lessEqualMasks = newSeq[uint64](cellCount * (maxDistance + 1) * wordCount)
+  lessMasks = newSeq[uint64](cellCount * (maxDistance + 2) * wordCount)
   fullMasks = newSeq[uint64](wordCount)
   for wordIndex in 0 .. wordCount - 1:
     fullMasks[wordIndex] = 0xFFFFFFFFFFFFFFFF'u64
   let remainder = cellCount mod 64
   if remainder != 0:
     fullMasks[wordCount - 1] = (uint64(1) shl remainder) - 1'u64
+  var distanceCounts = newSeq[int](maxDistance + 2)
+  var distanceOffsets = newSeq[int](maxDistance + 2)
+  var orderedCells = newSeq[int](cellCount)
+  var accumulated = newSeq[uint64](wordCount)
   for firstCell in 0 .. cellCount - 1:
-    var buckets = newSeq[seq[int]](maxDistance + 1)
     for distanceValue in 0 .. maxDistance:
-      buckets[distanceValue] = newSeq[int](0)
+      distanceCounts[distanceValue] = 0
+    let rowBase = firstCell * cellCount
     for secondCell in 0 .. cellCount - 1:
-      let distanceValue = int(distanceTable[firstCell * cellCount + secondCell])
-      buckets[distanceValue].add secondCell
-    var accumulated = newSeq[uint64](wordCount)
+      distanceCounts[int(distanceTable[rowBase + secondCell])] += 1
+    var running = 0
     for distanceValue in 0 .. maxDistance:
-      let baseIndex = (firstCell * (maxDistance + 1) + distanceValue) * wordCount
+      distanceOffsets[distanceValue] = running
+      running += distanceCounts[distanceValue]
+    for secondCell in 0 .. cellCount - 1:
+      let distanceValue = int(distanceTable[rowBase + secondCell])
+      orderedCells[distanceOffsets[distanceValue]] = secondCell
+      distanceOffsets[distanceValue] += 1
+    for wordIndex in 0 .. wordCount - 1:
+      accumulated[wordIndex] = 0'u64
+    let maskBase = firstCell * (maxDistance + 2) * wordCount
+    var cellCursor = 0
+    for distanceValue in 0 .. maxDistance:
+      let baseIndex = maskBase + distanceValue * wordCount
       for wordIndex in 0 .. wordCount - 1:
         lessMasks[baseIndex + wordIndex] = accumulated[wordIndex]
-      for secondCell in buckets[distanceValue]:
+      let cellEnd = cellCursor + distanceCounts[distanceValue]
+      while cellCursor < cellEnd:
+        let secondCell = orderedCells[cellCursor]
         accumulated[secondCell div 64] = accumulated[secondCell div 64] or
           (uint64(1) shl (secondCell mod 64))
-      for wordIndex in 0 .. wordCount - 1:
-        lessEqualMasks[baseIndex + wordIndex] = accumulated[wordIndex]
+        cellCursor += 1
+    let lastIndex = maskBase + maxDistance * wordCount
+    for wordIndex in 0 .. wordCount - 1:
+      lessMasks[lastIndex + wordCount + wordIndex] = accumulated[wordIndex]
 
-proc searchSites(letterPosition: int): bool =
-  if letterPosition == letterOrder.len:
+proc buildSiteOrder() =
+  siteOrder = newSeq[seq[int]](maxLetters)
+  for letterIndex in 0 .. maxLetters - 1:
+    siteOrder[letterIndex] = newSeq[int](0)
+    if cellLetters[letterIndex].len == 0:
+      continue
+    if cellLetters[letterIndex].len <= 12 or cellLetters[letterIndex].len > 200:
+      for pixelCell in cellLetters[letterIndex]:
+        siteOrder[letterIndex].add pixelCell
+      continue
+    var scores = newSeq[int](0)
+    for candidateCell in cellLetters[letterIndex]:
+      var worstDistance = 0
+      for pixelCell in cellLetters[letterIndex]:
+        let distanceValue = abs(candidateCell div currentWidth - pixelCell div currentWidth) +
+                            abs(candidateCell mod currentWidth - pixelCell mod currentWidth)
+        if distanceValue > worstDistance:
+          worstDistance = distanceValue
+      siteOrder[letterIndex].add candidateCell
+      scores.add worstDistance
+    var position = 1
+    while position < siteOrder[letterIndex].len:
+      let currentCell = siteOrder[letterIndex][position]
+      let currentScore = scores[position]
+      var insertAt = position
+      while insertAt > 0 and scores[insertAt - 1] > currentScore:
+        siteOrder[letterIndex][insertAt] = siteOrder[letterIndex][insertAt - 1]
+        scores[insertAt] = scores[insertAt - 1]
+        insertAt -= 1
+      siteOrder[letterIndex][insertAt] = currentCell
+      scores[insertAt] = currentScore
+      position += 1
+
+var greaterMask: array[maxWords, uint64]
+var lesserMask: array[maxWords, uint64]
+var boundaryMask: array[maxWords, uint64]
+var savedMasks: seq[array[maxWords, uint64]]
+var savedLetters: seq[int]
+var assignedLetter: array[maxLetters, bool]
+var remainingLetters = 0
+
+proc popcount64(value: uint64): int =
+  var bits = value
+  bits = bits - ((bits shr 1) and 0x5555555555555555'u64)
+  bits = (bits and 0x3333333333333333'u64) + ((bits shr 2) and 0x3333333333333333'u64)
+  bits = (bits + (bits shr 4)) and 0x0F0F0F0F0F0F0F0F'u64
+  return int((bits * 0x0101010101010101'u64) shr 56)
+
+proc candidateCount(letterIndex: int): int =
+  var total = 0
+  for wordIndex in 0 .. wordCount - 1:
+    total += popcount64(candidateMasks[letterIndex][wordIndex])
+  return total
+
+proc pickLetter(): int =
+  var bestLetter = -1
+  var bestCount = 1 shl 30
+  for letterIndex in 0 .. maxLetters - 1:
+    if assignedLetter[letterIndex] or cellLetters[letterIndex].len == 0:
+      continue
+    let count = candidateCount(letterIndex)
+    if count < bestCount:
+      bestCount = count
+      bestLetter = letterIndex
+      if count <= 1:
+        break
+  return bestLetter
+
+proc searchSites(depth: int): bool =
+  if remainingLetters == 0:
     return true
-  let currentLetter = letterOrder[letterPosition]
-  var chosenWord = 0
-  while chosenWord < wordCount:
-    var candidateWord = candidateMasks[currentLetter][chosenWord]
-    while candidateWord != 0'u64:
-      var probeWord = candidateWord
-      var trailingBits = 0
-      while (probeWord and 1'u64) == 0'u64:
-        probeWord = probeWord shr 1
-        trailingBits += 1
-      let siteCell = chosenWord * 64 + trailingBits
-      candidateWord = candidateWord and (candidateWord - 1'u64)
-      var greaterMask = newSeq[uint64](wordCount)
-      var lesserMask = newSeq[uint64](wordCount)
+  let currentLetter = pickLetter()
+  if currentLetter < 0:
+    return false
+  for orderIndex in 0 .. siteOrder[currentLetter].len - 1:
+    let siteCell = siteOrder[currentLetter][orderIndex]
+    if (candidateMasks[currentLetter][siteCell div 64] and
+        (uint64(1) shl (siteCell mod 64))) == 0'u64:
+      continue
+    for wordIndex in 0 .. wordCount - 1:
+      greaterMask[wordIndex] = fullMasks[wordIndex]
+      lesserMask[wordIndex] = fullMasks[wordIndex]
+    for pixelCell in cellLetters[currentLetter]:
+      let distanceValue = int(distanceTable[pixelCell * cellCount + siteCell])
+      let baseIndex = (pixelCell * (maxDistance + 2) + distanceValue) * wordCount
       for wordIndex in 0 .. wordCount - 1:
-        greaterMask[wordIndex] = fullMasks[wordIndex]
-        lesserMask[wordIndex] = fullMasks[wordIndex]
-      for pixelCell in cellLetters[currentLetter]:
+        greaterMask[wordIndex] = greaterMask[wordIndex] and
+          (fullMasks[wordIndex] xor lessMasks[baseIndex + wordIndex])
+        lesserMask[wordIndex] = lesserMask[wordIndex] and
+          (fullMasks[wordIndex] xor lessMasks[baseIndex + wordCount + wordIndex])
+    var feasible = true
+    var futureIndex = 0
+    for futureLetter in 0 .. maxLetters - 1:
+      if futureLetter == currentLetter or assignedLetter[futureLetter] or
+          cellLetters[futureLetter].len == 0:
+        continue
+      if futureLetter > currentLetter:
+        for wordIndex in 0 .. wordCount - 1:
+          boundaryMask[wordIndex] = greaterMask[wordIndex]
+      else:
+        for wordIndex in 0 .. wordCount - 1:
+          boundaryMask[wordIndex] = lesserMask[wordIndex]
+      for pixelCell in cellLetters[futureLetter]:
         let distanceValue = int(distanceTable[pixelCell * cellCount + siteCell])
-        let baseIndex = (pixelCell * (maxDistance + 1) + distanceValue) * wordCount
-        for wordIndex in 0 .. wordCount - 1:
-          greaterMask[wordIndex] = greaterMask[wordIndex] and
-            (fullMasks[wordIndex] xor lessMasks[baseIndex + wordIndex])
-          lesserMask[wordIndex] = lesserMask[wordIndex] and
-            (fullMasks[wordIndex] xor lessEqualMasks[baseIndex + wordIndex])
-      var savedMasks = newSeq[seq[uint64]](letterOrder.len - letterPosition - 1)
-      var feasible = true
-      var futureIndex = 0
-      for futurePosition in letterPosition + 1 .. letterOrder.len - 1:
-        let futureLetter = letterOrder[futurePosition]
-        var boundaryMask = newSeq[uint64](wordCount)
-        for wordIndex in 0 .. wordCount - 1:
-          if futureLetter > currentLetter:
-            boundaryMask[wordIndex] = greaterMask[wordIndex]
-          else:
-            boundaryMask[wordIndex] = lesserMask[wordIndex]
-        for pixelCell in cellLetters[futureLetter]:
-          let distanceValue = int(distanceTable[pixelCell * cellCount + siteCell])
-          let baseIndex = (pixelCell * (maxDistance + 1) + distanceValue) * wordCount
+        let baseIndex = (pixelCell * (maxDistance + 2) + distanceValue) * wordCount
+        if currentLetter < futureLetter:
           for wordIndex in 0 .. wordCount - 1:
-            if currentLetter < futureLetter:
-              boundaryMask[wordIndex] = boundaryMask[wordIndex] and
-                lessMasks[baseIndex + wordIndex]
-            else:
-              boundaryMask[wordIndex] = boundaryMask[wordIndex] and
-                lessEqualMasks[baseIndex + wordIndex]
-        var hasCandidate = false
-        savedMasks[futureIndex] = candidateMasks[futureLetter]
-        futureIndex += 1
-        for wordIndex in 0 .. wordCount - 1:
-          candidateMasks[futureLetter][wordIndex] = candidateMasks[futureLetter][wordIndex] and
-            boundaryMask[wordIndex]
-          if candidateMasks[futureLetter][wordIndex] != 0'u64:
-            hasCandidate = true
-        if not hasCandidate:
-          feasible = false
-          break
-      if feasible:
-        chosenSites[currentLetter] = siteCell
-        if searchSites(letterPosition + 1):
-          return true
-      for undoIndex in 0 .. futureIndex - 1:
-        let undoLetter = letterOrder[letterPosition + 1 + undoIndex]
-        candidateMasks[undoLetter] = savedMasks[undoIndex]
-    chosenWord += 1
+            boundaryMask[wordIndex] = boundaryMask[wordIndex] and
+              lessMasks[baseIndex + wordIndex]
+        else:
+          for wordIndex in 0 .. wordCount - 1:
+            boundaryMask[wordIndex] = boundaryMask[wordIndex] and
+              lessMasks[baseIndex + wordCount + wordIndex]
+      var hasCandidate = false
+      let saveIndex = depth * savedStride + futureIndex
+      savedLetters[saveIndex] = futureLetter
+      for wordIndex in 0 .. wordCount - 1:
+        savedMasks[saveIndex][wordIndex] = candidateMasks[futureLetter][wordIndex]
+        candidateMasks[futureLetter][wordIndex] = candidateMasks[futureLetter][wordIndex] and
+          boundaryMask[wordIndex]
+        if candidateMasks[futureLetter][wordIndex] != 0'u64:
+          hasCandidate = true
+      futureIndex += 1
+      if not hasCandidate:
+        feasible = false
+        break
+    if feasible:
+      chosenSites[currentLetter] = siteCell
+      assignedLetter[currentLetter] = true
+      remainingLetters -= 1
+      if searchSites(depth + 1):
+        return true
+      remainingLetters += 1
+      assignedLetter[currentLetter] = false
+      chosenSites[currentLetter] = -1
+    for undoIndex in 0 .. futureIndex - 1:
+      let saveIndex = depth * savedStride + undoIndex
+      let undoLetter = savedLetters[saveIndex]
+      for wordIndex in 0 .. wordCount - 1:
+        candidateMasks[undoLetter][wordIndex] = savedMasks[saveIndex][wordIndex]
   return false
+
+savedMasks = newSeq[array[maxWords, uint64]](savedStride * savedStride)
+savedLetters = newSeq[int](savedStride * savedStride)
 
 var caseNumber = 0
 while true:
@@ -178,35 +274,38 @@ while true:
     cellLetters[letterIndex] = newSeq[int](0)
   for row in 0 .. currentHeight - 1:
     for column in 0 .. currentWidth - 1:
-      let letterIndex = int(diagram[row][column]) - 96
+      let letterIndex = int(diagram[row][column]) - 97
       cellLetters[letterIndex].add row * currentWidth + column
   letterOrder = newSeq[int](0)
   for letterIndex in 0 .. maxLetters - 1:
     if cellLetters[letterIndex].len > 0:
       letterOrder.add letterIndex
-  letterOrder.sort(proc (left: int, right: int): int =
-    if cellLetters[left].len < cellLetters[right].len: return -1
-    if cellLetters[left].len > cellLetters[right].len: return 1
-    return left - right)
   candidateMasks = newSeq[seq[uint64]](maxLetters)
   for letterIndex in 0 .. maxLetters - 1:
     candidateMasks[letterIndex] = newSeq[uint64](wordCount)
-  for letterIndex in letterOrder:
+  for letterIndex in 0 .. maxLetters - 1:
     for pixelCell in cellLetters[letterIndex]:
       candidateMasks[letterIndex][pixelCell div 64] = candidateMasks[letterIndex][pixelCell div 64] or
         (uint64(1) shl (pixelCell mod 64))
   chosenSites = newSeq[int](maxLetters)
   for letterIndex in 0 .. maxLetters - 1:
     chosenSites[letterIndex] = -1
-  allDistances()
-  buildMasks()
+  if cachedWidth != currentWidth or cachedHeight != currentHeight:
+    allDistances()
+    buildMasks()
+    cachedWidth = currentWidth
+    cachedHeight = currentHeight
+  buildSiteOrder()
+  for letterIndex in 0 .. maxLetters - 1:
+    assignedLetter[letterIndex] = cellLetters[letterIndex].len == 0
+  remainingLetters = letterOrder.len
   discard searchSites(0)
   appendOutput("Case " & $caseNumber & ":\n")
   for letterIndex in 0 .. maxLetters - 1:
     if chosenSites[letterIndex] < 0:
       continue
     let siteCell = chosenSites[letterIndex]
-    appendOutput(chr(letterIndex + 96) & " " & $(siteCell mod currentWidth) & " " &
+    appendOutput(chr(letterIndex + 97) & " " & $(siteCell mod currentWidth) & " " &
       $(siteCell div currentWidth) & "\n")
   outputBuffer.add '\n'
 

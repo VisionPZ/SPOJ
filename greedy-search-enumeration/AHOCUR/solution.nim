@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 import strutils
 
 const flushBlockBytes = 1 shl 17
@@ -122,8 +125,10 @@ for caseNumber in 1 .. caseCount:
       queueTail += 1
 
   var hasMatch = newSeq[bool](nodes.len)
-  for state in 0 .. nodes.len - 1:
-    hasMatch[state] = nodes[state].terminal or (state != 0 and hasMatch[nodes[state].failure])
+  hasMatch[0] = nodes[0].terminal
+  for orderIndex in 0 .. queueTail - 1:
+    let state = queue[orderIndex]
+    hasMatch[state] = nodes[state].terminal or hasMatch[nodes[state].failure]
 
   var transition = newSeq[array[alphabetSize, int]](nodes.len)
   for state in 0 .. nodes.len - 1:

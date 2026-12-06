@@ -1,4 +1,5 @@
 {.checks: off.}
+{.passC: "-O3".}
 const firstDigitValue = 48
 const flushBlockBytes = 1 shl 18
 const infinity = 1 shl 60

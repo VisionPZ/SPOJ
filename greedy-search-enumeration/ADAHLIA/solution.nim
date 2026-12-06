@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const flushBlockBytes = 1 shl 17
 
 var inputData = ""
@@ -30,6 +33,9 @@ proc multiplyModulo(firstFactor, secondFactor, modulusValue: int64): int64 {.
 
 {.emit: """
 NI64 multiply_modulo_words(NI64 firstFactor, NI64 secondFactor, NI64 modulusValue) {
+  if (firstFactor == 0 || secondFactor <= 9223372036854775807LL / firstFactor) {
+    return (firstFactor * secondFactor) % modulusValue;
+  }
   return (NI64)((__int128)firstFactor * (__int128)secondFactor % (__int128)modulusValue);
 }
 """.}

@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const maxTermCount = 20
 const maxOpenGroups = 20
 const valueOffset = 180

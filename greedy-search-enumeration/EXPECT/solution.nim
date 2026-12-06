@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 var inputLine = ""
 while readLine(stdin, inputLine):
   var value = 0

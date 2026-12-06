@@ -4,7 +4,7 @@
 
 ## Problem
 
-A row of soldiers needs target colors. One stroke paints any block of exactly `K` consecutive soldiers in a single chosen color, and strokes may overlap. Find the fewest strokes that produce the target, or report impossibility.
+The input gives the wanted color of `N` soldiers in a row. One pass paints exactly `K` neighboring soldiers with a single chosen color, and a later pass may overwrite an earlier one. Find the fewest passes that leave every soldier in its wanted color, or report impossibility.
 
 Input starts with `T`, the test count. Each case gives `N` and `K`, then a string of `N` lowercase color letters. Print one integer per case: the minimum stroke count, or `-1` when the target cannot be produced.
 
@@ -37,40 +37,42 @@ Sample output:
 
 ## Idea
 
-Look at the last stroke that covers the newest soldier, like choosing the final brush pass when repainting a fence. That stroke starts within the last `K` positions and must cover a run of one color ending at this soldier. The cost is one plus the best prefix cost at a legal start. Keep the best prefix costs in per-color queues, ordered by start so old starts leave on time.
+Work backward from the last stroke, like peeling a painted fence one layer at a time. That last stroke must paint exactly `K` soldiers that all want the same color. Remove it and its `K` soldiers stop mattering. Repeat.
 
-A scan over all starts at every position costs O(N × K). The per-color queue keeps only the smallest cost for the current run and drops expired starts in constant time. The takeaway is that only one color queue is read at each position.
+A maximal run of `L` equal colors needs `ceil(L / K)` removals, because one stroke settles at most `K` soldiers of that run. If every run is shorter than `K`, no stroke can be removed first, so the answer is `-1`. Otherwise the answer is the sum of `ceil(L / K)` over all runs.
+
+The scan charges each soldier once, so it costs O(N) per case and O(1) extra memory. The start-by-start DP costs O(N × K) per case.
 
 ## Why It Works
 
-1. The stroke covering soldier `i` starts at a position from `i - K` up to `i - 1`.
-2. That same stroke also covers every soldier from its start through `i - 1`.
-3. Those soldiers must all already carry the target color of soldier `i`, so the start lies inside one color run.
-4. A queue per color stores the smallest prefix cost among starts in that run.
-5. Starts older than `i - K` leave the queue front and can never serve position `i`.
-6. If the active queue is empty, no legal final stroke exists and the case fails.
+1. Take the last stroke of any valid sequence. Nothing repaints its `K` soldiers afterward, so all `K` must want one color.
+2. Removing that stroke frees its `K` soldiers. An earlier stroke may paint them any color.
+3. Repeat the removal. A stroke can go when every soldier it still controls in its `K`-window wants the same color.
+4. A run of `L` equal soldiers needs at least `ceil(L / K)` removals. Each removal clears at most `K` soldiers of that run.
+5. A stroke that spans two runs of one color must cross a run of another color. Those crossing soldiers must be removed first, so the spanning stroke saves nothing.
+6. If the longest run is shorter than `K`, no stroke can be the last one, so the answer is `-1`.
+7. A matching sequence exists. Pick a run of at least `K` and paint a `K`-block there last. Cut every run into `K`-chunks and sweep from both ends toward that block. Each chunk is one stroke, so the total is the sum of the ceilings.
 
 | term | meaning |
 |---|---|
-| `dp` | minimum strokes for each prefix length |
-| `lastStart` | largest legal stroke start |
-| `earliestStart` | smallest start still covering the current soldier |
-| `candidatePos` | start positions kept in a per-color queue |
-| `candidateValue` | prefix costs kept in the same order |
-| `dequeHead` | queue front index |
-| `dequeTail` | queue end index |
+| `L` | length of one maximal run of equal colors |
+| `K` | soldiers painted by one stroke |
+| `ceil(L / K)` | strokes charged to that run |
+| longest run `< K` | no first removal, answer `-1` |
+| total | sum of `ceil(L / K)` over all runs |
 
-The table names the arrays that hold the sliding-window minimum.
+The table reduces the target string to its run lengths.
 
-A script trace of the first sample case follows, with K = 2 and one legal start.
+A script trace of four targets follows, with the runs and their charges.
 
-| soldier | color | legal starts | chosen prefix cost | result |
+| case | runs | strokes per run | total | verdict |
 |---|---|---|---|---|
-| 1 | r | 0 | 0 | 1 |
-| 2 | g | 1 | 1 | 2 |
-| 3 | g | 1 | 1 | 2 |
+| `rgggr`, K = 3 | r:1, g:3, r:1 | ceil(1/3) = 1, ceil(3/3) = 1, ceil(1/3) = 1 | 3 | `3` |
+| `aaab`, K = 2 | a:3, b:1 | ceil(3/2) = 2, ceil(1/2) = 1 | 3 | `3` |
+| `abab`, K = 2 | a:1, b:1, a:1, b:1 | ceil(1/2) = 1, ceil(1/2) = 1, ceil(1/2) = 1, ceil(1/2) = 1 | - | `-1` |
+| `aaabbbbaaa`, K = 4 | a:3, b:4, a:3 | ceil(3/4) = 1, ceil(4/4) = 1, ceil(3/4) = 1 | 3 | `3` |
 
-With K = 3, the only legal start is 0, the second run has no valid start, and the answer is `-1`.
+When the longest run is below `K` the total is impossible, as the `abab` row shows.
 
 ## Code
 
@@ -78,8 +80,6 @@ With K = 3, the only legal start is 0, the second run has no valid start, and th
 
 ```nim
 const flushBlockBytes = 1 shl 17
-const alphabetSize = 26
-const impossible = 1000000007
 
 var inputData = ""
 var inputLine = ""
@@ -108,11 +108,11 @@ proc nextWord(data: string, pos: var int): string =
   return word
 ```
 
-`nextInt` reads the case sizes.
+`nextInt` skips whitespace, then reads the digits.
 `nextWord` returns the color string.
-`impossible` marks a prefix that cannot be painted.
+Both walk one shared input buffer.
 
-**Buffered output and sliding queues.** Each color keeps one monotone queue of start costs.
+**Run scan and buffered output.** Each maximal run is charged `ceil(L / K)` strokes.
 
 ```nim
 var outputBuffer = ""
@@ -128,64 +128,45 @@ for testIndex in 0 .. testCount - 1:
   let soldierCount = nextInt(inputData, scanPos)
   let strokeWidth = nextInt(inputData, scanPos)
   let colorText = nextWord(inputData, scanPos)
-  var candidatePos: array[alphabetSize, seq[int]]
-  var candidateValue: array[alphabetSize, seq[int]]
-  var dequeHead: array[alphabetSize, int]
-  var dequeTail: array[alphabetSize, int]
-  for colorIndex in 0 .. alphabetSize - 1:
-    candidatePos[colorIndex] = newSeq[int](soldierCount + 1)
-    candidateValue[colorIndex] = newSeq[int](soldierCount + 1)
-    dequeHead[colorIndex] = 0
-    dequeTail[colorIndex] = 0
-  var dp = newSeq[int](soldierCount + 1)
-  dp[0] = 0
-  let lastStart = soldierCount - strokeWidth
-  for soldierIndex in 1 .. soldierCount:
-    let colorIndex = int(colorText[soldierIndex - 1]) - int('a')
-    if soldierIndex == 1 or int(colorText[soldierIndex - 2]) - int('a') != colorIndex:
-      dequeHead[colorIndex] = 0
-      dequeTail[colorIndex] = 0
-    if soldierIndex - 1 <= lastStart and dp[soldierIndex - 1] < impossible:
-      var tailIndex = dequeTail[colorIndex] - 1
-      while tailIndex >= dequeHead[colorIndex] and candidateValue[colorIndex][tailIndex] >= dp[soldierIndex - 1]:
-        tailIndex -= 1
-      dequeTail[colorIndex] = tailIndex + 1
-      candidatePos[colorIndex][dequeTail[colorIndex]] = soldierIndex - 1
-      candidateValue[colorIndex][dequeTail[colorIndex]] = dp[soldierIndex - 1]
-      dequeTail[colorIndex] += 1
-    let earliestStart = soldierIndex - strokeWidth
-    while dequeHead[colorIndex] < dequeTail[colorIndex] and candidatePos[colorIndex][dequeHead[colorIndex]] < earliestStart:
-      dequeHead[colorIndex] += 1
-    if dequeHead[colorIndex] < dequeTail[colorIndex]:
-      dp[soldierIndex] = candidateValue[colorIndex][dequeHead[colorIndex]] + 1
-    else:
-      dp[soldierIndex] = impossible
-  if dp[soldierCount] >= impossible:
+  var strokeCount = 0
+  var longestRun = 0
+  var runStart = 0
+  while runStart < soldierCount:
+    var runEnd = runStart + 1
+    while runEnd < soldierCount and colorText[runEnd] == colorText[runStart]:
+      runEnd += 1
+    let runLength = runEnd - runStart
+    if runLength > longestRun:
+      longestRun = runLength
+    strokeCount += (runLength + strokeWidth - 1) div strokeWidth
+    runStart = runEnd
+  if longestRun < strokeWidth:
     appendOutput("-1\n")
   else:
-    appendOutput($dp[soldierCount])
+    appendOutput($strokeCount)
     outputBuffer.add '\n'
 stdout.write outputBuffer
 outputBuffer.setLen 0
 ```
 
-A color change clears that color's queue.
-`earliestStart` expires starts that no longer cover the current soldier.
-`appendOutput` writes the verdict for the case.
+`runEnd` finds the end of the current run.
+`longestRun < strokeWidth` reports the impossible case.
+`appendOutput` flushes once per 128 KiB block.
 
 ## Complexity
 
-Each soldier enters one queue once and leaves it once.
+Each soldier enters exactly one run, so the scan is linear.
 
 | phase | time | space |
 |---|---|---|
-| input read | one pass over the color string | one input string |
-| queue processing | O(1) amortized per soldier | two queues per color |
+| input read | O(total input bytes) | one input string |
+| run scan | O(N) per case | O(1) extra |
 | output | one line per case | block buffer |
 
 | measure | Big O |
 |---|---|
-| time per case | O(N × 26) for queue setup, O(N) for the scan |
-| extra space | O(N) for queues and costs |
+| time per case | O(N) |
+| time for all cases | O(sum of N) |
+| extra space | O(1) |
 
-Scanning every legal start at every soldier costs O(N × K) and grows with the stroke width. The monotone queue removes that factor and keeps the scan linear in the row length.
+Scanning every legal start at every soldier costs O(N × K) per case. The run scan touches each soldier once.

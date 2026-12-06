@@ -1,3 +1,8 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
+import algorithm
+
 const flushBlockBytes = 1 shl 17
 
 var inputData = ""
@@ -21,6 +26,26 @@ proc nextInt(data: string, pos: var int): int =
     pos += 1
   return sign * value
 
+proc compareHerbs(first: int, second: int): int =
+  if first < second:
+    return -1
+  if first > second:
+    return 1
+  return 0
+
+proc herbPresent(sortedHerbs: seq[int], value: int): bool =
+  var lowIndex = 0
+  var highIndex = sortedHerbs.len - 1
+  while lowIndex <= highIndex:
+    let middleIndex = (lowIndex + highIndex) div 2
+    if sortedHerbs[middleIndex] == value:
+      return true
+    elif sortedHerbs[middleIndex] < value:
+      lowIndex = middleIndex + 1
+    else:
+      highIndex = middleIndex - 1
+  return false
+
 var outputBuffer = ""
 
 proc appendOutput(text: string) =
@@ -29,17 +54,36 @@ proc appendOutput(text: string) =
     stdout.write outputBuffer
     outputBuffer.setLen 0
 
-var rowCount = nextInt(inputData, scanPos)
-var columnCount = nextInt(inputData, scanPos)
-var areaLimit = nextInt(inputData, scanPos)
+var rowCount = 0
+var columnCount = 0
+var areaLimit = 0
 
-while not (rowCount == 0 and columnCount == 0 and areaLimit == 0):
+while true:
+  rowCount = nextInt(inputData, scanPos)
+  columnCount = nextInt(inputData, scanPos)
+  areaLimit = nextInt(inputData, scanPos)
+  if rowCount == 0 and columnCount == 0 and areaLimit == 0:
+    break
   var medicines = newSeq[int]()
   var medicineValue = nextInt(inputData, scanPos)
   while medicineValue != -1:
     medicines.add medicineValue
     medicineValue = nextInt(inputData, scanPos)
+  var gridValues = newSeq[int](rowCount * columnCount)
+  for cellIndex in 0 .. rowCount * columnCount - 1:
+    gridValues[cellIndex] = nextInt(inputData, scanPos)
+  var sortedHerbs = gridValues
+  sortedHerbs.sort(compareHerbs)
+  var supportedLength = medicines.len
+  for dayIndex in 0 .. medicines.len - 1:
+    if not herbPresent(sortedHerbs, medicines[dayIndex]):
+      supportedLength = dayIndex
+      break
+  medicines.setLen supportedLength
   let medicineLength = medicines.len
+  if medicineLength == 0:
+    appendOutput("0 1 1 1 1\n")
+    continue
 
   var typeValues = newSeq[int]()
   var medicineTypes = newSeq[int](medicineLength)
@@ -98,7 +142,7 @@ while not (rowCount == 0 and columnCount == 0 and areaLimit == 0):
   var gridTypes = newSeq[int](rowCount * columnCount)
   for rowIndex in 0 .. rowCount - 1:
     for columnIndex in 0 .. columnCount - 1:
-      let herb = nextInt(inputData, scanPos)
+      let herb = gridValues[rowIndex * columnCount + columnIndex]
       var found = -1
       for typeIndex in 0 .. typeCount - 1:
         if typeValues[typeIndex] == herb:
@@ -163,9 +207,6 @@ while not (rowCount == 0 and columnCount == 0 and areaLimit == 0):
 
   appendOutput($bestDays & " " & $bestTopRow & " " & $bestLeftColumn & " " &
                $bestBottomRow & " " & $bestRightColumn & "\n")
-  rowCount = nextInt(inputData, scanPos)
-  columnCount = nextInt(inputData, scanPos)
-  areaLimit = nextInt(inputData, scanPos)
 
 stdout.write outputBuffer
 outputBuffer.setLen 0

@@ -66,24 +66,25 @@ None
 
 ## Idea
 
-Grow paths one edge at a time, shortest first, like pulling slips from a sorted pile. This is best-first enumeration with a priority queue ordered by length, then by node sequence.
+Grow paths one edge at a time, smallest estimated total first, like pulling slips from a sorted pile where each slip also shows the distance still to go. This is A* enumeration: the priority queue orders a partial path by the cost so far plus the shortest distance from its endpoint to the goal, prefers complete paths on ties, then compares node sequences.
 
-Store each partial path as one linked record, so extending it adds a single node instead of copying a sequence. A bit mask rejects any path that would visit a node twice.
+Store each partial path as a flat node sequence of at most 50 entries, so the lexicographic comparison reads it directly. A bit mask rejects any path that would visit a node twice.
 
-A shortest-distance map to the goal removes extensions that can never finish. The first k complete paths popped are the answer.
+A shortest-distance map to the goal bounds every partial path, so dead-end detours stay near the bottom of the heap. Complete paths of one cost are collected, sorted, and counted before the next cost level starts.
 
 ## Why It Works
 
 1. Every edge has positive length, so extending a path always increases its total.
 2. A partial path is popped before all of its extensions, since its length is smaller.
-3. The heap orders equal-length paths by their node sequences, matching the required tie break.
+3. Complete paths of one cost are sorted by node sequence, matching the required tie break.
 4. The bit mask keeps every store path simple, as the statement requires.
 5. The first time the goal is reached gives the shortest path; the k-th time gives the k-th path.
 
 | term | meaning |
 |---|---|
-| `pathNodes` | last node of each stored path record |
-| `pathParents` | record index of the preceding node |
+| `pathStarts` | offset of each stored path sequence |
+| `pathLengths` | node count of each stored path |
+| `pathSequences` | flat storage of every path's node sequence |
 | `pathMasks` | bit set of nodes already present in a path |
 | `distanceToGoal` | shortest remaining length from each node |
 
@@ -112,6 +113,7 @@ const unreachableCost = 1000000000
 type
   HeapItem = object
     cost: int
+    estimate: int
     node: int
     pathId: int
 
@@ -152,49 +154,68 @@ proc appendOutput(text: string) =
 The buffer writes in large blocks, not once per dataset.
 A final write drains the remaining text.
 
-**Path records and heap order.** Linked records and bit masks describe every partial path.
+**Path records and heap order.** Flat sequences and bit masks describe every partial path.
 
 ```nim
 var edgeWeights: array[maxNodes + 1, array[maxNodes + 1, int]]
 var distanceToGoal: array[maxNodes + 1, int]
 var goalNode = 0
 var nodeCount = 0
-var pathNodes = newSeq[int](0)
-var pathParents = newSeq[int](0)
+var pathStarts = newSeq[int](0)
+var pathLengths = newSeq[int](0)
+var pathSequences = newSeq[int](0)
 var pathMasks = newSeq[uint64](0)
 
 proc lexLessPath(firstId: int, secondId: int): bool =
-  var firstOrder: array[maxNodes + 1, int]
-  var secondOrder: array[maxNodes + 1, int]
-  var firstLength = 0
-  var currentId = firstId
-  while currentId >= 0:
-    firstOrder[firstLength] = pathNodes[currentId]
-    firstLength = firstLength + 1
-    currentId = pathParents[currentId]
-  var secondLength = 0
-  currentId = secondId
-  while currentId >= 0:
-    secondOrder[secondLength] = pathNodes[currentId]
-    secondLength = secondLength + 1
-    currentId = pathParents[currentId]
-  var firstPos = firstLength - 1
-  var secondPos = secondLength - 1
-  while firstPos >= 0 and secondPos >= 0:
-    if firstOrder[firstPos] != secondOrder[secondPos]:
-      return firstOrder[firstPos] < secondOrder[secondPos]
-    firstPos = firstPos - 1
-    secondPos = secondPos - 1
+  let firstStart = pathStarts[firstId]
+  let secondStart = pathStarts[secondId]
+  let firstLength = pathLengths[firstId]
+  let secondLength = pathLengths[secondId]
+  let commonLength = min(firstLength, secondLength)
+  var position = 0
+  while position < commonLength:
+    let firstValue = pathSequences[firstStart + position]
+    let secondValue = pathSequences[secondStart + position]
+    if firstValue != secondValue:
+      return firstValue < secondValue
+    position += 1
   return firstLength <= secondLength
 
+proc comparePathOrder(firstId: int, secondId: int): int =
+  let firstStart = pathStarts[firstId]
+  let secondStart = pathStarts[secondId]
+  let firstLength = pathLengths[firstId]
+  let secondLength = pathLengths[secondId]
+  let commonLength = min(firstLength, secondLength)
+  var position = 0
+  while position < commonLength:
+    let firstValue = pathSequences[firstStart + position]
+    let secondValue = pathSequences[secondStart + position]
+    if firstValue != secondValue:
+      if firstValue < secondValue:
+        return -1
+      return 1
+    position += 1
+  if firstLength < secondLength:
+    return -1
+  if firstLength > secondLength:
+    return 1
+  return 0
+
 proc heapLess(firstItem: HeapItem, secondItem: HeapItem): bool =
+  if firstItem.estimate != secondItem.estimate:
+    return firstItem.estimate < secondItem.estimate
+  let firstIsGoal = firstItem.node == goalNode
+  let secondIsGoal = secondItem.node == goalNode
+  if firstIsGoal != secondIsGoal:
+    return firstIsGoal
   if firstItem.cost != secondItem.cost:
     return firstItem.cost < secondItem.cost
   return lexLessPath(firstItem.pathId, secondItem.pathId)
 ```
 
-Walking parents rebuilds each sequence without allocation.
-The heap compares cost first, then the node sequence.
+A new record copies its parent's sequence and appends one node.
+The heap compares the estimated total, prefers goal paths on ties, then compares node sequences.
 Bit masks make the repeated-node check a single operation.
 
 **Heap operations.** A binary heap keeps the next path ready.
@@ -262,31 +283,71 @@ proc findGoalDistances() =
           distanceToGoal[predecessor] = candidate
 
 proc appendPathFromId(pathId: int) =
-  var pathOrder: array[maxNodes + 1, int]
-  var pathLength = 0
-  var currentId = pathId
-  while currentId >= 0:
-    pathOrder[pathLength] = pathNodes[currentId]
-    pathLength = pathLength + 1
-    currentId = pathParents[currentId]
+  let pathStart = pathStarts[pathId]
+  let pathLength = pathLengths[pathId]
   var pathText = ""
-  var position = pathLength - 1
-  while position >= 0:
-    if position < pathLength - 1:
+  for position in 0 .. pathLength - 1:
+    if position > 0:
       pathText.add '-'
-    pathText.add $pathOrder[position]
-    position = position - 1
+    pathText.add $pathSequences[pathStart + position]
   appendOutput(pathText)
   outputBuffer.add '\n'
 ```
 
 The reverse pass scans the transposed edges from the goal.
 Nodes with no route to the goal are skipped during expansion.
-The output walk reverses parent links into start-to-goal order.
+The stored sequence already runs from start to goal.
 
 **Path enumeration.** Each pop either records a finished path or extends it.
 
 ```nim
+while true:
+    let leftChild = 2 * index + 1
+    let rightChild = leftChild + 1
+    var smallestIndex = index
+    if leftChild < heap.len and heapLess(heap[leftChild], heap[smallestIndex]):
+      smallestIndex = leftChild
+    if rightChild < heap.len and heapLess(heap[rightChild], heap[smallestIndex]):
+      smallestIndex = rightChild
+    if smallestIndex == index:
+      break
+    swap heap[index], heap[smallestIndex]
+    index = smallestIndex
+
+proc findGoalDistances() =
+  var visited: array[maxNodes + 1, bool]
+  for node in 1 .. nodeCount:
+    distanceToGoal[node] = unreachableCost
+    visited[node] = false
+  distanceToGoal[goalNode] = 0
+  for step in 1 .. nodeCount:
+    var chosenNode = 0
+    var bestDistance = unreachableCost
+    for node in 1 .. nodeCount:
+      if not visited[node] and distanceToGoal[node] < bestDistance:
+        bestDistance = distanceToGoal[node]
+        chosenNode = node
+    if chosenNode == 0:
+      break
+    visited[chosenNode] = true
+    for predecessor in 1 .. nodeCount:
+      let edgeLength = edgeWeights[predecessor][chosenNode]
+      if edgeLength > 0 and not visited[predecessor]:
+        let candidate = bestDistance + edgeLength
+        if candidate < distanceToGoal[predecessor]:
+          distanceToGoal[predecessor] = candidate
+
+proc appendPathFromId(pathId: int) =
+  let pathStart = pathStarts[pathId]
+  let pathLength = pathLengths[pathId]
+  var pathText = ""
+  for position in 0 .. pathLength - 1:
+    if position > 0:
+      pathText.add '-'
+    pathText.add $pathSequences[pathStart + position]
+  appendOutput(pathText)
+  outputBuffer.add '\n'
+
 while true:
   let datasetNodes = nextInt(inputData, scanPos)
   let datasetEdges = nextInt(inputData, scanPos)
@@ -306,35 +367,60 @@ while true:
     let edgeLength = nextInt(inputData, scanPos)
     edgeWeights[fromNode][toNode] = edgeLength
   findGoalDistances()
-  pathNodes.setLen(0)
-  pathParents.setLen(0)
+  pathStarts.setLen(0)
+  pathLengths.setLen(0)
+  pathSequences.setLen(0)
   pathMasks.setLen(0)
-  pathNodes.add startNode
-  pathParents.add -1
+  pathStarts.add 0
+  pathLengths.add 1
+  pathSequences.add startNode
   pathMasks.add uint64(1) shl uint64(startNode)
   var heap = newSeq[HeapItem](0)
-  pushItem(heap, HeapItem(cost: 0, node: startNode, pathId: 0))
-  var foundPaths = newSeq[int](0)
-  while heap.len > 0 and foundPaths.len < wantedRank:
+  pushItem(heap, HeapItem(cost: 0, estimate: distanceToGoal[startNode],
+                          node: startNode, pathId: 0))
+  var foundCount = 0
+  var collectedPaths = newSeq[int](0)
+  var blockCost = 0
+  var blockActive = false
+  var answerPathId = -1
+  while heap.len > 0 and answerPathId < 0:
     let currentItem = popItem(heap)
     if currentItem.node == goalNode:
-      foundPaths.add currentItem.pathId
-      continue
-    for neighbour in 1 .. nodeCount:
-      let edgeLength = edgeWeights[currentItem.node][neighbour]
-      if edgeLength == 0 or distanceToGoal[neighbour] >= unreachableCost:
-        continue
-      let neighbourBit = uint64(1) shl uint64(neighbour)
-      if (pathMasks[currentItem.pathId] and neighbourBit) != 0:
-        continue
-      let newPathId = pathNodes.len
-      pathNodes.add neighbour
-      pathParents.add currentItem.pathId
-      pathMasks.add pathMasks[currentItem.pathId] or neighbourBit
-      pushItem(heap, HeapItem(cost: currentItem.cost + edgeLength,
-                              node: neighbour, pathId: newPathId))
-  if foundPaths.len >= wantedRank:
-    appendPathFromId(foundPaths[wantedRank - 1])
+      if not blockActive:
+        blockActive = true
+        blockCost = currentItem.cost
+      collectedPaths.add currentItem.pathId
+    else:
+      for neighbour in 1 .. nodeCount:
+        let edgeLength = edgeWeights[currentItem.node][neighbour]
+        if edgeLength == 0 or distanceToGoal[neighbour] >= unreachableCost:
+          continue
+        let neighbourBit = uint64(1) shl uint64(neighbour)
+        if (pathMasks[currentItem.pathId] and neighbourBit) != 0:
+          continue
+        let newPathId = pathStarts.len
+        let newCost = currentItem.cost + edgeLength
+        let parentStart = pathStarts[currentItem.pathId]
+        let parentLength = pathLengths[currentItem.pathId]
+        pathStarts.add pathSequences.len
+        pathLengths.add parentLength + 1
+        for offset in 0 .. parentLength - 1:
+          pathSequences.add pathSequences[parentStart + offset]
+        pathSequences.add neighbour
+        pathMasks.add pathMasks[currentItem.pathId] or neighbourBit
+        pushItem(heap, HeapItem(cost: newCost,
+                                estimate: newCost + distanceToGoal[neighbour],
+                                node: neighbour, pathId: newPathId))
+    if blockActive and (heap.len == 0 or heap[0].estimate > blockCost):
+      sort(collectedPaths, comparePathOrder)
+      if foundCount + collectedPaths.len >= wantedRank:
+        answerPathId = collectedPaths[wantedRank - foundCount - 1]
+      else:
+        foundCount += collectedPaths.len
+        collectedPaths.setLen 0
+        blockActive = false
+  if answerPathId >= 0:
+    appendPathFromId(answerPathId)
   else:
     appendOutput("None")
     outputBuffer.add '\n'
@@ -343,7 +429,7 @@ stdout.write outputBuffer
 outputBuffer.setLen 0
 ```
 
-The search stops as soon as k goal paths are recorded.
+The search stops once the k-th goal path is finalized.
 A reached goal is not expanded, so every recorded path is complete.
 A dataset with too few paths prints the single word `None`.
 

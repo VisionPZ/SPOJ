@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 var grid: seq[byte]
 var distance: seq[int]
 var queue: seq[int]

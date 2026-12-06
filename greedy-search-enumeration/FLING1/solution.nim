@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 import sets
 
 const flushBlockBytes = 1 shl 17
@@ -13,8 +16,10 @@ proc inBounds(rowIndex: int, columnIndex: int): bool =
          columnIndex >= 0 and columnIndex < columnCount
 
 proc solveBoard(board: var seq[char], remainingBalls: int): bool =
-  if remainingBalls <= 1:
+  if remainingBalls == 1:
     return true
+  if remainingBalls == 0:
+    return false
   var boardKey = ""
   for cell in board:
     boardKey.add cell

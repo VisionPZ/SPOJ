@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const flushBlockBytes = 1 shl 17
 const directionRows = [1, -1, 0, 0]
 const directionColumns = [0, 0, 1, -1]

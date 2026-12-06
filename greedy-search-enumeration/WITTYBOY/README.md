@@ -44,104 +44,38 @@ Case #3: 5
 
 ## Idea
 
-Treat each remote state as a room and walk the cheapest route with a priority queue, like planning a trip with a map. A state remembers the current channel, the channel shown immediately before it, and how many required channels are already watched. Pressing Previous swaps the last two channels, so the state is compact.
+Treat every gap between two required channels as a separate short trip. Most trips are cheapest by typing the target or by walking around the circular channel dial.
 
-A greedy choice misses cases that watch a later channel early to make a later return cheap. Dijkstra keeps every promising state until a cheaper one proves it useless.
+The cost of one gap is the smallest of three options: type the target, walk from the source, or type any allowed channel and walk from there. The Previous button adds one more option: pay one press to return to the channel watched before the source, then pay the best cost from that channel to the target.
+
+Checking every state with a priority queue is slower and was the source of time-limit failures. The gap costs collapse to a handful of array lookups.
 
 ## Why It Works
 
-1. Up and Down each cost one press and skip blocked channels.
-2. Typing a channel costs one press per digit; a suffix of the current channel number costs only its own digits.
-3. Previous costs one press and swaps the current channel with `priorChannel`.
-4. A required channel is counted when the walk lands on it, even if it was watched earlier.
-5. The state key stores current, prior, and watched count, so equal states share work.
-6. Dijkstra settles states in increasing cost, so the first completed walk is cheapest.
+1. Allowed channels form a circle ordered by channel number.
+2. Walking distance between two allowed channels is the smaller of the two directions around that circle.
+3. Typing a channel costs its digit count from any position.
+4. Typing some channel `k` and walking to the target costs `digits(k)` plus that walk, so one nearest-typed table covers every such option.
+5. Previous returns to the channel watched before the current one. Between two required channels that is the required channel two positions back.
+6. Each gap is independent once its starting channel and the previous required channel are known.
 
 | term | meaning |
 |---|---|
-| `priorChannel` | channel watched immediately before the current one |
-| `wantedChannel` | next required channel in the sequence |
-| `digitCandidates` | channels reachable by digit presses |
-| `bestCost` | cheapest completed walk found so far |
+| `allowedChannel` | allowed channels in increasing order |
+| `rankOfChannel` | position of a channel on the circular dial |
+| `digitNearest` | distance from a position to the nearest channel of each digit length |
+| `nearestTyped` | cheapest cost to type some channel and walk to a position |
+| `gapCost` | cheapest cost between two channels without Previous |
 
-The table names each value stored in a state or transition.
-
-A trace from the generator for the second sample case uses the same press model. Each line shows the channel after the press.
-
-```
-type 1,4,0 -> 140, cost 3
-down -> 139, cost 4
-type 1,6,0 -> 160, cost 7
-previous -> 139, cost 8
-previous -> 160, cost 9
-```
-
-The generated answer 9 matches the sample. The early visit to 139 makes the final two returns cheap.
+The sample's second case needs 3 presses to reach 140, 3 to reach 160, 2 to return to 139, and 1 to return to 160, for 9 in total.
 
 ## Code
 
-**Heap and helpers.** A binary heap orders states by accumulated cost.
+**Input and digit cost.** One buffer holds all tokens.
 
 ```nim
-import tables
-
 const flushBlockBytes = 1 shl 17
-const infiniteCost = 1000000000
 
-var heapKeys = newSeq[int64]()
-var heapCosts = newSeq[int]()
-
-proc heapPush(keyValue: int64, costValue: int) =
-  heapKeys.add keyValue
-  heapCosts.add costValue
-  var childIndex = heapKeys.len - 1
-  while childIndex > 0:
-    let parentIndex = (childIndex - 1) div 2
-    if heapCosts[parentIndex] <= heapCosts[childIndex]:
-      break
-    swap heapCosts[parentIndex], heapCosts[childIndex]
-    swap heapKeys[parentIndex], heapKeys[childIndex]
-    childIndex = parentIndex
-
-proc heapPop(): tuple[keyValue: int64, costValue: int] =
-  let resultKey = heapKeys[0]
-  let resultCost = heapCosts[0]
-  let lastIndex = heapKeys.len - 1
-  heapKeys[0] = heapKeys[lastIndex]
-  heapCosts[0] = heapCosts[lastIndex]
-  heapKeys.setLen lastIndex
-  heapCosts.setLen lastIndex
-  var parentIndex = 0
-  while true:
-    let leftIndex = parentIndex * 2 + 1
-    if leftIndex >= heapKeys.len:
-      break
-    let rightIndex = leftIndex + 1
-    var smallestIndex = leftIndex
-    if rightIndex < heapKeys.len and heapCosts[rightIndex] < heapCosts[leftIndex]:
-      smallestIndex = rightIndex
-    if heapCosts[parentIndex] <= heapCosts[smallestIndex]:
-      break
-    swap heapCosts[parentIndex], heapCosts[smallestIndex]
-    swap heapKeys[parentIndex], heapKeys[smallestIndex]
-    parentIndex = smallestIndex
-  return (resultKey, resultCost)
-
-proc digitCount(value: int): int =
-  var remaining = value
-  result = 0
-  while remaining > 0:
-    result += 1
-    remaining = remaining div 10
-```
-
-Sift up keeps the heap ordered on insert.
-Sift down restores order after each pop.
-Digit counting sets the cost of a typed number.
-
-**Input and output.** The hand reader loads every case into one buffer.
-
-```nim
 var inputData = ""
 var inputLine = ""
 while readLine(stdin, inputLine):
@@ -166,20 +100,35 @@ proc appendOutput(text: string) =
   if outputBuffer.len >= flushBlockBytes:
     stdout.write outputBuffer
     outputBuffer.setLen 0
+
+proc digitCount(value: int): int =
+  if value < 10:
+    return 1
+  if value < 100:
+    return 2
+  if value < 1000:
+    return 3
+  return 4
 ```
 
-Blank lines need no special handling.
-The scanner ignores every separator.
-The buffer flushes after 128 KiB.
+The scanner skips blocked-channel lines with zero entries.
+Digit cost is one press per decimal digit.
 
-**Neighbors and candidates.** Blocked channels are removed from both cyclic directions.
+**Allowed channels and typed table.** Ranks make the circular distance a subtraction.
 
 ```nim
+var isAllowed = newSeq[bool](0)
+var rankOfChannel = newSeq[int](0)
+var allowedChannel = newSeq[int](0)
+var digitOfChannel = newSeq[int](0)
+var nearestTyped = newSeq[int](0)
+var digitNearest: array[5, seq[int]]
+
 let caseCount = nextInt(inputData, scanPos)
 for caseIndex in 0 .. caseCount - 1:
   let channelCount = nextInt(inputData, scanPos)
   let bannedCount = nextInt(inputData, scanPos)
-  var isAllowed = newSeq[bool](channelCount + 1)
+  isAllowed = newSeq[bool](channelCount + 1)
   for channelIndex in 1 .. channelCount:
     isAllowed[channelIndex] = true
   for bannedIndex in 0 .. bannedCount - 1:
@@ -188,196 +137,102 @@ for caseIndex in 0 .. caseCount - 1:
   var targets = newSeq[int](targetCount)
   for targetIndex in 0 .. targetCount - 1:
     targets[targetIndex] = nextInt(inputData, scanPos)
-  var nextUp = newSeq[int](channelCount + 1)
-  var nextDown = newSeq[int](channelCount + 1)
-  var firstAllowed = 1
-  while firstAllowed <= channelCount and not isAllowed[firstAllowed]:
-    firstAllowed += 1
-  var lastAllowed = channelCount
-  while lastAllowed >= 1 and not isAllowed[lastAllowed]:
-    lastAllowed -= 1
+  rankOfChannel = newSeq[int](channelCount + 1)
+  allowedChannel = newSeq[int](0)
+  digitOfChannel = newSeq[int](0)
   for channelIndex in 1 .. channelCount:
-    if not isAllowed[channelIndex]:
-      continue
-    var upward = channelIndex + 1
-    while upward <= channelCount and not isAllowed[upward]:
-      upward += 1
-    if upward > channelCount:
-      upward = firstAllowed
-    nextUp[channelIndex] = upward
-    var downward = channelIndex - 1
-    while downward >= 1 and not isAllowed[downward]:
-      downward -= 1
-    if downward < 1:
-      downward = lastAllowed
-    nextDown[channelIndex] = downward
+    if isAllowed[channelIndex]:
+      rankOfChannel[channelIndex] = allowedChannel.len
+      allowedChannel.add channelIndex
+      digitOfChannel.add digitCount(channelIndex)
+  let allowedCount = allowedChannel.len
+  for digitLength in 1 .. 4:
+    digitNearest[digitLength] = newSeq[int](allowedCount)
+    for position in 0 .. allowedCount - 1:
+      digitNearest[digitLength][position] = allowedCount * 4
+    var lastSeen = -1
+    for step in 0 ..< 2 * allowedCount:
+      let position = step mod allowedCount
+      if digitOfChannel[position] == digitLength:
+        lastSeen = step
+      if lastSeen >= 0:
+        let distance = step - lastSeen
+        if distance < digitNearest[digitLength][position]:
+          digitNearest[digitLength][position] = distance
+    lastSeen = -1
+    for step in 0 ..< 2 * allowedCount:
+      let position = (2 * allowedCount - 1 - step) mod allowedCount
+      if digitOfChannel[position] == digitLength:
+        lastSeen = step
+      if lastSeen >= 0:
+        let distance = step - lastSeen
+        if distance < digitNearest[digitLength][position]:
+          digitNearest[digitLength][position] = distance
+  nearestTyped = newSeq[int](allowedCount)
+  for position in 0 .. allowedCount - 1:
+    var bestTyped = digitOfChannel[position]
+    for digitLength in 1 .. 4:
+      let candidate = digitLength + digitNearest[digitLength][position]
+      if candidate < bestTyped:
+        bestTyped = candidate
+    nearestTyped[position] = bestTyped
 ```
 
-Up and down wrap around the allowed channels.
-Both tables are filled once per case.
-Large cases use a short list of digit destinations.
+Two passes around the circle give the distance to the nearest channel of each digit length.
+The typed table takes the best digit length plus that distance.
+
+**Gap cost and driver.** Each required channel adds one gap.
 
 ```nim
-  var digitCandidates = newSeq[int]()
-  if channelCount <= 12:
-    for channelIndex in 1 .. channelCount:
-      if isAllowed[channelIndex]:
-        digitCandidates.add channelIndex
-  else:
-    var markedChannel = newSeq[bool](channelCount + 1)
-    for channelIndex in 1 .. min(9, channelCount):
-      markedChannel[channelIndex] = true
-    for targetIndex in 0 .. targetCount - 1:
-      let targetChannel = targets[targetIndex]
-      markedChannel[targetChannel] = true
-      var prefixChannel = targetChannel div 10
-      while prefixChannel > 0:
-        markedChannel[prefixChannel] = true
-        prefixChannel = prefixChannel div 10
-      if targetChannel > 1:
-        markedChannel[targetChannel - 1] = true
-      if targetChannel < channelCount:
-        markedChannel[targetChannel + 1] = true
-    for channelIndex in 1 .. channelCount:
-      if markedChannel[channelIndex] and isAllowed[channelIndex]:
-        digitCandidates.add channelIndex
-```
-
-Small boards consider every channel.
-Large boards keep targets, prefixes, and neighbors.
-Each candidate must be an allowed channel.
-
-**Search.** Each popped state expands every one-press move.
-
-```nim
-  let stateWidth = channelCount + 1
-  let progressWidth = targetCount + 1
-  var distances = initTable[int64, int]()
-  heapKeys.setLen 0
-  heapCosts.setLen 0
-  let firstChannel = targets[0]
-  let initialKey = int64(firstChannel) * int64(progressWidth) + 1
-  let initialCost = digitCount(firstChannel)
-  distances[initialKey] = initialCost
-  heapPush(initialKey, initialCost)
-  var bestCost = infiniteCost
-  var expandedStates = 0
-  while heapKeys.len > 0:
-    expandedStates += 1
-    if expandedStates > 300000:
-      break
-    let topEntry = heapPop()
-    let currentKey = topEntry.keyValue
-    let currentCost = topEntry.costValue
-    if currentCost >= bestCost:
-      break
-    if distances.getOrDefault(currentKey, infiniteCost) != currentCost:
-      continue
-    let progressIndex = int(currentKey mod int64(progressWidth))
-    if progressIndex == targetCount:
-      bestCost = currentCost
-      break
-    let remainingKey = currentKey div int64(progressWidth)
-    let currentChannel = int(remainingKey mod int64(stateWidth))
-    let priorChannel = int(remainingKey div int64(stateWidth))
-    let wantedChannel = targets[progressIndex]
-    let currentDigits = digitCount(currentChannel)
-    var prefixDivisor = 1
-    for digitPosition in 0 .. currentDigits - 1:
-      prefixDivisor = prefixDivisor * 10
-```
-
-The first target is typed before the search starts.
-Stale heap entries are skipped by comparing costs.
-The key packs three state values into one integer.
-
-```nim
-    var destinations = newSeq[int]()
-    var stepCosts = newSeq[int]()
-    destinations.add nextUp[currentChannel]
-    stepCosts.add 1
-    destinations.add nextDown[currentChannel]
-    stepCosts.add 1
-    if priorChannel > 0:
-      destinations.add priorChannel
-      stepCosts.add 1
-    for channelIndex in digitCandidates:
-      if channelIndex == currentChannel:
-        continue
-      let candidateDigits = digitCount(channelIndex)
-      var moveCost = candidateDigits
-      if channelIndex div prefixDivisor == currentChannel:
-        moveCost = candidateDigits - currentDigits
-      destinations.add channelIndex
-      stepCosts.add moveCost
-    for moveIndex in 0 .. destinations.len - 1:
-      let candidateChannel = destinations[moveIndex]
-      let moveCost = stepCosts[moveIndex]
-      if currentCost + moveCost >= bestCost:
-        continue
-      var advanced = progressIndex
-      if candidateChannel == wantedChannel:
-        advanced = progressIndex + 1
-      if advanced == targetCount:
-        if currentCost + moveCost < bestCost:
-          bestCost = currentCost + moveCost
-        continue
-      let newKey = (int64(currentChannel) * int64(stateWidth) +
-                    int64(candidateChannel)) * int64(progressWidth) +
-                   int64(advanced)
-      let oldCost = distances.getOrDefault(newKey, infiniteCost)
-      if currentCost + moveCost < oldCost:
-        distances[newKey] = currentCost + moveCost
-        heapPush(newKey, currentCost + moveCost)
-```
-
-Every move leaves the current channel as the new prior.
-A shared digit prefix reduces the typed cost.
-Repeated visits to a future target do not advance progress.
-
-**Answer.** The cheapest completed walk is written per case.
-
-```nim
-  if bestCost == infiniteCost:
-    bestCost = digitCount(targets[0])
-    for targetIndex in 1 .. targetCount - 1:
-      let priorTarget = targets[targetIndex - 1]
-      let nextTarget = targets[targetIndex]
-      var nearbyCost = digitCount(nextTarget)
-      var walkingCost: int
-      if nextTarget > priorTarget:
-        walkingCost = nextTarget - priorTarget
-      else:
-        walkingCost = channelCount - priorTarget + nextTarget
-      if walkingCost < nearbyCost:
-        nearbyCost = walkingCost
-      bestCost = bestCost + nearbyCost
-  appendOutput("Case #" & $(caseIndex + 1) & ": " & $bestCost)
+  let cycleDistance = allowedCount
+  proc gapCost(firstChannel, secondChannel: int): int =
+    if firstChannel == secondChannel:
+      return 0
+    let firstRank = rankOfChannel[firstChannel]
+    let secondRank = rankOfChannel[secondChannel]
+    var stepDistance = secondRank - firstRank
+    if stepDistance < 0:
+      stepDistance = -stepDistance
+    if cycleDistance - stepDistance < stepDistance:
+      stepDistance = cycleDistance - stepDistance
+    var bestCost = digitCount(secondChannel)
+    if stepDistance < bestCost:
+      bestCost = stepDistance
+    if nearestTyped[secondRank] < bestCost:
+      bestCost = nearestTyped[secondRank]
+    return bestCost
+  var totalClicks = digitCount(targets[0])
+  for targetIndex in 1 .. targetCount - 1:
+    var gap = gapCost(targets[targetIndex - 1], targets[targetIndex])
+    if targetIndex >= 2:
+      let alternative = 1 + gapCost(targets[targetIndex - 2], targets[targetIndex])
+      if alternative < gap:
+        gap = alternative
+    totalClicks = totalClicks + gap
+  appendOutput("Case #" & $(caseIndex + 1) & ": " & $totalClicks)
   outputBuffer.add '\n'
+
 stdout.write outputBuffer
 outputBuffer.setLen 0
 ```
 
-The fallback bounds work on huge inputs.
-The case number starts at one.
-One flush writes every answer.
+`gapCost` takes the minimum of typing, walking and typed-then-walk.
+The Previous option costs one extra press and starts from the channel two targets back.
 
 ## Complexity
 
-Each settled state expands up to three one-press moves plus the digit candidates.
+One pass builds the dial and the typed table. Each required channel then costs constant time.
 
 | phase | time | space |
 |---|---|---|
-| input read | one pass over all tokens | one input string |
-| neighbor tables | one scan per channel | two arrays |
-| search | one pop and one expansion per state | one distance table |
-| output | one write per block | one output string |
-
-The table shows that the distance table drives memory use.
+| read case | one pass over tokens | input buffer |
+| dial and typed table | 16 passes over allowed channels | rank and distance arrays |
+| gap scan | one constant-time lookup per target | target array |
+| output | one line per case | output buffer |
 
 | measure | Big O |
 |---|---|
-| time | O(S * D) for S states and D digit candidates |
-| space | O(S) for distances and heap |
+| time | O(n + m) per case |
+| space | O(n) |
 
-A search without the prior channel would miss cheap returns, so remembering one channel is the key trade.
+A full state-space Dijkstra would cost O(n^2 m) and can miss large cases under the time limit.

@@ -1,8 +1,15 @@
 #!/usr/bin/env python3
 import random
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
+REPO_ROOT = ROOT.parent.parent
+for candidate in (REPO_ROOT / "skills" / "spoj" / "tools", REPO_ROOT / "bin"):
+    if (candidate / "spoj_hardcases.py").exists():
+        sys.path.insert(0, str(candidate))
+        break
+from spoj_hardcases import Suite
 
 
 def oracle(text):
@@ -34,40 +41,105 @@ def oracle(text):
         if not placed:
             failed = groups[group_index:]
             break
-    result = "Seats:" + "".join("".join(row) for row in reversed(grid))
+    lines = ["Seats:"] + ["".join(row) for row in reversed(grid)]
     if failed:
-        result += "Failed to seat:" + "".join(str(value) for value in failed)
-    return result + "\n"
+        lines.append("Failed to seat:")
+        lines.extend(str(value) for value in failed)
+    return "\n".join(lines) + "\n"
 
 
-SAMPLE = """5 20 7 9 8 7 6 5 4 3 2 1 9 2 11 4 8
-"""
-SAMPLE_OUT = """Seats:1111110111110111100000000000000000000000111111110111111100000000000000000000000011111110111111111000Failed to seat:321921148
+def block(row_count, column_count, groups):
+    return f"{row_count} {column_count} " + " ".join(str(value) for value in groups) + "\n"
+
+
+def random_block(rng, count):
+    row_count = rng.randint(1, 12)
+    column_count = rng.randint(1, 20)
+    groups = [rng.randint(1, column_count + 2) for _ in range(max(1, count // 4))]
+    return block(row_count, column_count, groups)
+
+
+def exhaustive_blocks():
+    cases = []
+    for row_count in range(1, 4):
+        for column_count in range(1, 5):
+            for first in range(1, column_count + 3):
+                for second in range(1, column_count + 3):
+                    cases.append(block(row_count, column_count, [first, second]))
+    for start in range(0, len(cases), 12):
+        yield f"g{start:03d}", "".join(cases[start:start + 12])
+
+
+SAMPLE = "5 20 7 9 8 7 6 5 4 3 2 1 9 2 11 4 8\n"
+SAMPLE_OUT = """Seats:
+11111101111101111000
+00000000000000000000
+11111111011111110000
+00000000000000000000
+11111110111111111000
+Failed to seat:
+3
+2
+1
+9
+2
+11
+4
+8
 """
 assert oracle(SAMPLE) == SAMPLE_OUT
-assert oracle("3 10 5 4 3 2 1\n") == (
-    "Seats:111011010000000000001111101111\n")
-assert oracle("3 10 5 4 3 2 1 1 2 3 4 5\n") == (
-    "Seats:111011010100000000001111101111Failed to seat:2345\n")
-assert oracle("1 1 1 1\n") == "Seats:1Failed to seat:1\n"
-assert 3 * 10 == 30
+assert oracle("3 10 5 4 3 2 1\n") == "Seats:\n1110110100\n0000000000\n1111101111\n"
+assert oracle("3 10 5 4 3 2 1 1 2 3 4 5\n") == "Seats:\n1110110101\n0000000000\n1111101111\nFailed to seat:\n2\n3\n4\n5\n"
+assert oracle("1 1 1 1\n") == "Seats:\n1\nFailed to seat:\n1\n"
 
+suite = Suite("CINECOVI", oracle, ROOT)
+suite.sample(SAMPLE)
+suite.add_many("02_tiny", [
+    block(1, 1, [1]),
+    block(1, 1, [1, 1]),
+    block(1, 2, [1, 2]),
+    block(2, 2, [2, 1]),
+    block(1, 10, [1] * 10),
+])
+suite.add_many("03_boundary", [
+    block(1, 1000, [1000]),
+    block(1, 1000, [1001]),
+    block(200, 800, [800] * 100),
+    block(200, 800, [1] * 4999),
+    block(200, 800, [801] * 10),
+])
+suite.add_many("04_structured", [
+    block(3, 10, [5, 4, 3, 2, 1]),
+    block(3, 10, [1, 2, 3, 4, 5]),
+    block(5, 10, [10] * 3),
+    block(5, 10, [9] * 5),
+    block(4, 10, [5, 5, 5, 5]),
+])
+suite.add_many("05_adversarial", [
+    block(200, 800, [800] * 199 + [1]),
+    block(200, 800, [400] * 400),
+    block(200, 800, [798] * 200),
+    block(200, 800, [7] * 3000),
+])
+suite.random_cases(random_block, seeds=16, per_seed=80)
+suite.exhaustive_cases(exhaustive_blocks)
+suite.add("08_max_input", "groups", block(200, 800, [1] * 5000))
+suite.add("09_max_output", "grid", block(200, 800, [800] * 200))
+suite.add_many("10_format", [
+    "5 20\n7 9 8 7 6 5 4 3 2 1 9 2 11 4 8\n",
+    " 5   20   7 9 8 7 6 5 4 3 2 1 9 2 11 4 8 \n",
+    "5 20\n\n7 9 8 7 6 5 4 3 2 1 9 2 11 4 8\n",
+])
+suite.add_many("11_state", [
+    block(10, 20, [5, 3, 2, 8, 6, 4, 9, 1, 7] * 5),
+    block(10, 20, [1] * 100),
+    block(10, 20, [20, 19, 18, 17, 16, 15]),
+])
+suite.add_many("12_numeric", [
+    block(200, 800, [797] * 200),
+    block(1, 1000, [1000, 1]),
+    block(200, 800, [2] * 2000),
+])
 
-def write(name, row_count, column_count, groups):
-    text = f"{row_count} {column_count} " + " ".join(str(v) for v in groups) + "\n"
-    (ROOT / "in" / f"{name}.txt").write_text(text)
-    (ROOT / "out" / f"{name}.out").write_text(oracle(text))
-
-
-def build():
-    write("2_edges", 1, 1, [1, 1])
-    write("3_wide", 3, 50, [10, 12, 8, 15, 6, 4, 20, 3])
-    rng = random.Random(20261126)
-    write("4_random", 6, 30, [rng.randint(1, 12) for _ in range(25)])
-    write("5_io", 200, 800, [rng.randint(1, 25) for _ in range(120)])
-
-
-(ROOT / "in").mkdir(exist_ok=True)
-(ROOT / "out").mkdir(exist_ok=True)
-write("1_sample", 5, 20, [7, 9, 8, 7, 6, 5, 4, 3, 2, 1, 9, 2, 11, 4, 8])
-build()
+report = suite.write()
+print(f"{report['case_count']} cases across {len(set(c['class'] for c in report['cases']))} classes")

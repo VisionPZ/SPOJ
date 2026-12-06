@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const flushBlockBytes = 1 shl 17
 const infiniteDistance = 1000000000
 
@@ -127,6 +130,20 @@ for caseIndex in 0 .. caseCount - 1:
   for cellIndex in 0 .. rowCount * colCount - 1:
     cells[cellIndex] = nextBit(inputData, scanPos)
     oneCount += cells[cellIndex]
+  var rowSums = newSeq[int](rowCount)
+  var colSums = newSeq[int](colCount)
+  for rowIndex in 0 .. rowCount - 1:
+    for colIndex in 0 .. colCount - 1:
+      let cellValue = cells[rowIndex * colCount + colIndex]
+      rowSums[rowIndex] += cellValue
+      colSums[colIndex] += cellValue
+  var uniformMargins = true
+  for rowIndex in 1 .. rowCount - 1:
+    if rowSums[rowIndex] != rowSums[0]:
+      uniformMargins = false
+  for colIndex in 1 .. colCount - 1:
+    if colSums[colIndex] != colSums[0]:
+      uniformMargins = false
   let divisor = greatestCommonDivisor(rowCount, colCount)
   let stepSize = colCount div divisor
   var candidates = newSeq[int](0)
@@ -143,19 +160,22 @@ for caseIndex in 0 .. caseCount - 1:
       previousIndex -= 1
     candidates[previousIndex + 1] = candidate
   var answer = oneCount
-  for candidateIndex in 0 .. candidates.len - 1:
-    let candidate = candidates[candidateIndex]
-    let targetOnes = candidate * rowCount
-    let columnTarget = targetOnes div colCount
-    let lowerBound = oneCount - targetOnes
-    if abs(lowerBound) >= answer:
-      continue
-    let zeroCells = minimumZeroCells(rowCount, colCount, cells,
-                                     targetOnes, candidate, columnTarget)
-    if zeroCells >= 0:
-      let flips = lowerBound + 2 * zeroCells
-      if flips < answer:
-        answer = flips
+  if uniformMargins:
+    answer = 0
+  else:
+    for candidateIndex in 0 .. candidates.len - 1:
+      let candidate = candidates[candidateIndex]
+      let targetOnes = candidate * rowCount
+      let columnTarget = targetOnes div colCount
+      let lowerBound = oneCount - targetOnes
+      if abs(lowerBound) >= answer:
+        continue
+      let zeroCells = minimumZeroCells(rowCount, colCount, cells,
+                                       targetOnes, candidate, columnTarget)
+      if zeroCells >= 0:
+        let flips = lowerBound + 2 * zeroCells
+        if flips < answer:
+          answer = flips
   appendOutput("Case " & $(caseIndex + 1) & ": " & $answer)
   outputBuffer.add '\n'
 stdout.write outputBuffer

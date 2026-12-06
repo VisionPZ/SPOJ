@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const flushBlockBytes = 1 shl 17
 const unreachableValue = int64(1 shl 60)
 const deltaX = [1, -1, 0, 0]

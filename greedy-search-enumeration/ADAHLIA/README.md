@@ -16,7 +16,7 @@ Input is one line with N, a, b, c and A[0]. Output one integer, the maximum sort
 | modulus c | 1 to 10^18 |
 | judge limit | 4000 ms, 1536 MB |
 
-The product a*A[i] can reach 10^36, so the generator needs a 128-bit product.
+The product a*A[i] can reach 10^36, so the generator needs a wider-than-64-bit product.
 
 Sample input:
 
@@ -36,7 +36,7 @@ The sorted diameters are 2, 2, 6, 6, 7, 7, 15, 15, 17, 17.
 
 ## Idea
 
-Sorting forty million numbers is like sorting a whole library to find the widest shelf gap. Divide the value range into N equal buckets instead. The widest gap across buckets is at least one bucket width, so any gap inside one bucket cannot win. Track the minimum and maximum value per bucket, then compare neighboring nonempty buckets. Two generator passes avoid storing all diameters, and a 128-bit helper computes each product exactly. Generate twice, then compare bucket edges.
+Sorting forty million numbers is like sorting a whole library to find the widest shelf gap. Divide the value range into N equal buckets instead. The widest gap across buckets is at least one bucket width, so any gap inside one bucket cannot win. Track the minimum and maximum value per bucket, then compare neighboring nonempty buckets. Two generator passes avoid storing all diameters, and a wide-integer helper computes each product exactly. Generate twice, then compare bucket edges.
 
 ## Why It Works
 
@@ -50,7 +50,7 @@ Sorting forty million numbers is like sorting a whole library to find the widest
 | `bucketWidth` | value span divided by the flower count |
 | `bucketMinimums` | smallest diameter in each bucket |
 | `bucketMaximums` | largest diameter in each bucket |
-| `multiplyModulo` | exact product modulo c using a 128-bit intermediate |
+| `multiplyModulo` | exact product modulo c, widening only when the product overflows 64 bits |
 
 The four terms cover the bucket layout and the exact generator step.
 
@@ -103,13 +103,16 @@ proc multiplyModulo(firstFactor, secondFactor, modulusValue: int64): int64 {.
 
 {.emit: """
 NI64 multiply_modulo_words(NI64 firstFactor, NI64 secondFactor, NI64 modulusValue) {
+  if (firstFactor == 0 || secondFactor <= 9223372036854775807LL / firstFactor) {
+    return (firstFactor * secondFactor) % modulusValue;
+  }
   return (NI64)((__int128)firstFactor * (__int128)secondFactor % (__int128)modulusValue);
 }
 """.}
 ```
 
 The scanner builds 64-bit values directly from digits.
-The emitted helper uses a 128-bit intermediate before reducing modulo c.
+The helper keeps a 64-bit product when it fits and widens to 128 bits otherwise.
 One buffer collects the single output line.
 
 **First pass.** One generation pass finds the smallest and largest diameters.

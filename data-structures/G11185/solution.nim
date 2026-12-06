@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 import algorithm
 
 const firstDigitValue = 48
@@ -52,11 +55,9 @@ proc appendOutput(text: string) =
     outputBuffer.setLen 0
 
 proc writeVector(values: seq[int64]) =
-  for index in 0..<values.len:
-    if index > 0:
-      outputBuffer.add ' '
-    appendOutput($(values[index]))
-  outputBuffer.add '\n'
+  for value in values:
+    appendOutput($value)
+    outputBuffer.add '\n'
 
 let vectorSize = nextInt(inputData, scanPos)
 let originalVector = buildVector(vectorSize)

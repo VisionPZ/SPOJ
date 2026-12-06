@@ -61,6 +61,23 @@ static bool isPrimeValue(int value) {
   return true;
 }
 
+static int participantResult(const std::vector<int> &enteredValues, int idx) {
+  int participantCount = static_cast<int>(enteredValues.size());
+  int currentValue = enteredValues[idx];
+  int neighborValue = 0;
+  if (participantCount == 1) {
+    neighborValue = 0;
+  } else if (idx == participantCount - 1) {
+    neighborValue = enteredValues[idx - 1];
+  } else {
+    neighborValue = enteredValues[idx + 1];
+  }
+  int raw = isPrimeValue(currentValue)
+      ? (currentValue + neighborValue)
+      : (currentValue - neighborValue);
+  return raw < 0 ? -raw : raw;
+}
+
 static void appendInt(std::string &buf, int value) {
   char digits[24];
   int len = 0;
@@ -96,29 +113,23 @@ int main() {
     int targetValue = 0;
     nextIntToken(inputData, scanPos, targetValue);
 
-    int bestDiff = -1;
+    int bestResult = -1;
     int bestIndex = 0;
     for (int idx = 0; idx < participantCount; idx++) {
-      int currentValue = enteredValues[idx];
-      int neighborValue = 0;
-      if (participantCount == 1) {
-        neighborValue = 0;
-      } else if (idx == participantCount - 1) {
-        neighborValue = enteredValues[idx - 1];
-      } else {
-        neighborValue = enteredValues[idx + 1];
-      }
-      int raw = isPrimeValue(currentValue)
-          ? (currentValue + neighborValue)
-          : (currentValue - neighborValue);
-      int resultValue = raw < 0 ? -raw : raw;
-      int diff = resultValue - targetValue;
-      if (diff < 0) {
-        diff = -diff;
-      }
-      if (bestDiff < 0 || diff < bestDiff) {
-        bestDiff = diff;
+      int resultValue = participantResult(enteredValues, idx);
+      if (resultValue >= targetValue &&
+          (bestResult < 0 || resultValue < bestResult)) {
+        bestResult = resultValue;
         bestIndex = idx;
+      }
+    }
+    if (bestResult < 0) {
+      for (int idx = 0; idx < participantCount; idx++) {
+        int resultValue = participantResult(enteredValues, idx);
+        if (resultValue > bestResult) {
+          bestResult = resultValue;
+          bestIndex = idx;
+        }
       }
     }
 

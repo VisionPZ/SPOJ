@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const flushBlockBytes = 1 shl 17
 const unreachableWeight = 1000000000
 const decimalPlaces = 100000

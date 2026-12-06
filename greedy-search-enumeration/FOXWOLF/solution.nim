@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const flushBlockBytes = 1 shl 17
 const invalidDistance = -1
 
@@ -59,7 +62,7 @@ else:
   var isMeadow = newSeq[bool](cellCount)
   for cell in 0 .. cellCount - 1:
     isBurr[cell] = grid[cell] == 'B'
-    isMeadow[cell] = grid[cell] == '.'
+    isMeadow[cell] = grid[cell] != 'B' and grid[cell] != 'T'
 
   var foxMoveStart = newSeq[int](cellCount)
   var wolfMoveStart = newSeq[int](cellCount)

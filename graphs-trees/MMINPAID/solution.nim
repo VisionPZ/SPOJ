@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const flushBlockBytes = 1 shl 17
 const unreachableCost = 1000000000
 
@@ -40,53 +43,53 @@ for roadIndex in 0 .. roadCount - 1:
   roadAdvancePrices[roadIndex] = nextInt(inputData, scanPos)
   roadArrivalPrices[roadIndex] = nextInt(inputData, scanPos)
 
-let maskCount = 1 shl roadCount
-let stateCount = cityCount * maskCount
+let maskCount = 1 shl cityCount
+let stateCount = maskCount * cityCount
 var bestCosts = newSeq[int](stateCount)
 for stateIndex in 0 .. stateCount - 1:
   bestCosts[stateIndex] = unreachableCost
-bestCosts[0] = 0
-var inQueue = newSeq[bool](stateCount)
-var pendingStates = newSeq[int]()
-pendingStates.add 0
-inQueue[0] = true
-var queueHead = 0
+bestCosts[cityCount] = 0
 
-while queueHead < pendingStates.len:
-  let stateIndex = pendingStates[queueHead]
-  queueHead += 1
-  inQueue[stateIndex] = false
-  let currentCity = stateIndex div maskCount
-  let currentMask = stateIndex mod maskCount
-  let currentCost = bestCosts[stateIndex]
-  for roadIndex in 0 .. roadCount - 1:
-    let roadBit = 1 shl roadIndex
-    if roadPayCities[roadIndex] == currentCity and (currentMask and roadBit) == 0:
-      let nextMask = currentMask or roadBit
-      let nextStateIndex = currentCity * maskCount + nextMask
-      let nextCost = currentCost + roadAdvancePrices[roadIndex]
-      if nextCost < bestCosts[nextStateIndex]:
-        bestCosts[nextStateIndex] = nextCost
-        if not inQueue[nextStateIndex]:
-          pendingStates.add nextStateIndex
-          inQueue[nextStateIndex] = true
-    if roadStarts[roadIndex] == currentCity:
-      var travelCost = roadArrivalPrices[roadIndex]
-      if (currentMask and roadBit) != 0:
-        travelCost = 0
-      let nextStateIndex = roadEnds[roadIndex] * maskCount + currentMask
-      let nextCost = currentCost + travelCost
-      if nextCost < bestCosts[nextStateIndex]:
-        bestCosts[nextStateIndex] = nextCost
-        if not inQueue[nextStateIndex]:
-          pendingStates.add nextStateIndex
-          inQueue[nextStateIndex] = true
-
+var cityCosts = newSeq[int](cityCount)
+var settledCities = newSeq[bool](cityCount)
 var answer = unreachableCost
-for maskIndex in 0 .. maskCount - 1:
-  let candidate = bestCosts[(cityCount - 1) * maskCount + maskIndex]
-  if candidate < answer:
-    answer = candidate
+
+for visitedMask in 1 .. maskCount - 1:
+  for cityIndex in 0 .. cityCount - 1:
+    cityCosts[cityIndex] = bestCosts[visitedMask * cityCount + cityIndex]
+    settledCities[cityIndex] = false
+  var settleStep = 0
+  while settleStep < cityCount:
+    settleStep += 1
+    var closestCity = -1
+    var closestCost = unreachableCost
+    for cityIndex in 0 .. cityCount - 1:
+      if not settledCities[cityIndex] and cityCosts[cityIndex] < closestCost:
+        closestCost = cityCosts[cityIndex]
+        closestCity = cityIndex
+    if closestCity < 0:
+      break
+    settledCities[closestCity] = true
+    if closestCity == cityCount - 1 and closestCost < answer:
+      answer = closestCost
+    for roadIndex in 0 .. roadCount - 1:
+      if roadStarts[roadIndex] != closestCity:
+        continue
+      var travelCost = roadArrivalPrices[roadIndex]
+      if (visitedMask and (1 shl roadPayCities[roadIndex])) != 0:
+        travelCost = roadAdvancePrices[roadIndex]
+      let nextCity = roadEnds[roadIndex]
+      let nextCost = closestCost + travelCost
+      let nextCityBit = 1 shl nextCity
+      if (visitedMask and nextCityBit) != 0:
+        if nextCost < cityCosts[nextCity]:
+          cityCosts[nextCity] = nextCost
+      else:
+        let nextMask = visitedMask or nextCityBit
+        let nextStateIndex = nextMask * cityCount + nextCity
+        if nextCost < bestCosts[nextStateIndex]:
+          bestCosts[nextStateIndex] = nextCost
+
 if answer >= unreachableCost:
   appendOutput("impossible\n")
 else:

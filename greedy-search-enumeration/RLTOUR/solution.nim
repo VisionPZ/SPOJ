@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const flushBlockBytes = 1 shl 17
 const firstDigitValue = 48
 
@@ -39,36 +42,56 @@ for caseIndex in 0 .. caseCount - 1:
     let currentHeight = sortedHeights[sortIndex]
     var previousIndex = sortIndex - 1
     while previousIndex >= 0:
-      if sortedHeights[previousIndex] >= currentHeight:
+      if sortedHeights[previousIndex] <= currentHeight:
         break
       sortedHeights[previousIndex + 1] = sortedHeights[previousIndex]
       previousIndex -= 1
     sortedHeights[previousIndex + 1] = currentHeight
-  var placedFlags = newSeq[bool](dollCount)
+  var groupValues = newSeq[int](dollCount)
+  var groupSizes = newSeq[int](dollCount)
+  var groupCount = 0
+  for heightIndex in 0 .. dollCount - 1:
+    if heightIndex == 0 or sortedHeights[heightIndex] != sortedHeights[heightIndex - 1]:
+      groupValues[groupCount] = sortedHeights[heightIndex]
+      groupSizes[groupCount] = 1
+      groupCount += 1
+    else:
+      groupSizes[groupCount - 1] += 1
+  var aliveTree = newSeq[int](groupCount + 1)
+  for groupIndex in 0 .. groupCount - 1:
+    aliveTree[groupIndex + 1] = groupSizes[groupIndex]
+  for treeIndex in 1 .. groupCount:
+    let parentIndex = treeIndex + (treeIndex and (-treeIndex))
+    if parentIndex <= groupCount:
+      aliveTree[parentIndex] += aliveTree[treeIndex]
   var arrangement = newSeq[int](dollCount)
+  var remainingCount = dollCount
   var position = dollCount - 1
   while position >= 0:
-    let targetCount = containersBefore[position] + 1
-    var runningCount = 0
-    var chosenIndex = -1
-    var groupStart = 0
-    while groupStart < dollCount:
-      let heightValue = sortedHeights[groupStart]
-      var groupEnd = groupStart
-      while groupEnd < dollCount and sortedHeights[groupEnd] == heightValue:
-        if not placedFlags[groupEnd]:
-          runningCount += 1
-        groupEnd += 1
-      if chosenIndex < 0 and runningCount == targetCount:
-        var candidateIndex = groupStart
-        while candidateIndex < groupEnd:
-          if not placedFlags[candidateIndex]:
-            chosenIndex = candidateIndex
-            break
-          candidateIndex += 1
-      groupStart = groupEnd
-    placedFlags[chosenIndex] = true
-    arrangement[position] = sortedHeights[chosenIndex]
+    var rank = containersBefore[position] + 1
+    if rank > remainingCount:
+      rank = remainingCount
+    if rank < 1:
+      rank = 1
+    let fromSmallest = remainingCount - rank + 1
+    var bestStep = 1
+    while bestStep * 2 <= groupCount:
+      bestStep = bestStep * 2
+    var foundIndex = 0
+    var prefixCount = 0
+    var step = bestStep
+    while step > 0:
+      let nextIndex = foundIndex + step
+      if nextIndex <= groupCount and prefixCount + aliveTree[nextIndex] < fromSmallest:
+        foundIndex = nextIndex
+        prefixCount += aliveTree[nextIndex]
+      step = step shr 1
+    arrangement[position] = groupValues[foundIndex]
+    var updateIndex = foundIndex + 1
+    while updateIndex <= groupCount:
+      aliveTree[updateIndex] -= 1
+      updateIndex += (updateIndex and (-updateIndex))
+    remainingCount -= 1
     position -= 1
   for dollIndex in 0 .. dollCount - 1:
     if dollIndex > 0:

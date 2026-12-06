@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const flushBlockBytes = 1 shl 17
 const maxLevel = 18
 
@@ -92,17 +95,24 @@ while true:
     var answer = 0
     if depth[cityA] < depth[cityB]:
       swap cityA, cityB
-    let depthGap = depth[cityA] - depth[cityB]
-    for levelIndex in 0 .. maxLevel - 1:
-      if (depthGap and (1 shl levelIndex)) != 0:
-        let tableIndex = cityA * maxLevel + levelIndex
+    var depthGap = depth[cityA] - depth[cityB]
+    var levelIndex = 0
+    var tableBase = cityA * maxLevel
+    while depthGap > 0:
+      if (depthGap and 1) != 0:
+        let tableIndex = tableBase + levelIndex
         if maxEdgeCost[tableIndex] > answer:
           answer = maxEdgeCost[tableIndex]
         cityA = ancestor[tableIndex]
+        tableBase = cityA * maxLevel
+      depthGap = depthGap shr 1
+      levelIndex += 1
     if cityA != cityB:
-      for levelIndex in countdown(maxLevel - 1, 0):
-        let tableA = cityA * maxLevel + levelIndex
-        let tableB = cityB * maxLevel + levelIndex
+      var baseA = cityA * maxLevel
+      var baseB = cityB * maxLevel
+      for climbLevel in countdown(maxLevel - 1, 0):
+        let tableA = baseA + climbLevel
+        let tableB = baseB + climbLevel
         if ancestor[tableA] != ancestor[tableB]:
           if maxEdgeCost[tableA] > answer:
             answer = maxEdgeCost[tableA]
@@ -110,12 +120,17 @@ while true:
             answer = maxEdgeCost[tableB]
           cityA = ancestor[tableA]
           cityB = ancestor[tableB]
-      if maxEdgeCost[cityA * maxLevel] > answer:
-        answer = maxEdgeCost[cityA * maxLevel]
-      if maxEdgeCost[cityB * maxLevel] > answer:
-        answer = maxEdgeCost[cityB * maxLevel]
-    appendOutput($answer)
-    appendOutput("\n")
+          baseA = cityA * maxLevel
+          baseB = cityB * maxLevel
+      if maxEdgeCost[baseA] > answer:
+        answer = maxEdgeCost[baseA]
+      if maxEdgeCost[baseB] > answer:
+        answer = maxEdgeCost[baseB]
+    outputBuffer.add $answer
+    outputBuffer.add '\n'
+    if outputBuffer.len >= flushBlockBytes:
+      stdout.write outputBuffer
+      outputBuffer.setLen 0
   appendOutput("\n")
 
 stdout.write outputBuffer

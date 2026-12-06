@@ -39,25 +39,34 @@ Six people give 27 in both bus layouts.
 
 ## Idea
 
-The answer is the sum of uniform set partitions, like tallying every way to pack a crate into equal boxes then adding the box sizes. For a fixed team size d, the recurrence multiplies by a binomial when one more group is added. A small base-10^9 big integer holds each exact term. Enumerating all partitions would be factorial in the total. The recurrence grows each term with exact binomial steps, and a divisor sweep covers every team size.
+The answer is a sum of uniform set partitions, one term per team size. Build each term from its prime factors, like factoring a number before multiplying it back. A sieve supplies every prime exponent, so the program never divides huge factorials.
+
+A second saving covers the test cases. When another total uses the same team size, its term equals the previous one times the binomials of the new groups.
+
+The takeaway: sieve the exponents, then reuse each team-size term across totals.
 
 ## Why It Works
 
-1. A team size d must divide the total n, so the sweep visits divisors only.
-2. The count for size d is n factorial divided by d factorial to the m and m factorial, where m = n/d.
-3. Starting from one group, adding a group multiplies by binomial(m*d-1, d-1).
-4. Each binomial is built by multiply-then-divide steps that stay integral at every step.
-5. Base 10^9 storage keeps each limb below one billion, so products fit in 64 bits.
+1. A team size d must divide the total n, so only divisors matter.
+2. The term for size d is `n! / ((d!)^m * m!)`, where m = n/d is the group count.
+3. The exponent of a prime p in k! is `floor(k/p) + floor(k/p^2) + ...`, so three Legendre counts give the exponent in one term.
+4. Every exponent is at least zero because the term is a whole number.
+5. The term equals the product of `p` raised to its exponent, over all primes up to n.
+6. For one fixed d, a later total adds whole groups, and each added group multiplies the term by `binomial(m*d-1, d-1)`.
+7. Totals run in increasing order, so a later total extends the chain of every team size it divides.
+8. The answer for a total is the sum of its team-size terms.
 
 | term | meaning |
 |---|---|
 | `totalSize` | N times K people |
-| `uniformPartitionDigits` | count for one team size |
-| `binomialDigits` | exact binomial as a big integer |
-| `multiplyBigNumbers` | schoolbook big multiplication |
-| `cachedAnswers` | repeated totals answered once |
+| `groupSize` | one common team size d |
+| `groupMultiple` | number of teams, m = n/d |
+| `legendre` | exponent of a prime in k! |
+| `buildPrimeTerm` | first term for a team size |
+| `addDivisorTerm` | one term, built or extended |
+| `termForDivisor` | last term seen for each team size |
 
-The table names the helper that carries each exact count.
+The table names the helpers and the shared state.
 
 A script trace for six people follows:
 
@@ -71,15 +80,17 @@ sum = 27
 
 The trace matches both six-person sample cases.
 
-Carry propagation uses 64-bit intermediates, so no limb wraps during multiplication.
-
 ## Code
 
-**Big integer limbs.** Every operation keeps exact base 10^9 digits.
+**Big integer limbs.** Every value is a little-endian list of base 10^9 limbs.
 
 ```nim
+{.push checks: off.}
+{.passC: "-O3".}
+
 const flushBlockBytes = 1 shl 17
-const digitBaseValue = 1000000000
+const digitBaseValue = 1000000000'i64
+const maximumTotal = 10000
 
 proc normalizeDigits(digits: var seq[int32]) =
   while digits.len > 0 and digits[digits.len - 1] == 0:
@@ -87,59 +98,42 @@ proc normalizeDigits(digits: var seq[int32]) =
   if digits.len == 0:
     digits.add 0
 
-proc multiplyBySmall(digits: var seq[int32], factor: int64) =
-  var carryValue = 0.int64
-  for digitIndex in 0 .. digits.len - 1:
-    let productValue = int64(digits[digitIndex]) * factor + carryValue
-    digits[digitIndex] = int32(productValue mod int64(digitBaseValue))
-    carryValue = productValue div int64(digitBaseValue)
-  while carryValue > 0:
-    digits.add int32(carryValue mod int64(digitBaseValue))
-    carryValue = carryValue div int64(digitBaseValue)
-
-proc divideBySmall(digits: var seq[int32], divisor: int) =
-  var remainderValue = 0.int64
-  for digitIndex in countdown(digits.len - 1, 0):
-    let currentValue = remainderValue * int64(digitBaseValue) + int64(digits[digitIndex])
-    digits[digitIndex] = int32(currentValue div int64(divisor))
-    remainderValue = currentValue mod int64(divisor)
-  normalizeDigits(digits)
-
 proc addBigNumbers(result: var seq[int32], other: seq[int32]) =
   if result.len < other.len:
     result.setLen(other.len)
-  var carryValue = 0.int64
+  var carryValue = 0'i64
   for digitIndex in 0 .. other.len - 1:
     let sumValue = int64(result[digitIndex]) + int64(other[digitIndex]) + carryValue
-    result[digitIndex] = int32(sumValue mod int64(digitBaseValue))
-    carryValue = sumValue div int64(digitBaseValue)
+    result[digitIndex] = int32(sumValue mod digitBaseValue)
+    carryValue = sumValue div digitBaseValue
   var extensionIndex = other.len
   while carryValue > 0:
     if extensionIndex >= result.len:
       result.add 0
     let sumValue = int64(result[extensionIndex]) + carryValue
-    result[extensionIndex] = int32(sumValue mod int64(digitBaseValue))
-    carryValue = sumValue div int64(digitBaseValue)
+    result[extensionIndex] = int32(sumValue mod digitBaseValue)
+    carryValue = sumValue div digitBaseValue
     extensionIndex += 1
 
-proc multiplyBigNumbers(leftValue, rightValue: seq[int32]): seq[int32] =
-  var productDigits = newSeq[int32](leftValue.len + rightValue.len + 2)
-  for leftIndex in 0 .. leftValue.len - 1:
-    var carryValue = 0.int64
-    for rightIndex in 0 .. rightValue.len - 1:
-      let productIndex = leftIndex + rightIndex
-      let productValue = int64(productDigits[productIndex]) +
-                         int64(leftValue[leftIndex]) * int64(rightValue[rightIndex]) + carryValue
-      productDigits[productIndex] = int32(productValue mod int64(digitBaseValue))
-      carryValue = productValue div int64(digitBaseValue)
-    var productIndex = leftIndex + rightValue.len
-    while carryValue > 0:
-      let productValue = int64(productDigits[productIndex]) + carryValue
-      productDigits[productIndex] = int32(productValue mod int64(digitBaseValue))
-      carryValue = productValue div int64(digitBaseValue)
-      productIndex += 1
-  normalizeDigits(productDigits)
-  return productDigits
+proc multiplyBySmall(digits: var seq[int32], factor: int64) =
+  if factor == 1: return
+  var carryValue = 0'i64
+  for digitIndex in 0 ..< digits.len:
+    let productValue = int64(digits[digitIndex]) * factor + carryValue
+    digits[digitIndex] = int32(productValue mod digitBaseValue)
+    carryValue = productValue div digitBaseValue
+  while carryValue > 0:
+    digits.add int32(carryValue mod digitBaseValue)
+    carryValue = carryValue div digitBaseValue
+  normalizeDigits(digits)
+
+proc divideBySmall(digits: var seq[int32], divisor: int64) =
+  var remainderValue = 0'i64
+  for digitIndex in countdown(digits.len - 1, 0):
+    let currentValue = remainderValue * digitBaseValue + int64(digits[digitIndex])
+    digits[digitIndex] = int32(currentValue div divisor)
+    remainderValue = currentValue mod divisor
+  normalizeDigits(digits)
 
 proc digitsToString(digits: seq[int32]): string =
   var text = $digits[digits.len - 1]
@@ -151,36 +145,159 @@ proc digitsToString(digits: seq[int32]): string =
   return text
 ```
 
-Each limb stays below the base.
-Schoolbook multiplication needs no allocation inside the loop.
+Each limb stays below the base, so one product plus a carry fits in 64 bits.
 Decimal output pads every lower limb to nine places.
 
-**Uniform partitions.** A binomial step grows one team size at a time.
+**In-place multiplication.** The hot loop multiplies the running number without a fresh buffer.
+
+```nim
+var scratchDigits = newSeq[int32](0)
+
+proc multiplyInto(accumulator: var seq[int32], factor: seq[int32]) =
+  let factorLength = factor.len
+  let oldLength = accumulator.len
+  if factorLength == 1:
+    multiplyBySmall(accumulator, int64(factor[0]))
+    return
+  if factorLength <= 8:
+    var saved: array[8, int64]
+    var carryValue = 0'i64
+    accumulator.setLen(oldLength + factorLength)
+    for digitIndex in 0 ..< oldLength + factorLength:
+      let currentOld = if digitIndex < oldLength: int64(accumulator[digitIndex]) else: 0'i64
+      var productValue = carryValue + currentOld * int64(factor[0])
+      var slot = 0
+      while slot < factorLength - 1:
+        productValue += saved[slot] * int64(factor[slot + 1])
+        slot += 1
+      accumulator[digitIndex] = int32(productValue mod digitBaseValue)
+      carryValue = productValue div digitBaseValue
+      var moveIndex = 7
+      while moveIndex > 0:
+        saved[moveIndex] = saved[moveIndex - 1]
+        moveIndex -= 1
+      saved[0] = currentOld
+    while carryValue > 0:
+      accumulator.add int32(carryValue mod digitBaseValue)
+      carryValue = carryValue div digitBaseValue
+    normalizeDigits(accumulator)
+    return
+  let resultLength = oldLength + factorLength + 1
+  if scratchDigits.len < resultLength:
+    scratchDigits.setLen(resultLength)
+  for index in 0 ..< resultLength:
+    scratchDigits[index] = 0
+  for factorIndex in 0 ..< factorLength:
+    let factorValue = int64(factor[factorIndex])
+    var carryValue = 0'i64
+    for digitIndex in 0 ..< oldLength:
+      let productValue = int64(scratchDigits[digitIndex + factorIndex]) +
+                         int64(accumulator[digitIndex]) * factorValue + carryValue
+      scratchDigits[digitIndex + factorIndex] = int32(productValue mod digitBaseValue)
+      carryValue = productValue div digitBaseValue
+    var position = factorIndex + oldLength
+    while carryValue > 0:
+      let productValue = int64(scratchDigits[position]) + carryValue
+      scratchDigits[position] = int32(productValue mod digitBaseValue)
+      carryValue = productValue div digitBaseValue
+      position += 1
+  accumulator.setLen(resultLength)
+  for index in 0 ..< resultLength:
+    accumulator[index] = scratchDigits[index]
+  normalizeDigits(accumulator)
+```
+
+A one-limb factor multiplies in place with a single carry.
+A factor of at most eight limbs keeps the last eight old limbs in a small window, so eight products stay inside 64 bits.
+A wider factor falls back to one scratch buffer that is reused.
+
+**Prime exponents.** A sieve supplies the primes, and Legendre counts supply each exponent.
+
+```nim
+var basePrimes = newSeq[int](0)
+
+proc buildPrimes(limit: int) =
+  var composite = newSeq[bool](limit + 1)
+  for value in 2 .. limit:
+    if not composite[value]:
+      basePrimes.add value
+      var multiple = value * value
+      while multiple <= limit:
+        composite[multiple] = true
+        multiple += value
+
+proc legendre(value, prime: int): int =
+  var resultValue = 0
+  var quotientValue = value div prime
+  while quotientValue > 0:
+    resultValue += quotientValue
+    quotientValue = quotientValue div prime
+  return resultValue
+
+proc powerDigits(baseValue, exponentValue: int): seq[int32] =
+  result = @[1.int32]
+  var squareDigits = @[int32(baseValue)]
+  var remaining = exponentValue
+  while remaining > 0:
+    if (remaining and 1) == 1:
+      multiplyInto(result, squareDigits)
+    remaining = remaining shr 1
+    if remaining > 0:
+      var squared = squareDigits
+      multiplyInto(squared, squareDigits)
+      squareDigits = squared
+  return result
+
+proc buildPrimeTerm(totalSize, groupSize: int): seq[int32] =
+  let groupMultiple = totalSize div groupSize
+  result = @[1.int32]
+  for prime in basePrimes:
+    if prime > totalSize: break
+    var exponentValue = legendre(totalSize, prime) -
+                        groupMultiple * legendre(groupSize, prime) -
+                        legendre(groupMultiple, prime)
+    if exponentValue <= 0: continue
+    if exponentValue == 1:
+      multiplyBySmall(result, int64(prime))
+    else:
+      multiplyInto(result, powerDigits(prime, exponentValue))
+  return result
+```
+
+Every prime up to the total is visited once.
+An exponent of one multiplies by the prime directly; a larger exponent uses binary powering.
+Primes with exponent zero are skipped.
+
+**Shared chains.** A later total with the same team size multiplies the stored term by the new groups.
 
 ```nim
 proc binomialDigits(totalCount, chosenCount: int): seq[int32] =
   var resultDigits = @[1.int32]
   for stepValue in 1 .. chosenCount:
     multiplyBySmall(resultDigits, int64(totalCount - chosenCount + stepValue))
-    divideBySmall(resultDigits, stepValue)
+    divideBySmall(resultDigits, int64(stepValue))
   return resultDigits
 
-proc uniformPartitionDigits(groupTotal, groupSize: int): seq[int32] =
-  var resultDigits = @[1.int32]
-  let groupMultiple = groupTotal div groupSize
-  var currentMultiple = 2
-  while currentMultiple <= groupMultiple:
-    let combinedDigits = binomialDigits(currentMultiple * groupSize - 1, groupSize - 1)
-    resultDigits = multiplyBigNumbers(resultDigits, combinedDigits)
-    currentMultiple += 1
-  return resultDigits
+proc addDivisorTerm(answerDigits: var seq[int32], totalSize, groupSize: int) =
+  let groupMultiple = totalSize div groupSize
+  var termDigits: seq[int32]
+  if not knownTerm[groupSize]:
+    termDigits = buildPrimeTerm(totalSize, groupSize)
+    knownTerm[groupSize] = true
+  else:
+    termDigits = termForDivisor[groupSize]
+    for currentMultiple in knownMultiple[groupSize] + 1 .. groupMultiple:
+      multiplyInto(termDigits,
+                   binomialDigits(currentMultiple * groupSize - 1, groupSize - 1))
+  termForDivisor[groupSize] = termDigits
+  knownMultiple[groupSize] = groupMultiple
+  addBigNumbers(answerDigits, termDigits)
 ```
 
-Multiplying before dividing keeps each step exact.
-The first group contributes one arrangement.
-One group is added per loop pass.
+Multiplying before dividing keeps every binomial step exact.
+The first total for a team size pays the full prime build; later totals pay only for the added groups.
 
-**Input and divisor sweep.** Repeated totals are computed once.
+**Input and driver.** Totals run in increasing order so every chain extends forward.
 
 ```nim
 var inputData = ""
@@ -209,53 +326,60 @@ proc appendOutput(text: string) =
     outputBuffer.setLen 0
 
 let caseCount = nextInt(inputData, scanPos)
-var totalSizes = newSeq[int](caseCount)
-var largestSize = 0
+var caseTotals = newSeq[int](caseCount)
+var presentTotal = newSeq[bool](maximumTotal + 1)
 for caseIndex in 0 .. caseCount - 1:
   let busCount = nextInt(inputData, scanPos)
   let busCapacity = nextInt(inputData, scanPos)
   let totalSize = busCount * busCapacity
-  totalSizes[caseIndex] = totalSize
-  if totalSize > largestSize:
-    largestSize = totalSize
+  caseTotals[caseIndex] = totalSize
+  presentTotal[totalSize] = true
 
-var cachedAnswers = newSeq[seq[int32]](largestSize + 1)
-for caseIndex in 0 .. caseCount - 1:
-  let totalSize = totalSizes[caseIndex]
-  if cachedAnswers[totalSize].len == 0:
+buildPrimes(maximumTotal)
+
+var totalSize = 1
+while totalSize <= maximumTotal:
+  if presentTotal[totalSize]:
     var answerDigits = @[0.int32]
-    for divisor in 1 .. totalSize:
+    var divisor = 1
+    while divisor * divisor <= totalSize:
       if totalSize mod divisor == 0:
-        let termDigits = uniformPartitionDigits(totalSize, divisor)
-        addBigNumbers(answerDigits, termDigits)
-    cachedAnswers[totalSize] = answerDigits
-  appendOutput(digitsToString(cachedAnswers[totalSize]))
-  outputBuffer.add '\n'
+        addDivisorTerm(answerDigits, totalSize, divisor)
+        let pairedDivisor = totalSize div divisor
+        if pairedDivisor != divisor:
+          addDivisorTerm(answerDigits, totalSize, pairedDivisor)
+      divisor += 1
+    answerForTotal[totalSize] = answerDigits
+  totalSize += 1
 
+for caseIndex in 0 .. caseCount - 1:
+  appendOutput(digitsToString(answerForTotal[caseTotals[caseIndex]]))
+  outputBuffer.add '\n'
 stdout.write outputBuffer
 outputBuffer.setLen 0
 ```
 
-Total people is the product N times K.
-Cache slots start empty and fill on first use.
+Divisor pairs are found by trial division up to the square root.
+Only totals that appear in the input are computed, and each is computed once.
 Buffered output emits all exact answers together.
 
 ## Complexity
 
-The divisor sweep dominates each distinct total.
+The prime build dominates the first total for each team size, and the chain steps dominate later totals.
 
 | phase | time | space |
 |---|---|---|
 | input read | one pass over pairs | array of totals |
-| binomial build | d steps per group | big integer limbs |
-| divisor sweep | m groups per divisor | cache of answers |
+| sieve | O(n log log n) | primes up to n |
+| first term build | one Legendre walk plus limb products | one big integer per team size |
+| later term | one binomial per added group | the shared term |
 | output | one buffered write | block buffer |
 
-The phase table shows where groups and divisors add work.
+The phase table shows that a repeated team size is far cheaper than a new one.
 
 | measure | Big O |
 |---|---|
-| time | O(n squared log n) worst case for one total |
-| space | O(n) limbs per cached total |
+| time | O(D * S^2) limb work, D team sizes and S limbs per answer |
+| space | O(D * S) limbs for stored terms |
 
-Listing all set partitions takes factorial time. The uniform recurrence and divisor sweep replace that list with exact integer products.
+Listing all set partitions takes factorial time, and dividing the factorials directly needs four n-digit divisions. The sieve exponents and the shared chains replace both with products of small factors.

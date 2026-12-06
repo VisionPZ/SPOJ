@@ -29,26 +29,41 @@ static int64_t nextInt64(const std::string &data, size_t &pos) {
 int main() {
   std::string inputData = readInputBytes();
   size_t scanPos = 0;
-
-  int64_t wordCount = nextInt64(inputData, scanPos);
-  int64_t delay = nextInt64(inputData, scanPos);
-  int64_t remainingCount = 1;
-  int64_t previousTime = nextInt64(inputData, scanPos);
-
-  for (int64_t idx = 1; idx < wordCount; idx++) {
-    int64_t currentTime = nextInt64(inputData, scanPos);
-    if (currentTime - previousTime > delay) {
-      remainingCount = 1;
-    } else {
-      remainingCount++;
-    }
-    previousTime = currentTime;
-  }
-
   std::string outputBuffer;
   outputBuffer.reserve(flushBlockBytes);
-  outputBuffer.append(std::to_string(remainingCount));
-  outputBuffer.push_back('\n');
-  std::fwrite(outputBuffer.data(), 1, outputBuffer.size(), stdout);
+
+  while (scanPos < inputData.size()) {
+    int64_t wordCount = nextInt64(inputData, scanPos);
+    if (scanPos >= inputData.size()) {
+      break;
+    }
+    int64_t delay = nextInt64(inputData, scanPos);
+    if (wordCount <= 0) {
+      break;
+    }
+
+    int64_t remainingCount = 1;
+    int64_t previousTime = nextInt64(inputData, scanPos);
+    for (int64_t idx = 1; idx < wordCount; idx++) {
+      int64_t currentTime = nextInt64(inputData, scanPos);
+      if (currentTime - previousTime > delay) {
+        remainingCount = 1;
+      } else {
+        remainingCount++;
+      }
+      previousTime = currentTime;
+    }
+
+    outputBuffer.append(std::to_string(remainingCount));
+    outputBuffer.push_back('\n');
+    if (outputBuffer.size() >= static_cast<size_t>(flushBlockBytes)) {
+      std::fwrite(outputBuffer.data(), 1, outputBuffer.size(), stdout);
+      outputBuffer.clear();
+    }
+  }
+
+  if (!outputBuffer.empty()) {
+    std::fwrite(outputBuffer.data(), 1, outputBuffer.size(), stdout);
+  }
   return 0;
 }
