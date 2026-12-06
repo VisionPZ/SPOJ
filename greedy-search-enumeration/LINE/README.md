@@ -42,9 +42,9 @@ Case 2: 16.84508
 
 String the given segments like beads on one cord. Keep the shortest way to join consecutive beads. Each join uses one endpoint from each neighboring segment. A subset and a free end capture the whole state.
 
-The DP stores the least added length for every used subset, last segment, and free endpoint. Adding a segment joins that free end to one of the new segment's ends. The new free end is the other end of the new segment.
+The DP stores the least added length for every used subset, last segment, and free endpoint. Adding a segment joins that free end to one of the new segment's ends. The new free end is the other end of the new segment. Both choices are two array updates in one inner iteration.
 
-Each transition does two distance lookups. Trying every ordering by brute force would visit factorial permutations. The subset table shares all partial chains. Takeaway: remember the best chain for each subset and endpoint.
+All distances live in one flat array. The DP lives in one flat array indexed by subset, last segment and free end. Trying every ordering by brute force would visit factorial permutations. The subset table shares all partial chains. Takeaway: remember the best chain for each subset and endpoint.
 
 ## Why It Works
 
@@ -57,7 +57,7 @@ Each transition does two distance lookups. Trying every ordering by brute force 
 
 | term | meaning |
 |---|---|
-| `endpointDistance` | Euclidean distance between any two endpoints |
+| `endpointDistance` | flat table of Euclidean distances between endpoints |
 | `originalLength` | sum of the n given segment lengths |
 | `bestCost` | least added length for a subset, last segment, and free end |
 | `fullMask` | bit mask with every segment used |
@@ -68,7 +68,7 @@ The generator checks this value before writing the sample, so the table stays an
 
 ## Code
 
-**Input and scanning.** The reader accepts integers and real numbers, including signs and decimals.
+**Input and scanning.** The reader accepts integers and real numbers, including signs, decimals and exponents.
 
 ```nim
 import strutils
@@ -76,6 +76,9 @@ import math
 
 const flushBlockBytes = 1 shl 17
 const firstDigitValue = 48
+const maxSegments = 14
+const maxEndpoints = 28
+const unreachable = 1e30
 
 var inputData = ""
 var inputLine = ""
@@ -114,18 +117,16 @@ proc appendOutput(text: string) =
   if outputBuffer.len >= flushBlockBytes:
     stdout.write outputBuffer
     outputBuffer.setLen 0
-
-proc distanceBetween(x1: float64, y1: float64, x2: float64, y2: float64): float64 =
-  let deltaX = x1 - x2
-  let deltaY = y1 - y2
-  return sqrt(deltaX * deltaX + deltaY * deltaY)
 ```
 
 The hand scanner builds a real token from digit and punctuation characters. Parsing uses parseFloat once per coordinate.
 
-**Distance setup.** Every endpoint pair gets one Euclidean distance before the DP starts.
+**Distance table and initial states.** Every endpoint pair gets one distance before the DP starts.
 
 ```nim
+var endpointDistance: array[maxEndpoints * maxEndpoints, float64]
+var bestCost: seq[float64]
+
 var caseNumber = 0
 while true:
   let segmentCount = nextInt(inputData, scanPos)
@@ -133,59 +134,70 @@ while true:
     break
   caseNumber += 1
   let endpointCount = segmentCount * 2
-  var endpointX = newSeq[float64](endpointCount)
-  var endpointY = newSeq[float64](endpointCount)
+  var endpointX: array[maxEndpoints, float64]
+  var endpointY: array[maxEndpoints, float64]
   for segmentIndex in 0 .. segmentCount - 1:
     endpointX[segmentIndex * 2] = nextReal(inputData, scanPos)
     endpointY[segmentIndex * 2] = nextReal(inputData, scanPos)
     endpointX[segmentIndex * 2 + 1] = nextReal(inputData, scanPos)
     endpointY[segmentIndex * 2 + 1] = nextReal(inputData, scanPos)
-  var endpointDistance = newSeq[seq[float64]](endpointCount)
-  for endpointIndex in 0 .. endpointCount - 1:
-    endpointDistance[endpointIndex] = newSeq[float64](endpointCount)
-    for otherIndex in 0 .. endpointCount - 1:
-      endpointDistance[endpointIndex][otherIndex] = distanceBetween(
-        endpointX[endpointIndex], endpointY[endpointIndex],
-        endpointX[otherIndex], endpointY[otherIndex])
-  var originalLength = 0'f64
+  for firstEndpoint in 0 .. endpointCount - 1:
+    for secondEndpoint in 0 .. endpointCount - 1:
+      let deltaX = endpointX[firstEndpoint] - endpointX[secondEndpoint]
+      let deltaY = endpointY[firstEndpoint] - endpointY[secondEndpoint]
+      endpointDistance[firstEndpoint * maxEndpoints + secondEndpoint] =
+        sqrt(deltaX * deltaX + deltaY * deltaY)
+  var originalLength = 0.0
   for segmentIndex in 0 .. segmentCount - 1:
-    originalLength += endpointDistance[segmentIndex * 2][segmentIndex * 2 + 1]
-  let stateCount = (1 shl segmentCount) * endpointCount * 2
-  var bestCost = newSeq[float64](stateCount)
+    originalLength += endpointDistance[(segmentIndex * 2) * maxEndpoints +
+                                       segmentIndex * 2 + 1]
+  let maskCount = 1 shl segmentCount
+  let stateCount = maskCount * endpointCount * 2
+  bestCost.setLen(stateCount)
   for stateIndex in 0 .. stateCount - 1:
-    bestCost[stateIndex] = 1e30
+    bestCost[stateIndex] = unreachable
   for segmentIndex in 0 .. segmentCount - 1:
-    let startMask = 1 shl segmentIndex
-    for freeEnd in 0 .. 1:
-      bestCost[(startMask * endpointCount + segmentIndex) * 2 + freeEnd] = 0'f64
-  let fullMask = (1 shl segmentCount) - 1
+    let stateBase = ((1 shl segmentIndex) * endpointCount + segmentIndex) * 2
+    bestCost[stateBase] = 0.0
+    bestCost[stateBase + 1] = 0.0
+  let fullMask = maskCount - 1
 ```
 
-The original segment lengths are read from the same table. The state array stores one cost per subset, last segment, and free end.
+The original segment lengths are read from the same table. The state array starts unreachable except for every one-segment chain.
 
-**Subset DP.** Each transition appends one unused segment and updates the resulting state.
+**Subset DP.** Each transition appends one unused segment and updates the two possible new free ends.
 
 ```nim
   for usedMask in 1 .. fullMask:
     for lastSegment in 0 .. segmentCount - 1:
-      if (usedMask and (1 shl lastSegment)) == 0:
+      let lastBit = 1 shl lastSegment
+      if (usedMask and lastBit) == 0:
         continue
       for freeEnd in 0 .. 1:
         let currentCost = bestCost[(usedMask * endpointCount + lastSegment) * 2 + freeEnd]
-        if currentCost > 1e29:
+        if currentCost >= unreachable:
           continue
+        let freeEndpoint = lastSegment * 2 + freeEnd
+        let distanceBase = freeEndpoint * maxEndpoints
         for nextSegment in 0 .. segmentCount - 1:
-          if (usedMask and (1 shl nextSegment)) != 0:
+          let nextBit = 1 shl nextSegment
+          if (usedMask and nextBit) != 0:
             continue
-          for connectingEnd in 0 .. 1:
-            let followingEnd = 1 - connectingEnd
-            let updatedMask = usedMask or (1 shl nextSegment)
-            let updatedIndex = (updatedMask * endpointCount + nextSegment) * 2 + followingEnd
-            let trialCost = currentCost + endpointDistance[
-              lastSegment * 2 + freeEnd][nextSegment * 2 + connectingEnd]
-            if trialCost < bestCost[updatedIndex]:
-              bestCost[updatedIndex] = trialCost
-  var shortestConnection = 1e30
+          let nextBase = ((usedMask or nextBit) * endpointCount + nextSegment) * 2
+          let nearCost = currentCost + endpointDistance[distanceBase + nextSegment * 2]
+          if nearCost < bestCost[nextBase + 1]:
+            bestCost[nextBase + 1] = nearCost
+          let farCost = currentCost + endpointDistance[distanceBase + nextSegment * 2 + 1]
+          if farCost < bestCost[nextBase]:
+            bestCost[nextBase] = farCost
+```
+
+The inner step does two distance lookups and two comparisons. No inner loop over connecting ends remains.
+
+**Finish and output.** The best full-subset state plus the original length is the answer.
+
+```nim
+  var shortestConnection = unreachable
   for lastSegment in 0 .. segmentCount - 1:
     for freeEnd in 0 .. 1:
       let finishedCost = bestCost[(fullMask * endpointCount + lastSegment) * 2 + freeEnd]
@@ -199,7 +211,7 @@ stdout.write outputBuffer
 outputBuffer.setLen 0
 ```
 
-The loop walks subsets in increasing order. A large sentinel marks unreachable states. The final answer adds the shortest connector set to the original length.
+The final flush empties one shared output buffer.
 
 ## Complexity
 
@@ -208,7 +220,7 @@ Endpoint distances are precomputed once per case before the subset DP begins.
 | phase | time | space |
 |---|---|---|
 | distance table | O(n^2) endpoint pairs | O(n^2) values |
-| subset DP | O(2^n * n^2 * 4) transitions | O(2^n * n) states |
+| subset DP | O(2^n * n^2 * 2) transitions | O(2^n * n) states |
 | output | one line per case | one block buffer |
 
 | measure | Big O |

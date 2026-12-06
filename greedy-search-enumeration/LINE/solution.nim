@@ -1,8 +1,14 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 import strutils
 import math
 
 const flushBlockBytes = 1 shl 17
 const firstDigitValue = 48
+const maxSegments = 14
+const maxEndpoints = 28
+const unreachable = 1e30
 
 var inputData = ""
 var inputLine = ""
@@ -42,10 +48,8 @@ proc appendOutput(text: string) =
     stdout.write outputBuffer
     outputBuffer.setLen 0
 
-proc distanceBetween(x1: float64, y1: float64, x2: float64, y2: float64): float64 =
-  let deltaX = x1 - x2
-  let deltaY = y1 - y2
-  return sqrt(deltaX * deltaX + deltaY * deltaY)
+var endpointDistance: array[maxEndpoints * maxEndpoints, float64]
+var bestCost: seq[float64]
 
 var caseNumber = 0
 while true:
@@ -54,52 +58,56 @@ while true:
     break
   caseNumber += 1
   let endpointCount = segmentCount * 2
-  var endpointX = newSeq[float64](endpointCount)
-  var endpointY = newSeq[float64](endpointCount)
+  var endpointX: array[maxEndpoints, float64]
+  var endpointY: array[maxEndpoints, float64]
   for segmentIndex in 0 .. segmentCount - 1:
     endpointX[segmentIndex * 2] = nextReal(inputData, scanPos)
     endpointY[segmentIndex * 2] = nextReal(inputData, scanPos)
     endpointX[segmentIndex * 2 + 1] = nextReal(inputData, scanPos)
     endpointY[segmentIndex * 2 + 1] = nextReal(inputData, scanPos)
-  var endpointDistance = newSeq[seq[float64]](endpointCount)
-  for endpointIndex in 0 .. endpointCount - 1:
-    endpointDistance[endpointIndex] = newSeq[float64](endpointCount)
-    for otherIndex in 0 .. endpointCount - 1:
-      endpointDistance[endpointIndex][otherIndex] = distanceBetween(
-        endpointX[endpointIndex], endpointY[endpointIndex],
-        endpointX[otherIndex], endpointY[otherIndex])
-  var originalLength = 0'f64
+  for firstEndpoint in 0 .. endpointCount - 1:
+    for secondEndpoint in 0 .. endpointCount - 1:
+      let deltaX = endpointX[firstEndpoint] - endpointX[secondEndpoint]
+      let deltaY = endpointY[firstEndpoint] - endpointY[secondEndpoint]
+      endpointDistance[firstEndpoint * maxEndpoints + secondEndpoint] =
+        sqrt(deltaX * deltaX + deltaY * deltaY)
+  var originalLength = 0.0
   for segmentIndex in 0 .. segmentCount - 1:
-    originalLength += endpointDistance[segmentIndex * 2][segmentIndex * 2 + 1]
-  let stateCount = (1 shl segmentCount) * endpointCount * 2
-  var bestCost = newSeq[float64](stateCount)
+    originalLength += endpointDistance[(segmentIndex * 2) * maxEndpoints +
+                                       segmentIndex * 2 + 1]
+  let maskCount = 1 shl segmentCount
+  let stateCount = maskCount * endpointCount * 2
+  bestCost.setLen(stateCount)
   for stateIndex in 0 .. stateCount - 1:
-    bestCost[stateIndex] = 1e30
+    bestCost[stateIndex] = unreachable
   for segmentIndex in 0 .. segmentCount - 1:
-    let startMask = 1 shl segmentIndex
-    for freeEnd in 0 .. 1:
-      bestCost[(startMask * endpointCount + segmentIndex) * 2 + freeEnd] = 0'f64
-  let fullMask = (1 shl segmentCount) - 1
+    let stateBase = ((1 shl segmentIndex) * endpointCount + segmentIndex) * 2
+    bestCost[stateBase] = 0.0
+    bestCost[stateBase + 1] = 0.0
+  let fullMask = maskCount - 1
   for usedMask in 1 .. fullMask:
     for lastSegment in 0 .. segmentCount - 1:
-      if (usedMask and (1 shl lastSegment)) == 0:
+      let lastBit = 1 shl lastSegment
+      if (usedMask and lastBit) == 0:
         continue
       for freeEnd in 0 .. 1:
         let currentCost = bestCost[(usedMask * endpointCount + lastSegment) * 2 + freeEnd]
-        if currentCost > 1e29:
+        if currentCost >= unreachable:
           continue
+        let freeEndpoint = lastSegment * 2 + freeEnd
+        let distanceBase = freeEndpoint * maxEndpoints
         for nextSegment in 0 .. segmentCount - 1:
-          if (usedMask and (1 shl nextSegment)) != 0:
+          let nextBit = 1 shl nextSegment
+          if (usedMask and nextBit) != 0:
             continue
-          for connectingEnd in 0 .. 1:
-            let followingEnd = 1 - connectingEnd
-            let updatedMask = usedMask or (1 shl nextSegment)
-            let updatedIndex = (updatedMask * endpointCount + nextSegment) * 2 + followingEnd
-            let trialCost = currentCost + endpointDistance[
-              lastSegment * 2 + freeEnd][nextSegment * 2 + connectingEnd]
-            if trialCost < bestCost[updatedIndex]:
-              bestCost[updatedIndex] = trialCost
-  var shortestConnection = 1e30
+          let nextBase = ((usedMask or nextBit) * endpointCount + nextSegment) * 2
+          let nearCost = currentCost + endpointDistance[distanceBase + nextSegment * 2]
+          if nearCost < bestCost[nextBase + 1]:
+            bestCost[nextBase + 1] = nearCost
+          let farCost = currentCost + endpointDistance[distanceBase + nextSegment * 2 + 1]
+          if farCost < bestCost[nextBase]:
+            bestCost[nextBase] = farCost
+  var shortestConnection = unreachable
   for lastSegment in 0 .. segmentCount - 1:
     for freeEnd in 0 .. 1:
       let finishedCost = bestCost[(fullMask * endpointCount + lastSegment) * 2 + freeEnd]
