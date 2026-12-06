@@ -1,5 +1,11 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const flushBlockBytes = 1 shl 17
 const firstDigitValue = 48
+const splitMask = (1 shl 20) - 1
+const splitShift = 20
+const splitBase = 1 shl 20
 
 var inputData = ""
 var inputLine = ""
@@ -27,18 +33,11 @@ proc appendOutput(text: string) =
     outputBuffer.setLen 0
 
 proc modMultiply(leftValue: int64, rightValue: int64, modulus: int64): int64 =
-  var product: int64 = 0
-  var baseValue = leftValue mod modulus
-  var factor = rightValue
-  while factor > 0:
-    if (factor and 1) == 1:
-      product = product + baseValue
-      if product >= modulus:
-        product = product - modulus
-    baseValue = baseValue + baseValue
-    if baseValue >= modulus:
-      baseValue = baseValue - modulus
-    factor = factor div 2
+  let lowPart = rightValue and splitMask
+  let highPart = rightValue shr splitShift
+  var product = (leftValue * highPart) mod modulus
+  product = (product * splitBase) mod modulus
+  product = (product + leftValue * lowPart) mod modulus
   return product
 
 proc modPower(baseValue: int64, exponent: int64, modulus: int64): int64 =
@@ -84,12 +83,16 @@ proc isPrime(candidate: int64): bool =
 let testCount = nextInt(inputData, scanPos)
 for testIndex in 0 .. testCount - 1:
   let threshold = int64(nextInt(inputData, scanPos))
-  var candidate = threshold + 2
-  if candidate > 2 and (candidate mod 2) == 0:
-    candidate += 1
-  while not isPrime(candidate):
-    candidate += 2
-  appendOutput($candidate)
+  var answer: int64
+  if threshold == 0:
+    answer = 1
+  else:
+    answer = threshold + 2
+    if (answer mod 2) == 0:
+      answer += 1
+    while not isPrime(answer):
+      answer += 2
+  appendOutput($answer)
   outputBuffer.add '\n'
 
 stdout.write outputBuffer
