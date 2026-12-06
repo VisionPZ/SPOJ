@@ -1,4 +1,5 @@
 {.push checks: off, overflowChecks: off, rangeChecks: off.}
+{.passC: "-O3".}
 
 import bitops
 
