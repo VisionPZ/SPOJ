@@ -11,7 +11,8 @@ Print the constant M = n(n² + 1)/2 first, then n rows with n space-separated nu
 |---|---|
 | Order | odd natural number |
 | Time limit | 1000 ms |
-| Memory | not stated |
+| Source limit | 50000 bytes |
+| Memory | 1536 MB |
 
 The output has n² numbers, so one output buffer keeps the writes rare.
 
@@ -41,6 +42,23 @@ The statement also shows order five.
 25 19 13 7 1
 18 12 6 5 24
 11 10 4 23 17
+```
+
+The statement also shows order seven.
+
+```
+7
+```
+
+```
+175
+20 12 4 45 37 29 28
+11 3 44 36 35 27 19
+2 43 42 34 26 18 10
+49 41 33 25 17 9 1
+40 32 24 16 8 7 48
+31 23 15 14 6 47 39
+22 21 13 5 46 38 30
 ```
 
 ## Idea
@@ -95,79 +113,121 @@ The trace reproduces the first sample square exactly.
 
 ## Code
 
-**Bulk input and integer scanner.** This block reads stdin once and parses the order.
+**Constants and integer scanner.** This block fixes the digit code, the flush size, and the order parser.
 
-```nim
-const firstDigitValue = 48
-const flushBlockBytes = 1 shl 17
+```cpp
+#include <cstdio>
+#include <cstdlib>
+#include <string>
+#include <vector>
 
-var inputData = ""
-var inputLine = ""
-while readLine(stdin, inputLine):
-  inputData.add inputLine
-  inputData.add '\n'
+static const int firstDigitValue = 48;
+static const std::size_t flushBlockBytes = 1u << 17;
 
-var scanPos = 0
-
-proc nextInteger(data: string, pos: var int): int =
-  while pos < data.len and (data[pos] < '0' or data[pos] > '9'):
-    pos += 1
-  var value = 0
-  while pos < data.len and data[pos] >= '0' and data[pos] <= '9':
-    value = value * 10 + int(data[pos]) - firstDigitValue
-    pos += 1
-  return value
+static long long nextInteger(const std::string &data, std::size_t &pos) {
+  while (pos < data.size() && (data[pos] < '0' || data[pos] > '9')) {
+    ++pos;
+  }
+  long long value = 0;
+  while (pos < data.size() && data[pos] >= '0' && data[pos] <= '9') {
+    value = value * 10 + (data[pos] - firstDigitValue);
+    ++pos;
+  }
+  return value;
+}
 ```
 
-The read loop ends at end of input.
-The scanner skips every byte that is not a digit.
+The scan loop skips every byte that is not a digit.
 The digit value comes from the character code.
+The read in `main` copies the whole stream before this scanner runs.
 
-**Output buffer.** This block buffers all answer text and flushes it in blocks.
+**Output buffer.** This block stores answer text and flushes it in blocks.
 
-```nim
-var outputBuffer = ""
+```cpp
+static std::string outputBuffer;
 
-proc flushIfReady() =
-  if outputBuffer.len >= flushBlockBytes:
-    stdout.write outputBuffer
-    outputBuffer.setLen 0
+static void flushOutput() {
+  if (!outputBuffer.empty()) {
+    std::fwrite(outputBuffer.data(), 1, outputBuffer.size(), stdout);
+    outputBuffer.clear();
+  }
+}
 
-proc appendOutput(text: string) =
-  outputBuffer.add text
-  flushIfReady()
+static void appendNumber(long long value) {
+  char digits[24];
+  int count = 0;
+  if (value == 0) {
+    outputBuffer.push_back('0');
+    return;
+  }
+  if (value < 0) {
+    outputBuffer.push_back('-');
+    value = -value;
+  }
+  while (value > 0) {
+    digits[count] = static_cast<char>('0' + static_cast<int>(value % 10));
+    ++count;
+    value /= 10;
+  }
+  while (count > 0) {
+    --count;
+    outputBuffer.push_back(digits[count]);
+  }
+}
 ```
 
 The buffer leaves after reaching 131072 bytes.
-`appendOutput` adds text and then checks the size.
+`appendNumber` writes one value in decimal; `flushOutput` sends the block.
 The last partial block is written after the loops.
 
-**Placement loop.** This block fills the flat grid one value at a time.
+**Input read and placement loop.** This block reads the order and fills the flat grid one value at a time.
 
-```nim
-let order = nextInteger(inputData, scanPos)
-let magicConstant = order * (order * order + 1) div 2
-appendOutput($(magicConstant))
-appendOutput("\n")
+```cpp
+int main() {
+  std::string inputData;
+  char chunk[1 << 16];
+  std::size_t got = 0;
+  while ((got = std::fread(chunk, 1, sizeof(chunk), stdin)) > 0) {
+    inputData.append(chunk, got);
+  }
 
-var cells = newSeq[int](order * order)
-var currentRow = order div 2
-var currentCol = order - 1
-for placedValue in 1..(order * order):
-  cells[currentRow * order + currentCol] = placedValue
-  var nextRow = currentRow - 1
-  if nextRow < 0:
-    nextRow = order - 1
-  var nextCol = currentCol + 1
-  if nextCol == order:
-    nextCol = 0
-  if cells[nextRow * order + nextCol] != 0:
-    currentCol = currentCol - 1
-    if currentCol < 0:
-      currentCol = order - 1
-  else:
-    currentRow = nextRow
-    currentCol = nextCol
+  std::size_t scanPos = 0;
+  long long order = nextInteger(inputData, scanPos);
+  if (order < 0) {
+    order = 0;
+  }
+
+  long long magicConstant = order * (order * order + 1) / 2;
+  appendNumber(magicConstant);
+  outputBuffer.push_back('\n');
+
+  long long totalCells = order * order;
+  std::vector<long long> cells(static_cast<std::size_t>(totalCells), 0);
+
+  long long currentRow = order / 2;
+  long long currentCol = order - 1;
+  for (long long placedValue = 1; placedValue <= totalCells; ++placedValue) {
+    cells[static_cast<std::size_t>(currentRow * order + currentCol)] = placedValue;
+
+    long long nextRow = currentRow - 1;
+    if (nextRow < 0) {
+      nextRow = order - 1;
+    }
+    long long nextCol = currentCol + 1;
+    if (nextCol == order) {
+      nextCol = 0;
+    }
+
+    if (cells[static_cast<std::size_t>(nextRow * order + nextCol)] != 0) {
+      currentCol = currentCol - 1;
+      if (currentCol < 0) {
+        currentCol = order - 1;
+      }
+    } else {
+      currentRow = nextRow;
+      currentCol = nextCol;
+    }
+  }
 ```
 
 The constant uses integer division, so it stays exact.
@@ -176,21 +236,27 @@ Both wraparounds use the order, never a fixed size.
 
 **Row printing and final write.** This block writes one space-separated row at a time.
 
-```nim
-for rowIndex in 0..<order:
-  for colIndex in 0..<order:
-    if colIndex > 0:
-      appendOutput(" ")
-    appendOutput($(cells[rowIndex * order + colIndex]))
-  appendOutput("\n")
-
-stdout.write outputBuffer
-outputBuffer.setLen 0
+```cpp
+  for (long long rowIndex = 0; rowIndex < order; ++rowIndex) {
+    for (long long colIndex = 0; colIndex < order; ++colIndex) {
+      if (colIndex > 0) {
+        outputBuffer.push_back(' ');
+      }
+      appendNumber(cells[static_cast<std::size_t>(rowIndex * order + colIndex)]);
+      if (outputBuffer.size() >= flushBlockBytes) {
+        flushOutput();
+      }
+    }
+    outputBuffer.push_back('\n');
+  }
+  flushOutput();
+  return 0;
+}
 ```
 
 A space precedes every value except the first in a row.
 Each row ends with one newline.
-The final write flushes the last partial block.
+The final `flushOutput` sends the last partial block.
 
 ## Complexity
 
