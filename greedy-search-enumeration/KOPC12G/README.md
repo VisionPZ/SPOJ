@@ -4,20 +4,18 @@
 
 ## Problem
 
-Maintain an `N` by `N` letter grid under row or column replacements. A count query asks for the weighted letter total in a rectangle, with A worth 1 through Z worth 26. Print one total per count query.
+Maintain an `N` by `N` grid of uppercase letters under whole-row and whole-column replacements. A count operation asks for the weighted total of one rectangle, where `A` is worth 1 through `Z` worth 26. Print one total per count operation.
 
-Input starts with the test count `T`. Each test gives `N` and the query count `q`, then `N` letter rows, then `q` operations. A replacement line is `0 x y str`, where `x` selects row or column and `y` gives the index. A count line is `1 x1 y1 x2 y2`, giving opposite corners with zero-based indices.
+Input starts with `T` cases. Each gives `N` and `q`, then `N` letter rows, then `q` operations. A replacement is `0 x y str`, where `x` selects a row or a column; a count is `1 x1 y1 x2 y2` with zero-based corners.
 
-| Item | Bound |
+| item | bound |
 |---|---|
-| Test cases `T` | 1 to 10 |
-| Grid size `N` | 1 to 500 |
-| Queries `q` | 1 to 10000 |
-| Judge limit | 100 ms to 1 s, 1536 MB |
+| cases `T` | 1 to 10 |
+| grid size `N` | 1 to 500 |
+| operations `q` | 1 to 10000 |
+| judge limit | 100 ms to 1 s, 1536 MB |
 
-Notation: `str` is a replacement string of length `N`, read left to right for a row and top to bottom for a column.
-
-Here is the sample input:
+The sample is reproduced below.
 
 ```
 1
@@ -31,8 +29,6 @@ ABCD
 1 0 2 3 3
 ```
 
-Here is the sample output:
-
 ```
 40
 58
@@ -40,49 +36,49 @@ Here is the sample output:
 
 ## Idea
 
-A replacement changes `N` cells, while a count query wants one rectangle total, like keeping both a grid of current values and a running ledger of its sums. Store each cell weight in `grid` and keep rectangle totals in a two-dimensional Fenwick tree. A changed cell triggers one tree update; a query combines four tree prefixes. Recomputing the rectangle cell by cell would cost O(N squared) per query.
+Keep two ledgers: one permanent table of rectangle sums and one short list of recent row or column changes. That is like keeping a clean copy of a notebook plus a few sticky notes for edits made since the last rewrite. A count reads the clean table in constant time and then adds the contribution of each sticky note.
+
+The program stores the current grid and a two-dimensional prefix table. A replacement writes its cells and records a prefix sum of the change along its row or column. A query combines four prefix values and then walks the short pending list. After 512 changes the grid is folded back into the clean prefix table. A full rebuild would cost `O(N^2)` per operation if done every time; here it runs only about once per 512 changes.
+
+The takeaway: recompute the expensive table rarely and keep a small exact patch list for the rest.
 
 ## Why It Works
 
-1. Each cell holds one weight from 1 to 26, so the current grid fully describes the matrix.
-2. A row replacement changes exactly the cells of that row; a column replacement changes one cell in every row.
-3. A Fenwick tree stores partial sums indexed by powers of two, so one point change needs O(log N) steps per axis.
-4. The rectangle total equals the prefix at the bottom-right corner minus three neighboring prefixes.
-5. Applying only non-zero cell differences keeps updates proportional to changed cells.
-6. Reading every token from one input string avoids per-query line parsing overhead.
+1. Each cell holds one weight from 1 to 26, so the current grid describes the matrix.
+2. A row replacement changes exactly the cells of one row; a column replacement changes one cell in every row.
+3. A clean two-dimensional prefix table answers any rectangle in four lookups.
+4. A pending change stores its delta prefix along the changed line, so its contribution to any rectangle is one subtraction.
+5. Adding the clean rectangle and every pending contribution gives the exact current total.
+6. Rebuilding after a bounded number of changes keeps the pending list short and the clean table current.
+7. A zero delta still costs a cell write but is not recorded, so it cannot pollute the patch list.
 
-| Term | Meaning |
+| term | meaning |
 |---|---|
-| `grid` | current letter weight of each cell |
-| `bitValues` | flat two-dimensional Fenwick tree |
-| `bitWidth` | stride of the flat tree, equal to `N` plus one |
-| `bitUpdate` | applies one cell difference to the tree |
-| `prefixSum` | total of cells above and left of a corner |
-| `regionTotal` | four-prefix rectangle result |
-| `replacement` | string read for a replace operation |
+| `grid` | current weight of every cell |
+| `basePrefix` | clean rectangle-prefix table |
+| `pendingAxis` | 0 for a row change, 1 for a column change |
+| `pendingIndex` | row or column that changed |
+| `pendingPrefix` | delta prefix along that line |
+| `rebuildThreshold` | number of changes allowed before a rebuild |
 
-The table names the storage and helpers used by the program.
+A trace of the sample follows.
 
-A worked trace of the sample follows.
+| step | value |
+|---|---|
+| initial full rectangle | `4 * (1 + 2 + 3 + 4) = 40` |
+| replace row 2 with `PQRS` | weights `16 17 18 19` |
+| rows 0 through 3, columns 2 through 3 | `7 + 7 + 37 + 7 = 58` |
 
-```
-initial grid: four rows of ABCD
-first query: 4*(1+2+3+4) = 40
-replace row 2 with PQRS, worth 16+17+18+19 = 70
-second query rows 0..3 cols 2..3:
-  row 0 CD=7, row 1 CD=7, row 2 RS=37, row 3 CD=7
-  total 7+7+37+7 = 58
-```
-
-Both trace totals match the sample output.
+Both totals match the sample output.
 
 ## Code
 
-**Input, token reader, and buffer setup.** The reader loads stdin once and adds a token reader for letters.
+**Input and buffer.** The scanner reads integers and letter tokens from one input string.
 
 ```nim
 const flushBlockBytes = 1 shl 17
 const firstLetterWeight = 64
+const rebuildThreshold = 512
 
 var inputData = ""
 var inputLine = ""
@@ -108,119 +104,115 @@ proc nextToken(data: string, pos: var int): string =
   while pos < data.len and data[pos] > ' ':
     pos += 1
   return data[tokenStart .. pos - 1]
-
-var outputBuffer = ""
-
-proc appendOutput(text: string) =
-  outputBuffer.add text
-  if outputBuffer.len >= flushBlockBytes:
-    stdout.write outputBuffer
-    outputBuffer.setLen 0
 ```
 
-The integer scanner skips separators and reads decimal values. The token reader returns one letter run for a matrix row or replacement. The writer batches all count answers.
+`nextToken` returns a replacement string without copying its separators.
 
-**Fenwick helpers.** The two procedures update one cell and sum a prefix rectangle.
+`firstLetterWeight` converts an uppercase letter to its 1..26 weight.
+
+**Clean table.** A row-by-row scan fills the two-dimensional prefix table.
 
 ```nim
-proc bitUpdate(bitValues: var seq[int], bitWidth: int, matrixSize: int,
-               rowIndex: int, columnIndex: int, deltaValue: int) =
-  var rowCursor = rowIndex + 1
-  while rowCursor <= matrixSize:
-    var columnCursor = columnIndex + 1
-    while columnCursor <= matrixSize:
-      bitValues[rowCursor * bitWidth + columnCursor] += deltaValue
-      columnCursor += columnCursor and (-columnCursor)
-    rowCursor += rowCursor and (-rowCursor)
-
-proc prefixSum(bitValues: seq[int], bitWidth: int, matrixSize: int,
-               rowInclusive: int, columnInclusive: int): int =
-  if rowInclusive < 0 or columnInclusive < 0:
-    return 0
-  result = 0
-  var rowCursor = rowInclusive + 1
-  while rowCursor > 0:
-    var columnCursor = columnInclusive + 1
-    while columnCursor > 0:
-      result += bitValues[rowCursor * bitWidth + columnCursor]
-      columnCursor -= columnCursor and (-columnCursor)
-    rowCursor -= rowCursor and (-rowCursor)
+  proc rebuildBase() =
+    for row in 1 .. matrixSize:
+      var rowSum = 0
+      let rowBase = (row - 1) * matrixSize
+      for column in 1 .. matrixSize:
+        rowSum += grid[rowBase + column - 1]
+        basePrefix[row * stride + column] = basePrefix[(row - 1) * stride + column] + rowSum
+    pendingAxis.setLen 0
+    pendingIndex.setLen 0
+    pendingPrefix.setLen 0
+    pendingCount = 0
 ```
 
-Low-bit jumps walk the tree without recursion. Out-of-range corners return zero, which lets the query use four plain prefixes.
+`rowSum` accumulates the current grid row.
 
-**Query processing.** The main loop loads the grid, applies replacements, and writes rectangle totals.
+The table entry is the cell above plus the running row sum, which is the standard rectangle prefix.
+
+**Replacement.** The new line is written cell by cell while its delta prefix is recorded.
 
 ```nim
-let caseCount = nextInt(inputData, scanPos)
-for caseIndex in 0 .. caseCount - 1:
-  let matrixSize = nextInt(inputData, scanPos)
-  let queryCount = nextInt(inputData, scanPos)
-  let bitWidth = matrixSize + 1
-  var grid = newSeq[int](matrixSize * matrixSize)
-  var bitValues = newSeq[int](bitWidth * bitWidth)
-  for row in 0 .. matrixSize - 1:
-    let rowText = nextToken(inputData, scanPos)
-    for column in 0 .. matrixSize - 1:
-      let letterWeight = int(rowText[column]) - firstLetterWeight
-      grid[row * matrixSize + column] = letterWeight
-      bitUpdate(bitValues, bitWidth, matrixSize, row, column, letterWeight)
-  for queryIndex in 0 .. queryCount - 1:
-    let operationKind = nextInt(inputData, scanPos)
     if operationKind == 0:
       let selector = nextInt(inputData, scanPos)
       let targetIndex = nextInt(inputData, scanPos)
       let replacement = nextToken(inputData, scanPos)
+      let prefixOffset = pendingCount * stride
+      var changed = false
+      pendingPrefix.add 0
       if selector == 0:
         for column in 0 .. matrixSize - 1:
           let cellIndex = targetIndex * matrixSize + column
-          let letterWeight = int(replacement[column]) - firstLetterWeight
-          let deltaValue = letterWeight - grid[cellIndex]
+          let newWeight = int(replacement[column]) - firstLetterWeight
+          let deltaValue = newWeight - grid[cellIndex]
+          grid[cellIndex] = newWeight
           if deltaValue != 0:
-            grid[cellIndex] = letterWeight
-            bitUpdate(bitValues, bitWidth, matrixSize, targetIndex, column, deltaValue)
+            changed = true
+          pendingPrefix.add pendingPrefix[prefixOffset + column] + deltaValue
       else:
         for row in 0 .. matrixSize - 1:
           let cellIndex = row * matrixSize + targetIndex
-          let letterWeight = int(replacement[row]) - firstLetterWeight
-          let deltaValue = letterWeight - grid[cellIndex]
+          let newWeight = int(replacement[row]) - firstLetterWeight
+          let deltaValue = newWeight - grid[cellIndex]
+          grid[cellIndex] = newWeight
           if deltaValue != 0:
-            grid[cellIndex] = letterWeight
-            bitUpdate(bitValues, bitWidth, matrixSize, row, targetIndex, deltaValue)
+            changed = true
+          pendingPrefix.add pendingPrefix[prefixOffset + row] + deltaValue
+```
+
+`pendingPrefix[0]` is zero, so the prefix has one more entry than the line length.
+
+A change with no nonzero delta is dropped and its prefix storage is released.
+
+**Count.** The clean rectangle is adjusted by every pending line that crosses it.
+
+```nim
     else:
       let topRow = nextInt(inputData, scanPos)
       let leftColumn = nextInt(inputData, scanPos)
       let bottomRow = nextInt(inputData, scanPos)
       let rightColumn = nextInt(inputData, scanPos)
-      let regionTotal =
-        prefixSum(bitValues, bitWidth, matrixSize, bottomRow, rightColumn) -
-        prefixSum(bitValues, bitWidth, matrixSize, topRow - 1, rightColumn) -
-        prefixSum(bitValues, bitWidth, matrixSize, bottomRow, leftColumn - 1) +
-        prefixSum(bitValues, bitWidth, matrixSize, topRow - 1, leftColumn - 1)
+      var regionTotal = basePrefix[(bottomRow + 1) * stride + rightColumn + 1] -
+                        basePrefix[topRow * stride + rightColumn + 1] -
+                        basePrefix[(bottomRow + 1) * stride + leftColumn] +
+                        basePrefix[topRow * stride + leftColumn]
+      for pending in 0 .. pendingCount - 1:
+        let offset = pending * stride
+        if pendingAxis[pending] == 0:
+          let rowIndex = pendingIndex[pending]
+          if rowIndex >= topRow and rowIndex <= bottomRow:
+            regionTotal += pendingPrefix[offset + rightColumn + 1] -
+                           pendingPrefix[offset + leftColumn]
+        else:
+          let columnIndex = pendingIndex[pending]
+          if columnIndex >= leftColumn and columnIndex <= rightColumn:
+            regionTotal += pendingPrefix[offset + bottomRow + 1] -
+                           pendingPrefix[offset + topRow]
       appendOutput($regionTotal)
       outputBuffer.add '\n'
-stdout.write outputBuffer
-outputBuffer.setLen 0
 ```
 
-Initial letters are inserted as point updates. Each replacement walks one row or column and skips unchanged cells. Four prefix calls produce each answer.
+A row pending contributes only when its row lies inside the query rows.
+
+A column pending contributes only when its column lies inside the query columns.
+
+The rebuild is triggered when the pending count reaches `rebuildThreshold`.
 
 ## Complexity
 
-Building inserts every cell once, and each later operation touches one line or four prefixes.
+The clean table is rebuilt only once per 512 changes.
 
-| Phase | Time | Space |
+| phase | time | space |
 |---|---|---|
-| Grid load | O(N squared times log squared N) | grid and tree |
-| Row or column replace | O(N times log squared N) | unchanged |
-| Count query | O(log squared N) | unchanged |
-| Output | one line per count query | block buffer |
+| grid read | `O(N^2)` | one grid and one table |
+| replacement | `O(N)` cells and one prefix line | one pending line |
+| count | `O(P)` pending lines plus four lookups | constant |
+| rebuild | `O(N^2)` every 512 changes | no extra storage |
+| output | one line per count | one block buffer |
 
-The tree keeps rectangle queries independent of the rectangle area.
-
-| Measure | Big O |
+| measure | Big O |
 |---|---|
-| Time | O(N squared plus q times N times log squared N) |
-| Space | O(N squared) |
+| time | `O(N^2 + qN + q * 512)` worst case per test |
+| space | `O(N^2)` for the grid and prefix table |
 
-Scanning the rectangle cell by cell would cost O(N squared) per query; the tree removes that factor.
+Summing a rectangle cell by cell would cost `O(N^2)` per query, far more than the patch-list walk.
