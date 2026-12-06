@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const rowCount = 1234
 const columnCount = 5678
 const firstDigitValue = 48
