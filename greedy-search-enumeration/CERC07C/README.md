@@ -138,7 +138,7 @@ Negative coordinates need the minus branch in the scanner.
 A start event wins a tie so a boundary point is counted.
 The small radius epsilon absorbs rounding at the boundary.
 
-**Angular sweep.** Each anchor produces four events per nearby point.
+**Angular sweep.** Each anchor produces two events per nearby point, plus a wrap counter.
 
 ```nim
 while true:
@@ -155,8 +155,10 @@ while true:
   let reachLimit = 2.0 * effectiveRadius
   let reachLimitSquared = reachLimit * reachLimit
   var bestCoverage = 1
+  var events: seq[AngleEvent] = @[]
   for anchorIndex in 0 .. pointCount - 1:
-    var events: seq[AngleEvent] = @[]
+    events.setLen(0)
+    var activeCoverage = 0
     for otherIndex in 0 .. pointCount - 1:
       if otherIndex == anchorIndex:
         continue
@@ -170,16 +172,18 @@ while true:
       if ratio > 1.0:
         ratio = 1.0
       let spread = arccos(ratio)
-      let direction = arctan2(deltaY, deltaX) + turn
-      let leftAngle = direction - spread
-      let rightAngle = direction + spread
+      var leftAngle = arctan2(deltaY, deltaX) - spread
+      if leftAngle < 0.0:
+        leftAngle += turn
+      let rightAngle = leftAngle + 2.0 * spread
       events.add (leftAngle, 1)
-      events.add (rightAngle, 0)
-      events.add (leftAngle + turn, 1)
-      events.add (rightAngle + turn, 0)
+      if rightAngle > turn:
+        events.add (rightAngle - turn, 0)
+        activeCoverage += 1
+      else:
+        events.add (rightAngle, 0)
     events.sort(compareEvents)
-    var activeCoverage = 0
-    var bestHere = 0
+    var bestHere = activeCoverage
     for event in events:
       if event.kind == 1:
         activeCoverage += 1
