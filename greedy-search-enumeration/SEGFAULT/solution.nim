@@ -2,14 +2,20 @@
 {.passC: "-O3".}
 
 const flushBlockBytes = 1 shl 17
-const infDistance = 1 shl 28
 
-var inputData = ""
-var inputLine = ""
-while readLine(stdin, inputLine):
-  inputData.add inputLine
-  inputData.add '\n'
+proc readStreamBytes(): string =
+  var resultText = ""
+  var chunk = newString(1 shl 16)
+  while true:
+    let got = readBuffer(stdin, addr chunk[0], chunk.len)
+    if got <= 0:
+      break
+    let oldLength = resultText.len
+    resultText.setLen(oldLength + got)
+    copyMem(addr resultText[oldLength], addr chunk[0], got)
+  return resultText
 
+var inputData = readStreamBytes()
 var scanPos = 0
 
 proc nextInt(data: string, pos: var int): int =
@@ -29,75 +35,28 @@ proc appendOutput(text: string) =
     stdout.write outputBuffer
     outputBuffer.setLen 0
 
-proc tryVisit(neighborIndex: int, cellKinds: seq[uint8], nikolajTimes: seq[int],
-              petarDistances: var seq[int], visitQueue: var seq[int],
-              queueTail: var int, nextDistance: int, considerBlocks: bool) =
-  if cellKinds[neighborIndex] == 1:
-    return
-  if petarDistances[neighborIndex] != infDistance:
-    return
-  if considerBlocks and nikolajTimes[neighborIndex] != infDistance and
-     nextDistance >= nikolajTimes[neighborIndex]:
-    return
-  petarDistances[neighborIndex] = nextDistance
-  visitQueue[queueTail] = neighborIndex
-  queueTail += 1
-
-proc bfsDistances(cellKinds: seq[uint8], nikolajTimes: seq[int],
-                  petarDistances: var seq[int], visitQueue: var seq[int],
-                  startIndex: int, rowCount: int, columnCount: int,
-                  considerBlocks: bool): int =
-  for cellIndex in 0 .. rowCount * columnCount - 1:
-    petarDistances[cellIndex] = infDistance
-  var queueHead = 0
-  var queueTail = 0
-  petarDistances[startIndex] = 0
-  visitQueue[queueTail] = startIndex
-  queueTail += 1
-  while queueHead < queueTail:
-    let currentIndex = visitQueue[queueHead]
-    queueHead += 1
-    let nextDistance = petarDistances[currentIndex] + 1
-    let currentRow = currentIndex div columnCount
-    let currentColumn = currentIndex mod columnCount
-    if currentRow > 0:
-      tryVisit(currentIndex - columnCount, cellKinds, nikolajTimes, petarDistances,
-               visitQueue, queueTail, nextDistance, considerBlocks)
-    if currentRow < rowCount - 1:
-      tryVisit(currentIndex + columnCount, cellKinds, nikolajTimes, petarDistances,
-               visitQueue, queueTail, nextDistance, considerBlocks)
-    if currentColumn > 0:
-      tryVisit(currentIndex - 1, cellKinds, nikolajTimes, petarDistances,
-               visitQueue, queueTail, nextDistance, considerBlocks)
-    if currentColumn < columnCount - 1:
-      tryVisit(currentIndex + 1, cellKinds, nikolajTimes, petarDistances,
-               visitQueue, queueTail, nextDistance, considerBlocks)
-  return queueTail
-
 let rowCount = nextInt(inputData, scanPos)
 let columnCount = nextInt(inputData, scanPos)
-while scanPos < inputData.len and inputData[scanPos] != '\n':
-  scanPos += 1
-scanPos += 1
+let cellCount = rowCount * columnCount
 
-var cellKinds = newSeq[uint8](rowCount * columnCount)
+var owner = newSeq[uint8](cellCount)
 var startIndex = 0
 for rowIndex in 0 .. rowCount - 1:
   while scanPos < inputData.len and inputData[scanPos] <= ' ':
     scanPos += 1
+  let rowOffset = rowIndex * columnCount
   for columnIndex in 0 .. columnCount - 1:
-    let cellIndex = rowIndex * columnCount + columnIndex
     let cellChar = inputData[scanPos + columnIndex]
     if cellChar == '#':
-      cellKinds[cellIndex] = 1
+      owner[rowOffset + columnIndex] = 1'u8
     elif cellChar == 'S':
-      cellKinds[cellIndex] = 2
-      startIndex = cellIndex
-    else:
-      cellKinds[cellIndex] = 0
+      owner[rowOffset + columnIndex] = 2'u8
+      startIndex = rowOffset + columnIndex
   scanPos += columnCount
 
-var programFlags = newSeq[uint8](rowCount * columnCount)
+var programFlags = newSeq[uint8](cellCount)
+var nikolajCurrent = newSeq[int32]()
+var nikolajNext = newSeq[int32]()
 let programCount = nextInt(inputData, scanPos)
 for programIndex in 0 .. programCount - 1:
   let startRow = nextInt(inputData, scanPos) - 1
@@ -106,92 +65,93 @@ for programIndex in 0 .. programCount - 1:
     scanPos += 1
   let directionChar = inputData[scanPos]
   scanPos += 1
-  let programIndexFlat = startRow * columnCount + startColumn
-  if cellKinds[programIndexFlat] != 0:
+  let cellIndex = startRow * columnCount + startColumn
+  if owner[cellIndex] != 0'u8:
     continue
+  var directionCode = -1
   case directionChar
   of 'R':
-    programFlags[programIndexFlat] = programFlags[programIndexFlat] or 1'u8
+    directionCode = 0
   of 'L':
-    programFlags[programIndexFlat] = programFlags[programIndexFlat] or 2'u8
+    directionCode = 1
   of 'D':
-    programFlags[programIndexFlat] = programFlags[programIndexFlat] or 4'u8
+    directionCode = 2
   of 'U':
-    programFlags[programIndexFlat] = programFlags[programIndexFlat] or 8'u8
+    directionCode = 3
   else:
     discard
+  if directionCode >= 0:
+    let directionBit = uint8(1 shl directionCode)
+    if (programFlags[cellIndex] and directionBit) == 0'u8:
+      programFlags[cellIndex] = programFlags[cellIndex] or directionBit
+      nikolajCurrent.add int32((cellIndex shl 2) or directionCode)
 
-var nikolajTimes = newSeq[int](rowCount * columnCount)
-for cellIndex in 0 .. rowCount * columnCount - 1:
-  nikolajTimes[cellIndex] = infDistance
+var visitedDir = newSeq[uint8](cellCount)
+var petarQueue = newSeq[int32](cellCount)
+var petarHead = 0
+var petarTail = 0
+petarQueue[0] = int32(startIndex)
+petarTail = 1
 
-for rowIndex in 0 .. rowCount - 1:
-  var bestStart = -1
-  var columnIndex = 0
-  while columnIndex < columnCount:
-    let cellIndex = rowIndex * columnCount + columnIndex
-    if cellKinds[cellIndex] != 0:
-      bestStart = -1
+while petarHead < petarTail:
+  nikolajNext.setLen 0
+  for itemIndex in 0 .. nikolajCurrent.len - 1:
+    let encoded = int(nikolajCurrent[itemIndex])
+    let cellIndex = encoded shr 2
+    let directionCode = encoded and 3
+    if owner[cellIndex] == 1'u8 or owner[cellIndex] == 2'u8:
+      continue
+    let directionBit = uint8(1 shl directionCode)
+    if (visitedDir[cellIndex] and directionBit) != 0'u8:
+      continue
+    visitedDir[cellIndex] = visitedDir[cellIndex] or directionBit
+    owner[cellIndex] = 3'u8
+    if directionCode == 0:
+      if (cellIndex mod columnCount) + 1 < columnCount:
+        nikolajNext.add int32(((cellIndex + 1) shl 2) or 0)
+    elif directionCode == 1:
+      if (cellIndex mod columnCount) > 0:
+        nikolajNext.add int32(((cellIndex - 1) shl 2) or 1)
+    elif directionCode == 2:
+      if cellIndex + columnCount < cellCount:
+        nikolajNext.add int32(((cellIndex + columnCount) shl 2) or 2)
     else:
-      if (programFlags[cellIndex] and 1'u8) != 0:
-        bestStart = columnIndex
-      if bestStart >= 0:
-        let arrival = columnIndex - bestStart + 1
-        if arrival < nikolajTimes[cellIndex]:
-          nikolajTimes[cellIndex] = arrival
-    columnIndex += 1
-  bestStart = columnCount
-  columnIndex = columnCount - 1
-  while columnIndex >= 0:
-    let cellIndex = rowIndex * columnCount + columnIndex
-    if cellKinds[cellIndex] != 0:
-      bestStart = columnCount
-    else:
-      if (programFlags[cellIndex] and 2'u8) != 0:
-        bestStart = columnIndex
-      if bestStart < columnCount:
-        let arrival = bestStart - columnIndex + 1
-        if arrival < nikolajTimes[cellIndex]:
-          nikolajTimes[cellIndex] = arrival
-    columnIndex -= 1
+      if cellIndex >= columnCount:
+        nikolajNext.add int32(((cellIndex - columnCount) shl 2) or 3)
+  swap(nikolajCurrent, nikolajNext)
 
-for columnIndex in 0 .. columnCount - 1:
-  var bestStart = -1
-  var rowIndex = 0
-  while rowIndex < rowCount:
-    let cellIndex = rowIndex * columnCount + columnIndex
-    if cellKinds[cellIndex] != 0:
-      bestStart = -1
-    else:
-      if (programFlags[cellIndex] and 4'u8) != 0:
-        bestStart = rowIndex
-      if bestStart >= 0:
-        let arrival = rowIndex - bestStart + 1
-        if arrival < nikolajTimes[cellIndex]:
-          nikolajTimes[cellIndex] = arrival
-    rowIndex += 1
-  bestStart = rowCount
-  rowIndex = rowCount - 1
-  while rowIndex >= 0:
-    let cellIndex = rowIndex * columnCount + columnIndex
-    if cellKinds[cellIndex] != 0:
-      bestStart = rowCount
-    else:
-      if (programFlags[cellIndex] and 8'u8) != 0:
-        bestStart = rowIndex
-      if bestStart < rowCount:
-        let arrival = bestStart - rowIndex + 1
-        if arrival < nikolajTimes[cellIndex]:
-          nikolajTimes[cellIndex] = arrival
-    rowIndex -= 1
+  let layerEnd = petarTail
+  while petarHead < layerEnd:
+    let currentIndex = int(petarQueue[petarHead])
+    petarHead += 1
+    let currentRow = currentIndex div columnCount
+    let currentColumn = currentIndex - currentRow * columnCount
+    if currentRow > 0:
+      let neighbor = currentIndex - columnCount
+      if owner[neighbor] == 0'u8:
+        owner[neighbor] = 2'u8
+        petarQueue[petarTail] = int32(neighbor)
+        petarTail += 1
+    if currentRow + 1 < rowCount:
+      let neighbor = currentIndex + columnCount
+      if owner[neighbor] == 0'u8:
+        owner[neighbor] = 2'u8
+        petarQueue[petarTail] = int32(neighbor)
+        petarTail += 1
+    if currentColumn > 0:
+      let neighbor = currentIndex - 1
+      if owner[neighbor] == 0'u8:
+        owner[neighbor] = 2'u8
+        petarQueue[petarTail] = int32(neighbor)
+        petarTail += 1
+    if currentColumn + 1 < columnCount:
+      let neighbor = currentIndex + 1
+      if owner[neighbor] == 0'u8:
+        owner[neighbor] = 2'u8
+        petarQueue[petarTail] = int32(neighbor)
+        petarTail += 1
 
-var petarDistances = newSeq[int](rowCount * columnCount)
-var visitQueue = newSeq[int](rowCount * columnCount)
-discard bfsDistances(cellKinds, nikolajTimes, petarDistances, visitQueue,
-                     startIndex, rowCount, columnCount, false)
-let capturedCount = bfsDistances(cellKinds, nikolajTimes, petarDistances, visitQueue,
-                                 startIndex, rowCount, columnCount, true)
-appendOutput($capturedCount)
+appendOutput($petarTail)
 outputBuffer.add '\n'
 stdout.write outputBuffer
 outputBuffer.setLen 0

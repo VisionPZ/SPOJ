@@ -105,28 +105,27 @@ var currentMaximum: seq[int64]
 var positiveTotal: seq[int32]
 var negativeTotal: seq[int32]
 
-proc visitSubsets(pointIndex: int, chosenCount: int) =
+proc visitSubsets(pointIndex: int, chosenCount: int, currentSum: int64) =
   if pointIndex == activePoints.len:
     if chosenCount == 0:
       return
-    var maximumSum: int64 = 0
-    for axis in 0 ..< activeDimension:
-      maximumSum += currentMaximum[axis]
-    if maximumSum <= int64(activeBudget):
-      let termIndex = int(int64(activeBudget) - maximumSum) + activeDimension
-      let termValue = activeTable[termIndex]
-      if chosenCount mod 2 == 1:
-        negativeTotal = addBig(negativeTotal, termValue)
-      else:
-        positiveTotal = addBig(positiveTotal, termValue)
+    let termIndex = int(int64(activeBudget) - currentSum) + activeDimension
+    let termValue = activeTable[termIndex]
+    if chosenCount mod 2 == 1:
+      negativeTotal = addBig(negativeTotal, termValue)
+    else:
+      positiveTotal = addBig(positiveTotal, termValue)
     return
-  visitSubsets(pointIndex + 1, chosenCount)
+  visitSubsets(pointIndex + 1, chosenCount, currentSum)
   var savedMaximum = newSeq[int64](activeDimension)
+  var nextSum = currentSum
   for axis in 0 ..< activeDimension:
     savedMaximum[axis] = currentMaximum[axis]
     if activePoints[pointIndex][axis] > currentMaximum[axis]:
+      nextSum += activePoints[pointIndex][axis] - currentMaximum[axis]
       currentMaximum[axis] = activePoints[pointIndex][axis]
-  visitSubsets(pointIndex + 1, chosenCount + 1)
+  if nextSum <= int64(activeBudget):
+    visitSubsets(pointIndex + 1, chosenCount + 1, nextSum)
   for axis in 0 ..< activeDimension:
     currentMaximum[axis] = savedMaximum[axis]
 
@@ -149,7 +148,11 @@ for caseIndex in 0 ..< caseCount:
   for pointIndex in 0 ..< pointCount:
     currentCase.points[pointIndex] = newSeq[int64](currentCase.dimension)
     for axis in 0 ..< currentCase.dimension:
-      currentCase.points[pointIndex][axis] = nextInt64(inputData, scanPos)
+      let coord = nextInt64(inputData, scanPos)
+      if coord > int64(currentCase.budget + 1):
+        currentCase.points[pointIndex][axis] = int64(currentCase.budget + 1)
+      else:
+        currentCase.points[pointIndex][axis] = coord
   allCases[caseIndex] = currentCase
 
 var largestBudget = newSeq[int](maximumDimension + 1)
@@ -169,9 +172,10 @@ for currentCase in allCases:
   activeBudget = currentCase.budget
   activeTable = binomialTables[activeDimension]
   currentMaximum = newSeq[int64](activeDimension)
-  positiveTotal = activeTable[activeBudget]
+  let axisPoints = @[int32(activeDimension * activeBudget + 1)]
+  positiveTotal = subBig(activeTable[activeBudget + activeDimension], axisPoints)
   negativeTotal = @[]
-  visitSubsets(0, 0)
+  visitSubsets(0, 0, 0)
   let answer = subBig(positiveTotal, negativeTotal)
   appendOutput(toStringBig(answer))
   outputBuffer.add '\n'

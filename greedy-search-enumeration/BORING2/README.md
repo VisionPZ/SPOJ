@@ -39,7 +39,7 @@ Sample output:
 
 Replace a huge factorial with its missing tail, like balancing a scale by weighing only the few weights that were left off. Wilson's theorem gives (P-1)! ≡ -1 modulo P. The numbers from N+1 to P-1 are the negatives of 1 through d, where d = P-1-N. Their product is (-1)^d × d!, so N! is minus the inverse of that short factorial.
 
-The program stores each big number as an array of 64-bit limbs. It groups the longest run of consecutive tail factors that fits one 64-bit word, then reduces the running residue once with a single long-division step. The group products depend only on the factor values, so one table serves every test. A binary extended Euclid inverts the residue.
+The program stores each big number as an array of 64-bit limbs. It groups the longest run of consecutive tail factors that fits one 64-bit word, then multiplies and reduces the running residue in one division-free 1-word Montgomery step. Initializing the residue to `2^(64 × steps) mod P` cancels every Montgomery factor automatically, so the loop ends with exact `d! mod P`. The group products depend only on the factor values, so one table serves every test, and a binary extended Euclid inverts the residue.
 
 Multiplying from 1 to N needs about 10^100 steps. Multiplying the short tail costs at most 10^6 steps per case, and the shared group table keeps each step near one machine multiply.
 
@@ -49,8 +49,8 @@ Multiplying from 1 to N needs about 10^100 steps. Multiplying the short tail cos
 2. When N < P, the identity (P-1)! = N! × (N+1) × … × (P-1) holds.
 3. Each missing factor P-j equals -j, for j from 1 to d = P-1-N.
 4. The missing product equals (-1)^d × d!, and d < 10^6 because N stays positive.
-5. Three consecutive factors fit one 64-bit word, so one long division clears three factors.
-6. The scaled modulus P × k keeps the top limb at or above 2^63, which bounds the quotient estimate.
+5. Three consecutive factors fit one 64-bit word, so one Montgomery step clears three factors with no hardware division.
+6. Initializing `R = 2^(64 × totalSteps) mod P` cancels the `2^(-64)` factor from each step, leaving exact `d! mod P`.
 7. Binary extended Euclid inverts d! with halvings and subtractions, and needs no power of P-2.
 8. An odd d keeps the inverse; an even d negates it modulo P.
 
@@ -58,11 +58,10 @@ The main terms and formulas:
 
 | term | meaning |
 |---|---|
-| `mulHigh` | high half of a 64-bit by 64-bit product |
-| `divMod128` | quotient and remainder of a 128-bit value by a 64-bit value |
-| `scaleSmall` | multiplies a limb array by one small factor |
-| `reduceHot` | one long-division step by the scaled prime |
-| `normalizer` | scale factor that lifts the top limb of P to at least 2^63 |
+| `montInv64` | `-P[0]^(-1) mod 2^64` for Montgomery reduction |
+| `pow2StepsMod` | computes `2^(64 × totalSteps) mod P` via CIOS Montgomery exponentiation |
+| `montRunChunks` | fused 1-word Montgomery multiply-reduce loop over all chunk products |
+| `inverseMod` | binary extended Euclid modular inverse |
 | `missingCount` | d = P - 1 - N, read from the low limb of the difference |
 
 For N = 5 and P = 11, d = 5. The tail factors read 1, 2, 3, 4, 5, and 120 mod 11 = 10. The inverse of 10 modulo 11 is 10. Since d is odd, the answer stays 10. For N = 2 and P = 5, d = 2 and the inverse of 2 is 3, so the answer is 5 - 3 = 2.
@@ -80,7 +79,7 @@ The scale keeps the divisor's top limb high. Without it a quotient estimate can 
 {.passC: "-O3".}
 
 const flushBlockBytes = 1 shl 17
-const maxLimbs = 9
+const maxLimbs = 8
 const chunkLimit = 1000000
 
 type
@@ -111,9 +110,15 @@ proc divMod128(highValue, lowValue, divisorValue: uint64, remainderValue: var ui
 Two machine words give the product, and one instruction pair gives the quotient and remainder.
 The compiler emits a single multiply and a single divide for both helpers.
 
-**Parsing and small scaling.** Decimal text becomes limbs, and a small factor scales the modulus.
+**Parsing and Montgomery helpers.** Decimal text becomes limbs, and `montInv64` computes `-P[0]^(-1) mod 2^64`.
 
 ```nim
+proc montInv64(p0: uint64): uint64 {.inline.} =
+  var x = 1'u64
+  for i in 0 .. 5:
+    x = x * (2'u64 - p0 * x)
+  return 0'u64 - x
+
 proc parseDecimal(text: string): BigNum =
   result.len = 1
   result.limb[0] = 0
@@ -129,33 +134,10 @@ proc parseDecimal(text: string): BigNum =
       result.limb[result.len] = carry
       result.len += 1
   trim(result)
-
-proc scaleSmall(value: BigNum, factor: uint64): BigNum =
-  var carry = 0'u64
-  for limbIndex in 0 .. value.len - 1:
-    var lowValue: uint64
-    let highValue = mulHigh(value.limb[limbIndex], factor, lowValue)
-    let sumValue = lowValue + carry
-    result.limb[limbIndex] = sumValue
-    carry = highValue + (if sumValue < lowValue: 1'u64 else: 0'u64)
-  result.len = value.len
-  if carry != 0:
-    result.limb[result.len] = carry
-    result.len += 1
-
-proc divideSmall(value: BigNum, divisor: uint64): BigNum =
-  result.len = value.len
-  var carry = 0'u64
-  for limbIndex in countdown(value.len - 1, 0):
-    var remainderValue: uint64
-    result.limb[limbIndex] = divMod128(carry, value.limb[limbIndex], divisor, remainderValue)
-    carry = remainderValue
-  trim(result)
 ```
 
 Parsing multiplies the growing value by ten per digit.
-Scaling multiplies by the normalizer, one 64-bit word.
-Dividing by the normalizer recovers the plain residue.
+Six Newton steps invert the low limb modulo 2^64.
 
 **Inverse and decimal output.** Halvings and subtractions build the inverse, then base-10^9 groups print it.
 
@@ -197,63 +179,45 @@ An odd limb passes half a base to the limb below it.
 Each coefficient stays reduced modulo the prime.
 The loop ends when one side reaches one.
 
-**Hot reduction.** One long-division step clears the scaled residue after one group product.
+**Montgomery chunk loop and driver.** Each case initializes `R = 2^(64 × totalSteps) mod P`, runs all 64-bit chunks in registers, and inverts the final residue.
 
 ```nim
-proc reduceHot(value: var array[0 .. maxLimbs, uint64], valueLength: var int) {.inline.} =
-  if valueLength < modulusLength:
-    return
-  let topDivisor = modulusLimbs[modulusLength - 1]
-  var highValue = 0'u64
-  if valueLength > modulusLength:
-    highValue = value[modulusLength]
-  var remainderEstimate: uint64
-  var quotientEstimate = divMod128(highValue, value[modulusLength - 1], topDivisor, remainderEstimate)
-  if modulusLength >= 2:
-    let secondDivisor = modulusLimbs[modulusLength - 2]
-    let thirdValue = value[modulusLength - 2]
-    while true:
-      var lowProduct: uint64
-      let highProduct = mulHigh(quotientEstimate, secondDivisor, lowProduct)
-      if highProduct < remainderEstimate or (highProduct == remainderEstimate and lowProduct <= thirdValue):
-        break
-      quotientEstimate -= 1
-      let previous = remainderEstimate
-      remainderEstimate = remainderEstimate + topDivisor
-      if remainderEstimate < previous:
-        break
+  var lo = 0
+  var hi = chunkTotal
+  while lo < hi:
+    let mid = (lo + hi) shr 1
+    if int(chunkEnd[mid]) <= missingCount:
+      lo = mid + 1
+    else:
+      hi = mid
+  let fullChunks = lo
+  let startFactor = if fullChunks > 0: int(chunkEnd[fullChunks - 1]) + 1 else: 1
+  var tailProd = 1'u64
+  for fv in startFactor .. missingCount:
+    tailProd = tailProd * uint64(fv)
+  let totalSteps = fullChunks + (if tailProd > 1'u64: 1 else: 0)
+  let L = primeModulus.len
+  let invP = montInv64(primeModulus.limb[0])
+  var residue = pow2StepsMod(totalSteps, primeModulus.limb, L, invP)
+  montRunChunks(addr residue[0], unsafeAddr primeModulus.limb[0], L, invP, addr chunkProduct[0], fullChunks, tailProd)
+  var tailValue = BigNum()
+  tailValue.len = L
+  for i in 0 ..< L:
+    tailValue.limb[i] = residue[i]
+  trim(tailValue)
+  if tailValue.len == 1 and tailValue.limb[0] == 0'u64:
+    appendOutput("0\n")
+    continue
+  let inverseValue = inverseMod(tailValue, primeModulus)
+  if (missingCount and 1) == 0:
+    appendBigDecimal(subtractBig(primeModulus, inverseValue), outputBuffer)
+  else:
+    appendBigDecimal(inverseValue, outputBuffer)
+  outputBuffer.add '\n'
 ```
 
-The quotient estimate comes from the top two limbs.
-The correction step removes at most one unit of slack.
-A negative result adds the modulus back once.
-
-**Tail product and report.** One table of triple products serves every case.
-
-```nim
-  for chunkIndex in 0 ..< chunkTotal:
-    if int(chunkEnd[chunkIndex]) > missingCount:
-      break
-    let factor = chunkProduct[chunkIndex]
-    var carry = 0'u64
-    for limbIndex in 0 ..< residueLength:
-      var lowValue: uint64
-      let highValue = mulHigh(residue[limbIndex], factor, lowValue)
-      let sumValue = lowValue + carry
-      product[limbIndex] = sumValue
-      carry = highValue + (if sumValue < lowValue: 1'u64 else: 0'u64)
-    product[residueLength] = carry
-    var productLength = residueLength + 1
-    reduceHot(product, productLength)
-    for limbIndex in 0 ..< productLength:
-      residue[limbIndex] = product[limbIndex]
-    residueLength = productLength
-    factorValue = int(chunkEnd[chunkIndex]) + 1
-```
-
-Cases with N at least P write zero at once.
-The table holds each exact group product.
-Each group costs one residue multiply and one long division.
+Cases with N at least P write zero at once, and `P = 2` is handled before Montgomery reduction.
+The table holds each exact group product, and each group costs only multiplications with zero divisions.
 
 ## Complexity
 

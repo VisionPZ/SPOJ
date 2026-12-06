@@ -180,6 +180,12 @@ suite.add("17_memory", "max_events",
 suite.add("18_precision", "touching_decimal",
           format_input([(0.123456, 0.654321, 0.333333)],
                        [(0.111111, 0.555555, 0.333333)]))
+suite.add("18_precision", "scientific_notation",
+          "3\n1.5e-05 5.0e-05 2.5e-5\n0.00001 1E-4 0.5\n2.5e-05 1.0e+00 9.99e-05\n"
+          "1.0e-05 3.0e-05 2.5e-05\n0.0 1.0 0.00005\n9.99e-05 0.5 0.5\n", raw=True)
+suite.add("18_precision", "scientific_mixed_touch",
+          "2\n0.0000123 0.5 5e-05\n1e-06 2e-06 1e-05\n"
+          "0.00005 0.2 1.23e-05\n1.0E-5 2.0E-5 1.5e-6\n", raw=True)
 suite.skip("19_collision", "Coordinates are sorted floats and counted in a Fenwick tree; the statement defines no hash container or keys.")
 suite.add("20_heuristic_trap", "strict_inside_misses_touch",
           format_input([(0.1, 0.3, 0.2)], [(0.2, 0.4, 0.3)]))

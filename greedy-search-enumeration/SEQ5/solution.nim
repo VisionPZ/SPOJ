@@ -1,9 +1,6 @@
 {.push checks: off.}
 {.passC: "-O3".}
 const inputBlockBytes = 1 shl 24
-const hashTableBits = 21
-const hashTableSize = 1 shl hashTableBits
-const hashTableMask = hashTableSize - 1
 const hashMultiplier = 0x9E3779B97F4A7C15'u64
 
 var inputData = newString(inputBlockBytes)
@@ -19,53 +16,66 @@ inputData.setLen(inputLength)
 
 var scanPos = 0
 
-proc nextInt(data: string, pos: var int): int =
-  while pos < data.len and (data[pos] < '0' or data[pos] > '9'):
+proc nextInt64(data: string, pos: var int): int64 =
+  while pos < data.len and data[pos] != '-' and (data[pos] < '0' or data[pos] > '9'):
     pos += 1
-  var value = 0
+  var sign: int64 = 1
+  if pos < data.len and data[pos] == '-':
+    sign = -1
+    pos += 1
+  var value: int64 = 0
   while pos < data.len and data[pos] >= '0' and data[pos] <= '9':
-    value = value * 10 + int(data[pos]) - 48
+    value = value * 10 + int64(ord(data[pos]) - 48)
     pos += 1
-  return value
+  return value * sign
 
-let seriesLength = nextInt(inputData, scanPos)
-let lowerDistinct = nextInt(inputData, scanPos)
-let upperDistinct = nextInt(inputData, scanPos)
-var seriesValues = newSeq[int](seriesLength)
+let seriesLength = int(nextInt64(inputData, scanPos))
+let lowerDistinct = int(nextInt64(inputData, scanPos))
+let upperDistinct = int(nextInt64(inputData, scanPos))
+var seriesValues = newSeq[int64](seriesLength)
 for valueIndex in 0 .. seriesLength - 1:
-  seriesValues[valueIndex] = nextInt(inputData, scanPos)
+  seriesValues[valueIndex] = nextInt64(inputData, scanPos)
 
-var tableKeys = newSeq[uint32](hashTableSize)
+var hashTableBits = 2
+while (1 shl hashTableBits) < seriesLength * 2:
+  hashTableBits += 1
+let hashTableSize = 1 shl hashTableBits
+let hashTableMask = hashTableSize - 1
+let hashShift = 64 - hashTableBits
+
+var tableKeys = newSeq[int64](hashTableSize)
 var tableCounts = newSeq[int32](hashTableSize)
+var tableStamps = newSeq[int32](hashTableSize)
+var currentStamp: int32 = 0
 
-proc countAtMost(values: seq[int], limit: int): int64 =
-  if limit <= 0:
+proc countAtMost(values: seq[int64], limit: int): int64 =
+  if limit <= 0 or values.len == 0:
     return 0
   if limit >= values.len:
     return int64(values.len) * int64(values.len + 1) div 2
-  zeroMem(addr tableKeys[0], tableKeys.len * sizeof(uint32))
+  currentStamp += 1
   var leftIndex = 0
   var distinctCount = 0
   var total: int64 = 0
   for rightIndex in 0 ..< values.len:
-    let value = uint32(values[rightIndex])
-    var slot = int((uint64(value) * hashMultiplier) shr (64 - hashTableBits))
+    let value = values[rightIndex]
+    var slot = int((cast[uint64](value) * hashMultiplier) shr hashShift)
     while true:
-      let key = tableKeys[slot]
-      if key == value:
-        if tableCounts[slot] == 0:
-          distinctCount += 1
-        tableCounts[slot] += 1
-        break
-      if key == 0'u32:
+      if tableStamps[slot] != currentStamp:
+        tableStamps[slot] = currentStamp
         tableKeys[slot] = value
         tableCounts[slot] = 1
         distinctCount += 1
         break
+      if tableKeys[slot] == value:
+        if tableCounts[slot] == 0:
+          distinctCount += 1
+        tableCounts[slot] += 1
+        break
       slot = (slot + 1) and hashTableMask
     while distinctCount > limit:
-      let oldValue = uint32(values[leftIndex])
-      var oldSlot = int((uint64(oldValue) * hashMultiplier) shr (64 - hashTableBits))
+      let oldValue = values[leftIndex]
+      var oldSlot = int((cast[uint64](oldValue) * hashMultiplier) shr hashShift)
       while tableKeys[oldSlot] != oldValue:
         oldSlot = (oldSlot + 1) and hashTableMask
       tableCounts[oldSlot] -= 1
@@ -75,6 +85,8 @@ proc countAtMost(values: seq[int], limit: int): int64 =
     total += int64(rightIndex - leftIndex + 1)
   return total
 
-let answer = countAtMost(seriesValues, upperDistinct) - countAtMost(seriesValues, lowerDistinct - 1)
+var answer: int64 = 0
+if lowerDistinct <= upperDistinct:
+  answer = countAtMost(seriesValues, upperDistinct) - countAtMost(seriesValues, lowerDistinct - 1)
 stdout.write($answer)
 stdout.write('\n')

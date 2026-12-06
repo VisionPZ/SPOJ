@@ -24,12 +24,6 @@ def build_distances(nodes):
             value = delta[0] * delta[0] + delta[1] * delta[1] + delta[2] * delta[2]
             distances[first][second] = value
             distances[second][first] = value
-    for via in range(node_count):
-        for first in range(node_count):
-            for second in range(node_count):
-                candidate = distances[first][via] + distances[via][second]
-                if candidate < distances[first][second]:
-                    distances[first][second] = candidate
     return distances
 
 
@@ -120,6 +114,8 @@ assert oracle(SAMPLE) == SAMPLE_OUT
 assert oracle("1\n0 0 0\n1\n1 2 3\n20 20 20\n") == "14\n"
 assert oracle("2\n0 0 0\n1\n0 0 0\n2 3 4\n") == "0\n"
 assert oracle("20\n500 500 500\n1\n0 0 0\n20 20 20\n") == "750000\n"
+assert oracle("5\n0 0 0\n5\n60 34 56\n0 5 7\n90 41 92\n1 7 8\n24 61 81\n6 8 8\n41 86 70\n5 6 7\n46 97 85\n9 2 4\n") == "10542\n"
+assert oracle("1\n10 0 0\n2\n0 0 0\n1 0 0\n20 0 0\n0 1 1\n") == "500\n"
 
 
 def case_text(required, start, shops):
@@ -283,6 +279,12 @@ suite.add("20_heuristic_trap", "detour_beats_direct",
                                    ((201, 0, 0), (0, 4, 4))]))
 suite.add("20_heuristic_trap", "nearest_shop_lacks_parts",
           case_text(2, (0, 0, 0), [((1, 1, 1), (0, 0, 0)), ((2, 2, 2), (2, 2, 2))]))
+suite.add("20_heuristic_trap", "no_revisit_start",
+          case_text(1, (10, 0, 0), [((0, 0, 0), (1, 0, 0)), ((20, 0, 0), (0, 1, 1))]))
+suite.add("20_heuristic_trap", "sample_two_detour",
+          case_text(5, (0, 0, 0), [((60, 34, 56), (0, 5, 7)), ((90, 41, 92), (1, 7, 8)),
+                                   ((24, 61, 81), (6, 8, 8)), ((41, 86, 70), (5, 6, 7)),
+                                   ((46, 97, 85), (9, 2, 4))]))
 suite.skip("16_recursion", "The shop search is a subset dynamic program; the statement defines no recursive structure to bound.")
 suite.skip("18_precision", "All coordinates, parts and costs are integers; the statement has no floating-point quantity.")
 suite.skip("19_collision", "The statement supplies at most ten shops; there is no hash container or adversary-chosen key family.")

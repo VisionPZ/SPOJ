@@ -55,11 +55,11 @@ class UnionFind:
 
 
 def accepts_right(cell):
-    return cell in "-+=o#01"
+    return cell in "-+=o#x01"
 
 
 def accepts_left(cell):
-    return cell in "-+=o#" or "A" <= cell <= "Z"
+    return cell in "-+=o#x" or "A" <= cell <= "Z"
 
 
 def accepts_down(cell):
@@ -91,6 +91,10 @@ def evaluate_picture(rows):
             left_cell = grid[row][column]
             right_cell = grid[row][column + 1]
             if left_cell == "#" or right_cell == "#":
+                continue
+            if left_cell in "01" and right_cell != "=":
+                continue
+            if "A" <= right_cell <= "Z" and left_cell != "=":
                 continue
             if accepts_right(left_cell) and accepts_left(right_cell):
                 left_node = cross[row][column] if left_cell == "x" else main[row][column]
@@ -155,10 +159,9 @@ def evaluate_picture(rows):
     pending = {}
     queue = deque()
     for gate_index, (gate_type, inputs, outputs, negations) in enumerate(gates):
-        if inputs:
-            pending[gate_index] = len(inputs)
-            if pending[gate_index] == 0:
-                queue.append(gate_index)
+        pending[gate_index] = len(inputs)
+        if pending[gate_index] == 0:
+            queue.append(gate_index)
     for row in range(height):
         for column in range(width):
             symbol = grid[row][column]
@@ -261,7 +264,15 @@ def simple_output(bit, letter):
 
 
 def crossing():
+    return ["1=---x---=A", "     |", "0=---+---=B"]
+
+
+def crossing_flipped():
     return ["0=---x---=A", "     |", "1=---+---=B"]
+
+
+def zero_input_and():
+    return ["###", "#&#=A", "###"]
 
 
 def chain():
@@ -303,7 +314,9 @@ def pad_picture(rows, width):
 
 assert evaluate(SAMPLE) == SAMPLE_OUT
 assert evaluate(pictures_text([single_gate("1", 1, 0, False, "Q")])) == "Q=1\n\n"
-assert evaluate(pictures_text([crossing()])) == "A=0\nB=1\n\n"
+assert evaluate(pictures_text([crossing()])) == "A=1\nB=0\n\n"
+assert evaluate(pictures_text([crossing_flipped()])) == "A=0\nB=1\n\n"
+assert evaluate(pictures_text([zero_input_and()])) == "A=1\n\n"
 assert evaluate(pictures_text([chain()])) == "A=1\nC=1\n\n"
 assert evaluate(pictures_text([wide_picture()])) == "\n".join(
     f"{chr(65 + index)}={index % 2}" for index in range(26)) + "\n\n"
@@ -340,6 +353,8 @@ suite.add_many("04_structured", [
     pictures_text([single_gate("&", 0, 1, True, "C")]),
     pictures_text([single_gate("=", 0, 1, True, "C")]),
     pictures_text([crossing()]),
+    pictures_text([crossing_flipped()]),
+    pictures_text([zero_input_and()]),
     pictures_text([chain()]),
     pictures_text([wide_picture(0)]),
 ])

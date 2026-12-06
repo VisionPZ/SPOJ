@@ -46,7 +46,7 @@ A recurrence acts like a machine that advances one step at a time, but squaring 
 1. A linear recurrence of order t makes each term a sum of the previous t terms.
 2. The characteristic polynomial satisfies x^t = c1 x^(t-1) + ... + ct.
 3. Reducing x^d by that polynomial gives the coefficients that express a far term using a known block of t terms.
-4. The state vector at an exception holds the t terms ending immediately before it, so special coefficients use those terms directly.
+4. Padding the common recurrence with trailing zeros to width `K = max(1, t, max(ti))` keeps the last `K` terms available at every exception, even when an exception looks further back than `t` or `m`.
 5. After an exception, the same polynomial jumps to the next exception or to the target.
 
 | term | meaning |
@@ -109,41 +109,43 @@ type
   Polynomial = array[maxOrder, int64]
 
 var mainCoefficients: CoefficientArray
-var recurrenceOrder = 0
+var rawOrder = 0
+var recurrenceOrder = 1
 var baseValues: array[maxOrder, int64]
 var baseEndIndex: int64 = 0
 
 proc multiplyPolynomials(leftPoly: Polynomial, rightPoly: Polynomial, coeffs: CoefficientArray, orderValue: int): Polynomial =
   var convolution: array[maxDegree, int64]
-  for degreeIndex in 0 .. maxDegree - 1:
+  for degreeIndex in 0 .. 2 * orderValue - 2:
     convolution[degreeIndex] = 0
   for leftIndex in 0 .. orderValue - 1:
+    let leftVal = leftPoly[leftIndex]
+    if leftVal == 0:
+      continue
     for rightIndex in 0 .. orderValue - 1:
-      convolution[leftIndex + rightIndex] = (convolution[leftIndex + rightIndex] + leftPoly[leftIndex] * rightPoly[rightIndex]) mod modulusValue
+      convolution[leftIndex + rightIndex] = (convolution[leftIndex + rightIndex] + leftVal * rightPoly[rightIndex]) mod modulusValue
   var degreeIndex = 2 * orderValue - 2
   while degreeIndex >= orderValue:
     let highValue = convolution[degreeIndex]
     if highValue != 0:
       var coefficientIndex = 1
-      while coefficientIndex <= orderValue:
+      while coefficientIndex <= rawOrder:
         convolution[degreeIndex - coefficientIndex] = (convolution[degreeIndex - coefficientIndex] + highValue * coeffs[coefficientIndex]) mod modulusValue
         coefficientIndex += 1
     degreeIndex -= 1
-  for polyIndex in 0 .. maxOrder - 1:
-    result[polyIndex] = 0
   for polyIndex in 0 .. orderValue - 1:
     result[polyIndex] = convolution[polyIndex]
 
 proc powerPolynomial(exponentValue: int64): Polynomial =
   var powerPoly: Polynomial
-  for polyIndex in 0 .. maxOrder - 1:
+  for polyIndex in 0 .. recurrenceOrder - 1:
     powerPoly[polyIndex] = 0
   if recurrenceOrder == 1:
     powerPoly[0] = mainCoefficients[1]
   else:
     powerPoly[1] = 1
   var resultPoly: Polynomial
-  for polyIndex in 0 .. maxOrder - 1:
+  for polyIndex in 0 .. recurrenceOrder - 1:
     resultPoly[polyIndex] = 0
   resultPoly[0] = 1
   var exponentLeft = exponentValue
@@ -156,29 +158,47 @@ proc powerPolynomial(exponentValue: int64): Polynomial =
   return resultPoly
 ```
 
-Reduction walks degrees from high to low.
+Reduction walks degrees from high to low using only the non-zero `rawOrder` coefficients.
 Binary exponentiation squares the polynomial at each bit.
 The order-one case treats x as the single coefficient.
 
-**State movement.** A state vector gives the t terms ending at any index.
+**State movement.** A state vector gives the `recurrenceOrder` terms ending at any index.
 
 ```nim
 proc multiplyByX(poly: Polynomial, coeffs: CoefficientArray, orderValue: int): Polynomial =
-  for polyIndex in 0 .. maxOrder - 1:
+  for polyIndex in 0 .. orderValue - 1:
     result[polyIndex] = 0
   let highValue = poly[orderValue - 1]
   var polyIndex = orderValue - 1
   while polyIndex >= 1:
     result[polyIndex] = poly[polyIndex - 1]
     polyIndex -= 1
-  var coefficientIndex = 1
-  while coefficientIndex <= orderValue:
-    result[orderValue - coefficientIndex] = (result[orderValue - coefficientIndex] + highValue * coeffs[coefficientIndex]) mod modulusValue
-    coefficientIndex += 1
+  if highValue != 0:
+    var coefficientIndex = 1
+    while coefficientIndex <= rawOrder:
+      result[orderValue - coefficientIndex] = (result[orderValue - coefficientIndex] + highValue * coeffs[coefficientIndex]) mod modulusValue
+      coefficientIndex += 1
   return result
 
 proc stateVectorAt(targetIndex: int64): array[maxOrder, int64] =
   let offsetValue = targetIndex - baseEndIndex
+  if offsetValue == 0:
+    for stateIndex in 0 .. recurrenceOrder - 1:
+      result[stateIndex] = baseValues[stateIndex]
+    return result
+  if offsetValue <= int64(recurrenceOrder):
+    for stateIndex in 0 .. recurrenceOrder - 1:
+      result[stateIndex] = baseValues[stateIndex]
+    for step in 1 .. int(offsetValue):
+      var nextVal: int64 = 0
+      var coefficientIndex = 1
+      while coefficientIndex <= rawOrder:
+        nextVal = (nextVal + mainCoefficients[coefficientIndex] * result[recurrenceOrder - coefficientIndex]) mod modulusValue
+        coefficientIndex += 1
+      for stateIndex in 0 .. recurrenceOrder - 2:
+        result[stateIndex] = result[stateIndex + 1]
+      result[recurrenceOrder - 1] = nextVal
+    return result
   var shiftedPoly = powerPolynomial(offsetValue)
   for stateIndex in 0 .. recurrenceOrder - 1:
     var totalValue: int64 = 0
@@ -189,39 +209,36 @@ proc stateVectorAt(targetIndex: int64): array[maxOrder, int64] =
   return result
 
 proc valueAt(targetIndex: int64): int64 =
-  let firstBaseIndex = baseEndIndex - int64(recurrenceOrder) + 1
-  if targetIndex >= firstBaseIndex and targetIndex <= baseEndIndex:
-    return baseValues[int(targetIndex - firstBaseIndex)]
-  let stateValues = stateVectorAt(targetIndex)
-  return stateValues[recurrenceOrder - 1]
+  let offsetValue = targetIndex - baseEndIndex
+  if offsetValue == 0:
+    return baseValues[recurrenceOrder - 1]
+  if offsetValue <= int64(recurrenceOrder):
+    let stateValues = stateVectorAt(targetIndex)
+    return stateValues[recurrenceOrder - 1]
+  let poly = powerPolynomial(offsetValue + int64(recurrenceOrder - 1))
+  var totalValue: int64 = 0
+  for polyIndex in 0 .. recurrenceOrder - 1:
+    totalValue = (totalValue + poly[polyIndex] * baseValues[polyIndex]) mod modulusValue
+  return totalValue
 
-proc advanceBase(eventIndex: int64, specialOrder: int, specialCoeffs: CoefficientArray, hasOverride: bool): int64 =
+proc advanceBase(eventIndex: int64, specialOrder: int, specialCoeffs: CoefficientArray) =
   let previousState = stateVectorAt(eventIndex - 1)
   var specialValue: int64 = 0
-  if hasOverride:
-    var coefficientIndex = 1
-    while coefficientIndex <= specialOrder:
-      var pastValue: int64 = 0
-      if coefficientIndex <= recurrenceOrder:
-        pastValue = previousState[recurrenceOrder - coefficientIndex]
-      else:
-        pastValue = valueAt(eventIndex - int64(coefficientIndex))
-      specialValue = (specialValue + specialCoeffs[coefficientIndex] * pastValue) mod modulusValue
-      coefficientIndex += 1
-  else:
-    specialValue = previousState[recurrenceOrder - 1]
+  var coefficientIndex = 1
+  while coefficientIndex <= specialOrder:
+    specialValue = (specialValue + specialCoeffs[coefficientIndex] * previousState[recurrenceOrder - coefficientIndex]) mod modulusValue
+    coefficientIndex += 1
   for baseIndex in 0 .. recurrenceOrder - 2:
     baseValues[baseIndex] = previousState[baseIndex + 1]
   baseValues[recurrenceOrder - 1] = specialValue
   baseEndIndex = eventIndex
-  return specialValue
 ```
 
 Multiplication by x is a shift plus one reduction step.
-Exceptions inspect the state before their own index.
-The known block shifts forward after each exception.
+Short gaps advance directly without polynomial powering.
+Because `recurrenceOrder` is at least every exception order, `previousState` always holds all terms an exception needs.
 
-**Driver.** The loop parses a case, sorts exceptions, and writes one answer.
+**Driver.** The loop parses a case, sorts exceptions, fills the initial window, and writes one answer.
 
 ```nim
 var specialIndexes = newSeq[int64](0)
@@ -235,18 +252,23 @@ while hasMoreData(inputData, scanPos):
   let specialCount = nextInt(inputData, scanPos)
   var initialValues = newSeq[int64](initialCount + 1)
   for initialIndex in 1 .. initialCount:
-    initialValues[initialIndex] = int64(nextInt(inputData, scanPos))
-  recurrenceOrder = nextInt(inputData, scanPos)
+    initialValues[initialIndex] = int64(nextInt(inputData, scanPos)) mod modulusValue
+  rawOrder = nextInt(inputData, scanPos)
   for coefficientIndex in 0 .. maxOrder:
     mainCoefficients[coefficientIndex] = 0
-  for coefficientIndex in 1 .. recurrenceOrder:
+  for coefficientIndex in 1 .. rawOrder:
     mainCoefficients[coefficientIndex] = int64(nextInt(inputData, scanPos)) mod modulusValue
   specialIndexes.setLen(specialCount)
   specialOrders.setLen(specialCount)
   specialCoefficients.setLen(specialCount)
+  var windowSize = rawOrder
+  if windowSize < 1:
+    windowSize = 1
   for specialIndex in 0 .. specialCount - 1:
     specialIndexes[specialIndex] = int64(nextInt(inputData, scanPos))
     specialOrders[specialIndex] = nextInt(inputData, scanPos)
+    if specialIndexes[specialIndex] <= targetIndex and specialOrders[specialIndex] > windowSize:
+      windowSize = specialOrders[specialIndex]
     for coefficientIndex in 0 .. maxOrder:
       specialCoefficients[specialIndex][coefficientIndex] = 0
     for coefficientIndex in 1 .. specialOrders[specialIndex]:
@@ -271,19 +293,44 @@ while hasMoreData(inputData, scanPos):
   if targetIndex <= int64(initialCount):
     answerValue = initialValues[int(targetIndex)]
   else:
-    for baseIndex in 0 .. maxOrder - 1:
-      baseValues[baseIndex] = 0
-    var firstBaseIndex = initialCount - recurrenceOrder + 1
-    if firstBaseIndex < 1:
-      firstBaseIndex = 1
-    for baseIndex in 0 .. recurrenceOrder - 1:
-      baseValues[baseIndex] = initialValues[firstBaseIndex + baseIndex] mod modulusValue
-    baseEndIndex = int64(initialCount)
+    recurrenceOrder = windowSize
+    var prefixLimit = initialCount
+    if recurrenceOrder > prefixLimit:
+      prefixLimit = recurrenceOrder
+    if int64(prefixLimit) > targetIndex:
+      prefixLimit = int(targetIndex)
+    var prefixValues = newSeq[int64](prefixLimit + 1)
+    for initialIndex in 1 .. initialCount:
+      prefixValues[initialIndex] = initialValues[initialIndex]
     var eventIndex = 0
-    while eventIndex < specialCount and specialIndexes[eventIndex] <= targetIndex:
-      discard advanceBase(specialIndexes[eventIndex], specialOrders[eventIndex], specialCoefficients[eventIndex], true)
+    while eventIndex < specialCount and specialIndexes[eventIndex] <= int64(initialCount):
       eventIndex += 1
-    answerValue = valueAt(targetIndex)
+    for pos in initialCount + 1 .. prefixLimit:
+      var termValue: int64 = 0
+      if eventIndex < specialCount and specialIndexes[eventIndex] == int64(pos):
+        var coefficientIndex = 1
+        while coefficientIndex <= specialOrders[eventIndex]:
+          termValue = (termValue + specialCoefficients[eventIndex][coefficientIndex] * prefixValues[pos - coefficientIndex]) mod modulusValue
+          coefficientIndex += 1
+        eventIndex += 1
+      else:
+        var coefficientIndex = 1
+        while coefficientIndex <= rawOrder:
+          if pos - coefficientIndex >= 1:
+            termValue = (termValue + mainCoefficients[coefficientIndex] * prefixValues[pos - coefficientIndex]) mod modulusValue
+          coefficientIndex += 1
+      prefixValues[pos] = termValue
+    if int64(prefixLimit) == targetIndex:
+      answerValue = prefixValues[prefixLimit]
+    else:
+      let firstBaseIndex = prefixLimit - recurrenceOrder + 1
+      for baseIndex in 0 .. recurrenceOrder - 1:
+        baseValues[baseIndex] = prefixValues[firstBaseIndex + baseIndex]
+      baseEndIndex = int64(prefixLimit)
+      while eventIndex < specialCount and specialIndexes[eventIndex] <= targetIndex:
+        advanceBase(specialIndexes[eventIndex], specialOrders[eventIndex], specialCoefficients[eventIndex])
+        eventIndex += 1
+      answerValue = valueAt(targetIndex)
   appendOutput("Case " & $caseIndex & ": " & $answerValue)
   outputBuffer.add '\n'
 

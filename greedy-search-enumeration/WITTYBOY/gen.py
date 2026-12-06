@@ -37,50 +37,88 @@ def parse(text):
     return cases
 
 
-def prepare_case(channel_count, banned, targets):
-    banned_set = set(banned)
-    allowed = [channel for channel in range(1, channel_count + 1)
-               if channel not in banned_set]
-    count = len(allowed)
-    rank = {channel: index for index, channel in enumerate(allowed)}
-    typed = {channel: digits(channel) for channel in allowed}
-    queue = [(typed[channel], channel) for channel in allowed]
-    heapq.heapify(queue)
-    while queue:
-        cost, channel = heapq.heappop(queue)
-        if cost > typed[channel]:
-            continue
-        position = rank[channel]
-        for neighbour in (allowed[(position + 1) % count], allowed[(position - 1) % count]):
-            if cost + 1 < typed[neighbour]:
-                typed[neighbour] = cost + 1
-                heapq.heappush(queue, (cost + 1, neighbour))
-
-    def distance(first, second):
-        if first == second:
-            return 0
-        gap = abs(rank[first] - rank[second])
-        return min(gap, count - gap)
-
-    def gap_cost(first, second):
-        if first == second:
-            return 0
-        return min(digits(second), distance(first, second), typed[second])
-
-    return allowed, gap_cost
+def relax_ring(values):
+    count = len(values)
+    if count <= 1:
+        return
+    for _ in range(2):
+        for position in range(count):
+            nxt = position + 1 if position + 1 < count else 0
+            if values[position] + 1 < values[nxt]:
+                values[nxt] = values[position] + 1
+        for position in range(count - 1, -1, -1):
+            prv = position - 1 if position > 0 else count - 1
+            if values[position] + 1 < values[prv]:
+                values[prv] = values[position] + 1
 
 
 def oracle(text):
+    inf = 10 ** 9
     answers = []
     for channel_count, banned, targets in parse(text):
-        allowed, gap_cost = prepare_case(channel_count, banned, targets)
-        total = digits(targets[0])
+        banned_set = set(banned)
+        allowed = [channel for channel in range(1, channel_count + 1)
+                   if channel not in banned_set]
+        count = len(allowed)
+        rank = {channel: index for index, channel in enumerate(allowed)}
+        dig = [digits(channel) for channel in allowed]
+        nearest = list(dig)
+        relax_ring(nearest)
+        dp = {}
+        best_prev = digits(targets[0])
         for index in range(1, len(targets)):
-            gap = gap_cost(targets[index - 1], targets[index])
-            if index >= 2:
-                gap = min(gap, 1 + gap_cost(targets[index - 2], targets[index]))
-            total += gap
-        answers.append(f"Case #{len(answers) + 1}: {total}")
+            u = rank[targets[index - 1]]
+            v = rank[targets[index]]
+            if u == v:
+                continue
+            dv = dig[v]
+            lv = (v - 1) % count
+            rv = (v + 1) % count
+            cands = {lv, rv}
+            for delta in range(-3, 4):
+                cands.add((u + delta) % count)
+            walk = {}
+            for p, cost in dp.items():
+                base = cost + 1
+                max_d = best_prev + 4 - base
+                if max_d >= 0:
+                    for delta in range(-max_d, max_d + 1):
+                        q = (p + delta) % count
+                        w = base + (delta if delta >= 0 else -delta)
+                        if w < walk.get(q, inf):
+                            walk[q] = w
+                        cands.add(q)
+            ndp = {}
+            best_new = inf
+            for q in cands:
+                diff = u - q if u >= q else q - u
+                rdist = diff if diff < count - diff else count - diff
+                d_uq = rdist if rdist < nearest[q] else nearest[q]
+                reach = best_prev + d_uq
+                wq = walk.get(q)
+                if wq is not None and wq < reach:
+                    reach = wq
+                if q != v:
+                    val = reach + dv
+                    if val < ndp.get(q, inf):
+                        ndp[q] = val
+                    if val < best_new:
+                        best_new = val
+                if q == lv or q == rv:
+                    val = reach + 1
+                    if val < ndp.get(q, inf):
+                        ndp[q] = val
+                    if val < best_new:
+                        best_new = val
+            if v in dp:
+                val = dp[v] + 1
+                if val < ndp.get(u, inf):
+                    ndp[u] = val
+                if val < best_new:
+                    best_new = val
+            dp = {p: c for p, c in ndp.items() if c <= best_new + 4}
+            best_prev = best_new
+        answers.append(f"Case #{len(answers) + 1}: {best_prev}")
     return "\n".join(answers) + "\n"
 
 
@@ -157,19 +195,21 @@ assert oracle(SAMPLE) == SAMPLE_OUT
 assert oracle("1\n5 0\n\n2\n1 5\n") == "Case #1: 2\n"
 assert oracle("1\n9 0\n\n2\n1 9\n") == "Case #1: 2\n"
 assert oracle("1\n5 2\n2 4\n\n3\n1 3 5\n") == "Case #1: 3\n"
+assert oracle("1\n500 0\n\n3\n140 142 140\n") == "Case #1: 7\n"
+assert oracle("1\n500 0\n\n4\n100 102 100 102\n") == "Case #1: 8\n"
+assert oracle("1\n500 0\n\n5\n140 160 138 160 138\n") == "Case #1: 11\n"
 checker = random.Random(20268000)
-for _ in range(400):
-    channel_count = checker.randint(2, 8)
-    banned_count = checker.randint(0, channel_count - 1)
-    banned = checker.sample(range(1, channel_count + 1), banned_count)
-    allowed = [channel for channel in range(1, channel_count + 1)
-               if channel not in banned]
-    target_count = checker.randint(1, min(4, len(allowed) + 1))
+for _ in range(120):
+    channel_count = checker.randint(2, 120)
+    allowed_count = checker.randint(2, min(14, channel_count))
+    allowed = sorted(checker.sample(range(1, channel_count + 1), allowed_count))
+    allowed_set = set(allowed)
+    banned = [channel for channel in range(1, channel_count + 1)
+              if channel not in allowed_set]
+    target_count = checker.randint(1, 5)
     targets = [checker.choice(allowed)]
     for _ in range(target_count - 1):
         choices = [channel for channel in allowed if channel != targets[-1]]
-        if not choices:
-            break
         targets.append(checker.choice(choices))
     block = (f"1\n{channel_count} {len(banned)}\n"
              + (" ".join(map(str, banned)) if banned else "") + "\n"
@@ -365,8 +405,10 @@ suite.skip("18_precision",
            "All costs and channel numbers are exact integers, so the statement has no floating-point or rounding edge.")
 suite.skip("19_collision",
            "The program indexes arrays by channel number and rank; it uses no hash container whose keys could collide.")
-suite.skip("20_heuristic_trap",
-           "Each gap is evaluated with the exact shortest-path cost and the previous-button alternative; there is no greedy choice.")
+suite.add("20_heuristic_trap", "walk_changes_previous",
+          format_many([(500, [], [140, 142, 140]),
+                       (500, [], [100, 102, 100, 102]),
+                       (500, [], [140, 160, 138, 160, 138])]))
 
 report = suite.write()
 print(f"{report['case_count']} cases across "

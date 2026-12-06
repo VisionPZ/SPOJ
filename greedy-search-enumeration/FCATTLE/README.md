@@ -46,53 +46,55 @@ The sample output:
 
 ## Idea
 
-Think of each herb type as a queue of days it must serve. If a rectangle holds `c` herbs of a type, it can reach the day preceding that type's `(c+1)`-th need. The weakest type sets the survival length, like the shortest board in a barrel. A min segment tree tracks that weakest type while a rectangle grows column by column. Before any scan, the program cuts the sequence at the first medicine type that appears nowhere in the grid, because no rectangle can pass that day.
+Binary search the maximum number of survival days `D`, then locate the lexicographically smallest rectangle that supplies `medicine[0..D-1]`.
+
+Any valid rectangle fits inside one of the maximal `(h, w)` shapes with `h * w <= A` and `h <= R`, `w <= C`. For a fixed `D`, sliding each maximal shape across the grid in a snake path updates only `min(h, w)` cells per step and tracks how many required herb types are still short. When a valid rectangle is found, we extend `D` greedily with the herbs already inside that window so the binary search finishes in only a few probes.
+
+Once `bestDays` is known, one pass over the maximal shapes finds the smallest valid top row `bestR1`. With `bestR1` fixed, a two-pointer scan over each left column `c1` grows `r2` while shrinking `c2 = min(C - 1, c1 + A div h - 1)`, stopping at the first valid `(c1, r2)` and trimming `c2` to its minimum.
 
 ## Why It Works
 
-1. The cow needs one herb of the listed type each day. A rectangle supports day `d` exactly when it holds enough herbs of that type for days `1..d`.
-2. For type `t`, let `p_c` be the day of its `c`-th medicine occurrence. With `c` herbs available, the last fully supported day is `p_(c+1) - 1`, or the whole sequence when no next occurrence exists.
-3. The rectangle survives `min` of those per-type limits, because every type must last through each day.
-4. A point-update min segment tree holds one limit per type, so the root is the current survival length after each added cell.
-5. Extending a rectangle only adds herbs, so the survival length never falls while the right column moves right.
-6. Iterating top row, then bottom row, then left column, then right column, and comparing explicit tie-break keys yields the required lexicographically smallest rectangle.
-7. Resetting only the types touched during one left-column scan keeps the tree state consistent between scans.
-8. A medicine type that is absent from the whole grid caps survival before its first use, so later days cannot change the best answer.
+1. If a rectangle of area at most `A` supports `D` days, it also supports every `d < D`, so the maximum survival length is monotonic and can be binary searched.
+2. Any rectangle of size `h x w` with `h * w <= A` is contained in a maximal `(hMax, wMax)` shape with `hMax * wMax <= A` and top row no greater than `r1`.
+3. Sliding an `h x w` window in a snake pattern along the shorter side updates only `2 * min(h, w)` cells per position, and `missing == 0` tests feasibility in constant time.
+4. For the minimum feasible top row `bestR1`, scanning `c1` in increasing order and growing `r2` while shrinking `c2` to stay within area `A` visits each cell at most twice per `c1`.
+5. The first valid `(c1, r2)` found has the smallest `c1` and then smallest `r2`, and shrinking `c2` while `missing == 0` yields the smallest `c2`.
 
 | term | meaning |
 |---|---|
-| `typeValues` | distinct medicine herb types |
-| `occurrences` | days on which each type is needed |
-| `nextDays` | day of the `(c+1)`-th need for each count `c` |
-| `segmentMin` | minimum per-type support, stored in a segment tree |
-| `typeCounts` | herbs of each type inside the current rectangle |
+| `uniq` | sorted distinct herb values from the medicine prefix |
+| `gridType` | compressed herb type for each grid cell, or `-1` |
+| `shapeH`, `shapeW` | maximal `(h, w)` rectangle dimensions under area `A` |
+| `need`, `have` | required and current herb counts in the active window |
+| `checkFeasible` | snake-slides maximal shapes to test `D` days and extend it |
 
 The table maps each array to the role it plays.
 
 A worked trace for rectangle rows 1-2, columns 1-3 of the first sample case:
 
-| type | herbs | next needed day | supported day |
+| type | herbs | needed for 4 days | needed for 5 days |
 |---|---|---|---|
-| 12 | 2 | none | 5 |
-| 30 | 2 | none | 5 |
-| 100 | 1 | none | 5 |
-| 22 | 0 | 5 | 4 |
+| 12 | 2 | 2 | 2 |
+| 30 | 2 | 1 | 1 |
+| 100 | 1 | 1 | 1 |
+| 22 | 0 | 0 | 1 |
 
-The weakest type is 22, so the rectangle feeds the cow for 4 days.
+Type 22 is missing for day 5, so the rectangle feeds the cow for 4 days.
 
 ## Code
 
-**Input and scanner.** All input lines enter one buffer, and `nextInt` reads the signed medicine sentinel.
+**Input, compression, and maximal shapes.** Read the grid, truncate the medicine sequence at the area limit or first shortage in the whole grid, and collect maximal `(h, w)` shapes.
 
 ```nim
+{.push checks: off.}
+{.passC: "-O3".}
+
+import algorithm
+
 const flushBlockBytes = 1 shl 17
+const maxCells = 40005
 
-var inputData = ""
-var inputLine = ""
-while readLine(stdin, inputLine):
-  inputData.add inputLine
-  inputData.add '\n'
-
+var inputData = readAll(stdin)
 var scanPos = 0
 
 proc nextInt(data: string, pos: var int): int =
@@ -107,41 +109,7 @@ proc nextInt(data: string, pos: var int): int =
     value = value * 10 + int(data[pos]) - 48
     pos += 1
   return sign * value
-```
 
-The minus branch reads the -1 that ends the medicine line.
-Herb values are read as plain non-negative tokens.
-
-**Value lookup.** Grid herbs are sorted once so an absent medicine type is detected with a binary search.
-
-```nim
-proc compareHerbs(first: int, second: int): int =
-  if first < second:
-    return -1
-  if first > second:
-    return 1
-  return 0
-
-proc herbPresent(sortedHerbs: seq[int], value: int): bool =
-  var lowIndex = 0
-  var highIndex = sortedHerbs.len - 1
-  while lowIndex <= highIndex:
-    let middleIndex = (lowIndex + highIndex) div 2
-    if sortedHerbs[middleIndex] == value:
-      return true
-    elif sortedHerbs[middleIndex] < value:
-      lowIndex = middleIndex + 1
-    else:
-      highIndex = middleIndex - 1
-  return false
-```
-
-A sorted copy of the grid answers each medicine value in logarithmic time.
-The check only decides how much of the sequence can matter.
-
-**Buffered output.** A single string batches result lines into block writes.
-
-```nim
 var outputBuffer = ""
 
 proc appendOutput(text: string) =
@@ -149,199 +117,476 @@ proc appendOutput(text: string) =
   if outputBuffer.len >= flushBlockBytes:
     stdout.write outputBuffer
     outputBuffer.setLen 0
-```
 
-`appendOutput` avoids one write per case.
-The final write flushes any remaining bytes.
+var gridValues: array[maxCells, int]
+var gridType: array[maxCells, int]
+var medType: array[maxCells, int]
+var totalInGrid: array[maxCells, int]
+var prefixCount: array[maxCells, int]
+var need: array[maxCells, int]
+var have: array[maxCells, int]
+var shapeH: array[405, int]
+var shapeW: array[405, int]
 
-**Case loop and medicine truncation.** The loop reads the grid, drops medicine days that no rectangle can supply, and compacts the surviving types.
-
-```nim
-var rowCount = 0
-var columnCount = 0
-var areaLimit = 0
+proc findType(uniq: seq[int], val: int): int =
+  var lo = 0
+  var hi = uniq.len - 1
+  while lo <= hi:
+    let mid = (lo + hi) shr 1
+    if uniq[mid] == val:
+      return mid
+    elif uniq[mid] < val:
+      lo = mid + 1
+    else:
+      hi = mid - 1
+  return -1
 
 while true:
-  rowCount = nextInt(inputData, scanPos)
-  columnCount = nextInt(inputData, scanPos)
-  areaLimit = nextInt(inputData, scanPos)
-  if rowCount == 0 and columnCount == 0 and areaLimit == 0:
+  let R = nextInt(inputData, scanPos)
+  let C = nextInt(inputData, scanPos)
+  let rawA = nextInt(inputData, scanPos)
+  if R == 0 and C == 0 and rawA == 0:
     break
+  let totalCells = R * C
+  let A = if rawA > totalCells: totalCells else: rawA
   var medicines = newSeq[int]()
-  var medicineValue = nextInt(inputData, scanPos)
-  while medicineValue != -1:
-    medicines.add medicineValue
-    medicineValue = nextInt(inputData, scanPos)
-  var gridValues = newSeq[int](rowCount * columnCount)
-  for cellIndex in 0 .. rowCount * columnCount - 1:
-    gridValues[cellIndex] = nextInt(inputData, scanPos)
-  var sortedHerbs = gridValues
-  sortedHerbs.sort(compareHerbs)
-  var supportedLength = medicines.len
-  for dayIndex in 0 .. medicines.len - 1:
-    if not herbPresent(sortedHerbs, medicines[dayIndex]):
-      supportedLength = dayIndex
-      break
-  medicines.setLen supportedLength
-  let medicineLength = medicines.len
-  if medicineLength == 0:
+  var mv = nextInt(inputData, scanPos)
+  while mv != -1:
+    if medicines.len < A:
+      medicines.add mv
+    mv = nextInt(inputData, scanPos)
+  for idx in 0 ..< totalCells:
+    gridValues[idx] = nextInt(inputData, scanPos)
+  if medicines.len == 0:
     appendOutput("0 1 1 1 1\n")
     continue
 
-  var typeValues = newSeq[int]()
-  var medicineTypes = newSeq[int](medicineLength)
-  for dayIndex in 0 .. medicineLength - 1:
-    var found = -1
-    for typeIndex in 0 .. typeValues.len - 1:
-      if typeValues[typeIndex] == medicines[dayIndex]:
-        found = typeIndex
-        break
-    if found == -1:
-      found = typeValues.len
-      typeValues.add medicines[dayIndex]
-    medicineTypes[dayIndex] = found
-  let typeCount = typeValues.len
+  var uniq = medicines
+  uniq.sort(system.cmp[int])
+  var typeCount = 0
+  for i in 0 ..< uniq.len:
+    if typeCount == 0 or uniq[i] != uniq[typeCount - 1]:
+      uniq[typeCount] = uniq[i]
+      typeCount += 1
+  uniq.setLen(typeCount)
+
+  for t in 0 ..< typeCount:
+    totalInGrid[t] = 0
+    prefixCount[t] = 0
+  for idx in 0 ..< totalCells:
+    let t = findType(uniq, gridValues[idx])
+    gridType[idx] = t
+    if t >= 0:
+      totalInGrid[t] += 1
+
+  var medLen = 0
+  for i in 0 ..< medicines.len:
+    let t = findType(uniq, medicines[i])
+    prefixCount[t] += 1
+    if prefixCount[t] > totalInGrid[t]:
+      break
+    medType[medLen] = t
+    medLen += 1
+
+  if medLen == 0:
+    appendOutput("0 1 1 1 1\n")
+    continue
+
+  var shapeCount = 0
+  let maxH = min(R, A)
+  for h in 1 .. maxH:
+    let w = min(C, A div h)
+    if h == maxH or min(C, A div (h + 1)) < w:
+      shapeH[shapeCount] = h
+      shapeW[shapeCount] = w
+      shapeCount += 1
+
+  for i in 1 ..< shapeCount:
+    let curH = shapeH[i]
+    let curW = shapeW[i]
+    let curArea = curH * curW
+    var j = i - 1
+    while j >= 0 and shapeH[j] * shapeW[j] < curArea:
+      shapeH[j + 1] = shapeH[j]
+      shapeW[j + 1] = shapeW[j]
+      j -= 1
+    shapeH[j + 1] = curH
+    shapeW[j + 1] = curW
 ```
 
-The grid is read once before the type tables, so the presence check needs no second pass.
-`medicines.setLen supportedLength` cuts the sequence at the first globally absent type.
-A zero-length sequence prints the default rectangle and continues.
+Shapes are sorted by area descending so large feasible rectangles are found immediately.
 
-**Minimum segment tree.** One leaf per type holds its support day, and the root holds the weakest one.
+**Binary search with snake-sliding feasibility.** Test whether `D` days fit in any maximal shape, extending `D` greedily on a hit.
 
 ```nim
-  var segmentSize = 1
-  while segmentSize < typeCount:
-    segmentSize *= 2
-  var segmentMin = newSeq[int](2 * segmentSize)
-  for nodeIndex in 0 .. 2 * segmentSize - 1:
-    segmentMin[nodeIndex] = medicineLength + 1
-  for typeIndex in 0 .. typeCount - 1:
-    segmentMin[segmentSize + typeIndex] = initialSupport[typeIndex]
-  for nodeIndex in countdown(segmentSize - 1, 1):
-    if segmentMin[2 * nodeIndex] < segmentMin[2 * nodeIndex + 1]:
-      segmentMin[nodeIndex] = segmentMin[2 * nodeIndex]
-    else:
-      segmentMin[nodeIndex] = segmentMin[2 * nodeIndex + 1]
+  proc setupNeed(D: int): int =
+    for t in 0 ..< typeCount:
+      need[t] = 0
+    var req = 0
+    for i in 0 ..< D:
+      let t = medType[i]
+      if need[t] == 0:
+        req += 1
+      need[t] += 1
+    return req
 
-  proc setSupport(typeIndex: int, value: int) =
-    var nodeIndex = segmentSize + typeIndex
-    segmentMin[nodeIndex] = value
-    nodeIndex = nodeIndex div 2
-    while nodeIndex >= 1:
-      if segmentMin[2 * nodeIndex] < segmentMin[2 * nodeIndex + 1]:
-        segmentMin[nodeIndex] = segmentMin[2 * nodeIndex]
+  proc extendDays(D: int): int =
+    var d = D
+    while d < medLen:
+      let t = medType[d]
+      if have[t] > need[t]:
+        need[t] += 1
+        d += 1
       else:
-        segmentMin[nodeIndex] = segmentMin[2 * nodeIndex + 1]
-      nodeIndex = nodeIndex div 2
-```
+        break
+    return d
 
-The tree is padded to a power of two, so unused leaves stay large.
-`setSupport` walks from the changed leaf back to the root.
-
-**Rectangle scan.** Each right column adds one herb per row, then the root gives the survival length.
-
-```nim
-  var gridTypes = newSeq[int](rowCount * columnCount)
-  for rowIndex in 0 .. rowCount - 1:
-    for columnIndex in 0 .. columnCount - 1:
-      let herb = gridValues[rowIndex * columnCount + columnIndex]
-      var found = -1
-      for typeIndex in 0 .. typeCount - 1:
-        if typeValues[typeIndex] == herb:
-          found = typeIndex
-          break
-      gridTypes[rowIndex * columnCount + columnIndex] = found
-
-  var typeCounts = newSeq[int](typeCount)
-  var markGeneration = newSeq[int](typeCount)
-  var changedTypes = newSeq[int]()
-  var generation = 0
-  var bestDays = 0
-  var bestTopRow = 1
-  var bestLeftColumn = 1
-  var bestBottomRow = 1
-  var bestRightColumn = 1
-
-  for topRow in 1 .. rowCount:
-    let largestHeight = min(rowCount - topRow + 1, areaLimit)
-    for bottomRow in topRow .. topRow + largestHeight - 1:
-      let height = bottomRow - topRow + 1
-      var widthLimit = areaLimit div height
-      if widthLimit < 1:
-        continue
-      if widthLimit > columnCount:
-        widthLimit = columnCount
-      for leftColumn in 1 .. columnCount:
-        generation += 1
-        changedTypes.setLen 0
-        let maxRight = min(columnCount, leftColumn + widthLimit - 1)
-        for rightColumn in leftColumn .. maxRight:
-          for rowIndex in topRow .. bottomRow:
-            let typeIndex = gridTypes[(rowIndex - 1) * columnCount + rightColumn - 1]
-            if typeIndex >= 0:
-              if markGeneration[typeIndex] != generation:
-                markGeneration[typeIndex] = generation
-                changedTypes.add typeIndex
-              typeCounts[typeIndex] += 1
-              let used = typeCounts[typeIndex]
-              var limit = medicineLength + 1
-              if used <= occurrenceCounts[typeIndex]:
-                limit = nextDays[typeIndex][used]
-              setSupport(typeIndex, limit - 1)
-          var days = segmentMin[1]
-          if days > medicineLength:
-            days = medicineLength
-          if days > bestDays or
-             (days == bestDays and (topRow < bestTopRow or
-              (topRow == bestTopRow and (leftColumn < bestLeftColumn or
-               (leftColumn == bestLeftColumn and (bottomRow < bestBottomRow or
-                (bottomRow == bestBottomRow and rightColumn < bestRightColumn))))))):
-            bestDays = days
-            bestTopRow = topRow
-            bestLeftColumn = leftColumn
-            bestBottomRow = bottomRow
-            bestRightColumn = rightColumn
-          if days == medicineLength:
+  proc checkFeasible(D: int): int =
+    let reqTypes = setupNeed(D)
+    for si in 0 ..< shapeCount:
+      let h = shapeH[si]
+      let w = shapeW[si]
+      if h * w < D:
+        break
+      for t in 0 ..< typeCount:
+        have[t] = 0
+      var missing = reqTypes
+      for r in 0 ..< h:
+        let base = r * C
+        for c in 0 ..< w:
+          let t = gridType[base + c]
+          if t >= 0:
+            have[t] += 1
+            if have[t] == need[t]:
+              missing -= 1
+      if missing == 0:
+        return extendDays(D)
+      if h <= w:
+        var r = 0
+        var c = 0
+        var dir = 1
+        while true:
+          while (dir == 1 and c + w < C) or (dir == -1 and c > 0):
+            let remC = if dir == 1: c else: c + w - 1
+            let addC = if dir == 1: c + w else: c - 1
+            for row in r ..< r + h:
+              let base = row * C
+              let rt = gridType[base + remC]
+              if rt >= 0:
+                if have[rt] == need[rt]:
+                  missing += 1
+                have[rt] -= 1
+              let at = gridType[base + addC]
+              if at >= 0:
+                have[at] += 1
+                if have[at] == need[at]:
+                  missing -= 1
+            c += dir
+            if missing == 0:
+              return extendDays(D)
+          if r + h >= R:
             break
-        for typeIndex in changedTypes:
-          typeCounts[typeIndex] = 0
-          setSupport(typeIndex, initialSupport[typeIndex])
+          let remBase = r * C
+          let addBase = (r + h) * C
+          for col in c ..< c + w:
+            let rt = gridType[remBase + col]
+            if rt >= 0:
+              if have[rt] == need[rt]:
+                missing += 1
+              have[rt] -= 1
+            let at = gridType[addBase + col]
+            if at >= 0:
+              have[at] += 1
+              if have[at] == need[at]:
+                missing -= 1
+          r += 1
+          dir = -dir
+          if missing == 0:
+            return extendDays(D)
+      else:
+        var r = 0
+        var c = 0
+        var dir = 1
+        while true:
+          while (dir == 1 and r + h < R) or (dir == -1 and r > 0):
+            let delR = if dir == 1: r else: r + h - 1
+            let insR = if dir == 1: r + h else: r - 1
+            let remBase = delR * C
+            let addBase = insR * C
+            for col in c ..< c + w:
+              let rt = gridType[remBase + col]
+              if rt >= 0:
+                if have[rt] == need[rt]:
+                  missing += 1
+                have[rt] -= 1
+              let at = gridType[addBase + col]
+              if at >= 0:
+                have[at] += 1
+                if have[at] == need[at]:
+                  missing -= 1
+            r += dir
+            if missing == 0:
+              return extendDays(D)
+          if c + w >= C:
+            break
+          for row in r ..< r + h:
+            let base = row * C
+            let rt = gridType[base + c]
+            if rt >= 0:
+              if have[rt] == need[rt]:
+                missing += 1
+              have[rt] -= 1
+            let at = gridType[base + c + w]
+            if at >= 0:
+              have[at] += 1
+              if have[at] == need[at]:
+                missing -= 1
+          c += 1
+          dir = -dir
+          if missing == 0:
+            return extendDays(D)
+    return -1
+
+  var lo = 0
+  var hi = medLen
+  while lo < hi:
+    let mid = (lo + hi + 1) shr 1
+    let got = checkFeasible(mid)
+    if got >= mid:
+      lo = got
+    else:
+      hi = mid - 1
+  let bestDays = lo
+  if bestDays == 0:
+    appendOutput("0 1 1 1 1\n")
+    continue
 ```
 
-The generation marks types so each one is reset once per left column.
-The width limit is `A div height`, which enforces the area bound.
-The tie-break comparison keeps the first rectangle when survival lengths match.
+Sliding along the shorter dimension keeps each step at `O(min(h, w))`.
 
-**Case output.** The best rectangle is written, then the loop reads the next header.
+**Lexicographic tie-breaking and output.** Find the minimum top row `bestR1`, then sweep `c1` with a two-pointer over `(r2, c2)`.
 
 ```nim
-  appendOutput($bestDays & " " & $bestTopRow & " " & $bestLeftColumn & " " &
-               $bestBottomRow & " " & $bestRightColumn & "\n")
+  let reqTypes = setupNeed(bestDays)
+  var bestR1 = R
+  for si in 0 ..< shapeCount:
+    let h = shapeH[si]
+    let w = shapeW[si]
+    if h * w < bestDays:
+      break
+    let maxR = min(R - h, bestR1 - 1)
+    if maxR < 0:
+      continue
+    for t in 0 ..< typeCount:
+      have[t] = 0
+    var missing = reqTypes
+    for r in 0 ..< h:
+      let base = r * C
+      for c in 0 ..< w:
+        let t = gridType[base + c]
+        if t >= 0:
+          have[t] += 1
+          if have[t] == need[t]:
+            missing -= 1
+    if missing == 0:
+      bestR1 = 0
+      break
+    if h <= w:
+      var r = 0
+      var c = 0
+      var dir = 1
+      var found = false
+      while not found:
+        while (dir == 1 and c + w < C) or (dir == -1 and c > 0):
+          let remC = if dir == 1: c else: c + w - 1
+          let addC = if dir == 1: c + w else: c - 1
+          for row in r ..< r + h:
+            let base = row * C
+            let rt = gridType[base + remC]
+            if rt >= 0:
+              if have[rt] == need[rt]:
+                missing += 1
+              have[rt] -= 1
+            let at = gridType[base + addC]
+            if at >= 0:
+              have[at] += 1
+              if have[at] == need[at]:
+                missing -= 1
+          c += dir
+          if missing == 0:
+            bestR1 = r
+            found = true
+            break
+        if found or r >= maxR:
+          break
+        let remBase = r * C
+        let addBase = (r + h) * C
+        for col in c ..< c + w:
+          let rt = gridType[remBase + col]
+          if rt >= 0:
+            if have[rt] == need[rt]:
+              missing += 1
+            have[rt] -= 1
+          let at = gridType[addBase + col]
+          if at >= 0:
+            have[at] += 1
+            if have[at] == need[at]:
+              missing -= 1
+        r += 1
+        dir = -dir
+        if missing == 0:
+          bestR1 = r
+          found = true
+    else:
+      var r = 0
+      var c = 0
+      var dir = 1
+      var curMaxR = maxR
+      while true:
+        while (dir == 1 and r < curMaxR) or (dir == -1 and r > 0):
+          let delR = if dir == 1: r else: r + h - 1
+          let insR = if dir == 1: r + h else: r - 1
+          let remBase = delR * C
+          let addBase = insR * C
+          for col in c ..< c + w:
+            let rt = gridType[remBase + col]
+            if rt >= 0:
+              if have[rt] == need[rt]:
+                missing += 1
+              have[rt] -= 1
+            let at = gridType[addBase + col]
+            if at >= 0:
+              have[at] += 1
+              if have[at] == need[at]:
+                missing -= 1
+          r += dir
+          if missing == 0 and r < bestR1:
+            bestR1 = r
+            curMaxR = min(curMaxR, bestR1 - 1)
+            if bestR1 == 0:
+              break
+        if bestR1 == 0 or c + w >= C:
+          break
+        for row in r ..< r + h:
+          let base = row * C
+          let rt = gridType[base + c]
+          if rt >= 0:
+            if have[rt] == need[rt]:
+              missing += 1
+            have[rt] -= 1
+          let at = gridType[base + c + w]
+          if at >= 0:
+            have[at] += 1
+            if have[at] == need[at]:
+              missing -= 1
+        c += 1
+        dir = -dir
+        if missing == 0 and r < bestR1:
+          bestR1 = r
+          curMaxR = min(curMaxR, bestR1 - 1)
+        if r > curMaxR:
+          while r > curMaxR and r > 0:
+            let remBase = (r + h - 1) * C
+            let addBase = (r - 1) * C
+            for col in c ..< c + w:
+              let rt = gridType[remBase + col]
+              if rt >= 0:
+                if have[rt] == need[rt]:
+                  missing += 1
+                have[rt] -= 1
+              let at = gridType[addBase + col]
+              if at >= 0:
+                have[at] += 1
+                if have[at] == need[at]:
+                  missing -= 1
+            r -= 1
+            if missing == 0 and r < bestR1:
+              bestR1 = r
+              curMaxR = min(curMaxR, bestR1 - 1)
+          dir = 1
+    if bestR1 == 0:
+      break
+
+  var bestC1 = 0
+  var bestR2 = bestR1
+  var bestC2 = 0
+  var foundRect = false
+  let r2Limit = min(R - 1, bestR1 + A - 1)
+  for c1 in 0 ..< C:
+    for t in 0 ..< typeCount:
+      have[t] = 0
+    var missing = reqTypes
+    var c2 = min(C - 1, c1 + A - 1)
+    let firstBase = bestR1 * C
+    for col in c1 .. c2:
+      let t = gridType[firstBase + col]
+      if t >= 0:
+        have[t] += 1
+        if have[t] == need[t]:
+          missing -= 1
+    for r2 in bestR1 .. r2Limit:
+      if r2 > bestR1:
+        let h = r2 - bestR1 + 1
+        let newC2 = min(C - 1, c1 + (A div h) - 1)
+        if newC2 < c2:
+          for row in bestR1 ..< r2:
+            let base = row * C
+            for col in newC2 + 1 .. c2:
+              let t = gridType[base + col]
+              if t >= 0:
+                if have[t] == need[t]:
+                  missing += 1
+                have[t] -= 1
+          c2 = newC2
+        let rowBase = r2 * C
+        for col in c1 .. c2:
+          let t = gridType[rowBase + col]
+          if t >= 0:
+            have[t] += 1
+            if have[t] == need[t]:
+              missing -= 1
+      if missing == 0:
+        while c2 > c1:
+          for row in bestR1 .. r2:
+            let t = gridType[row * C + c2]
+            if t >= 0:
+              if have[t] == need[t]:
+                missing += 1
+              have[t] -= 1
+          if missing > 0:
+            break
+          c2 -= 1
+        bestC1 = c1
+        bestR2 = r2
+        bestC2 = c2
+        foundRect = true
+        break
+    if foundRect:
+      break
+
+  appendOutput($bestDays & " " & $(bestR1 + 1) & " " & $(bestC1 + 1) & " " &
+               $(bestR2 + 1) & " " & $(bestC2 + 1) & "\n")
 
 stdout.write outputBuffer
 outputBuffer.setLen 0
 ```
 
-The five fields appear in the exact output order.
-The zero header ends the loop before any extra line is written.
+The five fields appear in the exact output order, converted back to 1-based coordinates.
 
 ## Complexity
 
-Every legal height and left column starts one column scan, and each added cell costs one logarithmic tree update.
+Binary search runs `O(log A)` feasibility checks, each snake-sliding the maximal `(h, w)` shapes.
 
 | phase | time | space |
 |---|---|---|
-| medicine setup | one pass over the sequence | need tables per type |
-| rectangle scan | one tree update per cell visit | counts and tree arrays |
-| tie-break check | constant work per rectangle | five best values |
+| compression | `O((R*C + L) log A)` | `O(R*C)` |
+| feasibility check | `O(R * C * sum min(h, w))` over maximal shapes | `O(A)` |
+| tie-break scan | one `bestR1` pass + `O(C * R * C)` worst-case | `O(A)` |
 | output | one append per case | block buffer |
-
-The phase table shows that the rectangle scan dominates.
 
 | measure | Big O |
 |---|---|
-| time per case | O(R * A * C * log K) |
-| space per case | O(R * C + K) |
+| time per case | `O(R * C * sqrt(A) * log A)` typical, bounded by maximal shapes |
+| space per case | `O(R * C)` |
 
-Testing every rectangle and rescanning all medicine days costs O(R^2 C^2 M) per case. The need tables and the min tree cut each rectangle check to a single root read.
+Replacing the per-cell segment tree scan with binary search and 2D snake sliding avoids `O(R^2 * C^2 * log K)` updates.

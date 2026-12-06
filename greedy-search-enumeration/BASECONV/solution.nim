@@ -9,117 +9,117 @@ const flushBlockBytes = 1 shl 20
 
 {.emit: """
 enum { BC_MAX = 4810 };
-static unsigned long long bc_un[BC_MAX + 2];
-static unsigned long long bc_vn[BC_MAX + 2];
+static NU64 bc_un[BC_MAX + 2];
+static NU64 bc_vn[BC_MAX + 2];
 
-static void bc_mul_add(unsigned long long *limbs, long long length, unsigned long long multiplier, unsigned long long addend, long long *outLength) {
+static void bc_mul_add(NU64 *limbs, NI64 length, NU64 multiplier, NU64 addend, NI64 *outLength) {
   unsigned __int128 carry = addend;
-  for (long long i = 0; i < length; i++) {
+  for (NI64 i = 0; i < length; i++) {
     unsigned __int128 cur = (unsigned __int128)limbs[i] * multiplier + carry;
-    limbs[i] = (unsigned long long)cur;
+    limbs[i] = (NU64)cur;
     carry = cur >> 64;
   }
-  long long len = length;
-  while (carry) { limbs[len++] = (unsigned long long)carry; carry >>= 64; }
+  NI64 len = length;
+  while (carry) { limbs[len++] = (NU64)carry; carry >>= 64; }
   *outLength = len;
 }
 
-static void bc_multiply(const unsigned long long *a, long long an, const unsigned long long *b, long long bn, unsigned long long *out) {
-  for (long long i = 0; i < an + bn; i++) out[i] = 0;
-  for (long long i = 0; i < an; i++) {
-    unsigned long long ai = a[i];
+static void bc_multiply(const NU64 *a, NI64 an, const NU64 *b, NI64 bn, NU64 *out) {
+  for (NI64 i = 0; i < an + bn; i++) out[i] = 0;
+  for (NI64 i = 0; i < an; i++) {
+    NU64 ai = a[i];
     if (!ai) continue;
     unsigned __int128 carry = 0;
-    for (long long j = 0; j < bn; j++) {
+    for (NI64 j = 0; j < bn; j++) {
       unsigned __int128 cur = (unsigned __int128)ai * b[j] + out[i + j] + carry;
-      out[i + j] = (unsigned long long)cur;
+      out[i + j] = (NU64)cur;
       carry = cur >> 64;
     }
-    out[i + bn] = (unsigned long long)carry;
+    out[i + bn] = (NU64)carry;
   }
 }
 
-static unsigned long long bc_div_small(unsigned long long *limbs, long long length, unsigned long long divisor) {
+static NU64 bc_div_small(NU64 *limbs, NI64 length, NU64 divisor) {
   unsigned __int128 rem = 0;
-  for (long long i = length - 1; i >= 0; i--) {
+  for (NI64 i = length - 1; i >= 0; i--) {
     unsigned __int128 cur = (rem << 64) | limbs[i];
-    limbs[i] = (unsigned long long)(cur / divisor);
+    limbs[i] = (NU64)(cur / divisor);
     rem = cur % divisor;
   }
-  return (unsigned long long)rem;
+  return (NU64)rem;
 }
 
-static void bc_div_mod(const unsigned long long *u, long long n, const unsigned long long *v, long long m, unsigned long long *quotient, unsigned long long *remainder) {
-  for (long long i = 0; i <= n; i++) bc_un[i] = 0;
+static void bc_div_mod(const NU64 *u, NI64 n, const NU64 *v, NI64 m, NU64 *quotient, NU64 *remainder) {
+  for (NI64 i = 0; i <= n; i++) bc_un[i] = 0;
   if (m == 1) {
-    unsigned long long d = v[0];
+    NU64 d = v[0];
     unsigned __int128 rem = 0;
-    for (long long i = n - 1; i >= 0; i--) {
+    for (NI64 i = n - 1; i >= 0; i--) {
       unsigned __int128 cur = (rem << 64) | u[i];
-      quotient[i] = (unsigned long long)(cur / d);
+      quotient[i] = (NU64)(cur / d);
       rem = cur % d;
     }
-    remainder[0] = (unsigned long long)rem;
+    remainder[0] = (NU64)rem;
     return;
   }
-  int shift = __builtin_clzll(v[m - 1]);
+  int shift = __builtin_clzll((unsigned long long)v[m - 1]);
   if (shift) {
-    for (long long i = 0; i < m; i++) bc_vn[i] = (v[i] << shift) | (i > 0 ? (v[i - 1] >> (64 - shift)) : 0);
+    for (NI64 i = 0; i < m; i++) bc_vn[i] = (v[i] << shift) | (i > 0 ? (v[i - 1] >> (64 - shift)) : 0);
     bc_un[0] = u[0] << shift;
-    for (long long i = 1; i < n; i++) bc_un[i] = (u[i] << shift) | (u[i - 1] >> (64 - shift));
+    for (NI64 i = 1; i < n; i++) bc_un[i] = (u[i] << shift) | (u[i - 1] >> (64 - shift));
     bc_un[n] = u[n - 1] >> (64 - shift);
   } else {
-    for (long long i = 0; i < m; i++) bc_vn[i] = v[i];
-    for (long long i = 0; i < n; i++) bc_un[i] = u[i];
+    for (NI64 i = 0; i < m; i++) bc_vn[i] = v[i];
+    for (NI64 i = 0; i < n; i++) bc_un[i] = u[i];
     bc_un[n] = 0;
   }
-  unsigned long long topDigit = bc_vn[m - 1];
-  unsigned long long secondDigit = bc_vn[m - 2];
-  for (long long j = n - m; j >= 0; j--) {
+  NU64 topDigit = bc_vn[m - 1];
+  NU64 secondDigit = bc_vn[m - 2];
+  for (NI64 j = n - m; j >= 0; j--) {
     unsigned __int128 numer = ((unsigned __int128)bc_un[j + m] << 64) | bc_un[j + m - 1];
-    unsigned long long qhat = (unsigned long long)(numer / topDigit);
-    unsigned long long rhat = (unsigned long long)(numer % topDigit);
+    NU64 qhat = (NU64)(numer / topDigit);
+    NU64 rhat = (NU64)(numer % topDigit);
     while ((unsigned __int128)qhat * secondDigit > ((unsigned __int128)rhat << 64) + bc_un[j + m - 2]) {
       qhat--;
-      unsigned long long prev = rhat;
+      NU64 prev = rhat;
       rhat += topDigit;
       if (rhat < prev) break;
     }
-    unsigned long long borrow = 0;
-    unsigned long long carry = 0;
-    for (long long i = 0; i < m; i++) {
+    NU64 borrow = 0;
+    NU64 carry = 0;
+    for (NI64 i = 0; i < m; i++) {
       unsigned __int128 p = (unsigned __int128)qhat * bc_vn[i] + carry;
-      carry = (unsigned long long)(p >> 64);
-      unsigned long long plow = (unsigned long long)p;
-      unsigned long long cur = bc_un[j + i] - plow;
-      unsigned long long b = (bc_un[j + i] < plow) ? 1 : 0;
-      unsigned long long cur2 = cur - borrow;
-      unsigned long long b2 = (cur < borrow) ? 1 : 0;
+      carry = (NU64)(p >> 64);
+      NU64 plow = (NU64)p;
+      NU64 cur = bc_un[j + i] - plow;
+      NU64 b = (bc_un[j + i] < plow) ? 1 : 0;
+      NU64 cur2 = cur - borrow;
+      NU64 b2 = (cur < borrow) ? 1 : 0;
       bc_un[j + i] = cur2;
       borrow = b + b2;
     }
-    unsigned long long top = bc_un[j + m];
-    unsigned long long t1 = top - carry;
-    unsigned long long b1 = (top < carry) ? 1 : 0;
-    unsigned long long t2 = t1 - borrow;
-    unsigned long long b2 = (t1 < borrow) ? 1 : 0;
+    NU64 top = bc_un[j + m];
+    NU64 t1 = top - carry;
+    NU64 b1 = (top < carry) ? 1 : 0;
+    NU64 t2 = t1 - borrow;
+    NU64 b2 = (t1 < borrow) ? 1 : 0;
     bc_un[j + m] = t2;
     quotient[j] = qhat;
     if (b1 + b2) {
       quotient[j]--;
       unsigned __int128 addCarry = 0;
-      for (long long i = 0; i < m; i++) {
+      for (NI64 i = 0; i < m; i++) {
         unsigned __int128 sum = (unsigned __int128)bc_un[j + i] + bc_vn[i] + addCarry;
-        bc_un[j + i] = (unsigned long long)sum;
+        bc_un[j + i] = (NU64)sum;
         addCarry = sum >> 64;
       }
-      bc_un[j + m] = (unsigned long long)((unsigned __int128)bc_un[j + m] + addCarry);
+      bc_un[j + m] = (NU64)((unsigned __int128)bc_un[j + m] + addCarry);
     }
   }
   if (shift) {
-    for (long long i = 0; i < m; i++) remainder[i] = (bc_un[i] >> shift) | (bc_un[i + 1] << (64 - shift));
+    for (NI64 i = 0; i < m; i++) remainder[i] = (bc_un[i] >> shift) | (bc_un[i + 1] << (64 - shift));
   } else {
-    for (long long i = 0; i < m; i++) remainder[i] = bc_un[i];
+    for (NI64 i = 0; i < m; i++) remainder[i] = bc_un[i];
   }
 }
 """.}

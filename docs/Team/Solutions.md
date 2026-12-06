@@ -6,7 +6,7 @@ Refresh after every batch or gate run: `python3 .spoj/solutions_status.py`. Manu
 
 Related: [Board](Board.md) · [Plan](Plan.md) · [Archive](Archive.md) · [Project](Project.md) · [Research](Research.md)
 
-Snapshot: 2026-12-06 15:35 UTC · problems: 1518 · level 2: 158 · level 1: 74 · legacy: 1286
+Snapshot: 2026-12-06 20:24 UTC · problems: 1508 · level 2: 150 · level 1: 72 · legacy: 1286
 
 ## Legend
 
@@ -24,189 +24,182 @@ Snapshot: 2026-12-06 15:35 UTC · problems: 1518 · level 2: 158 · level 1: 74 
 
 | state | count |
 |---|---:|
-| READY-L2 | 154 |
+| READY-L2 | 146 |
 | LEGACY | 1276 |
-| DONE | 54 |
-| READY-L1 | 19 |
+| DONE | 56 |
+| READY-L1 | 15 |
 | BLOCKED | 15 |
 
 | final | count |
 |---|---:|
+| ACCEPTED | 2 |
 | BLOCKED | 15 |
 | DONE (recorded) | 54 |
-| READY TO SUBMIT | 154 |
+| READY TO SUBMIT | 146 |
 | SOLVED (recorded) | 99 |
-| UNVERIFIED | 1196 |
+| UNVERIFIED | 1192 |
 
 | category | total | level 2 | level 1 | legacy | blocked |
 |---|---:|---:|---:|---:|---:|
 | blocked | 9 | 0 | 0 | 9 | 9 |
-| data-structures | 78 | 1 | 3 | 74 | 0 |
+| data-structures | 77 | 0 | 3 | 74 | 0 |
 | dynamic-programming | 109 | 4 | 3 | 102 | 0 |
-| geometry-grids | 131 | 3 | 4 | 124 | 0 |
+| geometry-grids | 130 | 2 | 4 | 124 | 0 |
 | graphs-trees | 124 | 9 | 5 | 110 | 0 |
-| greedy-search-enumeration | 781 | 135 | 49 | 597 | 5 |
+| greedy-search-enumeration | 773 | 128 | 48 | 597 | 5 |
 | number-theory | 152 | 5 | 6 | 141 | 1 |
-| strings-text | 134 | 1 | 4 | 129 | 0 |
+| strings-text | 134 | 2 | 3 | 129 | 0 |
 
 ## Full table
 
 | code | category | lang | lvl | cases | seeds | local | gate | online | record | state | final | notes |
 |---|---|---|---:|---:|---:|---|---|---|---|---|---|---|
-| [ADABANKET](../../greedy-search-enumeration/ADABANKET/README.md) | greedy-search-enumeration | NIM | 2 | 118 | 32 | PASS | PASS | time limit exceeded | recheck | READY-L2 | READY TO SUBMIT |  |
-| [ADACROP](../../greedy-search-enumeration/ADACROP/README.md) | greedy-search-enumeration | NIM | 2 | 108 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [ADADIGIT](../../number-theory/ADADIGIT/README.md) | number-theory | NIM | 2 | 336 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [ADAFTBLL](../../graphs-trees/ADAFTBLL/README.md) | graphs-trees | NIM | 2 | 95 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [ADAFUROW](../../greedy-search-enumeration/ADAFUROW/README.md) | greedy-search-enumeration | NIM | 2 | 105 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [ADAHLIA](../../greedy-search-enumeration/ADAHLIA/README.md) | greedy-search-enumeration | NIM | 2 | 157 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [ADAKOHL](../../geometry-grids/ADAKOHL/README.md) | geometry-grids | NIM | 2 | 101 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [ADALEMON](../../greedy-search-enumeration/ADALEMON/README.md) | greedy-search-enumeration | NIM | 2 | 87 | 32 | PASS | PASS | wrong answer | todo | READY-L2 | READY TO SUBMIT |  |
-| [ADAQUBIC](../../dynamic-programming/ADAQUBIC/README.md) | dynamic-programming | NIM | 2 | 78 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [ADAROADS](../../greedy-search-enumeration/ADAROADS/README.md) | greedy-search-enumeration | NIM | 2 | 152 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [ADASQR](../../greedy-search-enumeration/ADASQR/README.md) | greedy-search-enumeration | NIM | 2 | 131 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [ADATOMEL](../../greedy-search-enumeration/ADATOMEL/README.md) | greedy-search-enumeration | NIM | 2 | 89 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [AFS3](../../geometry-grids/AFS3/README.md) | geometry-grids | NIM | 2 | 73 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [AHOCUR](../../greedy-search-enumeration/AHOCUR/README.md) | greedy-search-enumeration | NIM | 2 | 106 | 32 | PASS | PASS | wrong answer | todo | READY-L2 | READY TO SUBMIT |  |
-| [ALIEN3](../../greedy-search-enumeration/ALIEN3/README.md) | greedy-search-enumeration | NIM | 2 | 271 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [AR2015PC](../../greedy-search-enumeration/AR2015PC/README.md) | greedy-search-enumeration | NIM | 2 | 83 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [AR2015PF](../../greedy-search-enumeration/AR2015PF/README.md) | greedy-search-enumeration | NIM | 2 | 183 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [BASECONV](../../greedy-search-enumeration/BASECONV/README.md) | greedy-search-enumeration | NIM | 2 | 86 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [BEANGAME](../../dynamic-programming/BEANGAME/README.md) | dynamic-programming | NIM | 2 | 134 | 32 | PASS | PASS | wrong answer | todo | READY-L2 | READY TO SUBMIT |  |
-| [BGSHOOT](../../greedy-search-enumeration/BGSHOOT/README.md) | greedy-search-enumeration | NIM | 2 | 180 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [BLACJACK](../../greedy-search-enumeration/BLACJACK/README.md) | greedy-search-enumeration | NIM | 2 | 315 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [BLCATS](../../greedy-search-enumeration/BLCATS/README.md) | greedy-search-enumeration | NIM | 2 | 399 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [BNMT](../../greedy-search-enumeration/BNMT/README.md) | greedy-search-enumeration | NIM | 2 | 244 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [BNWNIM](../../greedy-search-enumeration/BNWNIM/README.md) | greedy-search-enumeration | NIM | 2 | 112 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [BOBALLS](../../greedy-search-enumeration/BOBALLS/README.md) | greedy-search-enumeration | NIM | 2 | 207 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [BORING](../../greedy-search-enumeration/BORING/README.md) | greedy-search-enumeration | NIM | 2 | 412 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [BORING2](../../greedy-search-enumeration/BORING2/README.md) | greedy-search-enumeration | NIM | 2 | 98 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [BUNNIES](../../greedy-search-enumeration/BUNNIES/README.md) | greedy-search-enumeration | NIM | 2 | 514 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [BYU15W_4](../../greedy-search-enumeration/BYU15W_4/README.md) | greedy-search-enumeration | NIM | 2 | 82 | 32 | PASS | PASS | wrong answer | todo | READY-L2 | READY TO SUBMIT |  |
-| [CADYDIST](../../greedy-search-enumeration/CADYDIST/README.md) | greedy-search-enumeration | NIM | 2 | 66 | 32 | PASS | PASS | time limit exceeded | recheck | READY-L2 | READY TO SUBMIT | fixed locally; level-2 gate current; resubmit to update online verdict |
-| [CAKE2](../../greedy-search-enumeration/CAKE2/README.md) | greedy-search-enumeration | NIM | 2 | 91 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [CARDFLIP](../../graphs-trees/CARDFLIP/README.md) | graphs-trees | NIM | 2 | 70 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [CCOST](../../greedy-search-enumeration/CCOST/README.md) | greedy-search-enumeration | NIM | 2 | 96 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [CEOI08A](../../greedy-search-enumeration/CEOI08A/README.md) | greedy-search-enumeration | NIM | 2 | 89 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [CERC07C](../../greedy-search-enumeration/CERC07C/README.md) | greedy-search-enumeration | NIM | 2 | 164 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [CERC07L](../../greedy-search-enumeration/CERC07L/README.md) | greedy-search-enumeration | NIM | 2 | 76 | 32 | PASS | PASS | wrong answer | todo | READY-L2 | READY TO SUBMIT |  |
-| [CERC07S](../../greedy-search-enumeration/CERC07S/README.md) | greedy-search-enumeration | NIM | 2 | 204 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [CERC07W](../../greedy-search-enumeration/CERC07W/README.md) | greedy-search-enumeration | NIM | 2 | 78 | 32 | PASS | PASS | wrong answer | todo | READY-L2 | READY TO SUBMIT |  |
+| [ADABANKET](../../greedy-search-enumeration/ADABANKET/README.md) | greedy-search-enumeration | NIM | 2 | 118 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [ADACROP](../../greedy-search-enumeration/ADACROP/README.md) | greedy-search-enumeration | NIM | 2 | 108 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [ADADIGIT](../../number-theory/ADADIGIT/README.md) | number-theory | NIM | 2 | 336 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [ADAFTBLL](../../graphs-trees/ADAFTBLL/README.md) | graphs-trees | NIM | 2 | 95 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [ADAFUROW](../../greedy-search-enumeration/ADAFUROW/README.md) | greedy-search-enumeration | NIM | 2 | 105 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [ADAHLIA](../../greedy-search-enumeration/ADAHLIA/README.md) | greedy-search-enumeration | CPP | 2 | 157 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [ADAKOHL](../../geometry-grids/ADAKOHL/README.md) | geometry-grids | NIM | 2 | 101 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [ADALEMON](../../greedy-search-enumeration/ADALEMON/README.md) | greedy-search-enumeration | NIM | 2 | 88 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [ADAQUBIC](../../dynamic-programming/ADAQUBIC/README.md) | dynamic-programming | CPP | 2 | 78 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [ADAROADS](../../greedy-search-enumeration/ADAROADS/README.md) | greedy-search-enumeration | NIM | 2 | 152 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [ADASQR](../../greedy-search-enumeration/ADASQR/README.md) | greedy-search-enumeration | NIM | 2 | 131 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [ADATOMEL](../../greedy-search-enumeration/ADATOMEL/README.md) | greedy-search-enumeration | CPP | 2 | 89 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [AFS3](../../geometry-grids/AFS3/README.md) | geometry-grids | CPP | 2 | 73 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [AHOCUR](../../greedy-search-enumeration/AHOCUR/README.md) | greedy-search-enumeration | NIM | 2 | 106 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [ALIEN3](../../greedy-search-enumeration/ALIEN3/README.md) | greedy-search-enumeration | NIM | 2 | 271 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [AR2015PC](../../greedy-search-enumeration/AR2015PC/README.md) | greedy-search-enumeration | NIM | 2 | 83 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [AR2015PF](../../greedy-search-enumeration/AR2015PF/README.md) | greedy-search-enumeration | NIM | 2 | 183 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [BASECONV](../../greedy-search-enumeration/BASECONV/README.md) | greedy-search-enumeration | NIM | 2 | 86 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [BEANGAME](../../dynamic-programming/BEANGAME/README.md) | dynamic-programming | NIM | 2 | 136 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [BGSHOOT](../../greedy-search-enumeration/BGSHOOT/README.md) | greedy-search-enumeration | NIM | 2 | 180 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [BLACJACK](../../greedy-search-enumeration/BLACJACK/README.md) | greedy-search-enumeration | NIM | 2 | 315 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [BLCATS](../../greedy-search-enumeration/BLCATS/README.md) | greedy-search-enumeration | NIM | 2 | 399 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [BNMT](../../greedy-search-enumeration/BNMT/README.md) | greedy-search-enumeration | CPP | 2 | 244 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [BNWNIM](../../greedy-search-enumeration/BNWNIM/README.md) | greedy-search-enumeration | NIM | 2 | 112 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [BOBALLS](../../greedy-search-enumeration/BOBALLS/README.md) | greedy-search-enumeration | NIM | 2 | 207 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [BORING](../../greedy-search-enumeration/BORING/README.md) | greedy-search-enumeration | NIM | 2 | 412 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [BORING2](../../greedy-search-enumeration/BORING2/README.md) | greedy-search-enumeration | NIM | 2 | 98 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [BUNNIES](../../greedy-search-enumeration/BUNNIES/README.md) | greedy-search-enumeration | NIM | 2 | 514 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [CADYDIST](../../greedy-search-enumeration/CADYDIST/README.md) | greedy-search-enumeration | NIM | 2 | 66 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT | fixed locally; level-2 gate current; resubmit to update online verdict |
+| [CAKE2](../../greedy-search-enumeration/CAKE2/README.md) | greedy-search-enumeration | NIM | 2 | 91 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [CARDFLIP](../../graphs-trees/CARDFLIP/README.md) | graphs-trees | NIM | 2 | 70 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [CCOST](../../greedy-search-enumeration/CCOST/README.md) | greedy-search-enumeration | NIM | 2 | 96 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [CEOI08A](../../greedy-search-enumeration/CEOI08A/README.md) | greedy-search-enumeration | NIM | 2 | 89 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [CERC07C](../../greedy-search-enumeration/CERC07C/README.md) | greedy-search-enumeration | NIM | 2 | 164 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [CERC07L](../../greedy-search-enumeration/CERC07L/README.md) | greedy-search-enumeration | NIM | 2 | 78 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [CERC07S](../../greedy-search-enumeration/CERC07S/README.md) | greedy-search-enumeration | NIM | 2 | 204 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [CERC07W](../../greedy-search-enumeration/CERC07W/README.md) | greedy-search-enumeration | NIM | 2 | 80 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
 | [CHI_ROOT](../../number-theory/CHI_ROOT/README.md) | number-theory | NIM | 2 | 61 | 32 | PASS | PASS | 9.99 | todo | READY-L2 | READY TO SUBMIT |  |
 | [CHI_SIN](../../number-theory/CHI_SIN/README.md) | number-theory | NIM | 2 | 62 | 32 | PASS | PASS | 9.99 | todo | READY-L2 | READY TO SUBMIT |  |
-| [CIRCLE_H](../../greedy-search-enumeration/CIRCLE_H/README.md) | greedy-search-enumeration | NIM | 2 | 98 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [COCONUTS](../../greedy-search-enumeration/COCONUTS/README.md) | greedy-search-enumeration | NIM | 2 | 148 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [CODEM4](../../dynamic-programming/CODEM4/README.md) | dynamic-programming | NIM | 2 | 93 | 32 | PASS | PASS | wrong answer | todo | READY-L2 | READY TO SUBMIT |  |
-| [CODING2](../../greedy-search-enumeration/CODING2/README.md) | greedy-search-enumeration | NIM | 2 | 106 | 32 | PASS | PASS | wrong answer | recheck | READY-L2 | READY TO SUBMIT | fixed locally; level-2 gate current; resubmit to update online verdict |
-| [COLORCAT](../../greedy-search-enumeration/COLORCAT/README.md) | greedy-search-enumeration | NIM | 2 | 170 | 32 | PASS | PASS | time limit exceeded | recheck | READY-L2 | READY TO SUBMIT |  |
-| [COLOR_CC](../../greedy-search-enumeration/COLOR_CC/README.md) | greedy-search-enumeration | NIM | 2 | 289 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [COT5](../../greedy-search-enumeration/COT5/README.md) | greedy-search-enumeration | NIM | 2 | 88 | 32 | PASS | PASS | wrong answer | todo | READY-L2 | READY TO SUBMIT |  |
-| [CPAIR2](../../greedy-search-enumeration/CPAIR2/README.md) | greedy-search-enumeration | NIM | 2 | 193 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT | ready with caveat: max-size pair counts use analytic constructions; large random counts only at moderate size |
-| [CS345A1](../../greedy-search-enumeration/CS345A1/README.md) | greedy-search-enumeration | NIM | 2 | 141 | 32 | PASS | PASS | wrong answer | todo | READY-L2 | READY TO SUBMIT |  |
-| [CVXPOLY](../../greedy-search-enumeration/CVXPOLY/README.md) | greedy-search-enumeration | NIM | 2 | 223 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT | ready with caveat: 100-point maxima are convex-position sets; arbitrary point sets tested at small/medium size |
-| [DELIVER](../../greedy-search-enumeration/DELIVER/README.md) | greedy-search-enumeration | NIM | 2 | 191 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT | ready with caveat: 08 is a diagonal line; dense random 100-farm graphs are not at 1e6 coordinates |
-| [DELTACA2](../../greedy-search-enumeration/DELTACA2/README.md) | greedy-search-enumeration | NIM | 2 | 118 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT | ready with caveat: the oracle shares orbit-base math with the solution; only small d is brute-force checked |
-| [DELTACAT](../../greedy-search-enumeration/DELTACAT/README.md) | greedy-search-enumeration | NIM | 2 | 118 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT | ready with caveat: oracle shares orbit math; large-d huge-n combinations are sampled, not exhaustive |
-| [DETER3](../../greedy-search-enumeration/DETER3/README.md) | greedy-search-enumeration | NIM | 2 | 316 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT | ready with caveat: max-entry matrices are tested at smaller counts than the 3 MB max block |
-| [DEXTER](../../greedy-search-enumeration/DEXTER/README.md) | greedy-search-enumeration | NIM | 2 | 153 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT | ready with caveat: solution uses doubles; values within ~1e-9 of a rounding boundary could differ |
-| [EQU2](../../greedy-search-enumeration/EQU2/README.md) | greedy-search-enumeration | NIM | 2 | 66 | 32 | PASS | PASS | runtime error (NZEC) | todo | READY-L2 | READY TO SUBMIT |  |
-| [EXAMPLE](../../greedy-search-enumeration/EXAMPLE/README.md) | greedy-search-enumeration | NIM | 2 | 174 | 32 | PASS | PASS | wrong answer | todo | READY-L2 | READY TO SUBMIT |  |
-| [FACTMODP](../../number-theory/FACTMODP/README.md) | number-theory | CPP | 2 | 101 | 32 | PASS | PASS | time limit exceeded | doing | READY-L2 | READY TO SUBMIT |  |
-| [FCATTLE](../../greedy-search-enumeration/FCATTLE/README.md) | greedy-search-enumeration | NIM | 2 | 180 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT | ready with caveat: heavy random 200x200 A=25 is not in the suite; 08/14 use known-answer constructions |
-| [FN16MARS](../../greedy-search-enumeration/FN16MARS/README.md) | greedy-search-enumeration | NIM | 2 | 191 | 32 | PASS | PASS | wrong answer | todo | READY-L2 | READY TO SUBMIT |  |
-| [FN16RIVER](../../greedy-search-enumeration/FN16RIVER/README.md) | greedy-search-enumeration | NIM | 2 | 99 | 32 | PASS | PASS | runtime error (NZEC) | todo | READY-L2 | READY TO SUBMIT |  |
-| [FOREST2](../../greedy-search-enumeration/FOREST2/README.md) | greedy-search-enumeration | NIM | 2 | 82 | 32 | PASS | PASS | wrong answer | todo | READY-L2 | READY TO SUBMIT |  |
-| [FOXWOLF](../../greedy-search-enumeration/FOXWOLF/README.md) | greedy-search-enumeration | NIM | 2 | 125 | 32 | PASS | PASS | wrong answer | todo | READY-L2 | READY TO SUBMIT |  |
-| [FRNDS](../../greedy-search-enumeration/FRNDS/README.md) | greedy-search-enumeration | NIM | 2 | 80 | 32 | PASS | PASS | wrong answer | todo | READY-L2 | READY TO SUBMIT | fixed locally; level-2 gate current; resubmit to update online verdict |
-| [G10186](../../greedy-search-enumeration/G10186/README.md) | greedy-search-enumeration | CPP | 2 | 140 | 32 | PASS | PASS | wrong answer | todo | READY-L2 | READY TO SUBMIT |  |
-| [G11182](../../geometry-grids/G11182/README.md) | geometry-grids | NIM | 2 | 88 | 32 | PASS | PASS | wrong answer | done | READY-L2 | READY TO SUBMIT |  |
-| [G11185](../../data-structures/G11185/README.md) | data-structures | NIM | 2 | 83 | 32 | PASS | PASS | wrong answer | recheck | READY-L2 | READY TO SUBMIT |  |
-| [GEN](../../greedy-search-enumeration/GEN/README.md) | greedy-search-enumeration | NIM | 2 | 107 | 32 | PASS | PASS | time limit exceeded | recheck | READY-L2 | READY TO SUBMIT |  |
-| [GIVEAWAY](../../graphs-trees/GIVEAWAY/README.md) | graphs-trees | NIM | 2 | 89 | 32 | PASS | PASS | time limit exceeded | recheck | READY-L2 | READY TO SUBMIT |  |
-| [GSS4](../../graphs-trees/GSS4/README.md) | graphs-trees | NIM | 2 | 81 | 32 | PASS | PASS | time limit exceeded | done | READY-L2 | READY TO SUBMIT |  |
-| [HANOICAL](../../greedy-search-enumeration/HANOICAL/README.md) | greedy-search-enumeration | NIM | 2 | 84 | 32 | PASS | PASS | wrong answer | todo | READY-L2 | READY TO SUBMIT |  |
-| [HHAND](../../greedy-search-enumeration/HHAND/README.md) | greedy-search-enumeration | NIM | 2 | 98 | 32 | PASS | PASS | time limit exceeded | recheck | READY-L2 | READY TO SUBMIT |  |
-| [IITWPC4I](../../graphs-trees/IITWPC4I/README.md) | graphs-trees | NIM | 2 | 75 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [INBOX](../../greedy-search-enumeration/INBOX/README.md) | greedy-search-enumeration | NIM | 2 | 882 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT | ready with caveat: statement does not bound case count; the 2.4 KB target is generated, not proven maximum |
-| [ININT](../../greedy-search-enumeration/ININT/README.md) | greedy-search-enumeration | NIM | 2 | 96 | 32 | PASS | PASS | time limit exceeded | recheck | READY-L2 | READY TO SUBMIT |  |
-| [IOPC1206](../../greedy-search-enumeration/IOPC1206/README.md) | greedy-search-enumeration | NIM | 2 | 122 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [IRECSQRT](../../greedy-search-enumeration/IRECSQRT/README.md) | greedy-search-enumeration | NIM | 2 | 72 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [KDOMINO](../../greedy-search-enumeration/KDOMINO/README.md) | greedy-search-enumeration | NIM | 2 | 196 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [KEQ](../../greedy-search-enumeration/KEQ/README.md) | greedy-search-enumeration | NIM | 2 | 78 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [KNIGHTS](../../greedy-search-enumeration/KNIGHTS/README.md) | greedy-search-enumeration | NIM | 2 | 146 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [KOPC12G](../../greedy-search-enumeration/KOPC12G/README.md) | greedy-search-enumeration | NIM | 2 | 69 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [KPARCH](../../greedy-search-enumeration/KPARCH/README.md) | greedy-search-enumeration | NIM | 2 | 202 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [KSMALL](../../greedy-search-enumeration/KSMALL/README.md) | greedy-search-enumeration | NIM | 2 | 98 | 32 | PASS | PASS | time limit exceeded | recheck | READY-L2 | READY TO SUBMIT |  |
-| [LARMY](../../dynamic-programming/LARMY/README.md) | dynamic-programming | NIM | 2 | 161 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [LINE](../../greedy-search-enumeration/LINE/README.md) | greedy-search-enumeration | NIM | 2 | 70 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [LISTREE](../../graphs-trees/LISTREE/README.md) | graphs-trees | NIM | 2 | 79 | 32 | PASS | PASS | time limit exceeded | doing | READY-L2 | READY TO SUBMIT |  |
-| [MACHMAY](../../greedy-search-enumeration/MACHMAY/README.md) | greedy-search-enumeration | NIM | 2 | 362 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [MAX2214](../../greedy-search-enumeration/MAX2214/README.md) | greedy-search-enumeration | NIM | 2 | 132 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [MAXISET](../../greedy-search-enumeration/MAXISET/README.md) | greedy-search-enumeration | NIM | 2 | 358 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [MINDIST](../../greedy-search-enumeration/MINDIST/README.md) | greedy-search-enumeration | NIM | 2 | 71 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [MKTHPATH](../../greedy-search-enumeration/MKTHPATH/README.md) | greedy-search-enumeration | NIM | 2 | 92 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [MLE](../../greedy-search-enumeration/MLE/README.md) | greedy-search-enumeration | NIM | 2 | 159 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [MONKK](../../greedy-search-enumeration/MONKK/README.md) | greedy-search-enumeration | NIM | 2 | 96 | 32 | PASS | PASS | time limit exceeded | recheck | READY-L2 | READY TO SUBMIT |  |
-| [MOZSACL](../../strings-text/MOZSACL/README.md) | strings-text | NIM | 2 | 182 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [MPART](../../greedy-search-enumeration/MPART/README.md) | greedy-search-enumeration | NIM | 2 | 117 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [NCKLCE](../../greedy-search-enumeration/NCKLCE/README.md) | greedy-search-enumeration | NIM | 2 | 84 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [NTICKETS](../../greedy-search-enumeration/NTICKETS/README.md) | greedy-search-enumeration | NIM | 2 | 86 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [OGLEDALA](../../greedy-search-enumeration/OGLEDALA/README.md) | greedy-search-enumeration | NIM | 2 | 131 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [OVERLAP](../../greedy-search-enumeration/OVERLAP/README.md) | greedy-search-enumeration | NIM | 2 | 109 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [PARTY2](../../greedy-search-enumeration/PARTY2/README.md) | greedy-search-enumeration | NIM | 2 | 116 | 32 | PASS | PASS | wrong answer | recheck | READY-L2 | READY TO SUBMIT |  |
-| [PERIOD5](../../number-theory/PERIOD5/README.md) | number-theory | CPP | 2 | 75 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [PERMTGEN](../../greedy-search-enumeration/PERMTGEN/README.md) | greedy-search-enumeration | NIM | 2 | 121 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [PETYABRO](../../greedy-search-enumeration/PETYABRO/README.md) | greedy-search-enumeration | NIM | 2 | 124 | 32 | PASS | PASS | wrong answer | todo | READY-L2 | READY TO SUBMIT |  |
-| [PHONELIN](../../greedy-search-enumeration/PHONELIN/README.md) | greedy-search-enumeration | NIM | 2 | 71 | 32 | PASS | PASS | wrong answer | todo | READY-L2 | READY TO SUBMIT |  |
-| [PIB](../../greedy-search-enumeration/PIB/README.md) | greedy-search-enumeration | NIM | 2 | 71 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [PIBO2](../../greedy-search-enumeration/PIBO2/README.md) | greedy-search-enumeration | NIM | 2 | 119 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [PK11F](../../greedy-search-enumeration/PK11F/README.md) | greedy-search-enumeration | NIM | 2 | 98 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [POLYMUL](../../greedy-search-enumeration/POLYMUL/README.md) | greedy-search-enumeration | NIM | 2 | 97 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [PRENDON](../../greedy-search-enumeration/PRENDON/README.md) | greedy-search-enumeration | NIM | 2 | 76 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [PUTIN](../../greedy-search-enumeration/PUTIN/README.md) | greedy-search-enumeration | NIM | 2 | 72 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [QSTABLE](../../greedy-search-enumeration/QSTABLE/README.md) | greedy-search-enumeration | NIM | 2 | 86 | 32 | PASS | PASS | wrong answer | todo | READY-L2 | READY TO SUBMIT |  |
-| [QTDIVIDE](../../greedy-search-enumeration/QTDIVIDE/README.md) | greedy-search-enumeration | NIM | 2 | 104 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [QTREE4](../../graphs-trees/QTREE4/README.md) | graphs-trees | NIM | 2 | 95 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [QTREE5](../../graphs-trees/QTREE5/README.md) | graphs-trees | NIM | 2 | 183 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [RECTANGL](../../greedy-search-enumeration/RECTANGL/README.md) | greedy-search-enumeration | NIM | 2 | 201 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [REMGAME](../../graphs-trees/REMGAME/README.md) | graphs-trees | NIM | 2 | 119 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [RESOURCE](../../greedy-search-enumeration/RESOURCE/README.md) | greedy-search-enumeration | NIM | 2 | 153 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [RETDIG](../../greedy-search-enumeration/RETDIG/README.md) | greedy-search-enumeration | NIM | 2 | 165 | 32 | PASS | PASS | wrong answer | todo | READY-L2 | READY TO SUBMIT |  |
-| [RF115](../../greedy-search-enumeration/RF115/README.md) | greedy-search-enumeration | NIM | 2 | 141 | 32 | PASS | PASS | wrong answer | done | READY-L2 | READY TO SUBMIT |  |
-| [ROIM](../../greedy-search-enumeration/ROIM/README.md) | greedy-search-enumeration | NIM | 2 | 73 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [ROLLBALL](../../greedy-search-enumeration/ROLLBALL/README.md) | greedy-search-enumeration | NIM | 2 | 96 | 32 | PASS | PASS | wrong answer | recheck | READY-L2 | READY TO SUBMIT | fixed locally; level-2 gate current; resubmit to update online verdict |
-| [RPLM](../../greedy-search-enumeration/RPLM/README.md) | greedy-search-enumeration | NIM | 2 | 126 | 32 | PASS | PASS | wrong answer | todo | READY-L2 | READY TO SUBMIT |  |
-| [SBW](../../greedy-search-enumeration/SBW/README.md) | greedy-search-enumeration | NIM | 2 | 75 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [SDGAME](../../greedy-search-enumeration/SDGAME/README.md) | greedy-search-enumeration | NIM | 2 | 100 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [SDGAME2](../../greedy-search-enumeration/SDGAME2/README.md) | greedy-search-enumeration | NIM | 2 | 102 | 32 | PASS | PASS | wrong answer | todo | READY-L2 | READY TO SUBMIT |  |
-| [SEGFAULT](../../greedy-search-enumeration/SEGFAULT/README.md) | greedy-search-enumeration | NIM | 2 | 118 | 32 | PASS | PASS | wrong answer | todo | READY-L2 | READY TO SUBMIT |  |
-| [SEQ5](../../greedy-search-enumeration/SEQ5/README.md) | greedy-search-enumeration | NIM | 2 | 308 | 32 | PASS | PASS | time limit exceeded | recheck | READY-L2 | READY TO SUBMIT | fixed locally; level-2 gate current; resubmit to update online verdict |
-| [SHOOTING](../../greedy-search-enumeration/SHOOTING/README.md) | greedy-search-enumeration | CPP | 2 | 554 | 32 | PASS | PASS | time limit exceeded | done | READY-L2 | READY TO SUBMIT |  |
-| [SOCCERCH](../../greedy-search-enumeration/SOCCERCH/README.md) | greedy-search-enumeration | NIM | 2 | 168 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [SORTOUT](../../greedy-search-enumeration/SORTOUT/README.md) | greedy-search-enumeration | NIM | 2 | 66 | 32 | PASS | PASS | time limit exceeded | recheck | READY-L2 | READY TO SUBMIT | fixed locally; level-2 gate current; resubmit to update online verdict |
-| [SPACESHIP](../../greedy-search-enumeration/SPACESHIP/README.md) | greedy-search-enumeration | NIM | 2 | 111 | 32 | PASS | PASS | wrong answer | todo | READY-L2 | READY TO SUBMIT |  |
-| [SPP2](../../greedy-search-enumeration/SPP2/README.md) | greedy-search-enumeration | NIM | 2 | 148 | 32 | PASS | PASS | runtime error (NZEC) | todo | READY-L2 | READY TO SUBMIT |  |
-| [STARGATE](../../greedy-search-enumeration/STARGATE/README.md) | greedy-search-enumeration | NIM | 2 | 99 | 32 | PASS | PASS | runtime error (NZEC) | todo | READY-L2 | READY TO SUBMIT |  |
-| [STRINGQ](../../greedy-search-enumeration/STRINGQ/README.md) | greedy-search-enumeration | NIM | 2 | 99 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [STUN](../../greedy-search-enumeration/STUN/README.md) | greedy-search-enumeration | NIM | 2 | 99 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [SUMPRIM2](../../greedy-search-enumeration/SUMPRIM2/README.md) | greedy-search-enumeration | NIM | 2 | 131 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [TETRIS3D](../../greedy-search-enumeration/TETRIS3D/README.md) | greedy-search-enumeration | NIM | 2 | 106 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [TLE](../../greedy-search-enumeration/TLE/README.md) | greedy-search-enumeration | NIM | 2 | 104 | 32 | PASS | PASS | runtime error (NZEC) | recheck | READY-L2 | READY TO SUBMIT |  |
-| [TMB](../../greedy-search-enumeration/TMB/README.md) | greedy-search-enumeration | NIM | 2 | 104 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [TOPOLAND](../../greedy-search-enumeration/TOPOLAND/README.md) | greedy-search-enumeration | NIM | 2 | 94 | 32 | PASS | PASS | wrong answer | recheck | READY-L2 | READY TO SUBMIT | fixed locally; level-2 gate current; resubmit to update online verdict |
-| [TPORT](../../greedy-search-enumeration/TPORT/README.md) | greedy-search-enumeration | NIM | 2 | 108 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [TRANSP1](../../greedy-search-enumeration/TRANSP1/README.md) | greedy-search-enumeration | NIM | 2 | 113 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT | ready with caveat: middle budgets M=4..56 are not represented; exact oracles cover M<=3 and M>=N-3 |
-| [TREEOI14](../../greedy-search-enumeration/TREEOI14/README.md) | greedy-search-enumeration | NIM | 2 | 175 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT | ready with caveat: worst loaded run 201 ms vs 206 ms limit; best-of-3 gate passes |
-| [ULASER](../../greedy-search-enumeration/ULASER/README.md) | greedy-search-enumeration | NIM | 2 | 1327 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT | ready with caveat: the oracle mirrors the same reflection model |
-| [UNTITLE1](../../greedy-search-enumeration/UNTITLE1/README.md) | greedy-search-enumeration | NIM | 2 | 109 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [UNTITLED](../../greedy-search-enumeration/UNTITLED/README.md) | greedy-search-enumeration | NIM | 2 | 100 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT | ready with caveat: max-input expected output is empty; printing is covered by the 400k-line output case |
-| [VENOM](../../greedy-search-enumeration/VENOM/README.md) | greedy-search-enumeration | NIM | 2 | 66 | 32 | PASS | PASS | time limit exceeded | recheck | READY-L2 | READY TO SUBMIT |  |
-| [VORONOI](../../greedy-search-enumeration/VORONOI/README.md) | greedy-search-enumeration | NIM | 2 | 71 | 32 | PASS | PASS | runtime error (NZEC) | todo | READY-L2 | READY TO SUBMIT | ready with caveat: last judge verdict NZEC; off-spec letters or short rows can still crash |
-| [VPL0_C](../../greedy-search-enumeration/VPL0_C/README.md) | greedy-search-enumeration | NIM | 2 | 90 | 32 | PASS | PASS | time limit exceeded | recheck | READY-L2 | READY TO SUBMIT |  |
-| [WALL](../../greedy-search-enumeration/WALL/README.md) | greedy-search-enumeration | NIM | 2 | 81 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT |  |
-| [WILD](../../greedy-search-enumeration/WILD/README.md) | greedy-search-enumeration | NIM | 2 | 579 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT | ready with caveat: large random cases are restricted to all-b or all-c equal families |
-| [WITTYBOY](../../greedy-search-enumeration/WITTYBOY/README.md) | greedy-search-enumeration | NIM | 2 | 95 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT | ready with caveat: Previous-button semantics follow the accepted forum model |
-| [YOSSY](../../greedy-search-enumeration/YOSSY/README.md) | greedy-search-enumeration | NIM | 2 | 326 | 32 | PASS | PASS | runtime error (NZEC) | todo | READY-L2 | READY TO SUBMIT | ready with caveat: mixed food-limited cases are oracle-verified only at n<=18 |
-| [ZZPERM2](../../greedy-search-enumeration/ZZPERM2/README.md) | greedy-search-enumeration | NIM | 2 | 101 | 32 | PASS | PASS | time limit exceeded | todo | READY-L2 | READY TO SUBMIT | ready with caveat: large generated words use at most five distinct letters |
+| [CINECOVI](../../greedy-search-enumeration/CINECOVI/README.md) | greedy-search-enumeration | NIM | 2 | 87 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [CIRCLE_H](../../greedy-search-enumeration/CIRCLE_H/README.md) | greedy-search-enumeration | NIM | 2 | 98 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [COCONUTS](../../greedy-search-enumeration/COCONUTS/README.md) | greedy-search-enumeration | NIM | 2 | 148 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [CODEM4](../../dynamic-programming/CODEM4/README.md) | dynamic-programming | NIM | 2 | 93 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [CODING2](../../greedy-search-enumeration/CODING2/README.md) | greedy-search-enumeration | NIM | 2 | 106 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT | fixed locally; level-2 gate current; resubmit to update online verdict |
+| [COLORCAT](../../greedy-search-enumeration/COLORCAT/README.md) | greedy-search-enumeration | NIM | 2 | 170 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [COLOR_CC](../../greedy-search-enumeration/COLOR_CC/README.md) | greedy-search-enumeration | NIM | 2 | 289 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [COT5](../../greedy-search-enumeration/COT5/README.md) | greedy-search-enumeration | NIM | 2 | 88 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [CPAIR2](../../greedy-search-enumeration/CPAIR2/README.md) | greedy-search-enumeration | NIM | 2 | 193 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT | ready with caveat: max-size pair counts use analytic constructions; large random counts only at moderate size |
+| [CS345A1](../../greedy-search-enumeration/CS345A1/README.md) | greedy-search-enumeration | NIM | 2 | 143 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [CVXPOLY](../../greedy-search-enumeration/CVXPOLY/README.md) | greedy-search-enumeration | NIM | 2 | 223 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT | ready with caveat: 100-point maxima are convex-position sets; arbitrary point sets tested at small/medium size |
+| [DELIVER](../../greedy-search-enumeration/DELIVER/README.md) | greedy-search-enumeration | NIM | 2 | 191 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT | ready with caveat: 08 is a diagonal line; dense random 100-farm graphs are not at 1e6 coordinates |
+| [DELTACA2](../../greedy-search-enumeration/DELTACA2/README.md) | greedy-search-enumeration | NIM | 2 | 118 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT | ready with caveat: the oracle shares orbit-base math with the solution; only small d is brute-force checked |
+| [DELTACAT](../../greedy-search-enumeration/DELTACAT/README.md) | greedy-search-enumeration | NIM | 2 | 118 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT | ready with caveat: oracle shares orbit math; large-d huge-n combinations are sampled, not exhaustive |
+| [DETER3](../../greedy-search-enumeration/DETER3/README.md) | greedy-search-enumeration | NIM | 2 | 316 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT | ready with caveat: max-entry matrices are tested at smaller counts than the 3 MB max block |
+| [DEXTER](../../greedy-search-enumeration/DEXTER/README.md) | greedy-search-enumeration | NIM | 2 | 153 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT | ready with caveat: solution uses doubles; values within ~1e-9 of a rounding boundary could differ |
+| [EMO](../../strings-text/EMO/README.md) | strings-text | NIM | 2 | 92 | 32 | PASS | PASS | wrong answer | todo | READY-L2 | READY TO SUBMIT |  |
+| [EQU2](../../greedy-search-enumeration/EQU2/README.md) | greedy-search-enumeration | NIM | 2 | 66 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [FACTMODP](../../number-theory/FACTMODP/README.md) | number-theory | CPP | 2 | 101 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [FCATTLE](../../greedy-search-enumeration/FCATTLE/README.md) | greedy-search-enumeration | NIM | 2 | 180 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT | ready with caveat: heavy random 200x200 A=25 is not in the suite; 08/14 use known-answer constructions |
+| [FN16MARS](../../greedy-search-enumeration/FN16MARS/README.md) | greedy-search-enumeration | NIM | 2 | 191 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [FN16RIVER](../../greedy-search-enumeration/FN16RIVER/README.md) | greedy-search-enumeration | NIM | 2 | 99 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [FOREST2](../../greedy-search-enumeration/FOREST2/README.md) | greedy-search-enumeration | NIM | 2 | 84 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [FOXWOLF](../../greedy-search-enumeration/FOXWOLF/README.md) | greedy-search-enumeration | NIM | 2 | 125 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [FRNDS](../../greedy-search-enumeration/FRNDS/README.md) | greedy-search-enumeration | NIM | 2 | 80 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT | fixed locally; level-2 gate current; resubmit to update online verdict |
+| [GEN](../../greedy-search-enumeration/GEN/README.md) | greedy-search-enumeration | NIM | 2 | 107 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [GIVEAWAY](../../graphs-trees/GIVEAWAY/README.md) | graphs-trees | NIM | 2 | 89 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [GSS4](../../graphs-trees/GSS4/README.md) | graphs-trees | NIM | 2 | 81 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [HANOICAL](../../greedy-search-enumeration/HANOICAL/README.md) | greedy-search-enumeration | NIM | 2 | 84 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [HHAND](../../greedy-search-enumeration/HHAND/README.md) | greedy-search-enumeration | NIM | 2 | 98 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [IITWPC4I](../../graphs-trees/IITWPC4I/README.md) | graphs-trees | NIM | 2 | 75 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [INBOX](../../greedy-search-enumeration/INBOX/README.md) | greedy-search-enumeration | NIM | 2 | 882 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT | ready with caveat: statement does not bound case count; the 2.4 KB target is generated, not proven maximum |
+| [ININT](../../greedy-search-enumeration/ININT/README.md) | greedy-search-enumeration | NIM | 2 | 96 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [IOPC1206](../../greedy-search-enumeration/IOPC1206/README.md) | greedy-search-enumeration | NIM | 2 | 122 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [IRECSQRT](../../greedy-search-enumeration/IRECSQRT/README.md) | greedy-search-enumeration | NIM | 2 | 72 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [KDOMINO](../../greedy-search-enumeration/KDOMINO/README.md) | greedy-search-enumeration | NIM | 2 | 196 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [KEQ](../../greedy-search-enumeration/KEQ/README.md) | greedy-search-enumeration | NIM | 2 | 78 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [KNIGHTS](../../greedy-search-enumeration/KNIGHTS/README.md) | greedy-search-enumeration | NIM | 2 | 146 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [KOPC12G](../../greedy-search-enumeration/KOPC12G/README.md) | greedy-search-enumeration | NIM | 2 | 69 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [KPARCH](../../greedy-search-enumeration/KPARCH/README.md) | greedy-search-enumeration | NIM | 2 | 202 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [KSMALL](../../greedy-search-enumeration/KSMALL/README.md) | greedy-search-enumeration | NIM | 2 | 98 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [LARMY](../../dynamic-programming/LARMY/README.md) | dynamic-programming | NIM | 2 | 161 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [LINE](../../greedy-search-enumeration/LINE/README.md) | greedy-search-enumeration | NIM | 2 | 70 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [LISTREE](../../graphs-trees/LISTREE/README.md) | graphs-trees | NIM | 2 | 79 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [MACHMAY](../../greedy-search-enumeration/MACHMAY/README.md) | greedy-search-enumeration | NIM | 2 | 362 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [MAX2214](../../greedy-search-enumeration/MAX2214/README.md) | greedy-search-enumeration | NIM | 2 | 132 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [MAXISET](../../greedy-search-enumeration/MAXISET/README.md) | greedy-search-enumeration | NIM | 2 | 358 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [MINDIST](../../greedy-search-enumeration/MINDIST/README.md) | greedy-search-enumeration | NIM | 2 | 71 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [MKTHPATH](../../greedy-search-enumeration/MKTHPATH/README.md) | greedy-search-enumeration | NIM | 2 | 92 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [MLE](../../greedy-search-enumeration/MLE/README.md) | greedy-search-enumeration | NIM | 2 | 159 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [MONKK](../../greedy-search-enumeration/MONKK/README.md) | greedy-search-enumeration | NIM | 2 | 96 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [MOZSACL](../../strings-text/MOZSACL/README.md) | strings-text | NIM | 2 | 182 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [MPART](../../greedy-search-enumeration/MPART/README.md) | greedy-search-enumeration | NIM | 2 | 117 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [NCKLCE](../../greedy-search-enumeration/NCKLCE/README.md) | greedy-search-enumeration | NIM | 2 | 84 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [NTICKETS](../../greedy-search-enumeration/NTICKETS/README.md) | greedy-search-enumeration | NIM | 2 | 86 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [OGLEDALA](../../greedy-search-enumeration/OGLEDALA/README.md) | greedy-search-enumeration | NIM | 2 | 131 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [OVERLAP](../../greedy-search-enumeration/OVERLAP/README.md) | greedy-search-enumeration | NIM | 2 | 109 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [PARTY2](../../greedy-search-enumeration/PARTY2/README.md) | greedy-search-enumeration | NIM | 2 | 116 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [PERIOD5](../../number-theory/PERIOD5/README.md) | number-theory | CPP | 2 | 75 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [PERMTGEN](../../greedy-search-enumeration/PERMTGEN/README.md) | greedy-search-enumeration | NIM | 2 | 121 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [PETYABRO](../../greedy-search-enumeration/PETYABRO/README.md) | greedy-search-enumeration | NIM | 2 | 124 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [PHONELIN](../../greedy-search-enumeration/PHONELIN/README.md) | greedy-search-enumeration | NIM | 2 | 71 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [PIB](../../greedy-search-enumeration/PIB/README.md) | greedy-search-enumeration | NIM | 2 | 71 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [PIBO2](../../greedy-search-enumeration/PIBO2/README.md) | greedy-search-enumeration | NIM | 2 | 119 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [PK11F](../../greedy-search-enumeration/PK11F/README.md) | greedy-search-enumeration | NIM | 2 | 98 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [POLYMUL](../../greedy-search-enumeration/POLYMUL/README.md) | greedy-search-enumeration | NIM | 2 | 97 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [PRENDON](../../greedy-search-enumeration/PRENDON/README.md) | greedy-search-enumeration | NIM | 2 | 76 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [PUTIN](../../greedy-search-enumeration/PUTIN/README.md) | greedy-search-enumeration | NIM | 2 | 75 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [QSTABLE](../../greedy-search-enumeration/QSTABLE/README.md) | greedy-search-enumeration | NIM | 2 | 86 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [QTDIVIDE](../../greedy-search-enumeration/QTDIVIDE/README.md) | greedy-search-enumeration | NIM | 2 | 104 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [QTREE4](../../graphs-trees/QTREE4/README.md) | graphs-trees | NIM | 2 | 95 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [QTREE5](../../graphs-trees/QTREE5/README.md) | graphs-trees | NIM | 2 | 183 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [RECTANGL](../../greedy-search-enumeration/RECTANGL/README.md) | greedy-search-enumeration | NIM | 2 | 201 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [REMGAME](../../graphs-trees/REMGAME/README.md) | graphs-trees | NIM | 2 | 119 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [RETDIG](../../greedy-search-enumeration/RETDIG/README.md) | greedy-search-enumeration | NIM | 2 | 168 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [ROIM](../../greedy-search-enumeration/ROIM/README.md) | greedy-search-enumeration | NIM | 2 | 73 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [RPLM](../../greedy-search-enumeration/RPLM/README.md) | greedy-search-enumeration | NIM | 2 | 127 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [SBW](../../greedy-search-enumeration/SBW/README.md) | greedy-search-enumeration | NIM | 2 | 75 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [SDGAME](../../greedy-search-enumeration/SDGAME/README.md) | greedy-search-enumeration | NIM | 2 | 100 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [SDGAME2](../../greedy-search-enumeration/SDGAME2/README.md) | greedy-search-enumeration | NIM | 2 | 102 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [SEGFAULT](../../greedy-search-enumeration/SEGFAULT/README.md) | greedy-search-enumeration | NIM | 2 | 119 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [SEQ5](../../greedy-search-enumeration/SEQ5/README.md) | greedy-search-enumeration | NIM | 2 | 311 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT | fixed locally; level-2 gate current; resubmit to update online verdict |
+| [SHOOTING](../../greedy-search-enumeration/SHOOTING/README.md) | greedy-search-enumeration | CPP | 2 | 554 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [SOCCERCH](../../greedy-search-enumeration/SOCCERCH/README.md) | greedy-search-enumeration | NIM | 2 | 168 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [SORTOUT](../../greedy-search-enumeration/SORTOUT/README.md) | greedy-search-enumeration | NIM | 2 | 66 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT | fixed locally; level-2 gate current; resubmit to update online verdict |
+| [SPACESHIP](../../greedy-search-enumeration/SPACESHIP/README.md) | greedy-search-enumeration | NIM | 2 | 113 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [SPP2](../../greedy-search-enumeration/SPP2/README.md) | greedy-search-enumeration | NIM | 2 | 152 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [STRINGQ](../../greedy-search-enumeration/STRINGQ/README.md) | greedy-search-enumeration | NIM | 2 | 99 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [STUN](../../greedy-search-enumeration/STUN/README.md) | greedy-search-enumeration | NIM | 2 | 99 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [SUMPRIM2](../../greedy-search-enumeration/SUMPRIM2/README.md) | greedy-search-enumeration | CPP | 2 | 131 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [TETRIS3D](../../greedy-search-enumeration/TETRIS3D/README.md) | greedy-search-enumeration | NIM | 2 | 106 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [TLE](../../greedy-search-enumeration/TLE/README.md) | greedy-search-enumeration | NIM | 2 | 104 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [TMB](../../greedy-search-enumeration/TMB/README.md) | greedy-search-enumeration | NIM | 2 | 104 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [TOPOLAND](../../greedy-search-enumeration/TOPOLAND/README.md) | greedy-search-enumeration | NIM | 2 | 94 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT | fixed locally; level-2 gate current; resubmit to update online verdict |
+| [TPORT](../../greedy-search-enumeration/TPORT/README.md) | greedy-search-enumeration | NIM | 2 | 108 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [TRANSP1](../../greedy-search-enumeration/TRANSP1/README.md) | greedy-search-enumeration | NIM | 2 | 113 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT | ready with caveat: middle budgets M=4..56 are not represented; exact oracles cover M<=3 and M>=N-3 |
+| [TREEOI14](../../greedy-search-enumeration/TREEOI14/README.md) | greedy-search-enumeration | NIM | 2 | 175 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT | ready with caveat: worst loaded run 201 ms vs 206 ms limit; best-of-3 gate passes |
+| [ULASER](../../greedy-search-enumeration/ULASER/README.md) | greedy-search-enumeration | NIM | 2 | 1327 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT | ready with caveat: the oracle mirrors the same reflection model |
+| [UNTITLE1](../../greedy-search-enumeration/UNTITLE1/README.md) | greedy-search-enumeration | NIM | 2 | 109 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [UNTITLED](../../greedy-search-enumeration/UNTITLED/README.md) | greedy-search-enumeration | CPP | 2 | 100 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT | ready with caveat: max-input expected output is empty; printing is covered by the 400k-line output case |
+| [VENOM](../../greedy-search-enumeration/VENOM/README.md) | greedy-search-enumeration | NIM | 2 | 66 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [VORONOI](../../greedy-search-enumeration/VORONOI/README.md) | greedy-search-enumeration | CPP | 2 | 71 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT | ready with caveat: last judge verdict NZEC; off-spec letters or short rows can still crash |
+| [VPL0_C](../../greedy-search-enumeration/VPL0_C/README.md) | greedy-search-enumeration | NIM | 2 | 90 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [WILD](../../greedy-search-enumeration/WILD/README.md) | greedy-search-enumeration | NIM | 2 | 579 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT | ready with caveat: large random cases are restricted to all-b or all-c equal families |
+| [WITTYBOY](../../greedy-search-enumeration/WITTYBOY/README.md) | greedy-search-enumeration | NIM | 2 | 96 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT | ready with caveat: Previous-button semantics follow the accepted forum model |
+| [YOSSY](../../greedy-search-enumeration/YOSSY/README.md) | greedy-search-enumeration | NIM | 2 | 326 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT | ready with caveat: mixed food-limited cases are oracle-verified only at n<=18 |
+| [ZZPERM2](../../greedy-search-enumeration/ZZPERM2/README.md) | greedy-search-enumeration | NIM | 2 | 101 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT | ready with caveat: large generated words use at most five distinct letters |
 | [AARTDARK](../../geometry-grids/AARTDARK/README.md) | geometry-grids | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [ABNDNTNM](../../number-theory/ABNDNTNM/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [ABSHIP](../../greedy-search-enumeration/ABSHIP/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
@@ -1483,6 +1476,8 @@ Snapshot: 2026-12-06 15:35 UTC · problems: 1518 · level 2: 158 · level 1: 74 
 | [ZOO](../../greedy-search-enumeration/ZOO/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [ZSUM](../../number-theory/ZSUM/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [ZZPERM](../../greedy-search-enumeration/ZZPERM/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [ACFRAC](../../greedy-search-enumeration/ACFRAC/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | PASS | PASS | accepted | done | DONE | ACCEPTED | legacy 5-case kit |
+| [ADAJOBS](../../strings-text/ADAJOBS/README.md) | strings-text | NIM | 1 | 48 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest |
 | [ADAMOLD](../../dynamic-programming/ADAMOLD/README.md) | dynamic-programming | NIM | 1 | 499 | 20 | PASS | PASS | time limit exceeded | done | DONE | DONE (recorded) | level-1 manifest |
 | [AKVOD05](../../greedy-search-enumeration/AKVOD05/README.md) | greedy-search-enumeration | NIM | 1 | 94 | 16 | PASS | PASS | time limit exceeded | done | DONE | DONE (recorded) | level-1 manifest |
 | [AMR12I](../../greedy-search-enumeration/AMR12I/README.md) | greedy-search-enumeration | NIM | 1 | 128 | 16 | PASS | PASS | wrong answer | done | DONE | DONE (recorded) | level-1 manifest |
@@ -1537,17 +1532,13 @@ Snapshot: 2026-12-06 15:35 UTC · problems: 1518 · level 2: 158 · level 1: 74 
 | [VECTAR11](../../greedy-search-enumeration/VECTAR11/README.md) | greedy-search-enumeration | NIM | 1 | 67 | 16 | PASS | PASS | time limit exceeded | done | DONE | DONE (recorded) | level-1 manifest |
 | [VPL0_B](../../greedy-search-enumeration/VPL0_B/README.md) | greedy-search-enumeration | NIM | 1 | 58 | 16 | PASS | PASS | time limit exceeded | done | DONE | DONE (recorded) | level-1 manifest |
 | [WORDRING](../../greedy-search-enumeration/WORDRING/README.md) | greedy-search-enumeration | NIM | 1 | 101 | 16 | PASS | PASS | wrong answer | done | DONE | DONE (recorded) | level-1 manifest |
-| [ACFRAC](../../greedy-search-enumeration/ACFRAC/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | PASS | PASS | not recorded |  | READY-L1 | UNVERIFIED | legacy 5-case kit |
-| [ADAJOBS](../../strings-text/ADAJOBS/README.md) | strings-text | NIM | 1 | 48 | 16 | PASS | PASS | not recorded |  | READY-L1 | UNVERIFIED | level-1 manifest |
 | [ASSIGN4](../../graphs-trees/ASSIGN4/README.md) | graphs-trees | CPP | 1 | 45 | 0 | PASS | PASS | batch-done | done | READY-L1 | SOLVED (recorded) | level-1 manifest |
 | [BPRED](../../greedy-search-enumeration/BPRED/README.md) | greedy-search-enumeration | CPP | 1 | 134 | 0 | PASS | PASS | batch-done | done | READY-L1 | SOLVED (recorded) | level-1 manifest |
 | [BROUL](../../number-theory/BROUL/README.md) | number-theory | CPP | 1 | 85 | 0 | PASS | PASS | batch-done | done | READY-L1 | SOLVED (recorded) | level-1 manifest |
 | [CH3D](../../geometry-grids/CH3D/README.md) | geometry-grids | CPP | 1 | 73 | 0 | PASS | PASS | batch-done | done | READY-L1 | SOLVED (recorded) | level-1 manifest |
-| [CINECOVI](../../greedy-search-enumeration/CINECOVI/README.md) | greedy-search-enumeration | NIM | 1 | 69 | 16 | PASS | PASS | not recorded |  | READY-L1 | UNVERIFIED | level-1 manifest |
 | [CNHARD](../../geometry-grids/CNHARD/README.md) | geometry-grids | C | 1 | 56 | 0 | PASS | PASS | batch-done | done | READY-L1 | SOLVED (recorded) | level-1 manifest |
 | [CUBES](../../greedy-search-enumeration/CUBES/README.md) | greedy-search-enumeration | CPP | 1 | 50 | 16 | PASS | PASS | batch-done | done | READY-L1 | SOLVED (recorded) | level-1 manifest |
 | [DNA](../../strings-text/DNA/README.md) | strings-text | C | 1 | 55 | 0 | PASS | PASS | batch-done | done | READY-L1 | SOLVED (recorded) | level-1 manifest |
-| [EMO](../../strings-text/EMO/README.md) | strings-text | NIM | 1 | 67 | 16 | PASS | PASS | not recorded |  | READY-L1 | UNVERIFIED | level-1 manifest |
 | [EXPAND](../../geometry-grids/EXPAND/README.md) | geometry-grids | NIM | 1 | 80 | 0 | PASS | PASS | batch-done | done | READY-L1 | SOLVED (recorded) | level-1 manifest |
 | [MATSUM](../../data-structures/MATSUM/README.md) | data-structures | CPP | 1 | 59 | 0 | PASS | PASS | batch-done | done | READY-L1 | SOLVED (recorded) | level-1 manifest |
 | [MOBILE](../../graphs-trees/MOBILE/README.md) | graphs-trees | NIM | 1 | 66 | 18 | PASS | PASS | batch-done | done | READY-L1 | SOLVED (recorded) | level-1 manifest |

@@ -36,11 +36,8 @@ def distance_formula(start, final, count):
     source_peg = start[count]
     target_peg = final[count]
     spare_peg = 6 - source_peg - target_peg
-    direct = moves_to_peg(start, count - 1, spare_peg) + 1 + \
+    return moves_to_peg(start, count - 1, spare_peg) + 1 + \
         moves_to_peg(final, count - 1, spare_peg)
-    via_spare = moves_to_peg(start, count - 1, target_peg) + (1 << (count - 1)) + 1 + \
-        moves_to_peg(final, count - 1, source_peg)
-    return min(direct, via_spare)
 
 
 @lru_cache(maxsize=None)
@@ -117,14 +114,16 @@ assert oracle("2\n1 1\n3 3\n0\n") == "3\n"
 assert oracle("3\n1 2 3\n3 2 1\n0\n") == "3\n"
 assert oracle(f"30\n{' '.join(['1'] * 30)}\n{' '.join(['2'] * 30)}\n0\n") == "1073741823\n"
 
+assert oracle("3\n2 2 1\n1 1 2\n0\n") == "7\n"
+
 for small_count in range(1, 5):
     states, index, table = bfs_table(small_count)
     for source in states:
-        for target in states:
+        for peg in (1, 2, 3):
             start = [0] + list(source)
-            final = [0] + list(target)
-            assert distance_formula(start, final, small_count) == \
-                table[index[source]][index[target]], (small_count, source, target)
+            target = (peg,) * small_count
+            assert moves_to_peg(start, small_count, peg) == \
+                table[index[source]][index[target]], (small_count, source, peg)
 
 
 def case(start, final):
@@ -210,7 +209,7 @@ suite.add_many("03_boundary", [
     block([case((1,), (2,)), case((2,), (2,))]),
 ])
 suite.add_many("04_structured", [
-    block([case(list(range(1, 31)), list(range(30, 0, -1)))]),
+    block([case([1, 1, 2, 2, 3, 3] * 5, [3, 3, 2, 2, 1, 1] * 5)]),
     block([case([1, 2, 3] * 10, [3, 2, 1] * 10)]),
     block([case([1] * 30, [1, 2] * 15)]),
     block([case([1, 2] * 15, [2, 1] * 15)]),

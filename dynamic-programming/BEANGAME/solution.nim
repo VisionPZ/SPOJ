@@ -4,7 +4,7 @@
 const flushBlockBytes = 1 shl 17
 const trackCount = 3
 const firstDigitValue = 48
-const negativeInfinite = -1000000000
+const negativeInfinite = -1000000000000000000'i64
 
 var inputData = ""
 var inputLine = ""
@@ -22,37 +22,42 @@ proc appendOutput(text: string) =
 
 var scanPos = 0
 
-proc nextInt(): int =
-  while scanPos < inputData.len and (inputData[scanPos] < '0' or inputData[scanPos] > '9'):
+proc nextInt(): int64 =
+  while scanPos < inputData.len and not ((inputData[scanPos] >= '0' and inputData[scanPos] <= '9') or inputData[scanPos] == '-'):
     scanPos += 1
-  var value = 0
+  var sign = 1'i64
+  if scanPos < inputData.len and inputData[scanPos] == '-':
+    sign = -1'i64
+    scanPos += 1
+  var value = 0'i64
   while scanPos < inputData.len and inputData[scanPos] >= '0' and inputData[scanPos] <= '9':
-    value = value * 10 + int(inputData[scanPos]) - firstDigitValue
+    value = value * 10 + int64(int(inputData[scanPos]) - firstDigitValue)
     scanPos += 1
-  return value
+  return sign * value
 
-let initialTrack = nextInt() - 1
+let initialTrack = int(nextInt()) - 1
 let initialEnergy = nextInt()
-let levelCount = nextInt()
+let levelCount = int(nextInt())
 
-var hurdles = newSeq[seq[int]](trackCount)
+var hurdles = newSeq[seq[int64]](trackCount)
 for trackIndex in 0 .. trackCount - 1:
-  hurdles[trackIndex] = newSeq[int](levelCount)
+  hurdles[trackIndex] = newSeq[int64](levelCount)
   for levelIndex in 0 .. levelCount - 1:
     hurdles[trackIndex][levelIndex] = nextInt()
 
 let gapCount = levelCount - 1
-var leftDrink = newSeq[int](gapCount)
-var rightDrink = newSeq[int](gapCount)
+var leftDrink = newSeq[int64](gapCount)
+var rightDrink = newSeq[int64](gapCount)
 for gapIndex in 0 .. gapCount - 1:
   leftDrink[gapIndex] = nextInt()
 for gapIndex in 0 .. gapCount - 1:
   rightDrink[gapIndex] = nextInt()
 
-var bestEnergy = newSeq[int](trackCount)
+var bestEnergy = newSeq[int64](trackCount)
 for trackIndex in 0 .. trackCount - 1:
   bestEnergy[trackIndex] = negativeInfinite
-bestEnergy[initialTrack] = initialEnergy
+if initialEnergy >= 0:
+  bestEnergy[initialTrack] = initialEnergy
 
 var parentTrack = newSeq[int]((levelCount + 1) * trackCount)
 var parentMovedRight = newSeq[bool]((levelCount + 1) * trackCount)
@@ -60,35 +65,25 @@ for cellIndex in 0 .. parentTrack.len - 1:
   parentTrack[cellIndex] = -1
 
 for gapIndex in 0 .. levelCount - 1:
-  var nextEnergy = newSeq[int](trackCount)
+  var nextEnergy = newSeq[int64](trackCount)
   for trackIndex in 0 .. trackCount - 1:
     nextEnergy[trackIndex] = negativeInfinite
   for sourceTrack in 0 .. trackCount - 1:
-    if bestEnergy[sourceTrack] <= 0:
+    if bestEnergy[sourceTrack] < 0:
       continue
     for targetTrack in 0 .. trackCount - 1:
       var energy = bestEnergy[sourceTrack]
-      var movedRight = targetTrack > sourceTrack
-      var stepCount = targetTrack - sourceTrack
-      if stepCount < 0:
-        stepCount = -stepCount
-      var stepIndex = 0
-      var valid = true
-      while stepIndex < stepCount:
-        if gapIndex > 0:
-          let boundary = if movedRight: sourceTrack + stepIndex else: sourceTrack - 1 - stepIndex
-          if boundary == 0:
-            energy += leftDrink[gapIndex - 1]
-          else:
-            energy += rightDrink[gapIndex - 1]
-        if energy <= 0:
-          valid = false
-          break
-        stepIndex += 1
-      if not valid:
-        continue
+      let movedRight = targetTrack > sourceTrack
+      if gapIndex > 0 and sourceTrack != targetTrack:
+        let boundary = if movedRight: sourceTrack else: sourceTrack - 1
+        if boundary == 0:
+          energy += leftDrink[gapIndex - 1]
+        else:
+          energy += rightDrink[gapIndex - 1]
+        if energy < 0:
+          continue
       energy -= hurdles[targetTrack][gapIndex]
-      if energy <= 0:
+      if energy < 0:
         continue
       if energy > nextEnergy[targetTrack]:
         nextEnergy[targetTrack] = energy
@@ -102,7 +97,7 @@ for trackIndex in 1 .. trackCount - 1:
   if bestEnergy[trackIndex] > bestEnergy[finalTrack]:
     finalTrack = trackIndex
 
-if bestEnergy[finalTrack] <= 0:
+if bestEnergy[finalTrack] < 0:
   appendOutput("GAME OVER!\n")
 else:
   var moveGroups = newSeq[string](levelCount)

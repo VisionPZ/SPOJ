@@ -4,7 +4,7 @@
 
 ## Problem
 
-Petar launches any number of programs from one start cell in a character grid. Each program steps to a neighboring cell and captures free cells. Nikolaj launches straight-line programs that capture cells along a fixed direction. A tie over a free cell goes to Nikolaj. Find how many cells Petar can capture with the best plan.
+Petar launches any number of programs from one start cell in a character grid. Each program steps to a neighboring cell and captures free cells. Nikolaj launches straight-line programs that capture cells along a fixed direction and terminate with a segfault on obstacles or Petar's cells. A tie over a free cell goes to Nikolaj. Find how many cells Petar can capture with the best plan.
 
 The input gives `rowCount` and `columnCount`, then one string per row using `.`, `#`, and `S`. Next comes `programCount`, then one `X Y DIR` line per program with one-based coordinates. Print a single integer.
 
@@ -15,7 +15,7 @@ The input gives `rowCount` and `columnCount`, then one string per row using `.`,
 | direction | `U`, `D`, `L`, `R` |
 | judge limit | 300 ms, 1536 MB |
 
-The product of rows and columns and the program count both drive the design, so each sweep must be linear.
+The product of rows and columns and the program count both drive the design, so the simulation must process each cell-direction pair at most once.
 
 Sample input:
 
@@ -40,50 +40,57 @@ Sample output:
 
 ## Idea
 
-Treat every free cell as a race between two runners, like two people reaching the same doorway. Nikolaj reaches a cell one step after his program enters its distance from the start, while Petar reaches it in his shortest path length. Cells Petar cannot reach before that deadline belong to Nikolaj, and they also wall off cells behind them. Sweep rows and columns once to find every deadline, then run two breadth-first searches. The first search finds Petar's shortest paths, and the second avoids the cells that Nikolaj wins. A per-step simulation would multiply work by the path length; the two sweeps avoid that.
+Simulate both players in lockstep, one time step at a time, like two spreading waves where Nikolaj moves first each turn. Because Petar has infinitely many cores, expanding greedily from `S` one BFS layer per step is always optimal: capturing cells as early as possible maximizes both reach and blocking power. Whenever a Nikolaj program hits `#` or a cell already owned by Petar, it segfaults and stops, so cells further down its ray remain free even if Petar needs a long detour to reach them. Tracking `visitedDir` per cell ensures that at most one Nikolaj ray per direction ever traverses a given cell, keeping the total work linear in the grid size.
 
 ## Why It Works
 
-1. A Nikolaj program starting on a free cell captures that cell at time one, then one cell per step along its direction.
-2. Obstacles `#` and `S` stop every program, so a deadline never crosses them.
-3. For each row, a left-to-right sweep and a right-to-left sweep give the earliest right-moving and left-moving deadlines. Column sweeps do the same for the other two directions.
-4. Petar's program reaches a cell at its breadth-first distance from `S`. It wins the cell exactly when that distance is strictly below the earliest deadline.
-5. Once Petar wins a cell on a ray, that ray stops there, so all later cells on the ray have no deadline. Along a ray, distances rise by one per step, so every later cell also wins its race.
-6. Removing the lost cells and searching again gives every cell Petar can reach, including cells freed by earlier blocks.
+1. At time zero, Petar owns `S`. On each subsequent step, Nikolaj's active frontier moves first so ties on free cells go to Nikolaj.
+2. A Nikolaj program hitting `#` or a Petar-owned cell terminates immediately and never affects cells further along its ray.
+3. If a Nikolaj program enters a cell already visited by an earlier Nikolaj program moving in the same direction, the earlier program is already ahead on every future cell, so the trailing program can stop immediately.
+4. After Nikolaj's step, Petar expands one full breadth-first layer into all adjacent free cells.
+5. Capturing free cells as early as possible never hurts Petar: it only blocks Nikolaj earlier and unlocks neighbors sooner.
+6. Once Petar's frontier empties, no more cells can be captured, and `petarTail` holds the exact total.
 
 | term | meaning |
 |---|---|
-| `programFlags` | direction bits attached to program start cells |
-| `nikolajTimes` | earliest Nikolaj capture time for each cell |
-| `petarDistances` | breadth-first distance from `S` |
-| `considerBlocks` | flag that activates the deadline check in the second search |
-| `capturedCount` | number of cells Petar finally owns |
+| `owner` | cell state: `0` free, `1` victim, `2` Petar, `3` Nikolaj |
+| `programFlags` | deduplicates Nikolaj starts sharing cell and direction |
+| `visitedDir` | direction bits already traversed by Nikolaj at each cell |
+| `nikolajCurrent` | active Nikolaj `(cell, dir)` frontier for the current step |
+| `petarQueue` | breadth-first queue of cells captured by Petar |
 
 A worked trace from the sample follows.
 
 ```
-cell        (2,1) (2,2) (2,3) (3,3) (3,4) (3,5)
-petarDist     3     2     1     2     3     4
-nikolajTime   1     2     3     3     2     1
-outcome       lost  lost  won   won   lost  lost
+step 0: Petar owns (1,3)
+step 1: Nikolaj captures (2,1) and (3,5); Petar captures (2,3)
+step 2: Nikolaj captures (2,2) and (3,4); Petar captures (2,4) and (3,3)
+step 3: Nikolaj hits Petar at (2,3) and (3,3) and segfaults
+result: Petar captures all 18 remaining reachable cells
 ```
 
-The four lost cells stop both programs, and the second search counts the other 18 free cells.
+Both Nikolaj programs terminate on Petar's cells at step 3, leaving 18 cells for Petar.
 
 ## Code
 
-**Input and hand scanner.** The reader loads stdin once and parses integers and directions.
+**Bulk input and hand scanner.** The reader loads stdin in 64 KiB chunks and parses integers and directions.
 
 ```nim
 const flushBlockBytes = 1 shl 17
-const infDistance = 1 shl 28
 
-var inputData = ""
-var inputLine = ""
-while readLine(stdin, inputLine):
-  inputData.add inputLine
-  inputData.add '\n'
+proc readStreamBytes(): string =
+  var resultText = ""
+  var chunk = newString(1 shl 16)
+  while true:
+    let got = readBuffer(stdin, addr chunk[0], chunk.len)
+    if got <= 0:
+      break
+    let oldLength = resultText.len
+    resultText.setLen(oldLength + got)
+    copyMem(addr resultText[oldLength], addr chunk[0], got)
+  return resultText
 
+var inputData = readStreamBytes()
 var scanPos = 0
 
 proc nextInt(data: string, pos: var int): int =
@@ -94,15 +101,7 @@ proc nextInt(data: string, pos: var int): int =
     value = value * 10 + int(data[pos]) - 48
     pos += 1
   return value
-```
 
-`infDistance` stands for a cell with no Nikolaj deadline.
-Grid strings are copied one character at a time into `cellKinds`.
-Directions are read as single characters after the two coordinates.
-
-**Buffered output.** A single line goes through the shared block buffer.
-
-```nim
 var outputBuffer = ""
 
 proc appendOutput(text: string) =
@@ -112,96 +111,33 @@ proc appendOutput(text: string) =
     outputBuffer.setLen 0
 ```
 
-The answer is appended once as text.
-A write happens only after `flushBlockBytes` is reached.
-The final flush prints the answer line.
+Reading stdin in large blocks avoids per-line overhead when `programCount` reaches 500000.
 
-**Bounded breadth-first search.** The second search skips cells that Nikolaj wins.
-
-```nim
-proc tryVisit(neighborIndex: int, cellKinds: seq[uint8], nikolajTimes: seq[int],
-              petarDistances: var seq[int], visitQueue: var seq[int],
-              queueTail: var int, nextDistance: int, considerBlocks: bool) =
-  if cellKinds[neighborIndex] == 1:
-    return
-  if petarDistances[neighborIndex] != infDistance:
-    return
-  if considerBlocks and nikolajTimes[neighborIndex] != infDistance and
-     nextDistance >= nikolajTimes[neighborIndex]:
-    return
-  petarDistances[neighborIndex] = nextDistance
-  visitQueue[queueTail] = neighborIndex
-  queueTail += 1
-```
-
-`cellKinds` value one marks an obstacle.
-The deadline check is skipped in the first search.
-The returned queue tail is the count of reached cells.
-
-```nim
-proc bfsDistances(cellKinds: seq[uint8], nikolajTimes: seq[int],
-                  petarDistances: var seq[int], visitQueue: var seq[int],
-                  startIndex: int, rowCount: int, columnCount: int,
-                  considerBlocks: bool): int =
-  for cellIndex in 0 .. rowCount * columnCount - 1:
-    petarDistances[cellIndex] = infDistance
-  var queueHead = 0
-  var queueTail = 0
-  petarDistances[startIndex] = 0
-  visitQueue[queueTail] = startIndex
-  queueTail += 1
-  while queueHead < queueTail:
-    let currentIndex = visitQueue[queueHead]
-    queueHead += 1
-    let nextDistance = petarDistances[currentIndex] + 1
-    let currentRow = currentIndex div columnCount
-    let currentColumn = currentIndex mod columnCount
-    if currentRow > 0:
-      tryVisit(currentIndex - columnCount, cellKinds, nikolajTimes, petarDistances,
-               visitQueue, queueTail, nextDistance, considerBlocks)
-    if currentRow < rowCount - 1:
-      tryVisit(currentIndex + columnCount, cellKinds, nikolajTimes, petarDistances,
-               visitQueue, queueTail, nextDistance, considerBlocks)
-    if currentColumn > 0:
-      tryVisit(currentIndex - 1, cellKinds, nikolajTimes, petarDistances,
-               visitQueue, queueTail, nextDistance, considerBlocks)
-    if currentColumn < columnCount - 1:
-      tryVisit(currentIndex + 1, cellKinds, nikolajTimes, petarDistances,
-               visitQueue, queueTail, nextDistance, considerBlocks)
-  return queueTail
-```
-
-Four neighbors are checked for every popped cell.
-Each cell enters the queue at most once.
-The queue array is reused by both searches.
-
-**Grid and program start flags.** Each start cell stores its direction as one bit.
+**Grid and initial frontiers.** Each cell records its initial owner and deduplicated Nikolaj starts.
 
 ```nim
 let rowCount = nextInt(inputData, scanPos)
 let columnCount = nextInt(inputData, scanPos)
-while scanPos < inputData.len and inputData[scanPos] != '\n':
-  scanPos += 1
-scanPos += 1
+let cellCount = rowCount * columnCount
 
-var cellKinds = newSeq[uint8](rowCount * columnCount)
+var owner = newSeq[uint8](cellCount)
 var startIndex = 0
 for rowIndex in 0 .. rowCount - 1:
   while scanPos < inputData.len and inputData[scanPos] <= ' ':
     scanPos += 1
+  let rowOffset = rowIndex * columnCount
   for columnIndex in 0 .. columnCount - 1:
-    let cellIndex = rowIndex * columnCount + columnIndex
     let cellChar = inputData[scanPos + columnIndex]
     if cellChar == '#':
-      cellKinds[cellIndex] = 1
+      owner[rowOffset + columnIndex] = 1'u8
     elif cellChar == 'S':
-      cellKinds[cellIndex] = 2
-      startIndex = cellIndex
-    else:
-      cellKinds[cellIndex] = 0
+      owner[rowOffset + columnIndex] = 2'u8
+      startIndex = rowOffset + columnIndex
   scanPos += columnCount
 
-var programFlags = newSeq[uint8](rowCount * columnCount)
+var programFlags = newSeq[uint8](cellCount)
+var nikolajCurrent = newSeq[int32]()
+var nikolajNext = newSeq[int32]()
 let programCount = nextInt(inputData, scanPos)
 for programIndex in 0 .. programCount - 1:
   let startRow = nextInt(inputData, scanPos) - 1
@@ -210,132 +146,115 @@ for programIndex in 0 .. programCount - 1:
     scanPos += 1
   let directionChar = inputData[scanPos]
   scanPos += 1
-  let programIndexFlat = startRow * columnCount + startColumn
-  if cellKinds[programIndexFlat] != 0:
+  let cellIndex = startRow * columnCount + startColumn
+  if owner[cellIndex] != 0'u8:
     continue
+  var directionCode = -1
   case directionChar
   of 'R':
-    programFlags[programIndexFlat] = programFlags[programIndexFlat] or 1'u8
+    directionCode = 0
   of 'L':
-    programFlags[programIndexFlat] = programFlags[programIndexFlat] or 2'u8
+    directionCode = 1
   of 'D':
-    programFlags[programIndexFlat] = programFlags[programIndexFlat] or 4'u8
+    directionCode = 2
   of 'U':
-    programFlags[programIndexFlat] = programFlags[programIndexFlat] or 8'u8
+    directionCode = 3
   else:
     discard
+  if directionCode >= 0:
+    let directionBit = uint8(1 shl directionCode)
+    if (programFlags[cellIndex] and directionBit) == 0'u8:
+      programFlags[cellIndex] = programFlags[cellIndex] or directionBit
+      nikolajCurrent.add int32((cellIndex shl 2) or directionCode)
 ```
 
-A start on `S` or `#` produces no captured cells.
-Several programs may share one start cell and direction.
-All coordinates become zero-based indexes.
+A Nikolaj program starting on `S` or `#` terminates immediately and is skipped. Each unique `(cell, direction)` pair is packed into one `int32`.
 
-**Row and column deadline sweeps.** Each sweep tracks the best start since the last obstacle.
+**Lockstep simulation and output.** Nikolaj steps first on every turn, followed by one layer of Petar's breadth-first expansion.
 
 ```nim
-var nikolajTimes = newSeq[int](rowCount * columnCount)
-for cellIndex in 0 .. rowCount * columnCount - 1:
-  nikolajTimes[cellIndex] = infDistance
+var visitedDir = newSeq[uint8](cellCount)
+var petarQueue = newSeq[int32](cellCount)
+var petarHead = 0
+var petarTail = 0
+petarQueue[0] = int32(startIndex)
+petarTail = 1
 
-for rowIndex in 0 .. rowCount - 1:
-  var bestStart = -1
-  var columnIndex = 0
-  while columnIndex < columnCount:
-    let cellIndex = rowIndex * columnCount + columnIndex
-    if cellKinds[cellIndex] != 0:
-      bestStart = -1
+while petarHead < petarTail:
+  nikolajNext.setLen 0
+  for itemIndex in 0 .. nikolajCurrent.len - 1:
+    let encoded = int(nikolajCurrent[itemIndex])
+    let cellIndex = encoded shr 2
+    let directionCode = encoded and 3
+    if owner[cellIndex] == 1'u8 or owner[cellIndex] == 2'u8:
+      continue
+    let directionBit = uint8(1 shl directionCode)
+    if (visitedDir[cellIndex] and directionBit) != 0'u8:
+      continue
+    visitedDir[cellIndex] = visitedDir[cellIndex] or directionBit
+    owner[cellIndex] = 3'u8
+    if directionCode == 0:
+      if (cellIndex mod columnCount) + 1 < columnCount:
+        nikolajNext.add int32(((cellIndex + 1) shl 2) or 0)
+    elif directionCode == 1:
+      if (cellIndex mod columnCount) > 0:
+        nikolajNext.add int32(((cellIndex - 1) shl 2) or 1)
+    elif directionCode == 2:
+      if cellIndex + columnCount < cellCount:
+        nikolajNext.add int32(((cellIndex + columnCount) shl 2) or 2)
     else:
-      if (programFlags[cellIndex] and 1'u8) != 0:
-        bestStart = columnIndex
-      if bestStart >= 0:
-        let arrival = columnIndex - bestStart + 1
-        if arrival < nikolajTimes[cellIndex]:
-          nikolajTimes[cellIndex] = arrival
-    columnIndex += 1
-  bestStart = columnCount
-  columnIndex = columnCount - 1
-  while columnIndex >= 0:
-    let cellIndex = rowIndex * columnCount + columnIndex
-    if cellKinds[cellIndex] != 0:
-      bestStart = columnCount
-    else:
-      if (programFlags[cellIndex] and 2'u8) != 0:
-        bestStart = columnIndex
-      if bestStart < columnCount:
-        let arrival = bestStart - columnIndex + 1
-        if arrival < nikolajTimes[cellIndex]:
-          nikolajTimes[cellIndex] = arrival
-    columnIndex -= 1
-```
+      if cellIndex >= columnCount:
+        nikolajNext.add int32(((cellIndex - columnCount) shl 2) or 3)
+  swap(nikolajCurrent, nikolajNext)
 
-An obstacle resets `bestStart`, so no deadline crosses it.
-`arrival` is the step on which the ray reaches the cell.
-The minimum over all four directions wins.
+  let layerEnd = petarTail
+  while petarHead < layerEnd:
+    let currentIndex = int(petarQueue[petarHead])
+    petarHead += 1
+    let currentRow = currentIndex div columnCount
+    let currentColumn = currentIndex - currentRow * columnCount
+    if currentRow > 0:
+      let neighbor = currentIndex - columnCount
+      if owner[neighbor] == 0'u8:
+        owner[neighbor] = 2'u8
+        petarQueue[petarTail] = int32(neighbor)
+        petarTail += 1
+    if currentRow + 1 < rowCount:
+      let neighbor = currentIndex + columnCount
+      if owner[neighbor] == 0'u8:
+        owner[neighbor] = 2'u8
+        petarQueue[petarTail] = int32(neighbor)
+        petarTail += 1
+    if currentColumn > 0:
+      let neighbor = currentIndex - 1
+      if owner[neighbor] == 0'u8:
+        owner[neighbor] = 2'u8
+        petarQueue[petarTail] = int32(neighbor)
+        petarTail += 1
+    if currentColumn + 1 < columnCount:
+      let neighbor = currentIndex + 1
+      if owner[neighbor] == 0'u8:
+        owner[neighbor] = 2'u8
+        petarQueue[petarTail] = int32(neighbor)
+        petarTail += 1
 
-```nim
-for columnIndex in 0 .. columnCount - 1:
-  var bestStart = -1
-  var rowIndex = 0
-  while rowIndex < rowCount:
-    let cellIndex = rowIndex * columnCount + columnIndex
-    if cellKinds[cellIndex] != 0:
-      bestStart = -1
-    else:
-      if (programFlags[cellIndex] and 4'u8) != 0:
-        bestStart = rowIndex
-      if bestStart >= 0:
-        let arrival = rowIndex - bestStart + 1
-        if arrival < nikolajTimes[cellIndex]:
-          nikolajTimes[cellIndex] = arrival
-    rowIndex += 1
-  bestStart = rowCount
-  rowIndex = rowCount - 1
-  while rowIndex >= 0:
-    let cellIndex = rowIndex * columnCount + columnIndex
-    if cellKinds[cellIndex] != 0:
-      bestStart = rowCount
-    else:
-      if (programFlags[cellIndex] and 8'u8) != 0:
-        bestStart = rowIndex
-      if bestStart < rowCount:
-        let arrival = bestStart - rowIndex + 1
-        if arrival < nikolajTimes[cellIndex]:
-          nikolajTimes[cellIndex] = arrival
-    rowIndex -= 1
-```
-
-Column sweeps mirror the row sweeps.
-Each cell receives at most one deadline per direction.
-The whole sweep costs one pass over the grid.
-
-**Two searches and output.** The first search measures races; the second counts captures.
-
-```nim
-var petarDistances = newSeq[int](rowCount * columnCount)
-var visitQueue = newSeq[int](rowCount * columnCount)
-discard bfsDistances(cellKinds, nikolajTimes, petarDistances, visitQueue,
-                     startIndex, rowCount, columnCount, false)
-let capturedCount = bfsDistances(cellKinds, nikolajTimes, petarDistances, visitQueue,
-                                 startIndex, rowCount, columnCount, true)
-appendOutput($capturedCount)
+appendOutput($petarTail)
 outputBuffer.add '\n'
 stdout.write outputBuffer
 outputBuffer.setLen 0
 ```
 
-The first search ignores deadlines and records shortest distances.
-The second search rejects any cell whose distance reaches its deadline.
-`capturedCount` is the queue size from the second search.
+`visitedDir` caps total Nikolaj transitions at four per cell, and `petarQueue` visits each cell at most once.
 
 ## Complexity
 
-Sweeps and searches process each cell a constant number of times.
+Each `(cell, direction)` state is visited at most once by Nikolaj, and each cell enters Petar's queue at most once.
 
 | phase | time | space |
 |---|---|---|
 | input read | one pass over stdin bytes | one input string |
-| deadline sweeps | four passes over the grid | time and flag arrays |
-| breadth-first searches | two passes over the grid | distance and queue arrays |
+| program setup | one pass over `programCount` | flag and frontier arrays |
+| lockstep simulation | at most 4 Nikolaj steps and 1 Petar visit per cell | owner, visited, and queue arrays |
 | output | one line | block buffer |
 
 | measure | Big O |
@@ -343,4 +262,4 @@ Sweeps and searches process each cell a constant number of times.
 | time | O(rows · columns + programCount) |
 | space | O(rows · columns) |
 
-Simulating every step of every program multiplies work by the longest path, while the four sweeps settle all deadlines in linear time. The two searches then resolve every race without revisiting cells.
+Precomputing Nikolaj deadlines without simulating segfaults fails when Petar cuts a ray short and detours behind it; lockstep simulation with per-direction deduplication stays linear and exact.

@@ -57,413 +57,285 @@ d 2 2
 
 ## Idea
 
-Place one flag per letter so every pixel salutes its nearest flag. The first flag is easy to place and the last one is not, because each new flag must respect every pixel already claimed.
+Place one flag per letter so every pixel salutes its nearest flag, using rotated coordinates to turn every diamond distance bound into a simple rectangle. Because each generator lies on a pixel of its own letter and `W <= 32`, every row of candidates fits inside one 32-bit integer.
 
-The key fact is that a generator must stand on a pixel of its own letter. A pixel at distance zero from its own generator beats every other generator. That turns an infinite plane into at most 1024 candidate cells per letter.
+When a letter `c` is placed at `(sx, sy)`, each pixel `p` of `c` excludes a Manhattan diamond around `p` from every other letter's row masks. In the opposite direction, every pixel `q` of another letter `d` forces `d`'s generator inside a Manhattan diamond around `q`. In rotated coordinates `u = x + y` and `v = x - y`, a Manhattan diamond is an axis-aligned box `[u - r, u + r] x [v - r, v + r]`, so intersecting all diamonds for letter `d` reduces to four integer min/max bounds with zero precomputed lookup tables.
 
-For any pixel p of letter c and any other letter d, the diagram fixes a distance rule. If c < d, then c wins ties, so p must be at least as close to c's generator as to d's. If c > d, then c must win strictly. The program precomputes, for every pixel and every distance, a bitmask of the grid cells farther than that distance. Assigning one generator then filters every other letter's candidate mask with a few 64-bit word operations.
+The search assigns the letter with the fewest surviving candidates first (minimum remaining values) and backtracks immediately when any domain empties. Precomputing an 8 MB mask table per grid size wastes precious milliseconds under a 100 ms limit, whereas row bitmasks plus `(u, v)` box intersection fit in L1 cache and start solving immediately.
 
-The search assigns the letter with the fewest surviving candidates first. A bad choice empties a later mask and dies early. This is a constraint search with forward checking, not a greedy walk. On a 32 by 32 grid a mask has 16 words, so one filter step touches a small fixed block of memory.
-
-Takeaway: turn each distance rule into a bitmask, then let the smallest domain drive the search.
+Takeaway: intersect Manhattan balls as `(u, v)` rectangles, filter 32-bit row masks in place, and branch on the smallest domain.
 
 ## Why It Works
 
-1. A generator at its own pixel has distance zero there, so every other generator is farther. The generator must lie on a pixel of its letter.
-2. For a pixel p of the smaller letter c, the rule is `dist(p, s_c) <= dist(p, s_d)`.
-3. For a pixel p of the larger letter c, the rule is `dist(p, s_c) < dist(p, s_d)`.
-4. `lessMasks[p][delta]` is the set of cells closer than delta to p. Its complement is the set at distance delta or more.
-5. The complement of `lessMasks[p][delta + 1]` is the set farther than delta.
-6. Intersecting the complements over all pixels of a letter gives the sites that satisfy that letter's side of every pair rule.
-7. Mask filtering removes only sites that break a rule, so backtracking over the remaining sites still finds a solution when one exists.
+1. A generator at its own pixel has distance zero there, so every generator must lie on a pixel of its own letter.
+2. For a pixel `p` of letter `c` and another letter `d`, `dist(p, s_d) >= dist(p, s_c)` when `c < d` and `dist(p, s_d) > dist(p, s_c)` when `c > d`; `excludeBall` clears the forbidden Manhattan ball from each row mask directly.
+3. For a pixel `q` of letter `d`, `dist(q, s_d) <= dist(q, s_c) - (c < d)`.
+4. Under `u = x + y` and `v = x - y`, `|x - qx| + |y - qy| <= r` is equivalent to `qu - r <= u <= qu + r` and `qv - r <= v <= qv + r`.
+5. Intersecting these intervals across all pixels of `d` produces one `[minU, maxU] x [minV, maxV]` box, which projects to one contiguous bit range `[xLo, xHi]` per row `y`.
+6. Ordering medium-sized regions by minimum eccentricity (maximum Manhattan distance to any pixel of the same region, computed in O(N) via `minU/maxU/minV/maxV`) tries central generators first.
 
-| symbol | meaning |
+| term | meaning |
 |---|---|
-| `W`, `H` | grid width and height |
-| `cellCount` | W * H pixels |
-| `wordCount` | 64-bit words per mask, `ceil(cellCount / 64)` |
-| `maxDistance` | W + H - 2, the largest Manhattan distance |
-| `lessMasks` | strict distance masks for every pixel and distance |
-| `candidateMasks` | surviving site cells for each letter |
-| `siteCell` | one candidate pixel index |
+| `candidateMasks` | 32-bit row masks of surviving candidate cells per letter |
+| `greaterMask` | cells allowed for letters alphabetically after `currentLetter` |
+| `lesserMask` | cells allowed for letters alphabetically before `currentLetter` |
+| `minU, maxU, minV, maxV` | intersection of rotated Manhattan-ball bounds for `futureLetter` |
+| `pickLetter` | chooses the unassigned letter with the fewest set bits |
 
-The row `null` shows the tie rule in action. Sites are n at 0, u at 1, and l at 2.
+Worked trace on Sample 1 (`4 x 3`, left half `o`, right half `x`):
 
-| pixel | x | dist to n | dist to u | dist to l | owner |
-|---|---|---|---|---|---|
-| n | 0 | 0 | 1 | 2 | n |
-| u | 1 | 1 | 0 | 1 | u |
-| l | 2 | 2 | 1 | 0 | l |
-| l | 3 | 3 | 2 | 1 | l |
-
-The last pixel is closer to l than to any other site, so l keeps it even though its site is at x = 2. The tie at x = 1 goes to u because u is smaller than l.
+```
+initial: o has columns 0..1 (6 cells), x has columns 2..3 (6 cells)
+try o at (0, 0):
+  x pixels require dist(q, s_x) < dist(q, (0,0)) -> s_x in columns 2..3
+  o pixels forbid dist(p, s_x) < dist(p, (0,0)) -> x survives at (2, 0)
+place x at (2, 0): all letters assigned -> Case 1: o 0 0, x 2 0
+```
 
 ## Code
 
-**Setup and buffers.** The reader loads the whole stream, and one flush buffer carries all output.
+**Buffered IO and row-mask helpers.** Fast `fread`/`fwrite` buffers handle multiple cases, and `rangeMask` builds a contiguous bitmask for any column span `[xLo, xHi]`.
 
-```nim
-const flushBlockBytes = 1 shl 17
-const maxLetters = 26
-const maxWords = 16
-const savedStride = maxLetters + 1
+```cpp
+#include <algorithm>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <string>
+#include <vector>
 
-var inputData = ""
-var inputLine = ""
-while readLine(stdin, inputLine):
-  inputData.add inputLine
-  inputData.add '\n'
+using namespace std;
 
-var scanPos = 0
+static constexpr int maxLetters = 26;
+static constexpr int maxSide = 32;
+static constexpr size_t ioBufferSize = 1 << 17;
 
-proc nextInt(data: string, pos: var int): int =
-  while pos < data.len and (data[pos] < '0' or data[pos] > '9'):
-    pos += 1
-  var value = 0
-  while pos < data.len and data[pos] >= '0' and data[pos] <= '9':
-    value = value * 10 + int(data[pos]) - 48
-    pos += 1
-  return value
+struct Pixel {
+  int16_t x;
+  int16_t y;
+  int16_t u;
+  int16_t v;
+};
 
-proc nextToken(data: string, pos: var int): string =
-  while pos < data.len and data[pos] <= ' ':
-    pos += 1
-  var token = ""
-  while pos < data.len and data[pos] > ' ':
-    token.add data[pos]
-    pos += 1
-  return token
+static int currentWidth = 0;
+static int currentHeight = 0;
+static uint32_t rowFullMask = 0;
+static vector<Pixel> cellLetters[maxLetters];
+static vector<int> siteOrder[maxLetters];
+static uint32_t candidateMasks[maxLetters][maxSide];
+static uint32_t savedMasks[maxLetters][maxLetters][maxSide];
+static int savedLetters[maxLetters][maxLetters];
+static int chosenSites[maxLetters];
+static bool assignedLetter[maxLetters];
+static int remainingLetters = 0;
 
-var outputBuffer = ""
-
-proc appendOutput(text: string) =
-  outputBuffer.add text
-  if outputBuffer.len >= flushBlockBytes:
-    stdout.write outputBuffer
-    outputBuffer.setLen 0
-
-var currentWidth = 0
-var currentHeight = 0
-var cellCount = 0
-var wordCount = 0
-var maxDistance = 0
-var distanceTable: seq[uint8]
-var lessMasks: seq[uint64]
-var fullMasks: seq[uint64]
-var cellLetters: seq[seq[int]]
-var letterOrder: seq[int]
-var candidateMasks: seq[seq[uint64]]
-var chosenSites: seq[int]
-var siteOrder: seq[seq[int]]
-var cachedWidth = -1
-var cachedHeight = -1
+static inline uint32_t rangeMask(int xLo, int xHi) {
+  if (xLo > xHi) {
+    return 0U;
+  }
+  return static_cast<uint32_t>(((2ULL << (xHi - xLo)) - 1ULL) << xLo);
+}
 ```
 
-Cells are numbered in row-major order, and `cachedWidth` / `cachedHeight` keep the geometry tables between cases of the same size.
+Using `2ULL << (xHi - xLo)` avoids 32-bit shift overflow when a full 32-column row is masked.
 
-**Distance table.** One byte per pair holds every Manhattan distance, and the mask builder sorts cells by distance.
+**Eccentricity ordering and domain helpers.** Medium regions sort candidates by exact Manhattan eccentricity in linear time via `(u, v)` extrema, and `excludeBall` clears a diamond row by row.
 
-```nim
-proc allDistances() =
-  distanceTable = newSeq[uint8](cellCount * cellCount)
-  for row in 0 .. currentHeight - 1:
-    for column in 0 .. currentWidth - 1:
-      let firstCell = row * currentWidth + column
-      for otherRow in 0 .. currentHeight - 1:
-        for otherColumn in 0 .. currentWidth - 1:
-          let secondCell = otherRow * currentWidth + otherColumn
-          let manhattan = abs(row - otherRow) + abs(column - otherColumn)
-          distanceTable[firstCell * cellCount + secondCell] = uint8(manhattan)
+```cpp
+static inline int candidateCount(int letter) {
+  int total = 0;
+  for (int row = 0; row < currentHeight; ++row) {
+    total += __builtin_popcount(candidateMasks[letter][row]);
+  }
+  return total;
+}
 
-proc buildMasks() =
-  lessMasks = newSeq[uint64](cellCount * (maxDistance + 2) * wordCount)
-  fullMasks = newSeq[uint64](wordCount)
-  for wordIndex in 0 .. wordCount - 1:
-    fullMasks[wordIndex] = 0xFFFFFFFFFFFFFFFF'u64
-  let remainder = cellCount mod 64
-  if remainder != 0:
-    fullMasks[wordCount - 1] = (uint64(1) shl remainder) - 1'u64
-  var distanceCounts = newSeq[int](maxDistance + 2)
-  var distanceOffsets = newSeq[int](maxDistance + 2)
-  var orderedCells = newSeq[int](cellCount)
-  var accumulated = newSeq[uint64](wordCount)
-  for firstCell in 0 .. cellCount - 1:
-    for distanceValue in 0 .. maxDistance:
-      distanceCounts[distanceValue] = 0
-    let rowBase = firstCell * cellCount
-    for secondCell in 0 .. cellCount - 1:
-      distanceCounts[int(distanceTable[rowBase + secondCell])] += 1
-    var running = 0
-    for distanceValue in 0 .. maxDistance:
-      distanceOffsets[distanceValue] = running
-      running += distanceCounts[distanceValue]
-    for secondCell in 0 .. cellCount - 1:
-      let distanceValue = int(distanceTable[rowBase + secondCell])
-      orderedCells[distanceOffsets[distanceValue]] = secondCell
-      distanceOffsets[distanceValue] += 1
-    for wordIndex in 0 .. wordCount - 1:
-      accumulated[wordIndex] = 0'u64
-    let maskBase = firstCell * (maxDistance + 2) * wordCount
-    var cellCursor = 0
-    for distanceValue in 0 .. maxDistance:
-      let baseIndex = maskBase + distanceValue * wordCount
-      for wordIndex in 0 .. wordCount - 1:
-        lessMasks[baseIndex + wordIndex] = accumulated[wordIndex]
-      let cellEnd = cellCursor + distanceCounts[distanceValue]
-      while cellCursor < cellEnd:
-        let secondCell = orderedCells[cellCursor]
-        accumulated[secondCell div 64] = accumulated[secondCell div 64] or
-          (uint64(1) shl (secondCell mod 64))
-        cellCursor += 1
-    let lastIndex = maskBase + maxDistance * wordCount
-    for wordIndex in 0 .. wordCount - 1:
-      lessMasks[lastIndex + wordCount + wordIndex] = accumulated[wordIndex]
+static int pickLetter() {
+  int bestLetter = -1;
+  int bestCount = 1 << 30;
+  for (int letter = 0; letter < maxLetters; ++letter) {
+    if (assignedLetter[letter]) {
+      continue;
+    }
+    int count = candidateCount(letter);
+    if (count < bestCount) {
+      bestCount = count;
+      bestLetter = letter;
+      if (count <= 1) {
+        break;
+      }
+    }
+  }
+  return bestLetter;
+}
+
+static inline void excludeBall(uint32_t* mask, int px, int py, int radius) {
+  if (radius < 0) {
+    return;
+  }
+  int yLo = max(0, py - radius);
+  int yHi = min(currentHeight - 1, py + radius);
+  for (int row = yLo; row <= yHi; ++row) {
+    int rem = radius - abs(row - py);
+    int xLo = max(0, px - rem);
+    int xHi = min(currentWidth - 1, px + rem);
+    mask[row] &= ~rangeMask(xLo, xHi);
+  }
+}
 ```
 
-The counting pass avoids per-distance bucket allocations. The last mask layer is the whole grid, so a strict rule at the largest distance has an exact complement.
+`__builtin_popcount` counts surviving candidates in at most 32 hardware instructions.
 
-**Candidate order.** Large cells try their most central pixels first, and small cells keep row-major order.
+**Forward-checking search.** Each tried site excludes diamonds for `currentLetter`'s pixels and intersects `(u, v)` boxes for every unassigned `futureLetter`.
 
-```nim
-proc buildSiteOrder() =
-  siteOrder = newSeq[seq[int]](maxLetters)
-  for letterIndex in 0 .. maxLetters - 1:
-    siteOrder[letterIndex] = newSeq[int](0)
-    if cellLetters[letterIndex].len == 0:
-      continue
-    if cellLetters[letterIndex].len <= 12 or cellLetters[letterIndex].len > 200:
-      for pixelCell in cellLetters[letterIndex]:
-        siteOrder[letterIndex].add pixelCell
-      continue
-    var scores = newSeq[int](0)
-    for candidateCell in cellLetters[letterIndex]:
-      var worstDistance = 0
-      for pixelCell in cellLetters[letterIndex]:
-        let distanceValue = abs(candidateCell div currentWidth - pixelCell div currentWidth) +
-                            abs(candidateCell mod currentWidth - pixelCell mod currentWidth)
-        if distanceValue > worstDistance:
-          worstDistance = distanceValue
-      siteOrder[letterIndex].add candidateCell
-      scores.add worstDistance
-    var position = 1
-    while position < siteOrder[letterIndex].len:
-      let currentCell = siteOrder[letterIndex][position]
-      let currentScore = scores[position]
-      var insertAt = position
-      while insertAt > 0 and scores[insertAt - 1] > currentScore:
-        siteOrder[letterIndex][insertAt] = siteOrder[letterIndex][insertAt - 1]
-        scores[insertAt] = scores[insertAt - 1]
-        insertAt -= 1
-      siteOrder[letterIndex][insertAt] = currentCell
-      scores[insertAt] = currentScore
-      position += 1
+```cpp
+static bool searchSites(int depth) {
+  if (remainingLetters == 0) {
+    return true;
+  }
+  int currentLetter = pickLetter();
+  if (currentLetter < 0) {
+    return false;
+  }
+
+  bool hasGreater = false;
+  bool hasLesser = false;
+  for (int letter = 0; letter < maxLetters; ++letter) {
+    if (letter != currentLetter && !assignedLetter[letter]) {
+      if (letter > currentLetter) {
+        hasGreater = true;
+      } else {
+        hasLesser = true;
+      }
+    }
+  }
+
+  uint32_t greaterMask[maxSide];
+  uint32_t lesserMask[maxSide];
+
+  for (int siteCell : siteOrder[currentLetter]) {
+    int sy = siteCell / currentWidth;
+    int sx = siteCell % currentWidth;
+    if ((candidateMasks[currentLetter][sy] & (1U << sx)) == 0U) {
+      continue;
+    }
+
+    if (hasGreater) {
+      for (int row = 0; row < currentHeight; ++row) {
+        greaterMask[row] = rowFullMask;
+      }
+    }
+    if (hasLesser) {
+      for (int row = 0; row < currentHeight; ++row) {
+        lesserMask[row] = rowFullMask;
+      }
+    }
+
+    for (const Pixel& px : cellLetters[currentLetter]) {
+      int dist = abs(px.x - sx) + abs(px.y - sy);
+      if (hasGreater) {
+        excludeBall(greaterMask, px.x, px.y, dist - 1);
+      }
+      if (hasLesser) {
+        excludeBall(lesserMask, px.x, px.y, dist);
+      }
+    }
+
+    bool feasible = true;
+    int futureIndex = 0;
+    for (int futureLetter = 0; futureLetter < maxLetters; ++futureLetter) {
+      if (futureLetter == currentLetter || assignedLetter[futureLetter]) {
+        continue;
+      }
+      int bias = (currentLetter < futureLetter) ? 1 : 0;
+      int minU = -1000;
+      int maxU = 1000;
+      int minV = -1000;
+      int maxV = 1000;
+      for (const Pixel& px : cellLetters[futureLetter]) {
+        int rad = abs(px.x - sx) + abs(px.y - sy) - bias;
+        if (rad < 0) {
+          minU = 1;
+          maxU = 0;
+          break;
+        }
+        int loU = px.u - rad;
+        int hiU = px.u + rad;
+        int loV = px.v - rad;
+        int hiV = px.v + rad;
+        if (loU > minU) minU = loU;
+        if (hiU < maxU) maxU = hiU;
+        if (loV > minV) minV = loV;
+        if (hiV < maxV) maxV = hiV;
+        if (minU > maxU || minV > maxV) {
+          break;
+        }
+      }
+
+      if (minU > maxU || minV > maxV) {
+        feasible = false;
+        break;
+      }
+
+      const uint32_t* baseMask = (futureLetter > currentLetter) ? greaterMask : lesserMask;
+      uint32_t nextMask[maxSide];
+      uint32_t anyBit = 0U;
+      for (int row = 0; row < currentHeight; ++row) {
+        int xLo = max({0, minU - row, minV + row});
+        int xHi = min({currentWidth - 1, maxU - row, maxV + row});
+        uint32_t bits = candidateMasks[futureLetter][row] & baseMask[row] & rangeMask(xLo, xHi);
+        nextMask[row] = bits;
+        anyBit |= bits;
+      }
+
+      if (anyBit == 0U) {
+        feasible = false;
+        break;
+      }
+
+      savedLetters[depth][futureIndex] = futureLetter;
+      for (int row = 0; row < currentHeight; ++row) {
+        savedMasks[depth][futureIndex][row] = candidateMasks[futureLetter][row];
+        candidateMasks[futureLetter][row] = nextMask[row];
+      }
+      ++futureIndex;
+    }
+
+    if (feasible) {
+      chosenSites[currentLetter] = siteCell;
+      assignedLetter[currentLetter] = true;
+      --remainingLetters;
+      if (searchSites(depth + 1)) {
+        return true;
+      }
+      ++remainingLetters;
+      assignedLetter[currentLetter] = false;
+      chosenSites[currentLetter] = -1;
+    }
+
+    for (int undoIndex = 0; undoIndex < futureIndex; ++undoIndex) {
+      int undoLetter = savedLetters[depth][undoIndex];
+      for (int row = 0; row < currentHeight; ++row) {
+        candidateMasks[undoLetter][row] = savedMasks[depth][undoIndex][row];
+      }
+    }
+  }
+
+  return false;
+}
 ```
 
-The score is the worst distance from a candidate to its own pixels. A central candidate tends to pass the forward checks, which shortens the search.
-
-**Domain size and letter choice.** A half-byte lookup counts live candidates, and the smallest domain goes next.
-
-```nim
-var greaterMask: array[maxWords, uint64]
-var lesserMask: array[maxWords, uint64]
-var boundaryMask: array[maxWords, uint64]
-var savedMasks: seq[array[maxWords, uint64]]
-var savedLetters: seq[int]
-var assignedLetter: array[maxLetters, bool]
-var remainingLetters = 0
-
-proc popcount64(value: uint64): int =
-  var bits = value
-  bits = bits - ((bits shr 1) and 0x5555555555555555'u64)
-  bits = (bits and 0x3333333333333333'u64) + ((bits shr 2) and 0x3333333333333333'u64)
-  bits = (bits + (bits shr 4)) and 0x0F0F0F0F0F0F0F0F'u64
-  return int((bits * 0x0101010101010101'u64) shr 56)
-
-proc candidateCount(letterIndex: int): int =
-  var total = 0
-  for wordIndex in 0 .. wordCount - 1:
-    total += popcount64(candidateMasks[letterIndex][wordIndex])
-  return total
-
-proc pickLetter(): int =
-  var bestLetter = -1
-  var bestCount = 1 shl 30
-  for letterIndex in 0 .. maxLetters - 1:
-    if assignedLetter[letterIndex] or cellLetters[letterIndex].len == 0:
-      continue
-    let count = candidateCount(letterIndex)
-    if count < bestCount:
-      bestCount = count
-      bestLetter = letterIndex
-      if count <= 1:
-        break
-  return bestLetter
-```
-
-A count of one stops the scan immediately. Assigning a letter with one candidate is the cheapest way to shrink every other domain.
-
-**Search step.** Each candidate builds two masks, filters every open letter, and restores the saved masks on failure.
-
-```nim
-proc searchSites(depth: int): bool =
-  if remainingLetters == 0:
-    return true
-  let currentLetter = pickLetter()
-  if currentLetter < 0:
-    return false
-  for orderIndex in 0 .. siteOrder[currentLetter].len - 1:
-    let siteCell = siteOrder[currentLetter][orderIndex]
-    if (candidateMasks[currentLetter][siteCell div 64] and
-        (uint64(1) shl (siteCell mod 64))) == 0'u64:
-      continue
-    for wordIndex in 0 .. wordCount - 1:
-      greaterMask[wordIndex] = fullMasks[wordIndex]
-      lesserMask[wordIndex] = fullMasks[wordIndex]
-    for pixelCell in cellLetters[currentLetter]:
-      let distanceValue = int(distanceTable[pixelCell * cellCount + siteCell])
-      let baseIndex = (pixelCell * (maxDistance + 2) + distanceValue) * wordCount
-      for wordIndex in 0 .. wordCount - 1:
-        greaterMask[wordIndex] = greaterMask[wordIndex] and
-          (fullMasks[wordIndex] xor lessMasks[baseIndex + wordIndex])
-        lesserMask[wordIndex] = lesserMask[wordIndex] and
-          (fullMasks[wordIndex] xor lessMasks[baseIndex + wordCount + wordIndex])
-    var feasible = true
-    var futureIndex = 0
-    for futureLetter in 0 .. maxLetters - 1:
-      if futureLetter == currentLetter or assignedLetter[futureLetter] or
-          cellLetters[futureLetter].len == 0:
-        continue
-      if futureLetter > currentLetter:
-        for wordIndex in 0 .. wordCount - 1:
-          boundaryMask[wordIndex] = greaterMask[wordIndex]
-      else:
-        for wordIndex in 0 .. wordCount - 1:
-          boundaryMask[wordIndex] = lesserMask[wordIndex]
-      for pixelCell in cellLetters[futureLetter]:
-        let distanceValue = int(distanceTable[pixelCell * cellCount + siteCell])
-        let baseIndex = (pixelCell * (maxDistance + 2) + distanceValue) * wordCount
-        if currentLetter < futureLetter:
-          for wordIndex in 0 .. wordCount - 1:
-            boundaryMask[wordIndex] = boundaryMask[wordIndex] and
-              lessMasks[baseIndex + wordIndex]
-        else:
-          for wordIndex in 0 .. wordCount - 1:
-            boundaryMask[wordIndex] = boundaryMask[wordIndex] and
-              lessMasks[baseIndex + wordCount + wordIndex]
-      var hasCandidate = false
-      let saveIndex = depth * savedStride + futureIndex
-      savedLetters[saveIndex] = futureLetter
-      for wordIndex in 0 .. wordCount - 1:
-        savedMasks[saveIndex][wordIndex] = candidateMasks[futureLetter][wordIndex]
-        candidateMasks[futureLetter][wordIndex] = candidateMasks[futureLetter][wordIndex] and
-          boundaryMask[wordIndex]
-        if candidateMasks[futureLetter][wordIndex] != 0'u64:
-          hasCandidate = true
-      futureIndex += 1
-      if not hasCandidate:
-        feasible = false
-        break
-    if feasible:
-      chosenSites[currentLetter] = siteCell
-      assignedLetter[currentLetter] = true
-      remainingLetters -= 1
-      if searchSites(depth + 1):
-        return true
-      remainingLetters += 1
-      assignedLetter[currentLetter] = false
-      chosenSites[currentLetter] = -1
-    for undoIndex in 0 .. futureIndex - 1:
-      let saveIndex = depth * savedStride + undoIndex
-      let undoLetter = savedLetters[saveIndex]
-      for wordIndex in 0 .. wordCount - 1:
-        candidateMasks[undoLetter][wordIndex] = savedMasks[saveIndex][wordIndex]
-  return false
-```
-
-`savedMasks` is indexed by depth and future index, so recursive calls never overwrite a parent frame's saved data.
-
-**Case driver.** Each case rebuilds the letter cells, runs the search, and prints the chosen sites.
-
-```nim
-savedMasks = newSeq[array[maxWords, uint64]](savedStride * savedStride)
-savedLetters = newSeq[int](savedStride * savedStride)
-
-var caseNumber = 0
-while true:
-  currentWidth = nextInt(inputData, scanPos)
-  currentHeight = nextInt(inputData, scanPos)
-  if currentWidth == 0 and currentHeight == 0:
-    break
-  caseNumber += 1
-  cellCount = currentWidth * currentHeight
-  wordCount = (cellCount + 63) div 64
-  maxDistance = currentWidth + currentHeight - 2
-  var diagram = newSeq[string](0)
-  for row in 0 .. currentHeight - 1:
-    diagram.add nextToken(inputData, scanPos)
-  cellLetters = newSeq[seq[int]](maxLetters)
-  for letterIndex in 0 .. maxLetters - 1:
-    cellLetters[letterIndex] = newSeq[int](0)
-  for row in 0 .. currentHeight - 1:
-    for column in 0 .. currentWidth - 1:
-      let letterIndex = int(diagram[row][column]) - 97
-      cellLetters[letterIndex].add row * currentWidth + column
-  letterOrder = newSeq[int](0)
-  for letterIndex in 0 .. maxLetters - 1:
-    if cellLetters[letterIndex].len > 0:
-      letterOrder.add letterIndex
-  candidateMasks = newSeq[seq[uint64]](maxLetters)
-  for letterIndex in 0 .. maxLetters - 1:
-    candidateMasks[letterIndex] = newSeq[uint64](wordCount)
-  for letterIndex in 0 .. maxLetters - 1:
-    for pixelCell in cellLetters[letterIndex]:
-      candidateMasks[letterIndex][pixelCell div 64] = candidateMasks[letterIndex][pixelCell div 64] or
-        (uint64(1) shl (pixelCell mod 64))
-  chosenSites = newSeq[int](maxLetters)
-  for letterIndex in 0 .. maxLetters - 1:
-    chosenSites[letterIndex] = -1
-  if cachedWidth != currentWidth or cachedHeight != currentHeight:
-    allDistances()
-    buildMasks()
-    cachedWidth = currentWidth
-    cachedHeight = currentHeight
-  buildSiteOrder()
-  for letterIndex in 0 .. maxLetters - 1:
-    assignedLetter[letterIndex] = cellLetters[letterIndex].len == 0
-  remainingLetters = letterOrder.len
-  discard searchSites(0)
-  appendOutput("Case " & $caseNumber & ":\n")
-  for letterIndex in 0 .. maxLetters - 1:
-    if chosenSites[letterIndex] < 0:
-      continue
-    let siteCell = chosenSites[letterIndex]
-    appendOutput(chr(letterIndex + 97) & " " & $(siteCell mod currentWidth) & " " &
-      $(siteCell div currentWidth) & "\n")
-  outputBuffer.add '\n'
-
-stdout.write outputBuffer
-outputBuffer.setLen 0
-```
-
-The search runs once per case. The distance tables are reused while the grid size stays the same.
+Empty `(u, v)` boxes abort the pixel loop immediately, and only modified domains are saved and restored.
 
 ## Complexity
 
-The geometry is built once per grid size, and each case pays only for its own search.
+Let `C = W * H <= 1024` and `K <= 26` be the number of present letters.
 
 | phase | time | space |
 |---|---|---|
-| distance table | O((W*H)^2) | O((W*H)^2) bytes |
-| mask build | O((W*H)^2 + W*H*D*words) | O(W*H*D*words) |
-| case setup | O(W*H + L*C log C) | O(W*H) |
-| site search | O(L * C * words) per visited node | O(L * words) saved masks |
+| case setup and eccentricity order | O(C) | O(C) |
+| per-node forward check | O(C + K * H) | O(K^2 * H) static trail |
+| total | O(nodes * (C + K * H)) | O(K^2 * H) |
 
-| measure | Big O |
-|---|---|
-| time per grid size | O((W*H)^2 + W*H*D*words) |
-| time per case | O(L * C * words) per visited node |
-| space | O(W*H*D*words) |
-
-Here D is the largest Manhattan distance, L is the number of letters, and C is the largest cell. A 32 by 32 grid gives D = 62, words = 16, and about 8.4 MB of masks. Trying every site combination instead would multiply the branching factor by the full grid area at every level.
-
-Takeaway: precompute the geometry once, then let small candidate domains end bad branches early.
+Precomputing full distance-ball bitmasks costs O(C^2 * (W + H)) time and 8 MB per distinct grid size, whereas `(u, v)` box intersection plus 32-bit row masks eliminates all precomputation and fits in L1 cache.

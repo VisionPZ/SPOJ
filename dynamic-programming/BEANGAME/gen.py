@@ -49,20 +49,22 @@ def simulate(case, path):
     initial_track, initial_energy, hurdles, left_drink, right_drink = case
     track = initial_track
     energy = initial_energy
+    if energy < 0:
+        return None
     for gap, group in enumerate(path):
         steps = 2 if len(group) == 2 else (0 if group == "U" else 1)
         direction = 1 if "R" in group else -1
-        for _ in range(steps):
+        if steps > 0:
             if gap > 0:
                 boundary = track if direction == 1 else track - 1
                 energy += left_drink[gap - 1] if boundary == 0 else right_drink[gap - 1]
-            if energy <= 0:
+            if energy < 0:
                 return None
-            track += direction
+            track += direction * steps
             if not 0 <= track < 3:
                 return None
         energy -= hurdles[track][gap]
-        if energy <= 0:
+        if energy < 0:
             return None
     return energy
 
@@ -98,24 +100,18 @@ def investigated_answer(case):
         source_used = [-1, -1, -1]
         moved_right = [False, False, False]
         for source in range(3):
-            if current[source] <= 0:
+            if current[source] < 0:
                 continue
             for target in range(3):
                 energy = current[source]
                 right = target > source
-                distance = abs(target - source)
-                valid = True
-                for step in range(distance):
-                    if gap > 0:
-                        boundary = source + step if right else source - 1 - step
-                        energy += left_drink[gap - 1] if boundary == 0 else right_drink[gap - 1]
-                    if energy <= 0:
-                        valid = False
-                        break
-                if not valid:
-                    continue
+                if gap > 0 and source != target:
+                    boundary = source if right else source - 1
+                    energy += left_drink[gap - 1] if boundary == 0 else right_drink[gap - 1]
+                    if energy < 0:
+                        continue
                 energy -= hurdles[target][gap]
-                if energy > 0 and energy > following[target]:
+                if energy >= 0 and energy > following[target]:
                     following[target] = energy
                     source_used[target] = source
                     moved_right[target] = right
@@ -125,7 +121,7 @@ def investigated_answer(case):
     for index in range(1, 3):
         if current[index] > current[target]:
             target = index
-    if current[target] <= 0:
+    if current[target] < 0:
         return "GAME OVER!\n"
     groups = [""] * level_count
     for gap in range(level_count - 1, -1, -1):
@@ -138,6 +134,8 @@ def investigated_answer(case):
 
 def alternating_case(level_count, start_track, drink, label=None):
     hurdles = [[0] * level_count for _ in range(3)]
+    for gap in range(1, level_count):
+        hurdles[1][gap] = 10
     hurdles[0][0] = 1000000
     hurdles[1][0] = 1000000
     hurdles[2][0] = 1000000
@@ -206,7 +204,9 @@ def add_small(suite, cls, label, case):
 
 edge_cases = [
     (0, 10, [[5], [1], [3]], [], []),
-    (2, 1, [[5], [1], [3]], [], []),
+    (2, 1, [[5], [2], [3]], [], []),
+    (0, 5, [[5, 0], [10, 10], [10, 10]], [0], [0]),
+    (0, 5, [[0, 10], [10, 0], [10, 2]], [1], [20]),
     (1, 4, [[2, 3], [0, 0], [7, 6]], [0], [0]),
     (0, 20, [[0, 0, 0], [4, 3, 5], [5, 4, 3]], [0, 0], [0, 0]),
     (2, 1000000000, [[2147483647], [0], [1]], [], []),
@@ -259,10 +259,10 @@ add_small(suite, "04_structured", "cheapest_first", cheapest_first)
 handoff = (0, 200, [[0, 0, 0, 0, 100, 100, 100, 100], [100] * 8, [100, 100, 100, 100, 0, 0, 0, 0]], [0] * 7, [0] * 7)
 add_small(suite, "04_structured", "handoff", handoff)
 
-greedy_trap = (0, 12, [[1, 1, 1], [1, 20, 1], [1, 20, 1]], [9, 9], [9, 9])
+greedy_trap = (0, 12, [[1, 1, 1], [1, 20, 2], [2, 20, 3]], [9, 9], [8, 8])
 add_small(suite, "20_heuristic_trap", "drink_bait", greedy_trap)
-alternating_trap = (0, 10, [[1, 1, 1, 1], [50, 1, 50, 1], [50, 1, 50, 1]],
-                    [40, 1, 40], [40, 1, 40])
+alternating_trap = (0, 10, [[1, 1, 1, 1], [50, 1, 50, 1], [50, 2, 50, 2]],
+                    [40, 1, 40], [39, 1, 39])
 add_small(suite, "20_heuristic_trap", "hurdle_bait", alternating_trap)
 
 for index in range(8):

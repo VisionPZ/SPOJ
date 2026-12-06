@@ -119,11 +119,6 @@ proc hasNextToken(data: string, pos: int): bool =
     checkPos += 1
   return false
 
-proc decimalValue(token: string): int =
-  result = 0
-  for character in token:
-    result = result * 10 + int(character) - 48
-
 proc base64Value(token: string): int64 =
   result = 0
   for character in token:
@@ -331,8 +326,8 @@ proc readRiverSystem(): bool =
     return false
   let firstToken = nextToken(inputData, scanPos)
   let nextCountToken = nextToken(inputData, scanPos)
-  sourceCount = decimalValue(firstToken)
-  let confluenceCount = decimalValue(nextCountToken)
+  sourceCount = int(base64Value(firstToken))
+  let confluenceCount = int(base64Value(nextCountToken))
   let nodeCount = sourceCount + confluenceCount
   parentLabels = newSeq[int](nodeCount)
   edgeLengths = newSeq[int64](nodeCount)

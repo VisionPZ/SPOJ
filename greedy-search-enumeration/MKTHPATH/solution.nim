@@ -1,25 +1,24 @@
 {.push checks: off.}
 {.passC: "-O3".}
 
-import algorithm
-
 const flushBlockBytes = 1 shl 17
 const maxNodes = 50
+const maxK = 205
+const maxCandidates = 12000
 const unreachableCost = 1000000000
 
 type
-  HeapItem = object
+  PathData = object
     cost: int
-    estimate: int
-    node: int
-    pathId: int
+    len: int
+    branchIdx: int
+    nodes: array[maxNodes, uint8]
 
-var inputData = ""
-var inputLine = ""
-while readLine(stdin, inputLine):
-  inputData.add inputLine
-  inputData.add '\n'
+  Edge = object
+    other: int
+    weight: int
 
+var inputData = readAll(stdin)
 var scanPos = 0
 
 proc nextInt(data: string, pos: var int): int =
@@ -39,202 +38,243 @@ proc appendOutput(text: string) =
     stdout.write outputBuffer
     outputBuffer.setLen 0
 
-var edgeWeights: array[maxNodes + 1, array[maxNodes + 1, int]]
-var distanceToGoal: array[maxNodes + 1, int]
-var goalNode = 0
-var nodeCount = 0
-var pathStarts = newSeq[int](0)
-var pathLengths = newSeq[int](0)
-var pathSequences = newSeq[int](0)
-var pathMasks = newSeq[uint64](0)
+var edgeWeight: array[maxNodes + 1, array[maxNodes + 1, int]]
+var outAdj: array[maxNodes + 1, array[maxNodes, Edge]]
+var outDeg: array[maxNodes + 1, int]
+var inAdj: array[maxNodes + 1, array[maxNodes, Edge]]
+var inDeg: array[maxNodes + 1, int]
 
-proc lexLessPath(firstId: int, secondId: int): bool =
-  let firstStart = pathStarts[firstId]
-  let secondStart = pathStarts[secondId]
-  let firstLength = pathLengths[firstId]
-  let secondLength = pathLengths[secondId]
-  let commonLength = min(firstLength, secondLength)
-  var position = 0
-  while position < commonLength:
-    let firstValue = pathSequences[firstStart + position]
-    let secondValue = pathSequences[secondStart + position]
-    if firstValue != secondValue:
-      return firstValue < secondValue
-    position += 1
-  return firstLength <= secondLength
+var accepted: array[maxK, PathData]
+var acceptedCount = 0
 
-proc comparePathOrder(firstId: int, secondId: int): int =
-  let firstStart = pathStarts[firstId]
-  let secondStart = pathStarts[secondId]
-  let firstLength = pathLengths[firstId]
-  let secondLength = pathLengths[secondId]
-  let commonLength = min(firstLength, secondLength)
-  var position = 0
-  while position < commonLength:
-    let firstValue = pathSequences[firstStart + position]
-    let secondValue = pathSequences[secondStart + position]
-    if firstValue != secondValue:
-      if firstValue < secondValue:
-        return -1
-      return 1
-    position += 1
-  if firstLength < secondLength:
-    return -1
-  if firstLength > secondLength:
-    return 1
-  return 0
+var candPool: array[maxCandidates, PathData]
+var candCount = 0
+var heap: array[maxCandidates, int]
+var heapLen = 0
 
-proc heapLess(firstItem: HeapItem, secondItem: HeapItem): bool =
-  if firstItem.estimate != secondItem.estimate:
-    return firstItem.estimate < secondItem.estimate
-  let firstIsGoal = firstItem.node == goalNode
-  let secondIsGoal = secondItem.node == goalNode
-  if firstIsGoal != secondIsGoal:
-    return firstIsGoal
-  if firstItem.cost != secondItem.cost:
-    return firstItem.cost < secondItem.cost
-  return lexLessPath(firstItem.pathId, secondItem.pathId)
+var distToGoal: array[maxNodes + 1, int]
+var settled: array[maxNodes + 1, bool]
 
-proc pushItem(heap: var seq[HeapItem], item: HeapItem) =
-  heap.add item
-  var index = heap.len - 1
-  while index > 0:
-    let parentIndex = (index - 1) div 2
-    if heapLess(heap[index], heap[parentIndex]):
-      swap heap[index], heap[parentIndex]
-      index = parentIndex
+proc pathLess(aId: int, bId: int): bool =
+  if candPool[aId].cost != candPool[bId].cost:
+    return candPool[aId].cost < candPool[bId].cost
+  let la = candPool[aId].len
+  let lb = candPool[bId].len
+  let common = if la < lb: la else: lb
+  for i in 0 ..< common:
+    let va = candPool[aId].nodes[i]
+    let vb = candPool[bId].nodes[i]
+    if va != vb:
+      return va < vb
+  return la < lb
+
+proc samePath(a: PathData, b: PathData): bool =
+  if a.cost != b.cost or a.len != b.len:
+    return false
+  for i in 0 ..< a.len:
+    if a.nodes[i] != b.nodes[i]:
+      return false
+  return true
+
+proc heapPush(id: int) =
+  var idx = heapLen
+  heap[idx] = id
+  heapLen += 1
+  while idx > 0:
+    let parent = (idx - 1) shr 1
+    if pathLess(heap[idx], heap[parent]):
+      let tmp = heap[idx]
+      heap[idx] = heap[parent]
+      heap[parent] = tmp
+      idx = parent
     else:
       break
 
-proc popItem(heap: var seq[HeapItem]): HeapItem =
+proc heapPop(): int =
   result = heap[0]
-  let lastIndex = heap.len - 1
-  heap[0] = heap[lastIndex]
-  heap.setLen(lastIndex)
-  var index = 0
+  heapLen -= 1
+  if heapLen == 0:
+    return
+  heap[0] = heap[heapLen]
+  var idx = 0
   while true:
-    let leftChild = 2 * index + 1
-    let rightChild = leftChild + 1
-    var smallestIndex = index
-    if leftChild < heap.len and heapLess(heap[leftChild], heap[smallestIndex]):
-      smallestIndex = leftChild
-    if rightChild < heap.len and heapLess(heap[rightChild], heap[smallestIndex]):
-      smallestIndex = rightChild
-    if smallestIndex == index:
+    let left = (idx shl 1) + 1
+    let right = left + 1
+    var best = idx
+    if left < heapLen and pathLess(heap[left], heap[best]):
+      best = left
+    if right < heapLen and pathLess(heap[right], heap[best]):
+      best = right
+    if best == idx:
       break
-    swap heap[index], heap[smallestIndex]
-    index = smallestIndex
+    let tmp = heap[idx]
+    heap[idx] = heap[best]
+    heap[best] = tmp
+    idx = best
 
-proc findGoalDistances() =
-  var visited: array[maxNodes + 1, bool]
-  for node in 1 .. nodeCount:
-    distanceToGoal[node] = unreachableCost
-    visited[node] = false
-  distanceToGoal[goalNode] = 0
+proc backwardDijkstra(nodeCount: int, spurNode: int, goalNode: int,
+                      forbNodes: uint64, forbSpurEdges: uint64): int =
+  for u in 1 .. nodeCount:
+    distToGoal[u] = unreachableCost
+    settled[u] = false
+  distToGoal[goalNode] = 0
   for step in 1 .. nodeCount:
-    var chosenNode = 0
-    var bestDistance = unreachableCost
-    for node in 1 .. nodeCount:
-      if not visited[node] and distanceToGoal[node] < bestDistance:
-        bestDistance = distanceToGoal[node]
-        chosenNode = node
-    if chosenNode == 0:
+    var chosen = 0
+    var bestD = unreachableCost
+    for u in 1 .. nodeCount:
+      if not settled[u] and ((forbNodes and (1'u64 shl u)) == 0'u64) and distToGoal[u] < bestD:
+        bestD = distToGoal[u]
+        chosen = u
+    if chosen == 0 or chosen == spurNode:
       break
-    visited[chosenNode] = true
-    for predecessor in 1 .. nodeCount:
-      let edgeLength = edgeWeights[predecessor][chosenNode]
-      if edgeLength > 0 and not visited[predecessor]:
-        let candidate = bestDistance + edgeLength
-        if candidate < distanceToGoal[predecessor]:
-          distanceToGoal[predecessor] = candidate
-
-proc appendPathFromId(pathId: int) =
-  let pathStart = pathStarts[pathId]
-  let pathLength = pathLengths[pathId]
-  var pathText = ""
-  for position in 0 .. pathLength - 1:
-    if position > 0:
-      pathText.add '-'
-    pathText.add $pathSequences[pathStart + position]
-  appendOutput(pathText)
-  outputBuffer.add '\n'
+    settled[chosen] = true
+    let deg = inDeg[chosen]
+    for ei in 0 ..< deg:
+      let pred = inAdj[chosen][ei].other
+      if settled[pred] or ((forbNodes and (1'u64 shl pred)) != 0'u64):
+        continue
+      if pred == spurNode and ((forbSpurEdges and (1'u64 shl chosen)) != 0'u64):
+        continue
+      let nd = bestD + inAdj[chosen][ei].weight
+      if nd < distToGoal[pred]:
+        distToGoal[pred] = nd
+  return distToGoal[spurNode]
 
 while true:
-  let datasetNodes = nextInt(inputData, scanPos)
-  let datasetEdges = nextInt(inputData, scanPos)
+  let nodeCount = nextInt(inputData, scanPos)
+  let edgeCount = nextInt(inputData, scanPos)
   let wantedRank = nextInt(inputData, scanPos)
   let startNode = nextInt(inputData, scanPos)
-  goalNode = nextInt(inputData, scanPos)
-  if datasetNodes == 0 and datasetEdges == 0 and wantedRank == 0 and
+  let goalNode = nextInt(inputData, scanPos)
+  if nodeCount == 0 and edgeCount == 0 and wantedRank == 0 and
      startNode == 0 and goalNode == 0:
     break
-  nodeCount = datasetNodes
-  for fromNode in 1 .. nodeCount:
-    for toNode in 1 .. nodeCount:
-      edgeWeights[fromNode][toNode] = 0
-  for edgeIndex in 0 .. datasetEdges - 1:
-    let fromNode = nextInt(inputData, scanPos)
-    let toNode = nextInt(inputData, scanPos)
-    let edgeLength = nextInt(inputData, scanPos)
-    edgeWeights[fromNode][toNode] = edgeLength
-  findGoalDistances()
-  pathStarts.setLen(0)
-  pathLengths.setLen(0)
-  pathSequences.setLen(0)
-  pathMasks.setLen(0)
-  pathStarts.add 0
-  pathLengths.add 1
-  pathSequences.add startNode
-  pathMasks.add uint64(1) shl uint64(startNode)
-  var heap = newSeq[HeapItem](0)
-  pushItem(heap, HeapItem(cost: 0, estimate: distanceToGoal[startNode],
-                          node: startNode, pathId: 0))
-  var foundCount = 0
-  var collectedPaths = newSeq[int](0)
-  var blockCost = 0
-  var blockActive = false
-  var answerPathId = -1
-  while heap.len > 0 and answerPathId < 0:
-    let currentItem = popItem(heap)
-    if currentItem.node == goalNode:
-      if not blockActive:
-        blockActive = true
-        blockCost = currentItem.cost
-      collectedPaths.add currentItem.pathId
-    else:
-      for neighbour in 1 .. nodeCount:
-        let edgeLength = edgeWeights[currentItem.node][neighbour]
-        if edgeLength == 0 or distanceToGoal[neighbour] >= unreachableCost:
+  if nodeCount < 2 or nodeCount > maxNodes or startNode < 1 or startNode > nodeCount or
+     goalNode < 1 or goalNode > nodeCount or startNode == goalNode:
+    for ei in 0 ..< edgeCount:
+      discard nextInt(inputData, scanPos)
+      discard nextInt(inputData, scanPos)
+      discard nextInt(inputData, scanPos)
+    appendOutput("None\n")
+    continue
+
+  for u in 1 .. nodeCount:
+    outDeg[u] = 0
+    inDeg[u] = 0
+    for v in 1 .. nodeCount:
+      edgeWeight[u][v] = 0
+
+  for ei in 0 ..< edgeCount:
+    let u = nextInt(inputData, scanPos)
+    let v = nextInt(inputData, scanPos)
+    let w = nextInt(inputData, scanPos)
+    if u >= 1 and u <= nodeCount and v >= 1 and v <= nodeCount and u != v and w > 0:
+      edgeWeight[u][v] = w
+
+  for u in 1 .. nodeCount:
+    for v in 1 .. nodeCount:
+      let w = edgeWeight[u][v]
+      if w > 0:
+        outAdj[u][outDeg[u]] = Edge(other: v, weight: w)
+        outDeg[u] += 1
+        inAdj[v][inDeg[v]] = Edge(other: u, weight: w)
+        inDeg[v] += 1
+
+  acceptedCount = 0
+  candCount = 0
+  heapLen = 0
+
+  let firstDist = backwardDijkstra(nodeCount, startNode, goalNode, 0'u64, 0'u64)
+  if firstDist < unreachableCost:
+    var p: PathData
+    p.cost = firstDist
+    p.branchIdx = 0
+    var cur = startNode
+    var plen = 0
+    p.nodes[plen] = uint8(cur)
+    plen += 1
+    while cur != goalNode:
+      let deg = outDeg[cur]
+      for ei in 0 ..< deg:
+        let nxt = outAdj[cur][ei].other
+        if distToGoal[nxt] < unreachableCost and outAdj[cur][ei].weight + distToGoal[nxt] == distToGoal[cur]:
+          cur = nxt
+          p.nodes[plen] = uint8(cur)
+          plen += 1
+          break
+    p.len = plen
+    accepted[0] = p
+    acceptedCount = 1
+
+    while acceptedCount < wantedRank:
+      let prevIdx = acceptedCount - 1
+      let prevLen = accepted[prevIdx].len
+      var rootCost = 0
+      var forbNodes = 0'u64
+      for i in 0 ..< prevLen - 1:
+        let spurNode = int(accepted[prevIdx].nodes[i])
+        if i >= accepted[prevIdx].branchIdx:
+          var forbEdges = 0'u64
+          for q in 0 ..< acceptedCount:
+            if accepted[q].len > i + 1:
+              var match = true
+              for t in 0 .. i:
+                if accepted[q].nodes[t] != accepted[prevIdx].nodes[t]:
+                  match = false
+                  break
+              if match:
+                forbEdges = forbEdges or (1'u64 shl int(accepted[q].nodes[i + 1]))
+          let spurDist = backwardDijkstra(nodeCount, spurNode, goalNode, forbNodes, forbEdges)
+          if spurDist < unreachableCost:
+            let cid = candCount
+            candCount += 1
+            candPool[cid].cost = rootCost + spurDist
+            candPool[cid].branchIdx = i
+            for t in 0 .. i:
+              candPool[cid].nodes[t] = accepted[prevIdx].nodes[t]
+            var plen = i + 1
+            var cur = spurNode
+            while cur != goalNode:
+              let deg = outDeg[cur]
+              for ei in 0 ..< deg:
+                let nxt = outAdj[cur][ei].other
+                if ((forbNodes and (1'u64 shl nxt)) != 0'u64):
+                  continue
+                if cur == spurNode and ((forbEdges and (1'u64 shl nxt)) != 0'u64):
+                  continue
+                if distToGoal[nxt] < unreachableCost and outAdj[cur][ei].weight + distToGoal[nxt] == distToGoal[cur]:
+                  cur = nxt
+                  candPool[cid].nodes[plen] = uint8(cur)
+                  plen += 1
+                  break
+            candPool[cid].len = plen
+            heapPush(cid)
+        forbNodes = forbNodes or (1'u64 shl spurNode)
+        rootCost += edgeWeight[spurNode][int(accepted[prevIdx].nodes[i + 1])]
+
+      var gotNext = false
+      while heapLen > 0:
+        let cid = heapPop()
+        if samePath(candPool[cid], accepted[acceptedCount - 1]):
           continue
-        let neighbourBit = uint64(1) shl uint64(neighbour)
-        if (pathMasks[currentItem.pathId] and neighbourBit) != 0:
-          continue
-        let newPathId = pathStarts.len
-        let newCost = currentItem.cost + edgeLength
-        let parentStart = pathStarts[currentItem.pathId]
-        let parentLength = pathLengths[currentItem.pathId]
-        pathStarts.add pathSequences.len
-        pathLengths.add parentLength + 1
-        for offset in 0 .. parentLength - 1:
-          pathSequences.add pathSequences[parentStart + offset]
-        pathSequences.add neighbour
-        pathMasks.add pathMasks[currentItem.pathId] or neighbourBit
-        pushItem(heap, HeapItem(cost: newCost,
-                                estimate: newCost + distanceToGoal[neighbour],
-                                node: neighbour, pathId: newPathId))
-    if blockActive and (heap.len == 0 or heap[0].estimate > blockCost):
-      sort(collectedPaths, comparePathOrder)
-      if foundCount + collectedPaths.len >= wantedRank:
-        answerPathId = collectedPaths[wantedRank - foundCount - 1]
-      else:
-        foundCount += collectedPaths.len
-        collectedPaths.setLen 0
-        blockActive = false
-  if answerPathId >= 0:
-    appendPathFromId(answerPathId)
-  else:
-    appendOutput("None")
+        accepted[acceptedCount] = candPool[cid]
+        acceptedCount += 1
+        gotNext = true
+        break
+      if not gotNext:
+        break
+
+  if acceptedCount >= wantedRank:
+    let ans = accepted[wantedRank - 1]
+    var line = ""
+    for i in 0 ..< ans.len:
+      if i > 0:
+        line.add '-'
+      line.add $int(ans.nodes[i])
+    appendOutput(line)
     outputBuffer.add '\n'
+  else:
+    appendOutput("None\n")
 
 stdout.write outputBuffer
 outputBuffer.setLen 0

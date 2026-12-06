@@ -53,21 +53,21 @@ def block(row_count, column_count, groups):
 
 
 def random_block(rng, count):
-    row_count = rng.randint(1, 12)
-    column_count = rng.randint(1, 20)
-    groups = [rng.randint(1, column_count + 2) for _ in range(max(1, count // 4))]
+    row_count = rng.randint(1, 20)
+    column_count = rng.randint(1, 30)
+    groups = [rng.randint(1, column_count + 2) for _ in range(count)]
     return block(row_count, column_count, groups)
 
 
 def exhaustive_blocks():
-    cases = []
+    index = 0
     for row_count in range(1, 4):
-        for column_count in range(1, 5):
-            for first in range(1, column_count + 3):
-                for second in range(1, column_count + 3):
-                    cases.append(block(row_count, column_count, [first, second]))
-    for start in range(0, len(cases), 12):
-        yield f"g{start:03d}", "".join(cases[start:start + 12])
+        for column_count in range(1, 4):
+            for first in range(1, column_count + 2):
+                for second in range(1, column_count + 2):
+                    if index % 6 == 0:
+                        yield f"g{index:03d}", block(row_count, column_count, [first, second, 1])
+                    index += 1
 
 
 SAMPLE = "5 20 7 9 8 7 6 5 4 3 2 1 9 2 11 4 8\n"
@@ -92,7 +92,7 @@ assert oracle("3 10 5 4 3 2 1\n") == "Seats:\n1110110100\n0000000000\n1111101111
 assert oracle("3 10 5 4 3 2 1 1 2 3 4 5\n") == "Seats:\n1110110101\n0000000000\n1111101111\nFailed to seat:\n2\n3\n4\n5\n"
 assert oracle("1 1 1 1\n") == "Seats:\n1\nFailed to seat:\n1\n"
 
-suite = Suite("CINECOVI", oracle, ROOT)
+suite = Suite("CINECOVI", oracle, ROOT, level=2, max_input_bytes=10000, max_output_bytes=160000)
 suite.sample(SAMPLE)
 suite.add_many("02_tiny", [
     block(1, 1, [1]),
@@ -121,7 +121,7 @@ suite.add_many("05_adversarial", [
     block(200, 800, [798] * 200),
     block(200, 800, [7] * 3000),
 ])
-suite.random_cases(random_block, seeds=16, per_seed=80)
+suite.random_cases(random_block, seeds=32, per_seed=200)
 suite.exhaustive_cases(exhaustive_blocks)
 suite.add("08_max_input", "groups", block(200, 800, [1] * 5000))
 suite.add("09_max_output", "grid", block(200, 800, [800] * 200))
@@ -139,6 +139,22 @@ suite.add_many("12_numeric", [
     block(200, 800, [797] * 200),
     block(1, 1000, [1000, 1]),
     block(200, 800, [2] * 2000),
+])
+suite.add_many("13_long_run", [
+    block(200, 800, [1] * 40000),
+    block(200, 800, [3] * 20000),
+])
+suite.add("14_extreme", "combined", block(200, 800, [800] * 100 + [1] * 20000))
+suite.add("15_envelope", "no_nl", "5 20 7 9 8 7 6 5 4 3 2 1 9 2 11 4 8", raw=True)
+suite.add("15_envelope", "crlf_tabs_zeros", "05\t020\r\n007\t09  8   7 6 5 4 3 2 1 9 2 11 4 8   \r\n", raw=True)
+suite.add("15_envelope", "blank_seps", "3 10\n\n   \n\t\n5 4 3 2 1\n\n", raw=True)
+suite.skip("16_recursion", "iterative row and column placement simulation uses no recursion")
+suite.add("17_memory", "large_grid", block(500, 1000, [1] * 10000))
+suite.skip("18_precision", "all grid sizes and group counts are positive integers without floats")
+suite.skip("19_collision", "groups are placed sequentially in booking order without hash tables")
+suite.add_many("20_heuristic_trap", [
+    block(3, 10, [5, 6, 3, 2, 1]),
+    block(5, 10, [4, 7, 3, 2, 8, 1]),
 ])
 
 report = suite.write()

@@ -122,12 +122,25 @@ def advanced_case(case):
     if target <= initial_count:
         return initial[target - 1]
     max_special_order = max((len(coefficients_now)
-                             for _, coefficients_now in specials), default=0)
-    window = max(order, max_special_order)
-    if window > initial_count:
-        return None
-    state = initial[initial_count - window:initial_count]
-    current = initial_count
+                             for idx, coefficients_now in specials
+                             if idx <= target), default=0)
+    window = max(1, order, max_special_order)
+    prefix_limit = min(target, max(initial_count, window))
+    overrides = {idx: coeffs for idx, coeffs in specials}
+    prefix = [0] + list(initial)
+    for idx in range(initial_count + 1, prefix_limit + 1):
+        if idx in overrides:
+            total = sum(c * prefix[idx - off]
+                        for off, c in enumerate(overrides[idx], 1))
+        else:
+            total = sum(c * prefix[idx - off]
+                        for off, c in enumerate(coefficients, 1)
+                        if idx - off >= 1)
+        prefix.append(total % MODULUS)
+    if prefix_limit == target:
+        return prefix[target]
+    state = prefix[prefix_limit - window + 1:prefix_limit + 1]
+    current = prefix_limit
     for index, special_coefficients in sorted(specials):
         if index <= current:
             continue
@@ -195,6 +208,10 @@ assert oracle(SAMPLE) == SAMPLE_OUT
 assert oracle("10 2 0\n1 1\n2 1 1\n") == "Case 1: 55\n"
 assert oracle("10 2 1\n1 1\n2 1 1\n5 1 3\n") == "Case 1: 87\n"
 assert oracle("6 3 0\n1 2 4\n3 1 1 1\n") == "Case 1: 24\n"
+assert oracle("8 5 1\n1 1 2 3 5\n2 1 1\n6 5 1 1 1 1 1\n") == "Case 1: 29\n"
+assert oracle("15 5 2\n1 1 2 3 5\n2 1 1\n10 2 1 2\n11 5 1 1 1 1 1\n") == "Case 1: 988\n"
+assert oracle("10 3 1\n1 2 3\n0\n7 3 1 1 1\n") == "Case 1: 0\n"
+assert oracle("10 3 1\n1 2 3\n2 1 1\n6 0\n") == "Case 1: 24\n"
 
 check_rng = random.Random(20261204)
 for _ in range(200):
@@ -264,6 +281,12 @@ suite.add_many("05_adversarial", [
              [(999999999, [1, 1])])]),
     render([(1000000000, 5, [1, 1, 2, 3, 5], 2, [1, 1],
              [(6, [1]), (7, [1]), (8, [1]), (9, [1])])]),
+    render([(1000000000, 5, [1, 1, 2, 3, 5], 2, [1, 1],
+             [(6, [1, 2, 3, 4, 5]), (7, [1, 1, 1, 1, 1, 1])])]),
+    render([(1000000000, 5, [1, 1, 2, 3, 5], 2, [1, 1],
+             [(10, [1, 2]), (11, [1, 1, 1, 1, 1]), (12, [2, 1, 1, 1, 1, 1])])]),
+    render([(1000000000, 3, [1, 2, 3], 0, [], [(5, [1, 1, 1])])]),
+    render([(1000000000, 3, [1, 2, 3], 2, [1, 1], [(6, [])])]),
 ])
 
 
@@ -280,11 +303,9 @@ def random_block(rng, per_seed):
         specials = []
         for index in rng.sample(range(initial_count + 1, target + 1),
                                 rng.randint(0, 4)):
-            special_order = rng.randint(1, min(order, initial_count))
+            special_order = rng.randint(0, min(10, index - 1))
             special_coefficients = [rng.randrange(0, 4)
                                     for _ in range(special_order)]
-            if not any(special_coefficients):
-                special_coefficients[0] = 1
             specials.append((index, special_coefficients))
         cases.append((target, initial_count, initial, order, coefficients,
                       specials))

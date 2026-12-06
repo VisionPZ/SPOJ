@@ -128,23 +128,6 @@ proc compareNumbers(left: LargeNumber, right: LargeNumber): int =
     index -= 1
   return 0
 
-proc subtractNumbers(left: LargeNumber, right: LargeNumber): LargeNumber =
-  result = newSeq[int](left.len)
-  var borrow = 0
-  var index = 0
-  while index < left.len:
-    var difference = left[index] - borrow
-    if index < right.len:
-      difference = difference - right[index]
-    if difference < 0:
-      difference = difference + limbBase
-      borrow = 1
-    else:
-      borrow = 0
-    result[index] = difference
-    index += 1
-  normalizeNumber(result)
-
 proc shiftDecimal(value: LargeNumber, digits: int): LargeNumber =
   if value.len == 0:
     return newSeq[int](0)
