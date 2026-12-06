@@ -1,52 +1,91 @@
 #!/usr/bin/env python3
 import random
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
+REPO_ROOT = ROOT.parent.parent
+for candidate in (REPO_ROOT / "skills" / "spoj" / "tools", REPO_ROOT / "bin"):
+    if (candidate / "spoj_hardcases.py").exists():
+        sys.path.insert(0, str(candidate))
+        break
+from spoj_hardcases import Suite
+
 LINES = ((0, 1, 2), (3, 4, 5), (6, 7, 8),
          (0, 3, 6), (1, 4, 7), (2, 5, 8),
          (0, 4, 8), (2, 4, 6))
 LINE_MASKS = [sum(1 << cell for cell in line) for line in LINES]
-MEMO = {}
+GRUNDY = {}
+OUTCOME = {}
 
 
 def destroyed(mask):
-    return any((mask & line_mask) == line_mask for line_mask in LINE_MASKS)
+    for line_mask in LINE_MASKS:
+        if (mask & line_mask) == line_mask:
+            return True
+    return False
 
 
-def winning(state):
-    active = tuple(sorted(mask for mask in state if not destroyed(mask)))
-    if not active:
+def board_grundy(mask):
+    known = GRUNDY.get(mask)
+    if known is not None:
+        return known
+    if destroyed(mask):
+        GRUNDY[mask] = 0
+        return 0
+    reachable = set()
+    for cell in range(9):
+        if not (mask >> cell) & 1:
+            reachable.add(board_grundy(mask | (1 << cell)))
+    value = 0
+    while value in reachable:
+        value += 1
+    GRUNDY[mask] = value
+    return value
+
+
+def brute_active(state):
+    if not state:
         return False
-    if active in MEMO:
-        return MEMO[active]
-    result = False
-    for index, mask in enumerate(active):
+    known = OUTCOME.get(state)
+    if known is not None:
+        return known
+    for index, mask in enumerate(state):
         for cell in range(9):
             if not (mask >> cell) & 1:
-                successor = list(active)
+                successor = list(state)
                 successor[index] = mask | (1 << cell)
-                if not winning(successor):
-                    result = True
-                    break
-        if result:
-            break
-    MEMO[active] = result
-    return result
+                next_state = tuple(sorted(m for m in successor if not destroyed(m)))
+                if not brute_active(next_state):
+                    OUTCOME[state] = True
+                    return True
+    OUTCOME[state] = False
+    return False
+
+
+def brute_winner(boards):
+    active = tuple(sorted(mask for mask in boards if not destroyed(mask)))
+    return brute_active(active)
 
 
 def oracle(text):
     tokens = text.split()
+    if not tokens:
+        return ""
     cursor = 0
-    game_count = int(tokens[cursor]); cursor += 1
+    game_count = int(tokens[cursor])
+    cursor += 1
     answers = []
     for _ in range(game_count):
-        board_count = int(tokens[cursor]); cursor += 1
-        boards = []
+        board_count = int(tokens[cursor])
+        cursor += 1
+        combined_value = 0
         for _ in range(board_count):
-            boards.append(int(tokens[cursor], 2))
+            combined_value ^= board_grundy(int(tokens[cursor], 2))
             cursor += 1
-        answers.append("Kang" if winning(boards) else "Kung")
+        answers.append("Kang" if combined_value != 0 else "Kung")
+    if not answers:
+        return ""
     return "\n".join(answers) + "\n"
 
 
@@ -60,49 +99,186 @@ SAMPLE = """3
 100010000
 101000000
 """
-SAMPLE_OUT = """Kang
-Kung
-Kung
-"""
+SAMPLE_OUT = "Kang\nKung\nKung\n"
+
 assert oracle(SAMPLE) == SAMPLE_OUT
-assert oracle("1\n1\n000000000\n") == "Kang\n"
-assert oracle("1\n2\n000000000\n000000000\n") == "Kung\n"
-assert oracle("1\n2\n100010000\n101000000\n") == "Kung\n"
-assert oracle("1\n1\n111111111\n") == "Kung\n"
+assert board_grundy(0) == 1
+assert board_grundy(511) == 0
+assert board_grundy(0b100010000) == 2
+assert board_grundy(0b101000000) == 2
 assert LINE_MASKS[0] == 7 and LINE_MASKS[7] == 84
+assert oracle("1\n1\n111111111\n") == "Kung\n"
+assert oracle("1\n2\n000000000\n000000000\n") == "Kung\n"
+
+for checked_mask in range(512):
+    assert brute_winner([checked_mask]) == (board_grundy(checked_mask) != 0)
+check_rng = random.Random(424242)
+for _ in range(48):
+    checked_boards = [check_rng.randrange(512) for _ in range(check_rng.randint(2, 3))]
+    checked_xor = 0
+    for checked_mask in checked_boards:
+        checked_xor ^= board_grundy(checked_mask)
+    assert brute_winner(checked_boards) == (checked_xor != 0)
+
+PLAYABLE = [mask for mask in range(512) if not destroyed(mask)]
+G1_MASK = next(mask for mask in range(1, 512) if board_grundy(mask) == 1)
+G2_MASK = next(mask for mask in range(512) if board_grundy(mask) == 2)
+G3_MASK = next(mask for mask in range(512) if board_grundy(mask) == 3)
+G5_MASK = next(mask for mask in range(512) if board_grundy(mask) == 5)
+
+
+def board_text(mask):
+    return format(mask, "09b")
+
+
+def board_block(boards):
+    return "".join(board_text(mask) + "\n" for mask in boards)
 
 
 def game_text(boards):
-    return str(len(boards)) + "\n" + "\n".join(boards) + "\n"
+    return str(len(boards)) + "\n" + board_block(boards)
 
 
-def write(name, games):
-    text = str(len(games)) + "\n" + "".join(game_text(boards) for boards in games)
-    (ROOT / "in" / f"{name}.txt").write_text(text)
-    (ROOT / "out" / f"{name}.out").write_text(oracle(text))
+def document(games):
+    return str(len(games)) + "\n" + "".join(game_text(boards) for boards in games)
 
 
-def build():
-    write("2_edges", [
-        ["000000000"], ["111111111"], ["111000111"], ["000000001"],
-    ])
-    rng = random.Random(20261126)
-    write("3_wide", [
-        [format(rng.randrange(512), "09b"), format(rng.randrange(512), "09b")]
-        for _ in range(1000)
-    ])
-    write("4_random", [
-        [format(rng.randrange(512), "09b"), format(rng.randrange(512), "09b")]
-        for _ in range(200)
-    ])
-    write("5_io", [
-        [format(rng.randrange(512), "09b"), format(rng.randrange(512), "09b")]
-        for _ in range(1000)
-    ])
+def block_document(boards, game_count):
+    block = board_block(boards)
+    return str(game_count) + "\n" + (str(len(boards)) + "\n" + block) * game_count
 
 
-(ROOT / "in").mkdir(exist_ok=True)
-(ROOT / "out").mkdir(exist_ok=True)
-write("1_sample", [["000000000"], ["000000000", "000000000"],
-                   ["100010000", "101000000"]])
-build()
+def random_block(rng, count):
+    games = []
+    for _ in range(count):
+        board_count = rng.randint(1, 12)
+        boards = []
+        for _ in range(board_count):
+            if rng.random() < 0.25:
+                boards.append(rng.randrange(8))
+            else:
+                boards.append(rng.randrange(512))
+        games.append(boards)
+    return document(games)
+
+
+def exhaustive_games():
+    yield "all512", document([list(range(512))])
+    partitions = []
+    for group in range(16):
+        partitions.append([mask for mask in range(512) if mask % 16 == group])
+    yield "partitions", document(partitions)
+    yield "singles", document([[mask] for mask in range(512)])
+
+
+def large_adversarial():
+    base = PLAYABLE
+    block_a = board_block([base[index % len(base)] for index in range(1000)])
+    block_b = board_block([base[(len(base) - 1 - index) % len(base)] for index in range(1000)])
+    shuffled = list(base)
+    random.Random(77).shuffle(shuffled)
+    block_c = board_block([shuffled[index % len(shuffled)] for index in range(1000)])
+    block_d = board_block([shuffled[(index * 37) % len(shuffled)] for index in range(1000)])
+    blocks = [block_a, block_b, block_c, block_d] * 250
+    return "1000\n" + "".join("1000\n" + block for block in blocks)
+
+
+def max_input_document():
+    blocks = []
+    for offset in range(4):
+        blocks.append(board_block([(index * 7 + offset * 3) % 512 for index in range(1000)]))
+    return (str(1000) + "\n") + "".join("1000\n" + blocks[game % 4] for game in range(1000))
+
+
+def format_crlf():
+    return SAMPLE.replace("\n", "\r\n")
+
+
+def format_no_final_newline():
+    return "2\n1\n101000000\n1\n000000000"
+
+
+def format_blank_lines():
+    return "3\n\n1\n000000000\n\n2\n111111111\n000000000\n\n1\n100010000\n"
+
+
+def format_crlf_no_final_newline():
+    return "2\r\n1\r\n101000000\r\n1\r\n000000000"
+
+
+suite = Suite("BLBONO", oracle, ROOT)
+suite.sample(SAMPLE)
+
+suite.add_many("02_tiny", [
+    "0\n",
+    document([[]]),
+    document([[0]]),
+    document([[511]]),
+    document([[7]]),
+    document([[0, 0]]),
+    document([[0, 1]]),
+    document([[7, 511]]),
+    document([[1, 2, 3]]),
+])
+
+single_bits = [1 << bit for bit in range(9)]
+single_holes = [511 ^ (1 << bit) for bit in range(9)]
+suite.add_many("03_boundary", [
+    document([[1], [256]]),
+    document([single_bits]),
+    document([single_holes]),
+    document([[index % 512 for index in range(1000)]]),
+    document([[0] if game % 2 == 0 else [511] for game in range(1000)]),
+    block_document([G5_MASK] * 1000, 1),
+])
+
+suite.add_many("04_structured", [
+    block_document([0] * 1000, 1),
+    block_document([0] * 999, 1),
+    block_document([4] * 1000, 1),
+    block_document([4] * 999, 1),
+    block_document(sorted(range(512), key=lambda mask: (board_grundy(mask), mask)), 1),
+    block_document(list(reversed(range(512))), 1),
+    block_document([0, 511] * 500, 1),
+    block_document([G1_MASK] * 500 + [G2_MASK] * 500, 1),
+    block_document([G1_MASK] * 501 + [G2_MASK] * 500, 1),
+])
+
+suite.add_many("05_adversarial", [
+    large_adversarial(),
+    block_document(PLAYABLE, 1),
+])
+
+suite.random_cases(random_block, seeds=16, per_seed=60)
+suite.exhaustive_cases(exhaustive_games)
+
+suite.add("08_max_input", "max10mb", max_input_document())
+suite.add("09_max_output", "maxnames", block_document([0], 1000))
+
+suite.add_many("10_format", [
+    format_crlf(),
+    format_no_final_newline(),
+    format_blank_lines(),
+    format_crlf_no_final_newline(),
+])
+
+suite.add_many("11_state", [
+    block_document([(index * 13) % 512 for index in range(1000)], 120),
+    document([[0] if game % 2 == 0 else [511] for game in range(120)]),
+    document(([[index % 512 for index in range(999)]] + [[3]]) * 30),
+    document([[0] if game % 2 == 0 else [7] for game in range(100)]),
+])
+
+suite.add_many("12_numeric", [
+    block_document([G1_MASK] * 1000, 1),
+    block_document([G1_MASK] * 999, 1),
+    block_document([G2_MASK] * 500 + [G2_MASK] * 500, 1),
+    block_document([G2_MASK] * 500 + [G2_MASK] * 499, 1),
+    block_document([511] * 1000, 1),
+    document([[G1_MASK, G2_MASK, G3_MASK]]),
+    document([[G1_MASK, G2_MASK, G3_MASK, 0]]),
+    block_document([0] * 1000, 2),
+])
+
+report = suite.write()
+print(f"{report['case_count']} cases across {len(set(c['class'] for c in report['cases']))} classes")
