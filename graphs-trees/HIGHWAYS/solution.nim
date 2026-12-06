@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const firstDigitValue = 48
 const unreachableDist = 1_000_000_000_000'i64
 const flushBlockBytes = 1 shl 17
