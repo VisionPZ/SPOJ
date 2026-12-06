@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 proc readStreamBytes(): string =
   var res = ""
   var chunk = newString(1 shl 16)
