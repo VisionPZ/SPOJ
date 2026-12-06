@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const
   maxCoordinate = 8000
   doubledLimit = 2 * maxCoordinate
