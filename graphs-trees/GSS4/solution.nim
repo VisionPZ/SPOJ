@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 import math
 
 const flushBlockBytes = 1 shl 17
@@ -27,11 +30,6 @@ proc hasMore(data: string, pos: int): bool =
     cursor += 1
   return false
 
-proc largerValue(first: int64, second: int64): int64 =
-  if first > second:
-    return first
-  return second
-
 proc integerSquareRoot(value: int64): int64 =
   if value <= 1:
     return value
@@ -42,47 +40,16 @@ proc integerSquareRoot(value: int64): int64 =
     guess -= 1
   return guess
 
-var treeSum = newSeq[int64](1)
-var treeMax = newSeq[int64](1)
-
-proc buildTree(node: int, left: int, right: int, values: seq[int64]) =
-  if left == right:
-    treeSum[node] = values[left]
-    treeMax[node] = values[left]
-    return
-  let middle = (left + right) div 2
-  buildTree(node * 2, left, middle, values)
-  buildTree(node * 2 + 1, middle + 1, right, values)
-  treeSum[node] = treeSum[node * 2] + treeSum[node * 2 + 1]
-  treeMax[node] = largerValue(treeMax[node * 2], treeMax[node * 2 + 1])
-
-proc updateRange(node: int, left: int, right: int, queryLeft: int, queryRight: int) =
-  if treeMax[node] <= 1:
-    return
-  if queryLeft <= left and right <= queryRight:
-    if left == right:
-      let rooted = integerSquareRoot(treeSum[node])
-      treeSum[node] = rooted
-      treeMax[node] = rooted
-      return
-  let middle = (left + right) div 2
-  if queryLeft <= middle:
-    updateRange(node * 2, left, middle, queryLeft, queryRight)
-  if queryRight > middle:
-    updateRange(node * 2 + 1, middle + 1, right, queryLeft, queryRight)
-  treeSum[node] = treeSum[node * 2] + treeSum[node * 2 + 1]
-  treeMax[node] = largerValue(treeMax[node * 2], treeMax[node * 2 + 1])
-
-proc queryRange(node: int, left: int, right: int, queryLeft: int, queryRight: int): int64 =
-  if queryLeft <= left and right <= queryRight:
-    return treeSum[node]
-  let middle = (left + right) div 2
-  var total: int64 = 0
-  if queryLeft <= middle:
-    total = total + queryRange(node * 2, left, middle, queryLeft, queryRight)
-  if queryRight > middle:
-    total = total + queryRange(node * 2 + 1, middle + 1, right, queryLeft, queryRight)
-  return total
+proc findNext(parent: var seq[int], index: int): int =
+  var root = index
+  while parent[root] != root:
+    root = parent[root]
+  var cursor = index
+  while parent[cursor] != root:
+    let following = parent[cursor]
+    parent[cursor] = root
+    cursor = following
+  return root
 
 var outputBuffer = ""
 
@@ -98,25 +65,57 @@ while hasMore(inputData, scanPos):
   var values = newSeq[int64](valueCount)
   for valueIndex in 0 .. valueCount - 1:
     values[valueIndex] = int64(nextInt(inputData, scanPos))
-  treeSum = newSeq[int64](valueCount * 4 + 5)
-  treeMax = newSeq[int64](valueCount * 4 + 5)
-  if valueCount > 0:
-    buildTree(1, 0, valueCount - 1, values)
+  var fenwickSum = newSeq[int64](valueCount + 1)
+  for valueIndex in 1 .. valueCount:
+    fenwickSum[valueIndex] += values[valueIndex - 1]
+    let parentIndex = valueIndex + (valueIndex and -valueIndex)
+    if parentIndex <= valueCount:
+      fenwickSum[parentIndex] += fenwickSum[valueIndex]
+  var nextUnsettled = newSeq[int](valueCount + 1)
+  nextUnsettled[valueCount] = valueCount
+  for valueIndex in countdown(valueCount - 1, 0):
+    if values[valueIndex] <= 1:
+      nextUnsettled[valueIndex] = nextUnsettled[valueIndex + 1]
+    else:
+      nextUnsettled[valueIndex] = valueIndex
   let operationCount = nextInt(inputData, scanPos)
   caseNumber += 1
-  appendOutput("Case #" & $caseNumber & ":\n")
+  appendOutput("Case #")
+  appendOutput($caseNumber)
+  appendOutput(":\n")
   for operationIndex in 0 .. operationCount - 1:
     let operationKind = nextInt(inputData, scanPos)
-    let leftIndex = nextInt(inputData, scanPos) - 1
-    let rightIndex = nextInt(inputData, scanPos) - 1
+    var leftIndex = nextInt(inputData, scanPos) - 1
+    var rightIndex = nextInt(inputData, scanPos) - 1
+    if leftIndex > rightIndex:
+      let temporary = leftIndex
+      leftIndex = rightIndex
+      rightIndex = temporary
     if operationKind == 0:
-      if valueCount > 0:
-        updateRange(1, 0, valueCount - 1, leftIndex, rightIndex)
+      var position = findNext(nextUnsettled, leftIndex)
+      while position <= rightIndex:
+        let currentValue = values[position]
+        let rootedValue = integerSquareRoot(currentValue)
+        values[position] = rootedValue
+        var node = position + 1
+        while node <= valueCount:
+          fenwickSum[node] += rootedValue - currentValue
+          node += node and -node
+        if rootedValue <= 1:
+          nextUnsettled[position] = findNext(nextUnsettled, position + 1)
+        position = findNext(nextUnsettled, position + 1)
     else:
-      let rangeSum = queryRange(1, 0, valueCount - 1, leftIndex, rightIndex)
-      appendOutput($rangeSum)
+      var total: int64 = 0
+      var node = rightIndex + 1
+      while node > 0:
+        total += fenwickSum[node]
+        node -= node and -node
+      node = leftIndex
+      while node > 0:
+        total -= fenwickSum[node]
+        node -= node and -node
+      appendOutput($total)
       outputBuffer.add '\n'
   outputBuffer.add '\n'
-
 stdout.write outputBuffer
 outputBuffer.setLen 0

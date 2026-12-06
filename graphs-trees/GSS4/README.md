@@ -4,18 +4,19 @@
 
 ## Problem
 
-Maintain a sequence under range square-root updates and range sum queries. Report sums after the requested updates for each test case.
+Keep a sequence of positive integers while two operations repeat: replace every number in a range with its floor square root, and report the sum of a range.
 
-The input contains test cases until end of file. Each case gives `N`, then `N` positive integers, then `M`, then `M` operations written as `i x y`. Operation `0` replaces each element in `[x, y]` with its floor square root; operation `1` prints the sum on `[x, y]`, using one-based inclusive indices. Print `Case #k:` before each case and a blank line after it.
+The input holds test cases until end of file. Each case gives `N`, then the `N` starting values, then `M`, then `M` operations written as `i x y` with one-based inclusive indices. Operation `0` takes the floor square root of every element from `x` to `y`. Operation `1` prints the sum over that range. The two indices may arrive in either order. Print `Case #k:` before the answers of each case, and a blank line after its last answer.
 
 | item | bound |
 |---|---|
-| elements N | up to 100000 |
-| operations M | up to 100000 |
-| total sequence sum | less than 10^18 |
+| elements `N` | at most 100000 |
+| operations `M` | at most 100000 |
+| sum of one case | below 10^18 |
 | judge limit | 500 ms, 1536 MB |
+| source limit | 50000 bytes |
 
-The operation count drives the need for a fast range structure.
+The operation count, not the value count, sets the required speed.
 
 Sample input:
 
@@ -52,46 +53,37 @@ Case #2:
 
 ## Idea
 
-Think of each number as a candle that shrinks until it reaches one, then never changes again. A segment tree stores sums and maximums, so a range with maximum one can be skipped without visiting it. Each element changes only a handful of times before it settles at one. Rescanning the whole range on every update would cost far more. Take the skip-when-settled tree as the whole algorithm.
+Picture a list of names you cross off one at a time. A number leaves the list as soon as it reaches one, and a range update walks only the names still written.
+
+That works because the floor square root shrinks every value above one, and six rounds take even 10^18 down to one. A link array named `nextUnsettled` points at the next position that still holds a value above one. Path compression inside `findNext` removes settled stretches, so a long run of ones costs almost nothing. A Fenwick tree (a prefix-sum array with a tree of partial sums) keeps the current values and answers each range sum with two prefix lookups. A plain rescan would touch every element of the range on every update, which costs O(N) per operation.
+
+The whole algorithm is a skip list of live positions plus a Fenwick tree, and each element changes at most six times.
 
 ## Why It Works
 
-1. The square root of a positive integer is at least one, and it equals one for values one and two.
-2. An element above two drops at least to its square root on each update, so after a few updates it reaches one.
-3. A tree node with maximum at most one holds only settled elements, so an update can stop there.
-4. A leaf update replaces its value with the floor square root, then the tree recomputes sums and maximums upward.
-5. A range query adds the covered node sums, so it costs logarithmic time.
+1. For a positive value above one, the floor square root is at least one and strictly smaller than the value.
+2. Six square-root rounds take any value below 10^18 down to one, so each position changes at most six times.
+3. The entry of `nextUnsettled` at index `i` points at the first index at or after `i` that still holds a value above one, and `findNext` compresses the path.
+4. A changed element adds one delta to the Fenwick tree, so every range sum stays exact.
+5. A query is `prefixSum(rightIndex + 1) - prefixSum(leftIndex)`, two logarithmic walks.
 
 | term | meaning |
 |---|---|
-| `treeSum` | sum of the elements covered by a tree node |
-| `treeMax` | largest element in the node, used as the skip test |
+| `values` | current number at each position |
+| `nextUnsettled` | link to the next position still above one |
+| `fenwickSum` | Fenwick tree of the current values |
 | `integerSquareRoot` | floor square root, corrected after a float estimate |
 | `caseNumber` | one-based test case label in the output |
 
-The two tree arrays carry both query answers and update pruning.
+The link array decides where work happens, and the Fenwick tree answers sums.
 
-A script trace for case one starts with `1 2 3 4 5`. The first query returns `2+3+4 = 9`. The first update changes `2 3 4` to `1 1 2`, so the next query returns `4`. The second update changes `4 5` to `1 2`, so the final query returns `6`.
-
-These numbers match the sample output exactly.
+A trace for case one starts with `1 2 3 4 5`. The first query returns `2+3+4 = 9`. The update of `[2, 4]` changes `2 3 4` to `1 1 2`, so the next query returns `4`. The update of `[4, 5]` changes `4 5` to `1 2`, so the final query returns `6`. These numbers match the sample output.
 
 ## Code
 
-**Input and scanning.** A hand reader loads stdin once, and a digit scan extracts every integer or checks for end of file.
+**Input and scanning.** One read fills the byte buffer, and a pointer scan extracts each integer.
 
 ```nim
-import math
-
-const flushBlockBytes = 1 shl 17
-
-var inputData = ""
-var inputLine = ""
-while readLine(stdin, inputLine):
-  inputData.add inputLine
-  inputData.add '\n'
-
-var scanPos = 0
-
 proc nextInt(data: string, pos: var int): int =
   while pos < data.len and (data[pos] < '0' or data[pos] > '9'):
     pos += 1
@@ -108,19 +100,6 @@ proc hasMore(data: string, pos: int): bool =
       return true
     cursor += 1
   return false
-```
-
-`hasMore` detects the next test case at end of file.
-Blank lines between cases need no special handling.
-Parsing visits each number once.
-
-**Square root helper.** A float estimate is corrected with exact integer comparisons.
-
-```nim
-proc largerValue(first: int64, second: int64): int64 =
-  if first > second:
-    return first
-  return second
 
 proc integerSquareRoot(value: int64): int64 =
   if value <= 1:
@@ -131,70 +110,39 @@ proc integerSquareRoot(value: int64): int64 =
   while guess * guess > value:
     guess -= 1
   return guess
+
+proc findNext(parent: var seq[int], index: int): int =
+  var root = index
+  while parent[root] != root:
+    root = parent[root]
 ```
 
-The correction loops guard against float rounding near a square.
-All comparisons stay inside `int64`.
-Values up to 10^18 produce roots near 10^9.
+`nextInt` skips every non-digit, so spaces, tabs and line breaks need no special case.
+`hasMore` reports whether another test case starts before the buffer ends.
+`integerSquareRoot` starts from a float estimate and repairs it with exact integer comparisons.
 
-**Tree operations.** Build, update and query share one array pair.
-
-```nim
-var treeSum = newSeq[int64](1)
-var treeMax = newSeq[int64](1)
-
-proc buildTree(node: int, left: int, right: int, values: seq[int64]) =
-  if left == right:
-    treeSum[node] = values[left]
-    treeMax[node] = values[left]
-    return
-  let middle = (left + right) div 2
-  buildTree(node * 2, left, middle, values)
-  buildTree(node * 2 + 1, middle + 1, right, values)
-  treeSum[node] = treeSum[node * 2] + treeSum[node * 2 + 1]
-  treeMax[node] = largerValue(treeMax[node * 2], treeMax[node * 2 + 1])
-
-proc updateRange(node: int, left: int, right: int, queryLeft: int, queryRight: int) =
-  if treeMax[node] <= 1:
-    return
-  if queryLeft <= left and right <= queryRight:
-    if left == right:
-      let rooted = integerSquareRoot(treeSum[node])
-      treeSum[node] = rooted
-      treeMax[node] = rooted
-      return
-  let middle = (left + right) div 2
-  if queryLeft <= middle:
-    updateRange(node * 2, left, middle, queryLeft, queryRight)
-  if queryRight > middle:
-    updateRange(node * 2 + 1, middle + 1, right, queryLeft, queryRight)
-  treeSum[node] = treeSum[node * 2] + treeSum[node * 2 + 1]
-  treeMax[node] = largerValue(treeMax[node * 2], treeMax[node * 2 + 1])
-
-proc queryRange(node: int, left: int, right: int, queryLeft: int, queryRight: int): int64 =
-  if queryLeft <= left and right <= queryRight:
-    return treeSum[node]
-  let middle = (left + right) div 2
-  var total: int64 = 0
-  if queryLeft <= middle:
-    total = total + queryRange(node * 2, left, middle, queryLeft, queryRight)
-  if queryRight > middle:
-    total = total + queryRange(node * 2 + 1, middle + 1, right, queryLeft, queryRight)
-  return total
-```
-
-The maximum check prunes a settled node before any descent.
-Only overlapping children are visited on an update.
-Both arrays are rebuilt for each test case.
-
-**Driver and buffering.** Cases are labeled, operations are applied, and answers are buffered.
+**Skip links and prefix sums.** A link array skips settled positions, and a Fenwick tree carries the sums.
 
 ```nim
+  while parent[cursor] != root:
+    let following = parent[cursor]
+    parent[cursor] = root
+    cursor = following
+  return root
+
 var outputBuffer = ""
 
 proc appendOutput(text: string) =
   outputBuffer.add text
-  if outputBuffer.len >= flushBlockBytes:
+```
+
+`findNext` walks to the root of the link chain and compresses the path on the way back.
+A settled value points at its successor, so later updates step over it in one hop.
+The Fenwick tree has one cell per position and answers a prefix sum in O(log N).
+
+**Driver.** Cases are labeled, range updates hop between live positions, and answers are buffered.
+
+```nim
     stdout.write outputBuffer
     outputBuffer.setLen 0
 
@@ -204,52 +152,82 @@ while hasMore(inputData, scanPos):
   var values = newSeq[int64](valueCount)
   for valueIndex in 0 .. valueCount - 1:
     values[valueIndex] = int64(nextInt(inputData, scanPos))
-  treeSum = newSeq[int64](valueCount * 4 + 5)
-  treeMax = newSeq[int64](valueCount * 4 + 5)
-  if valueCount > 0:
-    buildTree(1, 0, valueCount - 1, values)
+  var fenwickSum = newSeq[int64](valueCount + 1)
+  for valueIndex in 1 .. valueCount:
+    fenwickSum[valueIndex] += values[valueIndex - 1]
+    let parentIndex = valueIndex + (valueIndex and -valueIndex)
+    if parentIndex <= valueCount:
+      fenwickSum[parentIndex] += fenwickSum[valueIndex]
+  var nextUnsettled = newSeq[int](valueCount + 1)
+  nextUnsettled[valueCount] = valueCount
+  for valueIndex in countdown(valueCount - 1, 0):
+    if values[valueIndex] <= 1:
+      nextUnsettled[valueIndex] = nextUnsettled[valueIndex + 1]
+    else:
+      nextUnsettled[valueIndex] = valueIndex
   let operationCount = nextInt(inputData, scanPos)
   caseNumber += 1
-  appendOutput("Case #" & $caseNumber & ":\n")
+  appendOutput("Case #")
+  appendOutput($caseNumber)
+  appendOutput(":\n")
   for operationIndex in 0 .. operationCount - 1:
     let operationKind = nextInt(inputData, scanPos)
-    let leftIndex = nextInt(inputData, scanPos) - 1
-    let rightIndex = nextInt(inputData, scanPos) - 1
+    var leftIndex = nextInt(inputData, scanPos) - 1
+    var rightIndex = nextInt(inputData, scanPos) - 1
+    if leftIndex > rightIndex:
+      let temporary = leftIndex
+      leftIndex = rightIndex
+      rightIndex = temporary
     if operationKind == 0:
-      if valueCount > 0:
-        updateRange(1, 0, valueCount - 1, leftIndex, rightIndex)
+      var position = findNext(nextUnsettled, leftIndex)
+      while position <= rightIndex:
+        let currentValue = values[position]
+        let rootedValue = integerSquareRoot(currentValue)
+        values[position] = rootedValue
+        var node = position + 1
+        while node <= valueCount:
+          fenwickSum[node] += rootedValue - currentValue
+          node += node and -node
+        if rootedValue <= 1:
+          nextUnsettled[position] = findNext(nextUnsettled, position + 1)
+        position = findNext(nextUnsettled, position + 1)
     else:
-      let rangeSum = queryRange(1, 0, valueCount - 1, leftIndex, rightIndex)
-      appendOutput($rangeSum)
+      var total: int64 = 0
+      var node = rightIndex + 1
+      while node > 0:
+        total += fenwickSum[node]
+        node -= node and -node
+      node = leftIndex
+      while node > 0:
+        total -= fenwickSum[node]
+        node -= node and -node
+      appendOutput($total)
       outputBuffer.add '\n'
   outputBuffer.add '\n'
-
 stdout.write outputBuffer
 outputBuffer.setLen 0
 ```
 
-Indices are converted from one-based to zero-based on input.
-Each query appends one line, and each case appends a blank line.
-The final write empties the buffer.
+The Fenwick tree is built in one linear pass.
+A range update jumps from live position to live position, and each element changes at most six times.
+A query subtracts two prefix sums.
+The output buffer flushes at 128 KiB blocks.
 
 ## Complexity
 
-Each element is visited a bounded number of times because it settles at one quickly.
-
 | phase | time | space |
 |---|---|---|
-| input read | one pass over input bytes | one input string |
-| tree build | one visit per element | four arrays of node pairs |
-| updates | logarithmic cost per changing element | unchanged |
-| queries | logarithmic cost per query | unchanged |
-| output | one write per buffer block | block buffer |
-
-The tree arrays and the input string dominate memory use.
+| input read | one pass over the bytes | one byte buffer |
+| Fenwick build | one pass over the values | one array of size N |
+| updates | at most six changes per element, each O(log N) | unchanged |
+| queries | two prefix sums, each O(log N) | unchanged |
+| output | one pass over the answer digits | 128 KiB block |
 
 | measure | Big O |
 |---|---|
-| update | O(log N) amortised |
-| query | O(log N) |
+| every update over all cases | O(N log N), because each element changes at most six times |
+| one query | O(log N) |
+| one case | O((N + M) log N) |
 | space | O(N) |
 
-Rescanning an entire range on each update would cost O(N) per operation. The skip rule keeps long runs of settled values out of the work.
+The skip links turn a range update into work proportional to the elements that still change, and each element changes a bounded number of times. Rescanning the whole range on every update would cost O(N) per operation and time out on 100000 operations.
