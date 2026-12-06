@@ -4,9 +4,9 @@
 
 ## Problem
 
-A runner stands on one of three tracks with a starting energy. Each level charges a hurdle on the track he chooses; changing track on the way to the next level earns drinks. Find moves that finish with the most energy, or report that the runner stops.
+A runner stands on one of three tracks with a starting energy. Each level charges a hurdle on the track he chooses; changing track between consecutive levels earns the single drink between his current track and the adjacent track in the direction of movement. If his energy ever becomes negative, the game ends immediately. Find moves that finish with the most energy, or report `GAME OVER!`.
 
-The input holds one game. The first line gives the start track, the start energy, and the number of levels. The next three lines give the hurdle on each track at every level. The last two lines give the drinks between tracks 1 and 2 and between tracks 2 and 3 at every gap between levels.
+The input holds one game. The first line gives the start track, the start energy, and the number of levels. The next three lines give the hurdle on each track at every level. The last two lines give the drinks between tracks 1 and 2 and between tracks 2 and 3 at every gap between consecutive levels.
 
 Output `DONE IT!` and then the moves, or `GAME OVER!`. Moves use `L` and `R` for one track, `LL` and `RR` for two tracks, and `U` for staying. A dash separates the move groups of consecutive levels.
 
@@ -39,22 +39,22 @@ Each move group moves the runner before the hurdle of the next level.
 
 Keep only the best energy for each track after every hurdle, like a runner who remembers only his best time in each lane.
 
-This is dynamic programming over levels and three tracks. From a track, the runner can stay, move one step left or right, or move two steps left or right, so each state has five outgoing moves. The program tries all five, adds the drinks on the crossed boundaries, pays the hurdle, and keeps the largest energy on each target track. It stores the previous track for each kept state, so the winning path can be read backwards. Trying every full path would cost 5 to the power of the number of levels; the program keeps three energies per level instead.
+This is dynamic programming over levels and three tracks. From a track, the runner can stay or move to any of the other two tracks, so each level considers all 9 pairs of source and target tracks. When changing track after level 1, the runner takes only the drink between the starting track and the adjacent track in the direction of movement, pays the target hurdle, and keeps the largest non-negative energy on each target track. Storing the previous track for every kept state lets the winning path be reconstructed backwards in linear time.
 
 The program finishes in linear time and recovers one optimal path.
 
 ## Why It Works
 
 1. Energy after a level depends only on the track and energy before that level.
-2. Two states on the same track with different energy have the same future drinks and hurdles.
-3. The lower-energy state can never overtake the higher-energy state, so it can be discarded.
-4. A move across two boundaries collects the drink on each boundary in the order crossed.
-5. The first gap has no drinks, because drinks sit between later levels.
-6. A parent entry for every kept state reconstructs the path after the last level.
+2. Two states on the same track with different energy face identical future drinks and hurdles, so only the larger energy can be optimal.
+3. Moving right from track 1 (`R` or `RR`) collects `leftDrink`, moving left from track 3 (`L` or `LL`) collects `rightDrink`, and moving from track 2 collects `leftDrink` (going left) or `rightDrink` (going right).
+4. The first level has no preceding drink gap, because drinks lie between consecutive levels.
+5. Zero energy is still alive; only strictly negative energy ends the game.
+6. A parent entry for every kept state reconstructs the optimal move sequence backwards after the last level.
 
 | term | meaning |
 |---|---|
-| `bestEnergy` | largest energy after the hurdle at the current level for each track |
+| `bestEnergy` | largest non-negative energy after the hurdle at the current level for each track |
 | `hurdles` | energy paid on a track at a level |
 | `leftDrink` | drink between tracks 1 and 2 at a gap |
 | `rightDrink` | drink between tracks 2 and 3 at a gap |
@@ -67,16 +67,16 @@ The sample path gives this energy trace:
 |---|---|---|
 | start | track 1 | 6 |
 | gap 0 | `RR`, then hurdle 1 | 5 |
-| gap 1 | `LL` with drinks 10 and 8, then hurdle 2 | 21 |
-| gap 2 | `RR` with drinks 19 and 3, then hurdle 3 | 40 |
-| gap 3 | `LL` with drinks 6 and 8, then hurdle 16 | 38 |
-| gap 4 | `R` with drink 3, then hurdle 1 | 40 |
+| gap 1 | `LL` with drink 10, then hurdle 2 | 13 |
+| gap 2 | `RR` with drink 19, then hurdle 3 | 29 |
+| gap 3 | `LL` with drink 6, then hurdle 16 | 19 |
+| gap 4 | `R` with drink 3, then hurdle 1 | 21 |
 
-No other path ends above 40, so the trace is the printed answer.
+No other path ends above 21, so `RR-LL-RR-LL-R` is the printed answer.
 
 ## Code
 
-**Input buffer and integer scanner.** The whole input is read once; the scanner walks it by index.
+**Input buffer and integer scanner.** The whole input is read once; the scanner walks it by index and supports signed integers.
 
 ```nim
 var inputData = ""
@@ -86,53 +86,46 @@ while readLine(stdin, inputLine):
   inputData.add '\n'
 ```
 
-One read loop loads every line into `inputData`.
-The newline keeps the last token separated.
-Scanning never allocates a token string.
+One read loop loads every line into `inputData`, and scanning never allocates a token string.
 
 ```nim
-proc nextInt(): int =
-  while scanPos < inputData.len and (inputData[scanPos] < '0' or inputData[scanPos] > '9'):
+proc nextInt(): int64 =
+  while scanPos < inputData.len and not ((inputData[scanPos] >= '0' and inputData[scanPos] <= '9') or inputData[scanPos] == '-'):
     scanPos += 1
-  var value = 0
+  var sign = 1'i64
+  if scanPos < inputData.len and inputData[scanPos] == '-':
+    sign = -1'i64
+    scanPos += 1
+  var value = 0'i64
   while scanPos < inputData.len and inputData[scanPos] >= '0' and inputData[scanPos] <= '9':
-    value = value * 10 + int(inputData[scanPos]) - firstDigitValue
+    value = value * 10 + int64(int(inputData[scanPos]) - firstDigitValue)
     scanPos += 1
-  return value
+  return sign * value
 ```
 
-The scanner skips separators before each number.
-Digit values come from the character code minus 48.
-No sign branch is needed because every input value is non-negative.
+Values are stored in 64-bit integers so intermediate energies never overflow or collide with the sentinel.
 
 ```nim
   for sourceTrack in 0 .. trackCount - 1:
-    if bestEnergy[sourceTrack] <= 0:
+    if bestEnergy[sourceTrack] < 0:
       continue
     for targetTrack in 0 .. trackCount - 1:
       var energy = bestEnergy[sourceTrack]
-      var movedRight = targetTrack > sourceTrack
-      var stepCount = targetTrack - sourceTrack
-      if stepCount < 0:
-        stepCount = -stepCount
-      var stepIndex = 0
-      var valid = true
-      while stepIndex < stepCount:
-        if gapIndex > 0:
-          let boundary = if movedRight: sourceTrack + stepIndex else: sourceTrack - 1 - stepIndex
-          if boundary == 0:
-            energy += leftDrink[gapIndex - 1]
-          else:
-            energy += rightDrink[gapIndex - 1]
-        if energy <= 0:
-          valid = false
-          break
-        stepIndex += 1
+      let movedRight = targetTrack > sourceTrack
+      if gapIndex > 0 and sourceTrack != targetTrack:
+        let boundary = if movedRight: sourceTrack else: sourceTrack - 1
+        if boundary == 0:
+          energy += leftDrink[gapIndex - 1]
+        else:
+          energy += rightDrink[gapIndex - 1]
+        if energy < 0:
+          continue
+      energy -= hurdles[targetTrack][gapIndex]
+      if energy < 0:
+        continue
 ```
 
-The two loops cover all 9 track pairs.
-`boundary` names the drink crossed by one step.
-An energy of zero ends the game, so the move is rejected.
+The two loops cover all 9 track pairs, add the single adjacent drink in the direction of movement when changing tracks after level 1, and reject only strictly negative energies.
 
 ```nim
   appendOutput("DONE IT!\n")
@@ -143,13 +136,11 @@ An energy of zero ends the game, so the move is rejected.
   appendOutput("\n")
 ```
 
-The path is written after all groups are rebuilt backwards.
-One buffer holds the whole answer until it flushes.
-A dash separates adjacent groups, never the last one.
+The path is written after all groups are rebuilt backwards in one buffered pass.
 
 ## Complexity
 
-Reading and scanning cost O(input size). Each level processes 9 track pairs and at most 2 drink steps, so the dynamic program costs O(levels). Path reconstruction also costs O(levels).
+Reading and scanning cost O(input size). Each level processes 9 track pairs in constant time, so the dynamic program and path reconstruction both cost O(levels).
 
 | phase | time | space |
 |---|---|---|
@@ -157,4 +148,4 @@ Reading and scanning cost O(input size). Each level processes 9 track pairs and 
 | dynamic program | O(9 × levels) | O(levels) for parents |
 | path output | O(levels) | O(levels) |
 
-The total is O(input size + levels) time and O(input size + levels) space. Enumerating all move sequences would cost O(5 to the power of levels), which grows far faster than the linear program.
+The total is O(input size + levels) time and O(input size + levels) space.
