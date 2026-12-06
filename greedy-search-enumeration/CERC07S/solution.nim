@@ -1,3 +1,8 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
+import algorithm
+
 const flushBlockBytes = 1 shl 17
 const firstDigitValue = 48
 const emptyNode = 0
@@ -33,6 +38,13 @@ var nodeParent: seq[int]
 var nodeSize: seq[int]
 var nodeReversed: seq[bool]
 var splayRoot = emptyNode
+
+proc compareKeys(left, right: int64): int =
+  if left < right:
+    return -1
+  if left > right:
+    return 1
+  return 0
 
 proc refreshNodeSize(nodeIndex: int) =
   nodeSize[nodeIndex] = 1 + nodeSize[nodeLeft[nodeIndex]] + nodeSize[nodeRight[nodeIndex]]
@@ -163,26 +175,6 @@ proc buildTree(lowerIndex: int, upperIndex: int): int =
   refreshNodeSize(middleIndex)
   return middleIndex
 
-proc quickSortKeys(keys: var seq[int64], lowerIndex: int, upperIndex: int) =
-  var lowCursor = lowerIndex
-  var highCursor = upperIndex
-  let pivotValue = keys[(lowerIndex + upperIndex) div 2]
-  while lowCursor <= highCursor:
-    while keys[lowCursor] < pivotValue:
-      lowCursor += 1
-    while keys[highCursor] > pivotValue:
-      highCursor -= 1
-    if lowCursor <= highCursor:
-      let swapValue = keys[lowCursor]
-      keys[lowCursor] = keys[highCursor]
-      keys[highCursor] = swapValue
-      lowCursor += 1
-      highCursor -= 1
-  if lowerIndex < highCursor:
-    quickSortKeys(keys, lowerIndex, highCursor)
-  if lowCursor < upperIndex:
-    quickSortKeys(keys, lowCursor, upperIndex)
-
 while true:
   let sampleCount = nextInt(inputData, scanPos)
   if sampleCount == 0:
@@ -202,7 +194,7 @@ while true:
   let keyStride = int64(sampleCount + 1)
   for sampleIndex in 1 .. sampleCount:
     sortedKeys[sampleIndex - 1] = int64(heightValues[sampleIndex]) * keyStride + int64(sampleIndex)
-  quickSortKeys(sortedKeys, 0, sampleCount - 1)
+  sort(sortedKeys, compareKeys)
 
   for stepIndex in 0 .. sampleCount - 1:
     let targetNode = int(sortedKeys[stepIndex] mod keyStride)
