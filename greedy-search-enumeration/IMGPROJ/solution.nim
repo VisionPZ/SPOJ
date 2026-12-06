@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 import algorithm
 
 const flushBlockBytes = 1 shl 17
