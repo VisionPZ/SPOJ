@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const flushBlockBytes = 1 shl 17
 const answerModulus = 1000000007'i64
 const inverseOfTwo = 500000004'i64
