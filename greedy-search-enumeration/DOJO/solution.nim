@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const flushBlockBytes = 1 shl 17
 
 var inputData = ""
@@ -25,15 +28,22 @@ proc appendOutput(text: string) =
     stdout.write outputBuffer
     outputBuffer.setLen 0
 
+proc nextParity(data: string, pos: var int): int =
+  while pos < data.len and (data[pos] < '0' or data[pos] > '9'):
+    pos += 1
+  var lastDigit = 0
+  while pos < data.len and data[pos] >= '0' and data[pos] <= '9':
+    lastDigit = int(data[pos]) - 48
+    pos += 1
+  return lastDigit and 1
+
 let caseCount = nextInt(inputData, scanPos)
 for caseIndex in 0 .. caseCount - 1:
-  let rowCount = nextInt(inputData, scanPos)
-  let columnCount = nextInt(inputData, scanPos)
-  let pitRow = nextInt(inputData, scanPos)
-  let pitColumn = nextInt(inputData, scanPos)
-  let areaIsOdd = rowCount mod 2 == 1 and columnCount mod 2 == 1
-  let pitHasMajorityColor = (pitRow + pitColumn) mod 2 == 0
-  if areaIsOdd and pitHasMajorityColor:
+  let rowParity = nextParity(inputData, scanPos)
+  let columnParity = nextParity(inputData, scanPos)
+  let pitRowParity = nextParity(inputData, scanPos)
+  let pitColumnParity = nextParity(inputData, scanPos)
+  if rowParity == 1 and columnParity == 1 and (pitRowParity + pitColumnParity) mod 2 == 0:
     appendOutput("Possible.\n")
   else:
     appendOutput("Impossible.\n")
