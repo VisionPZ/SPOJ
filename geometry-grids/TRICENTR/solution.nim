@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 import strutils, math
 
 const flushBlockBytes = 1 shl 16
