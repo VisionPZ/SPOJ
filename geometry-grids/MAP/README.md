@@ -92,7 +92,7 @@ The three-color split reaches the sample answer.
 **Compiler pragmas and constants.**
 
 ```nim
-{.passC: "-O2".}
+{.passC: "-O3".}
 {.push checks: off.}
 import algorithm
 
