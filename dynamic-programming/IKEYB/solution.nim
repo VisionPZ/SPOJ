@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const maxKeyCount = 90
 const maxLetterCount = 90
 const flushBlockBytes = 1 shl 18
