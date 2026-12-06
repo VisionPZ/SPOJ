@@ -1,42 +1,28 @@
 #include <bits/stdc++.h>
 using namespace std;
 using i64 = long long;
+using u64 = unsigned long long;
+using u32 = uint32_t;
 using i128 = __int128_t;
 
 static const i64 MOD = 2000000778241LL;
-static i64 ROOT_G = 0;
+static const i64 ROOT_G = 13;
 
-i64 modpow(i64 a, i64 e) {
+static inline i64 mul(i64 a, i64 b) {
+    return (i64)((i128)a * b % MOD);
+}
+
+static i64 modpow(i64 a, i64 e) {
     i64 r = 1;
     while (e) {
-        if (e & 1) r = (i128)r * a % MOD;
-        a = (i128)a * a % MOD;
+        if (e & 1) r = mul(r, a);
+        a = mul(a, a);
         e >>= 1;
     }
     return r;
 }
 
-i64 mul(i64 a, i64 b) { return (i128)a * b % MOD; }
-
-void initRoot() {
-    i64 phi = MOD - 1;
-    vector<i64> factors;
-    i64 t = phi;
-    for (i64 d = 2; d * d <= t; d += 1) {
-        if (t % d == 0) {
-            factors.push_back(d);
-            while (t % d == 0) t /= d;
-        }
-    }
-    if (t > 1) factors.push_back(t);
-    for (i64 g = 2; ; g += 1) {
-        bool ok = true;
-        for (i64 f : factors) if (modpow(g, phi / f) == 1) { ok = false; break; }
-        if (ok) { ROOT_G = g; return; }
-    }
-}
-
-void ntt(vector<i64>& a, bool invert) {
+static void ntt(vector<i64>& a, bool invert) {
     int n = (int)a.size();
     for (int i = 1, j = 0; i < n; i += 1) {
         int bit = n >> 1;
@@ -47,16 +33,17 @@ void ntt(vector<i64>& a, bool invert) {
     for (int len = 2; len <= n; len <<= 1) {
         i64 wlen = modpow(ROOT_G, (MOD - 1) / len);
         if (invert) wlen = modpow(wlen, MOD - 2);
+        vector<i64> roots(len >> 1);
+        roots[0] = 1;
+        for (int j = 1; j < (len >> 1); j += 1) roots[j] = mul(roots[j - 1], wlen);
         for (int i = 0; i < n; i += len) {
-            i64 w = 1;
-            for (int j = 0; j < len / 2; j += 1) {
+            for (int j = 0; j < (len >> 1); j += 1) {
                 i64 u = a[i + j];
-                i64 v = mul(a[i + j + len / 2], w);
+                i64 v = mul(a[i + j + (len >> 1)], roots[j]);
                 i64 x = u + v; if (x >= MOD) x -= MOD;
                 i64 y = u - v; if (y < 0) y += MOD;
                 a[i + j] = x;
-                a[i + j + len / 2] = y;
-                w = mul(w, wlen);
+                a[i + j + (len >> 1)] = y;
             }
         }
     }
@@ -66,15 +53,40 @@ void ntt(vector<i64>& a, bool invert) {
     }
 }
 
-void trim(vector<i64>& p);
+static inline void trim(vector<i64>& p) {
+    while (!p.empty() && p.back() == 0) p.pop_back();
+}
 
-vector<i64> multiply(vector<i64> a, vector<i64> b, int limit = -1) {
+static vector<i64> polyMulSmall(const vector<i64>& a, const vector<i64>& b) {
+    if (a.empty() || b.empty()) return {};
+    int na = (int)a.size(), nb = (int)b.size();
+    vector<i64> res(na + nb - 1, 0);
+    for (int i = 0; i < na; i += 1) {
+        i64 ai = a[i];
+        if (ai == 0) continue;
+        for (int j = 0; j < nb; j += 1) {
+            res[i + j] = (res[i + j] + (i128)ai * b[j]) % MOD;
+        }
+    }
+    trim(res);
+    return res;
+}
+
+static vector<i64> multiply(vector<i64> a, vector<i64> b, int limit = -1) {
     if (a.empty() || b.empty()) return {};
     int need = (int)a.size() + (int)b.size() - 1;
+    if ((i64)a.size() * (i64)b.size() <= 4096) {
+        vector<i64> r = polyMulSmall(a, b);
+        if (limit > 0 && (int)r.size() > limit) r.resize(limit);
+        trim(r);
+        return r;
+    }
     int n = 1;
     while (n < need) n <<= 1;
-    a.resize(n); b.resize(n);
-    ntt(a, false); ntt(b, false);
+    a.resize(n, 0);
+    b.resize(n, 0);
+    ntt(a, false);
+    ntt(b, false);
     for (int i = 0; i < n; i += 1) a[i] = mul(a[i], b[i]);
     ntt(a, true);
     if (limit > 0 && (int)a.size() > limit) a.resize(limit);
@@ -82,31 +94,56 @@ vector<i64> multiply(vector<i64> a, vector<i64> b, int limit = -1) {
     return a;
 }
 
-void trim(vector<i64>& p) {
-    while (!p.empty() && p.back() == 0) p.pop_back();
-}
-
-pair<vector<i64>, vector<i64>> divmod(vector<i64> a, const vector<i64>& b) {
-    a = a; trim(a);
-    vector<i64> q(max(1, (int)a.size() - (int)b.size() + 1), 0);
-    while (!a.empty() && a.size() >= b.size()) {
-        int k = (int)a.size() - (int)b.size();
-        i64 c = mul(a.back(), modpow(b.back(), MOD - 2));
+static pair<vector<i64>, vector<i64>> divmod(vector<i64> a, const vector<i64>& b) {
+    trim(a);
+    int nb = (int)b.size();
+    if ((int)a.size() < nb) return {{}, a};
+    i64 invLead = (b.back() == 1) ? 1 : (b.back() == MOD - 1 ? MOD - 1 : modpow(b.back(), MOD - 2));
+    int qlen = (int)a.size() - nb + 1;
+    vector<i64> q(qlen, 0);
+    for (int k = qlen - 1; k >= 0; k -= 1) {
+        i64 ak = a[k + nb - 1];
+        if (ak == 0) continue;
+        i64 c = (invLead == 1) ? ak : (invLead == MOD - 1 ? (ak == 0 ? 0 : MOD - ak) : mul(ak, invLead));
         q[k] = c;
-        for (int j = 0; j < (int)b.size(); j += 1) {
-            a[k + j] = (a[k + j] - mul(c, b[j])) % MOD;
-            if (a[k + j] < 0) a[k + j] += MOD;
+        for (int j = 0; j < nb; j += 1) {
+            i64 sub = mul(c, b[j]);
+            i64 val = a[k + j] - sub;
+            if (val < 0) val += MOD;
+            a[k + j] = val;
         }
-        trim(a);
     }
+    a.resize(nb - 1);
+    trim(a);
     trim(q);
-    return {q, a};
+    return {move(q), move(a)};
 }
 
-vector<i64> polySub(const vector<i64>& a, const vector<i64>& b) {
+static vector<i64> polyMod(vector<i64> a, const vector<i64>& b) {
+    trim(a);
+    int nb = (int)b.size();
+    if ((int)a.size() < nb) return a;
+    i64 invLead = (b.back() == 1) ? 1 : (b.back() == MOD - 1 ? MOD - 1 : modpow(b.back(), MOD - 2));
+    for (int k = (int)a.size() - nb; k >= 0; k -= 1) {
+        i64 ak = a[k + nb - 1];
+        if (ak == 0) continue;
+        i64 c = (invLead == 1) ? ak : (invLead == MOD - 1 ? (ak == 0 ? 0 : MOD - ak) : mul(ak, invLead));
+        for (int j = 0; j < nb; j += 1) {
+            i64 sub = mul(c, b[j]);
+            i64 val = a[k + j] - sub;
+            if (val < 0) val += MOD;
+            a[k + j] = val;
+        }
+    }
+    a.resize(nb - 1);
+    trim(a);
+    return a;
+}
+
+static vector<i64> polySub(const vector<i64>& a, const vector<i64>& b) {
     vector<i64> res(max(a.size(), b.size()), 0);
-    for (int i = 0; i < (int)a.size(); i += 1) res[i] = a[i];
-    for (int i = 0; i < (int)b.size(); i += 1) {
+    for (size_t i = 0; i < a.size(); i += 1) res[i] = a[i];
+    for (size_t i = 0; i < b.size(); i += 1) {
         res[i] -= b[i];
         if (res[i] < 0) res[i] += MOD;
     }
@@ -114,23 +151,30 @@ vector<i64> polySub(const vector<i64>& a, const vector<i64>& b) {
     return res;
 }
 
-vector<i64> inverseMod(const vector<i64>& a, const vector<i64>& m) {
+static vector<i64> inverseMod(const vector<i64>& a, const vector<i64>& m) {
     vector<i64> r0 = m, r1 = a;
     vector<i64> s0 = {0}, s1 = {1};
     trim(r1);
     while (!r1.empty()) {
-        auto [q, r] = divmod(r0, r1);
-        vector<i64> qs = multiply(q, s1);
+        auto qr = divmod(r0, r1);
+        vector<i64> qs = polyMulSmall(qr.first, s1);
         vector<i64> sn = polySub(s0, qs);
-        s0 = s1; s1 = sn;
-        r0 = r1; r1 = r;
+        s0 = move(s1);
+        s1 = move(sn);
+        r0 = move(r1);
+        r1 = move(qr.second);
     }
     if (r0.size() != 1) return {};
     i64 inv = modpow(r0[0], MOD - 2);
-    vector<i64> res(s0.size());
-    for (int i = 0; i < (int)s0.size(); i += 1) res[i] = mul(s0[i], inv);
-    trim(res);
-    return res;
+    for (i64& v : s0) v = mul(v, inv);
+    trim(s0);
+    return s0;
+}
+
+static vector<i64> buildProduct(const vector<vector<i64>>& polys, int l, int r) {
+    if (l == r) return polys[l];
+    int mid = (l + r) >> 1;
+    return multiply(buildProduct(polys, l, mid), buildProduct(polys, mid + 1, r));
 }
 
 static const int inputBlockBytes = 1 << 16;
@@ -159,97 +203,111 @@ static i64 nextInteger() {
 }
 
 int main() {
-    initRoot();
     readInput();
     int N = (int)nextInteger();
     int samples = N * N;
     vector<i64> y(samples);
     for (int i = 0; i < samples; i += 1) y[i] = nextInteger();
-    vector<i64> queries(samples);
-    for (int i = 0; i < samples; i += 1) queries[i] = nextInteger();
+    vector<u32> queries(samples);
+    for (int i = 0; i < samples; i += 1) queries[i] = (u32)nextInteger();
 
     vector<vector<i64>> Qm(N + 1);
     for (int m = 1; m <= N; m += 1) {
         vector<i64> den = {1};
         for (int d = 1; d < m; d += 1) {
-            if (m % d == 0) den = multiply(den, Qm[d]);
+            if (m % d == 0) den = polyMulSmall(den, Qm[d]);
         }
         vector<i64> num(m + 1, 0);
-        num[0] = MOD - 1; num[m] = 1;
-        auto [phi, rem] = divmod(num, den);
-        trim(phi);
-        Qm[m] = phi;
+        num[0] = MOD - 1;
+        num[m] = 1;
+        auto qr = divmod(num, den);
+        Qm[m] = move(qr.first);
         reverse(Qm[m].begin(), Qm[m].end());
     }
 
-    vector<i64> poly = {1};
-    for (int m = 1; m <= N; m += 1) poly = multiply(poly, Qm[m]);
+    vector<i64> poly = buildProduct(Qm, 1, N);
     int D = (int)poly.size() - 1;
 
-    vector<i64> ypart(samples);
-    for (int i = 0; i < D; i += 1) ypart[i] = y[i] % MOD;
+    vector<i64> ypart(D);
+    for (int i = 0; i < D; i += 1) {
+        i64 v = y[i] % MOD;
+        if (v < 0) v += MOD;
+        ypart[i] = v;
+    }
     vector<i64> A = multiply(ypart, poly, D);
+    A.resize(D, 0);
 
-    int nttSize = 1;
-    while (nttSize < 2 * D + 2) nttSize <<= 1;
-    vector<i64> polyNtt(poly.begin(), poly.end());
-    polyNtt.resize(nttSize, 0);
-    ntt(polyNtt, false);
+    vector<i64> polyDeriv(D, 0);
+    for (int i = 1; i <= D; i += 1) {
+        polyDeriv[i - 1] = mul(poly[i], i);
+    }
 
     vector<vector<i64>> comp(N + 1);
     for (int m = 1; m <= N; m += 1) {
         const vector<i64>& qm = Qm[m];
         int ph = (int)qm.size() - 1;
-        vector<i64> num(m + 1, 0);
-        num[0] = MOD - 1; num[m] = 1;
-        auto [Rm, rem] = divmod(num, qm);
-        Rm.resize(m, 0);
 
-        int L = D - ph;
-        vector<i64> series(nttSize, 0);
-        for (int k = 0; k <= L; k += 1) series[k] = Rm[k % m];
-        ntt(series, false);
-        for (int i = 0; i < nttSize; i += 1) series[i] = mul(series[i], polyNtt[i]);
-        ntt(series, true);
-        series.resize(L + 1);
-        vector<i64> R = move(series);
-
-        vector<i64> Rfold(m, 0), Afold(m, 0);
-        for (int k = 0; k < (int)R.size(); k += 1) {
-            Rfold[k % m] += R[k]; if (Rfold[k % m] >= MOD) Rfold[k % m] -= MOD;
-        }
-        for (int k = 0; k < (int)A.size(); k += 1) {
-            Afold[k % m] += A[k]; if (Afold[k % m] >= MOD) Afold[k % m] -= MOD;
-        }
-        auto [_, Rrem] = divmod(Rfold, qm);
-        auto [__, Arem] = divmod(Afold, qm);
-        vector<i64> invR = inverseMod(Rrem, qm);
-        if (invR.empty()) { cerr << "inverse failed for m=" << m << "\n"; return 1; }
-        vector<i64> Am = multiply(Arem, invR);
-        auto [___, Amred] = divmod(Am, qm);
-
-        vector<i64> U(m, 0);
-        for (int i = 0; i < (int)Amred.size(); i += 1) {
-            for (int r = 0; r < m - i && r < m; r += 1) {
-                U[i + r] = (U[i + r] + mul(Amred[i], Rm[r % m])) % MOD;
+        vector<i64> Afold(m, 0), Pfold(m, 0);
+        for (int k = 0; k < D; k += m) {
+            int lim = min(m, D - k);
+            for (int r = 0; r < lim; r += 1) {
+                i64 va = Afold[r] + A[k + r];
+                if (va >= MOD) va -= MOD;
+                Afold[r] = va;
+                i64 vp = Pfold[r] + polyDeriv[k + r];
+                if (vp >= MOD) vp -= MOD;
+                Pfold[r] = vp;
             }
         }
+
+        vector<i64> Arem = polyMod(move(Afold), qm);
+        vector<i64> Prem = polyMod(move(Pfold), qm);
+
+        vector<i64> qmDeriv(ph, 0);
+        for (int i = 1; i <= ph; i += 1) qmDeriv[i - 1] = mul(qm[i], i);
+        trim(qmDeriv);
+
+        vector<i64> invP = inverseMod(Prem, qm);
+        vector<i64> Aq = polyMod(polyMulSmall(Arem, qmDeriv), qm);
+        vector<i64> Am = polyMod(polyMulSmall(Aq, invP), qm);
+
+        vector<i64> num(m + 1, 0);
+        num[0] = 1;
+        num[m] = MOD - 1;
+        auto qr = divmod(num, qm);
+        vector<i64> Sm = move(qr.first);
+
+        vector<i64> U = polyMulSmall(Am, Sm);
+        U.resize(m, 0);
         comp[m] = move(U);
     }
 
     string output;
-    output.reserve(samples * 14);
+    output.reserve(samples * 13);
+    char numBuf[32];
     for (int qi = 0; qi < samples; qi += 1) {
-        i64 x = queries[qi] % MOD;
+        u32 x = queries[qi];
         i64 total = 0;
         for (int m = 1; m <= N; m += 1) {
-            total += comp[m][x % m];
-            if (total >= MOD) total -= MOD;
+            total += comp[m][x % (u32)m];
         }
-        i64 signedValue = total;
-        if (signedValue > MOD / 2) signedValue -= MOD;
-        output += to_string(signedValue);
-        output += (qi + 1 == samples ? '\n' : ' ');
+        total %= MOD;
+        if (total > MOD / 2) total -= MOD;
+        if (total < 0) {
+            output.push_back('-');
+            total = -total;
+        }
+        int len = 0;
+        if (total == 0) {
+            numBuf[len++] = '0';
+        } else {
+            while (total > 0) {
+                numBuf[len++] = (char)('0' + (total % 10));
+                total /= 10;
+            }
+        }
+        while (len > 0) output.push_back(numBuf[--len]);
+        output.push_back(qi + 1 == samples ? '\n' : ' ');
     }
     fwrite(output.data(), 1, output.size(), stdout);
     return 0;

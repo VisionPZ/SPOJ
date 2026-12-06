@@ -53,8 +53,9 @@ The program recovers all periods once, then answers each query with N lookups.
 |---|---|
 | `Qm[m]` | reversed cyclotomic polynomial for period m |
 | `poly` | product of all `Qm`, the recurrence denominator |
+| `polyDeriv` | formal derivative of `poly` |
 | `A` | numerator obtained from the first values |
-| `Rm` | repeating coefficients of 1 divided by `Qm` |
+| `Sm` | repeating coefficients of `(1 - z^m) / Qm[m]` |
 | `comp[m]` | recovered m-periodic contribution |
 
 Worked trace for the sample with N = 3 and first value y(0) = 15:
@@ -94,63 +95,104 @@ No token is allocated while parsing.
     for (int m = 1; m <= N; m += 1) {
         vector<i64> den = {1};
         for (int d = 1; d < m; d += 1) {
-            if (m % d == 0) den = multiply(den, Qm[d]);
+            if (m % d == 0) den = polyMulSmall(den, Qm[d]);
         }
         vector<i64> num(m + 1, 0);
-        num[0] = MOD - 1; num[m] = 1;
-        auto [phi, rem] = divmod(num, den);
-        trim(phi);
-        Qm[m] = phi;
+        num[0] = MOD - 1;
+        num[m] = 1;
+        auto qr = divmod(num, den);
+        Qm[m] = move(qr.first);
         reverse(Qm[m].begin(), Qm[m].end());
     }
 ```
 
 The loop divides zᵐ − 1 by the smaller cyclotomic factors.
 Reversing puts the constant term first, which makes division stable.
-Degree totals stay below N².
+A product tree multiplies all `Qm` in `O(D log^2 D)` time.
 
 ```cpp
-        int L = D - ph;
-        vector<i64> series(nttSize, 0);
-        for (int k = 0; k <= L; k += 1) series[k] = Rm[k % m];
-        ntt(series, false);
-        for (int i = 0; i < nttSize; i += 1) series[i] = mul(series[i], polyNtt[i]);
-        ntt(series, true);
-        series.resize(L + 1);
-        vector<i64> R = move(series);
-```
+    vector<vector<i64>> comp(N + 1);
+    for (int m = 1; m <= N; m += 1) {
+        const vector<i64>& qm = Qm[m];
+        int ph = (int)qm.size() - 1;
 
-The repeating coefficients are filled once per period.
-The transform of `poly` is reused across all periods.
-One inverse transform finishes the product.
-
-```cpp
-    for (int qi = 0; qi < samples; qi += 1) {
-        i64 x = queries[qi] % MOD;
-        i64 total = 0;
-        for (int m = 1; m <= N; m += 1) {
-            total += comp[m][x % m];
-            if (total >= MOD) total -= MOD;
+        vector<i64> Afold(m, 0), Pfold(m, 0);
+        for (int k = 0; k < D; k += m) {
+            int lim = min(m, D - k);
+            for (int r = 0; r < lim; r += 1) {
+                i64 va = Afold[r] + A[k + r];
+                if (va >= MOD) va -= MOD;
+                Afold[r] = va;
+                i64 vp = Pfold[r] + polyDeriv[k + r];
+                if (vp >= MOD) vp -= MOD;
+                Pfold[r] = vp;
+            }
         }
-        i64 signedValue = total;
-        if (signedValue > MOD / 2) signedValue -= MOD;
-        output += to_string(signedValue);
-        output += (qi + 1 == samples ? '\n' : ' ');
+
+        vector<i64> Arem = polyMod(move(Afold), qm);
+        vector<i64> Prem = polyMod(move(Pfold), qm);
+
+        vector<i64> qmDeriv(ph, 0);
+        for (int i = 1; i <= ph; i += 1) qmDeriv[i - 1] = mul(qm[i], i);
+        trim(qmDeriv);
+
+        vector<i64> invP = inverseMod(Prem, qm);
+        vector<i64> Aq = polyMod(polyMulSmall(Arem, qmDeriv), qm);
+        vector<i64> Am = polyMod(polyMulSmall(Aq, invP), qm);
+
+        vector<i64> num(m + 1, 0);
+        num[0] = 1;
+        num[m] = MOD - 1;
+        auto qr = divmod(num, qm);
+        vector<i64> Sm = move(qr.first);
+
+        vector<i64> U = polyMulSmall(Am, Sm);
+        U.resize(m, 0);
+        comp[m] = move(U);
     }
 ```
 
-Each query reads one entry per period.
+Because `poly'(z) = Qm[m]'(z) * (poly(z) / Qm[m](z)) (mod Qm[m](z))`, folding `A` and `poly'` modulo `z^m - 1` recovers each `Am` in `O(D + m^2)` without any NTT inside the period loop.
+
+```cpp
+    for (int qi = 0; qi < samples; qi += 1) {
+        u32 x = queries[qi];
+        i64 total = 0;
+        for (int m = 1; m <= N; m += 1) {
+            total += comp[m][x % (u32)m];
+        }
+        total %= MOD;
+        if (total > MOD / 2) total -= MOD;
+        if (total < 0) {
+            output.push_back('-');
+            total = -total;
+        }
+        int len = 0;
+        if (total == 0) {
+            numBuf[len++] = '0';
+        } else {
+            while (total > 0) {
+                numBuf[len++] = (char)('0' + (total % 10));
+                total /= 10;
+            }
+        }
+        while (len > 0) output.push_back(numBuf[--len]);
+        output.push_back(qi + 1 == samples ? '\n' : ' ');
+    }
+```
+
+Each query sums one entry per period with 32-bit remainders and reduces once modulo `MOD`.
 Centring turns the residue back into a signed integer.
 All answers are appended to one output buffer.
 
 ## Complexity
 
-Let D be the total degree of the cyclotomic product, about 0.3 N². Building the denominator and numerator costs O(D log D) with transforms. Recovering each period costs one transform plus O(m·φ(m)) small polynomial work, so preprocessing is O(N·D log D).
+Let D be the total degree of the cyclotomic product, about 0.3 N². Building `poly` via a product tree and `A` via one NTT costs `O(D log^2 D)`. Recovering each period folds `A` and `poly'` in `O(D)` and does `O(m^2)` small polynomial arithmetic, totaling `O(N^3)`.
 
 | phase | time | space |
 |---|---|---|
-| build denominator and numerator | O(D log D) | O(D) |
-| recover all periods | O(N·D log D) | O(D + N²) |
-| answer N² queries | O(N²·N) | O(output) |
+| build denominator and numerator | `O(D log^2 D)` | `O(D)` |
+| recover all periods | `O(N^3)` | `O(D + N^2)` |
+| answer N² queries | `O(N^3)` | `O(output)` |
 
-The whole program is O(N³ + N·D log D) time and O(N² + D) space. Testing every possible periodic decomposition would take far longer than the N² values available.
+The whole program is `O(N^3)` time and `O(N^2)` space. Avoiding per-period NTTs keeps the constant small.
