@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const baseValue = 1000000000
 const chunkDigits = 9
 const firstDigitValue = 48
