@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 var tokens: seq[string]
 var i = 0
 var coinWeight: seq[int]
