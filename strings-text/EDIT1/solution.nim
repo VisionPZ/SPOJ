@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const readChunkBytes = 65536
 const flushBlockBytes = 1 shl 17
 const newlineKey = '\n'
