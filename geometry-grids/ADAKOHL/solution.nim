@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const flushBlockBytes = 1 shl 17
 const coordinateOffset: int64 = 2147483648
 const hashMultiplier: uint64 = 1099511628211'u64
