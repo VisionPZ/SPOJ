@@ -1,4 +1,5 @@
 {.push checks: off.}
+{.passC: "-O3".}
 {.optimization: speed.}
 
 const firstDigitValue = 48
