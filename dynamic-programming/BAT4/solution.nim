@@ -1,3 +1,6 @@
+{.push checks: off.}
+{.passC: "-O3".}
+
 const flushBlockBytes = 1 shl 17
 const unreachableCost = 1000000000
 
@@ -35,70 +38,70 @@ for caseIndex in 0 .. caseCount - 1:
     buildingHeights[rowIndex] = newSeq[int](gridSize)
     for colIndex in 0 .. gridSize - 1:
       buildingHeights[rowIndex][colIndex] = nextInt(inputData, scanPos)
-  var minimumClimbs = newSeq[seq[int]](gridSize)
+  var climbLimits = newSeq[seq[int]](gridSize)
   for rowIndex in 0 .. gridSize - 1:
-    minimumClimbs[rowIndex] = newSeq[int](gridSize)
+    climbLimits[rowIndex] = newSeq[int](gridSize)
   for rowIndex in 0 .. gridSize - 1:
     for colIndex in 0 .. gridSize - 1:
       if rowIndex == 0 and colIndex == 0:
-        minimumClimbs[rowIndex][colIndex] = 0
+        climbLimits[rowIndex][colIndex] = 0
       else:
         var bestClimb = unreachableCost
         if rowIndex > 0:
-          let heightRise = buildingHeights[rowIndex][colIndex] - buildingHeights[rowIndex - 1][colIndex]
-          var climbHere = minimumClimbs[rowIndex - 1][colIndex]
-          if heightRise > climbHere:
-            climbHere = heightRise
-          if climbHere < bestClimb:
-            bestClimb = climbHere
+          var stepSize = buildingHeights[rowIndex][colIndex] - buildingHeights[rowIndex - 1][colIndex]
+          if stepSize < 0:
+            stepSize = -stepSize
+          var candidate = climbLimits[rowIndex - 1][colIndex]
+          if stepSize > candidate:
+            candidate = stepSize
+          if candidate < bestClimb:
+            bestClimb = candidate
         if colIndex > 0:
-          let heightRise = buildingHeights[rowIndex][colIndex] - buildingHeights[rowIndex][colIndex - 1]
-          var climbHere = minimumClimbs[rowIndex][colIndex - 1]
-          if heightRise > climbHere:
-            climbHere = heightRise
-          if climbHere < bestClimb:
-            bestClimb = climbHere
-        minimumClimbs[rowIndex][colIndex] = bestClimb
-  let targetClimb = minimumClimbs[gridSize - 1][gridSize - 1]
-  let slotStride = timeBudget
-  var reachableTimes = newSeq[bool](gridSize * gridSize * timeBudget)
-  for slotIndex in 0 .. reachableTimes.len - 1:
-    reachableTimes[slotIndex] = false
-  reachableTimes[0] = true
+          var stepSize = buildingHeights[rowIndex][colIndex] - buildingHeights[rowIndex][colIndex - 1]
+          if stepSize < 0:
+            stepSize = -stepSize
+          var candidate = climbLimits[rowIndex][colIndex - 1]
+          if stepSize > candidate:
+            candidate = stepSize
+          if candidate < bestClimb:
+            bestClimb = candidate
+        climbLimits[rowIndex][colIndex] = bestClimb
+  var worstClimb = climbLimits[gridSize - 1][gridSize - 1]
+  if buildingHeights[0][0] > worstClimb:
+    worstClimb = buildingHeights[0][0]
+  var shortestTimes = newSeq[seq[int]](gridSize)
+  for rowIndex in 0 .. gridSize - 1:
+    shortestTimes[rowIndex] = newSeq[int](gridSize)
+    for colIndex in 0 .. gridSize - 1:
+      shortestTimes[rowIndex][colIndex] = unreachableCost
+  shortestTimes[0][0] = 0
   for rowIndex in 0 .. gridSize - 1:
     for colIndex in 0 .. gridSize - 1:
-      for spentTime in 0 .. timeBudget - 1:
-        let sourceSlot = (rowIndex * gridSize + colIndex) * slotStride + spentTime
-        if not reachableTimes[sourceSlot]:
+      let spentTime = shortestTimes[rowIndex][colIndex]
+      if spentTime == unreachableCost:
+        continue
+      for successor in 0 .. 1:
+        var nextRow = rowIndex
+        var nextCol = colIndex
+        if successor == 0:
+          nextRow += 1
+        else:
+          nextCol += 1
+        if nextRow >= gridSize or nextCol >= gridSize:
           continue
-        for successor in 0 .. 1:
-          var nextRow = rowIndex
-          var nextCol = colIndex
-          if successor == 0:
-            nextRow += 1
-          else:
-            nextCol += 1
-          if nextRow >= gridSize or nextCol >= gridSize:
-            continue
-          let heightStep = buildingHeights[nextRow][nextCol] - buildingHeights[rowIndex][colIndex]
-          if heightStep > targetClimb:
-            continue
-          var travelCost = heightStep
-          if travelCost < 0:
-            travelCost = -travelCost
-          let nextTime = spentTime + travelCost
-          if nextTime < timeBudget:
-            let targetSlot = (nextRow * gridSize + nextCol) * slotStride + nextTime
-            reachableTimes[targetSlot] = true
-  var latestArrival = -1
-  for spentTime in 0 .. timeBudget - 1:
-    let targetSlot = ((gridSize - 1) * gridSize + gridSize - 1) * slotStride + spentTime
-    if reachableTimes[targetSlot]:
-      latestArrival = spentTime
-  if latestArrival < 0:
+        var stepSize = buildingHeights[nextRow][nextCol] - buildingHeights[rowIndex][colIndex]
+        if stepSize < 0:
+          stepSize = -stepSize
+        if stepSize > worstClimb:
+          continue
+        let candidate = spentTime + stepSize
+        if candidate < shortestTimes[nextRow][nextCol]:
+          shortestTimes[nextRow][nextCol] = candidate
+  let travelTime = buildingHeights[0][0] + shortestTimes[gridSize - 1][gridSize - 1]
+  if travelTime >= timeBudget:
     appendOutput("NO")
   else:
-    appendOutput("YES : " & $targetClimb & " " & $(timeBudget - latestArrival))
+    appendOutput("YES : " & $worstClimb & " " & $(timeBudget - travelTime))
   outputBuffer.add '\n'
 stdout.write outputBuffer
 outputBuffer.setLen 0
