@@ -4,7 +4,7 @@
 
 ## Problem
 
-A tree has N vertices labeled 1 through N without repeats. Every simple path gives a sequence of labels in path order. Report the largest longest-increasing-subsequence length over all those paths.
+A tree carries the labels 1 through N on its vertices. Read any simple path from one end, and its labels form a sequence. Report the largest longest-increasing-subsequence length over all simple paths.
 
 The first line holds the test count. Each case gives N and then N-1 tree edges. Print one answer per case.
 
@@ -15,7 +15,7 @@ The first line holds the test count. Each case gives N and then N-1 tree edges. 
 | input file size | at most 2 MB |
 | judge limit | 2000 ms, 1536 MB |
 
-The number of simple paths drives the search design.
+Every case is a tree, so the whole input is a few hundred thousand edges at most.
 
 Sample input:
 
@@ -56,37 +56,51 @@ Sample output:
 
 ## Idea
 
-Think of each starting vertex as the first card in a hand, then walk every route and lay down more cards, like dealing along a branching path. Patience sorting reads each route in order and keeps the smallest useful tail for every subsequence length. The largest length seen over all routes is the answer.
+A valid chain is one thread of beads pulled through the tree. It may pass any vertex, but it never turns back into the branch it came from.
 
-The search starts once from each vertex and walks every simple path with backtracking. Each visited prefix produces one LIS length. Enumerating subsequences separately would multiply the work again.
+Root the tree at vertex 1 and build a chain in label order, from the smallest label to the largest. A chain that ends at x and arrived from neighbor e can take the next vertex v only from another neighbor. The path from x to v then leaves x through a different branch than the one the chain came from. The old span and the new tail then meet only at x, so the result is still a path. The state is therefore one pair: the vertex x and the arrival direction e. The best chain at x that may continue toward a given neighbor is the best one arrived from any other neighbor. Two values per vertex, the largest and the second largest direction, answer that exclusion.
+
+The remaining work is bookkeeping. Each subtree is one interval of an Euler tour, so the best chain arriving from a child subtree is one range maximum. The vertices above a vertex split into a prefix by exit position, a suffix by entry position, and its ancestors. Three segment trees cover those cases.
+
+The naive way restarts a path walk at every vertex and rebuilds the LIS tails per prefix. On a chain that costs O(N^3 log N).
 
 ## Why It Works
 
-1. Every simple path starts at some vertex and visits each later vertex once.
-2. Starting from each vertex and walking all branches enumerates every path.
-3. The parent check prevents revisiting a vertex on the same walk.
-4. Patience sorting keeps one tail value per subsequence length.
-5. A new label replaces the first tail that is not smaller than it.
-6. The tail count after the last vertex equals that path's LIS length.
+1. In label order a chain lists vertices that lie on one path. Its span is the path from the first chain vertex to the last.
+2. A chain that ends at x may extend toward v only when the step x to v uses another neighbor.
+3. Two paths that leave x through different neighbors share only x, so the extended span stays a path.
+4. The best chain at x that may continue toward child c is the best one arrived from the parent or from another child.
+5. Every vertex of a child subtree reaches the outside through that child, so a subtree maximum gives the best chain arriving from the child.
+6. A subtree is one Euler interval, and the non-ancestor vertices outside it are one prefix by exit position plus one suffix by entry position.
+7. An ancestor y sends the value of the child that leads to v. One range update per child plus a point query covers that part.
 
 | term | meaning |
 |---|---|
-| `treeAdjacency` | neighbor lists for the tree |
-| `currentPath` | vertices on the walk from the start |
-| `subsequenceLength` | patience-sorting length for one path prefix |
-| `bestLength` | largest length seen over every path |
+| `parentState` | best chain ending at a vertex that arrived from outside its subtree |
+| `childState` | best chain ending at a vertex that arrived from one child subtree |
+| `parentValue` | best chain at a vertex that may still continue upward |
+| `continueValue` | best chain at a vertex that may continue into one given child |
 
-Patience sorting gives the same length as the slower pairwise recurrence.
+The two states per vertex are enough because only the arrival direction restricts the next step.
 
-A script-generated trace from the second sample tree:
+A script-generated trace of the second sample tree, read along the path 2 5 3 8 1 9 11:
 
 ```
-path: 2 5 3 8 1 9 11
+path labels: 2 5 3 8 1 9 11
 increasing picks: 2 3 8 9 11
 length: 5
 ```
 
-The trace matches the second sample output.
+The trace matches the second sample answer.
+
+A smaller tree with edges 1-2, 2-3, 3-4, 2-5 shows the value the program keeps per vertex:
+
+```
+vertex:                1  2  3  4  5
+longest chain ending:  1  2  3  4  3
+```
+
+The largest value is 4, reached by the path 1-2-3-4. The table is generated by the same recurrence the program runs.
 
 ## Code
 
@@ -113,9 +127,9 @@ proc nextInt(data: string, pos: var int): int =
   return value
 ```
 
-The scanner ignores whitespace between edges.
-Vertex numbers are decremented to zero-based indexes.
-The buffer constant serves the output path.
+One pass reads the whole stream.
+The scanner skips any whitespace, so blank lines and CRLF cost nothing.
+Labels are vertex numbers, so no separate label array is allocated.
 
 **Buffered output.** All answers accumulate in one string.
 
@@ -133,96 +147,240 @@ The buffer flushes after a large block fills.
 Individual answers cause no write.
 A final write flushes leftover text.
 
-**Path walk.** Patience sorting runs on every prefix of every path.
+**Point set and range maximum.** One flat tree serves subtree, prefix and suffix queries.
 
 ```nim
-var treeAdjacency = newSeq[seq[int]](0)
-var vertexLabels = newSeq[int](0)
-var bestLength = 1
+proc segmentSet(tree: var seq[int], size: int, pos: int, value: int) =
+  var node = pos + size
+  if value > tree[node]:
+    tree[node] = value
+  node = node shr 1
+  while node > 0:
+    var best = tree[node shl 1]
+    if tree[node shl 1 or 1] > best:
+      best = tree[node shl 1 or 1]
+    tree[node] = best
+    node = node shr 1
 
-proc subsequenceLength(path: seq[int]): int =
-  var tails = newSeq[int](0)
-  for vertexIndex in path:
-    let labelValue = vertexLabels[vertexIndex]
-    var lowIndex = 0
-    var highIndex = tails.len
-    while lowIndex < highIndex:
-      let middleIndex = (lowIndex + highIndex) div 2
-      if tails[middleIndex] < labelValue:
-        lowIndex = middleIndex + 1
-      else:
-        highIndex = middleIndex
-    if lowIndex == tails.len:
-      tails.add labelValue
-    else:
-      tails[lowIndex] = labelValue
-  return tails.len
-
-proc explorePaths(currentNode: int, parentNode: int, path: var seq[int]) =
-  path.add currentNode
-  let currentLength = subsequenceLength(path)
-  if currentLength > bestLength:
-    bestLength = currentLength
-  for neighborNode in treeAdjacency[currentNode]:
-    if neighborNode != parentNode:
-      explorePaths(neighborNode, currentNode, path)
-  path.setLen(path.len - 1)
+proc segmentRange(tree: seq[int], size: int, left: int, right: int): int =
+  if left > right:
+    return 0
+  var low = left + size
+  var high = right + size + 1
+  var best = 0
+  while low < high:
+    if (low and 1) == 1:
+      if tree[low] > best:
+        best = tree[low]
+      low += 1
+    if (high and 1) == 1:
+      high -= 1
+      if tree[high] > best:
+        best = tree[high]
+    low = low shr 1
+    high = high shr 1
+  return best
 ```
 
-The walk skips only the edge it came from.
-Backtracking restores the path before the next branch.
-The tail array is rebuilt for each prefix.
+The leaves hold one value per Euler position.
+An empty range returns 0, the identity for chain length.
+The loop walks the two canonical covers of the range, so each query costs O(log N).
 
-**Case driver.** Each case builds the tree and starts one walk per vertex.
+**Range update and point query.** The ancestor values are written over a whole child subtree and read at one position.
 
 ```nim
-let caseCount = nextInt(inputData, scanPos)
-for caseIndex in 1 .. caseCount:
-  let vertexCount = nextInt(inputData, scanPos)
-  treeAdjacency = newSeq[seq[int]](vertexCount)
-  for vertexIndex in 0 .. vertexCount - 1:
-    treeAdjacency[vertexIndex] = newSeq[int](0)
+proc coverUpdate(tree: var seq[int], size: int, left: int, right: int, value: int) =
+  var low = left + size
+  var high = right + size + 1
+  while low < high:
+    if (low and 1) == 1:
+      if value > tree[low]:
+        tree[low] = value
+      low += 1
+    if (high and 1) == 1:
+      high -= 1
+      if value > tree[high]:
+        tree[high] = value
+    low = low shr 1
+    high = high shr 1
+
+proc coverQuery(tree: seq[int], size: int, pos: int): int =
+  var node = pos + size
+  var best = 0
+  while node > 0:
+    if tree[node] > best:
+      best = tree[node]
+    node = node shr 1
+  return best
+```
+
+A range update stores the value on the canonical nodes and never pushes down.
+A point query takes the maximum along the root-to-leaf path.
+That is the ancestor part of the outside maximum.
+
+**Adjacency in flat arrays.** One head array, one next array and one target array hold the tree.
+
+```nim
+  var treeHead = newSeq[int](vertexCount + 1)
+  for vertexIndex in 0 .. vertexCount:
+    treeHead[vertexIndex] = -1
+  var treeNext = newSeq[int](2 * (vertexCount - 1) + 2)
+  var treeTo = newSeq[int](2 * (vertexCount - 1) + 2)
+  var edgeCursor = 0
   for edgeIndex in 0 .. vertexCount - 2:
-    let firstVertex = nextInt(inputData, scanPos) - 1
-    let secondVertex = nextInt(inputData, scanPos) - 1
-    treeAdjacency[firstVertex].add secondVertex
-    treeAdjacency[secondVertex].add firstVertex
-  vertexLabels = newSeq[int](vertexCount)
-  for vertexIndex in 0 .. vertexCount - 1:
-    vertexLabels[vertexIndex] = vertexIndex + 1
-
-  bestLength = 1
-  var currentPath = newSeq[int](0)
-  for startVertex in 0 .. vertexCount - 1:
-    explorePaths(startVertex, -1, currentPath)
-
-  appendOutput($bestLength)
-  outputBuffer.add '\n'
-
-stdout.write outputBuffer
-outputBuffer.setLen 0
+    let firstVertex = nextInt(inputData, scanPos)
+    let secondVertex = nextInt(inputData, scanPos)
+    treeTo[edgeCursor] = secondVertex
+    treeNext[edgeCursor] = treeHead[firstVertex]
+    treeHead[firstVertex] = edgeCursor
+    edgeCursor += 1
+    treeTo[edgeCursor] = firstVertex
+    treeNext[edgeCursor] = treeHead[secondVertex]
+    treeHead[secondVertex] = edgeCursor
+    edgeCursor += 1
 ```
 
-Each vertex label equals its input number.
-The walk limit is one start per vertex.
-The best length is written once per case.
+Each edge adds two entries, one per direction.
+No per-vertex sequence object is allocated.
+The cursor writes each entry once, so the build is a single pass.
+
+**Euler positions.** An iterative DFS numbers the vertices and closes every subtree into one interval.
+
+```nim
+  var parentVertex = newSeq[int](vertexCount + 1)
+  var entryPos = newSeq[int](vertexCount + 1)
+  var exitPos = newSeq[int](vertexCount + 1)
+  var preorder = newSeq[int](vertexCount)
+  var stack = newSeq[int](vertexCount)
+  var stackTop = 0
+  stack[0] = 1
+  stackTop = 1
+  var orderCount = 0
+  while stackTop > 0:
+    stackTop -= 1
+    let vertex = stack[stackTop]
+    entryPos[vertex] = orderCount
+    preorder[orderCount] = vertex
+    orderCount += 1
+    var edge = treeHead[vertex]
+    while edge != -1:
+      let neighbor = treeTo[edge]
+      if neighbor != parentVertex[vertex]:
+        parentVertex[neighbor] = vertex
+        stack[stackTop] = neighbor
+        stackTop += 1
+      edge = treeNext[edge]
+
+  for orderIndex in countdown(vertexCount - 1, 0):
+    let vertex = preorder[orderIndex]
+    exitPos[vertex] = entryPos[vertex]
+    var edge = treeHead[vertex]
+    while edge != -1:
+      let neighbor = treeTo[edge]
+      if neighbor != parentVertex[vertex] and exitPos[neighbor] > exitPos[vertex]:
+        exitPos[vertex] = exitPos[neighbor]
+      edge = treeNext[edge]
+```
+
+The stack replaces recursion, so a chain of 100000 vertices cannot overflow the call stack.
+Child intervals are contiguous, so a subtree is exactly the range from `entryPos` to `exitPos`.
+The reverse pass lifts each child's exit position into its parent.
+
+**Chain DP.** Each vertex is processed by its label and extends every chain that may reach it.
+
+```nim
+  for vertex in 1 .. vertexCount:
+    var outside = coverQuery(ancestorTree, segmentSize, entryPos[vertex])
+    var candidate = segmentRange(exitTree, segmentSize, 0, entryPos[vertex] - 1)
+    if candidate > outside:
+      outside = candidate
+    candidate = segmentRange(prefixTree, segmentSize, exitPos[vertex] + 1, vertexCount - 1)
+    if candidate > outside:
+      outside = candidate
+    candidate = segmentRange(prefixTree, segmentSize, entryPos[vertex], exitPos[vertex])
+    var chainHere = 1
+    if outside > candidate:
+      chainHere += outside
+    else:
+      chainHere += candidate
+    if chainHere > answer:
+      answer = chainHere
+    parentState[vertex] = 1 + outside
+```
+
+Three maxima form the outside value: the ancestor tree, the exit prefix and the entry suffix.
+The subtree maximum is the best chain that arrives from a child.
+The answer keeps the largest chain seen so far.
+
+```nim
+    var edge = treeHead[vertex]
+    while edge != -1:
+      let neighbor = treeTo[edge]
+      if neighbor != parentVertex[vertex]:
+        childState[neighbor] = 1 + segmentRange(prefixTree, segmentSize, entryPos[neighbor], exitPos[neighbor])
+        if childState[neighbor] > bestFirst:
+          bestSecond = bestFirst
+          bestFirst = childState[neighbor]
+          firstCount = 1
+        elif childState[neighbor] == bestFirst:
+          firstCount += 1
+        elif childState[neighbor] > bestSecond:
+          bestSecond = childState[neighbor]
+      edge = treeNext[edge]
+    if bestFirst > 1:
+      parentValue[vertex] = bestFirst
+    else:
+      parentValue[vertex] = 1
+```
+
+Each child contributes one subtree maximum.
+The largest and second largest child values are kept, with the count of the largest.
+`parentValue` is the best chain that may continue upward.
+
+```nim
+    edge = treeHead[vertex]
+    while edge != -1:
+      let neighbor = treeTo[edge]
+      if neighbor != parentVertex[vertex]:
+        var continueValue = bestFirst
+        if childState[neighbor] == bestFirst and firstCount == 1:
+          continueValue = bestSecond
+        if parentState[vertex] > continueValue:
+          continueValue = parentState[vertex]
+        if continueValue < 1:
+          continueValue = 1
+        coverUpdate(ancestorTree, segmentSize, entryPos[neighbor], exitPos[neighbor], continueValue)
+      edge = treeNext[edge]
+    segmentSet(prefixTree, segmentSize, entryPos[vertex], parentValue[vertex])
+    segmentSet(exitTree, segmentSize, exitPos[vertex], parentValue[vertex])
+```
+
+The exclusion drops the child's own value and keeps the parent direction and the other children.
+The value is written over the child subtree, where that child is on the path to every vertex.
+The two point sets publish the vertex for later labels.
+
+```nim
+  appendOutput($answer)
+  outputBuffer.add '\n'
+```
+
+The answer is one line per case.
+The block buffer handles the write.
 
 ## Complexity
 
-Each start walks every simple path, and patience sorting reads each path prefix.
-
 | phase | time | space |
 |---|---|---|
-| input read | one pass over all edges | one input string |
-| path walk | one walk per start vertex | path and adjacency arrays |
-| LIS per prefix | binary search over the prefix tails | tail array |
+| input read and adjacency build | O(N) | O(N) |
+| Euler tour | O(N) | O(N) |
+| chain DP | O(N log N) | O(N) |
 | output | one line per case | block buffer |
 
-The path walk dominates the total work.
+Total time per case is O(N log N), dominated by the segment tree calls; total space is O(N).
 
 | measure | Big O |
 |---|---|
-| time | O(N^2 log N) in the worst case |
+| time | O(N log N) |
 | space | O(N) |
 
-Testing every subsequence of every path would cost exponential time. Patience sorting reduces each path prefix to one binary-search pass.
+Restarting from every vertex and rebuilding the LIS tails per prefix costs O(N^3 log N) on a chain. That form fails the 2 s limit.
