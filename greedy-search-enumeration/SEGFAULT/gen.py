@@ -13,7 +13,7 @@ for candidate in (REPO_ROOT / "skills" / "spoj" / "tools", REPO_ROOT / "bin"):
 from spoj_hardcases import Suite
 
 INFINITY = 1 << 29
-DIRECTIONS = {"R": (0, 1), "L": (0, -1), "D": (1, 0), "U": (-1, 0)}
+DIR_CODES = {"R": 0, "L": 1, "D": 2, "U": 3}
 
 
 def oracle(text):
@@ -24,7 +24,7 @@ def oracle(text):
     program_count = int(tokens[2 + row_count])
     cursor = 3 + row_count
     cell_count = row_count * column_count
-    cell_kind = bytearray(cell_count)
+    owner = bytearray(cell_count)
     start_index = -1
     for row in range(row_count):
         line = grid[row]
@@ -32,11 +32,14 @@ def oracle(text):
         for column in range(column_count):
             character = line[column]
             if character == '#':
-                cell_kind[base + column] = 1
+                owner[base + column] = 1
             elif character == 'S':
-                cell_kind[base + column] = 2
+                owner[base + column] = 2
                 start_index = base + column
-    nikolaj_times = [INFINITY] * cell_count
+    if start_index < 0:
+        return "0\n"
+    program_flags = bytearray(cell_count)
+    nikolaj_current = []
     for _ in range(program_count):
         start_row = int(tokens[cursor]) - 1
         start_column = int(tokens[cursor + 1]) - 1
@@ -45,60 +48,68 @@ def oracle(text):
         if not (0 <= start_row < row_count and 0 <= start_column < column_count):
             continue
         flat = start_row * column_count + start_column
-        if cell_kind[flat] != 0:
+        if owner[flat] != 0:
             continue
-        step_row, step_column = DIRECTIONS[direction]
-        row = start_row
-        column = start_column
-        arrival = 1
-        while (0 <= row < row_count and 0 <= column < column_count and
-               cell_kind[row * column_count + column] == 0):
-            flat = row * column_count + column
-            if arrival < nikolaj_times[flat]:
-                nikolaj_times[flat] = arrival
-            arrival += 1
-            row += step_row
-            column += step_column
-    if start_index < 0:
-        return "0\n"
-    distances = [-1] * cell_count
-    queue = [0] * cell_count
+        code = DIR_CODES[direction]
+        bit = 1 << code
+        if (program_flags[flat] & bit) == 0:
+            program_flags[flat] |= bit
+            nikolaj_current.append((flat << 2) | code)
+    visited_dir = bytearray(cell_count)
+    petar_queue = [start_index]
     head = 0
-    tail = 0
-    distances[start_index] = 0
-    queue[tail] = start_index
-    tail += 1
-    while head < tail:
-        current = queue[head]
-        head += 1
-        next_distance = distances[current] + 1
-        row = current // column_count
-        column = current - row * column_count
-        if row > 0:
-            neighbor = current - column_count
-            if cell_kind[neighbor] != 1 and distances[neighbor] < 0 and next_distance < nikolaj_times[neighbor]:
-                distances[neighbor] = next_distance
-                queue[tail] = neighbor
-                tail += 1
-        if row < row_count - 1:
-            neighbor = current + column_count
-            if cell_kind[neighbor] != 1 and distances[neighbor] < 0 and next_distance < nikolaj_times[neighbor]:
-                distances[neighbor] = next_distance
-                queue[tail] = neighbor
-                tail += 1
-        if column > 0:
-            neighbor = current - 1
-            if cell_kind[neighbor] != 1 and distances[neighbor] < 0 and next_distance < nikolaj_times[neighbor]:
-                distances[neighbor] = next_distance
-                queue[tail] = neighbor
-                tail += 1
-        if column < column_count - 1:
-            neighbor = current + 1
-            if cell_kind[neighbor] != 1 and distances[neighbor] < 0 and next_distance < nikolaj_times[neighbor]:
-                distances[neighbor] = next_distance
-                queue[tail] = neighbor
-                tail += 1
-    return f"{tail}\n"
+    while head < len(petar_queue):
+        nikolaj_next = []
+        for encoded in nikolaj_current:
+            cell = encoded >> 2
+            code = encoded & 3
+            if owner[cell] == 1 or owner[cell] == 2:
+                continue
+            bit = 1 << code
+            if visited_dir[cell] & bit:
+                continue
+            visited_dir[cell] |= bit
+            owner[cell] = 3
+            if code == 0:
+                if (cell % column_count) + 1 < column_count:
+                    nikolaj_next.append(((cell + 1) << 2) | 0)
+            elif code == 1:
+                if (cell % column_count) > 0:
+                    nikolaj_next.append(((cell - 1) << 2) | 1)
+            elif code == 2:
+                if cell + column_count < cell_count:
+                    nikolaj_next.append(((cell + column_count) << 2) | 2)
+            else:
+                if cell >= column_count:
+                    nikolaj_next.append(((cell - column_count) << 2) | 3)
+        nikolaj_current = nikolaj_next
+        layer_end = len(petar_queue)
+        while head < layer_end:
+            current = petar_queue[head]
+            head += 1
+            row = current // column_count
+            column = current - row * column_count
+            if row > 0:
+                neighbor = current - column_count
+                if owner[neighbor] == 0:
+                    owner[neighbor] = 2
+                    petar_queue.append(neighbor)
+            if row + 1 < row_count:
+                neighbor = current + column_count
+                if owner[neighbor] == 0:
+                    owner[neighbor] = 2
+                    petar_queue.append(neighbor)
+            if column > 0:
+                neighbor = current - 1
+                if owner[neighbor] == 0:
+                    owner[neighbor] = 2
+                    petar_queue.append(neighbor)
+            if column + 1 < column_count:
+                neighbor = current + 1
+                if owner[neighbor] == 0:
+                    owner[neighbor] = 2
+                    petar_queue.append(neighbor)
+    return f"{len(petar_queue)}\n"
 
 
 SAMPLE = """6 5
@@ -120,6 +131,7 @@ assert oracle("1 3\nS#.\n0\n") == "1\n"
 assert oracle("2 2\nS.\n..\n0\n") == "4\n"
 assert oracle("2 2\nS.\n..\n1\n2 1 R\n") == "2\n"
 assert oracle("2 2\nS.\n..\n1\n1 2 D\n") == "2\n"
+assert oracle("4 5\n##S.#\n.....\n##.#.\n##...\n2\n2 1 R\n1 4 D\n") == "8\n"
 
 
 def case_text(grid, programs):
@@ -339,6 +351,11 @@ suite.add("20_heuristic_trap", "long_detour_beats_blocked_shortcut",
 suite.add("20_heuristic_trap", "tie_loses_first_cell",
           case_text(["S..",
                      "..."], [(0, 1, "D"), (0, 2, "D")]))
+suite.add("20_heuristic_trap", "petar_blocks_ray_then_detours",
+          case_text(["##S.#",
+                     ".....",
+                     "##.#.",
+                     "##..."], [(1, 0, "R"), (0, 3, "D")]))
 
 report = suite.write()
 print(f"{report['case_count']} cases across {len(set(c['class'] for c in report['cases']))} classes")

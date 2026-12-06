@@ -25,19 +25,21 @@ def brute_case(dimension, budget, points):
     total = 0
     vector = [0] * dimension
 
-    def walk(axis, remaining):
+    def walk(axis, remaining, nonzero):
         nonlocal total
         if axis == dimension:
+            if nonzero < 2:
+                return
             for point in points:
                 if all(vector[index] >= point[index] for index in range(dimension)):
                     return
             total += 1
             return
-        for value in range(1, remaining + 1):
+        for value in range(0, remaining + 1):
             vector[axis] = value
-            walk(axis + 1, remaining - value)
+            walk(axis + 1, remaining - value, nonzero + (1 if value > 0 else 0))
 
-    walk(0, budget)
+    walk(0, budget, 0)
     return total
 
 
@@ -51,11 +53,13 @@ def comb_table(dimension, budget):
 
 def inclusion_case(dimension, budget, points):
     point_count = len(points)
+    universe = math.comb(budget + dimension, dimension) - dimension * budget - 1
     if point_count == 0:
-        return math.comb(budget, dimension)
+        return universe
     max_vectors = np.zeros((1, dimension), dtype=np.int32)
     for point in points:
-        extended = np.maximum(max_vectors, np.asarray(point, dtype=np.int32))
+        clamped = np.minimum(np.asarray(point, dtype=np.int64), budget + 1).astype(np.int32)
+        extended = np.maximum(max_vectors, clamped)
         max_vectors = np.vstack((max_vectors, extended))
     sums = max_vectors.sum(axis=1, dtype=np.int64)
     sums = np.minimum(sums, budget + 1)
@@ -68,7 +72,7 @@ def inclusion_case(dimension, budget, points):
     weights[0] = 0
     net = np.bincount(sums, weights=weights, minlength=budget + 2)
     table = comb_table(dimension, budget)
-    answer = math.comb(budget, dimension)
+    answer = universe
     for total in range(budget + 1):
         count = int(round(net[total]))
         if count:
@@ -112,16 +116,18 @@ def block(cases):
 SAMPLE = "1\n2 4 2\n1 3\n2 1\n"
 SAMPLE_OUT = "2\n"
 assert oracle(SAMPLE) == SAMPLE_OUT
+assert oracle("1\n3 2 0\n") == "3\n"
+assert oracle("1\n3 4 1\n0 1 1\n") == "12\n"
 
 rng_check = random.Random(505)
 for dimension in range(2, 6):
-    for budget in range(2, 9):
+    for budget in range(2, 8):
         for _ in range(10):
             point_count = rng_check.randrange(0, 5)
             points = []
             while len(points) < point_count:
-                point = tuple(rng_check.randrange(1, 5) for _ in range(dimension))
-                if point not in points:
+                point = tuple(rng_check.randrange(0, 4) for _ in range(dimension))
+                if sum(1 for v in point if v > 0) >= 2 and point not in points:
                     points.append(point)
             text = block([(dimension, budget, points)])
             assert int(oracle(text)) == brute_case(dimension, budget, points)
@@ -151,6 +157,9 @@ suite.add_many("02_tiny", [
     block([(2, 2, [(1, 1), (1, 2)])]),
     block([(MAX_DIMENSION, 2, [])]),
     block([(MAX_DIMENSION, 2, [(1,) * MAX_DIMENSION])]),
+    block([(3, 2, [])]),
+    block([(3, 4, [(0, 1, 1)])]),
+    block([(3, 5, [(0, 1, 2), (2, 0, 1), (1, 2, 0)])]),
     block([(2, MAX_BUDGET, [])]),
 ])
 

@@ -74,13 +74,10 @@ The call with cap 0 returns 0 because every window has at least one value. The a
 
 ## Code
 
-**Input and scanner.** One block read gathers all bytes, and the parser walks digits without allocating tokens.
+**Input and scanner.** One block read gathers all bytes, and the parser walks digits into 64-bit integers without allocating tokens.
 
 ```nim
 const inputBlockBytes = 1 shl 24
-const hashTableBits = 21
-const hashTableSize = 1 shl hashTableBits
-const hashTableMask = hashTableSize - 1
 const hashMultiplier = 0x9E3779B97F4A7C15'u64
 
 var inputData = newString(inputBlockBytes)
@@ -96,68 +93,80 @@ inputData.setLen(inputLength)
 
 var scanPos = 0
 
-proc nextInt(data: string, pos: var int): int =
-  while pos < data.len and (data[pos] < '0' or data[pos] > '9'):
+proc nextInt64(data: string, pos: var int): int64 =
+  while pos < data.len and data[pos] != '-' and (data[pos] < '0' or data[pos] > '9'):
     pos += 1
-  var value = 0
+  var sign: int64 = 1
+  if pos < data.len and data[pos] == '-':
+    sign = -1
+    pos += 1
+  var value: int64 = 0
   while pos < data.len and data[pos] >= '0' and data[pos] <= '9':
-    value = value * 10 + int(data[pos]) - 48
+    value = value * 10 + int64(ord(data[pos]) - 48)
     pos += 1
-  return value
+  return value * sign
 ```
 
 The 16 MiB first block covers the largest legal input, and the loop grows it if needed.
-The scanner needs no sign branch because every value is positive.
-Values up to 2 to the power 32 minus 1 fit in a 64-bit `int`.
+Values are parsed as 64-bit signed integers so zero and full 32-bit unsigned values never overflow.
 
-**Series.** The header and the row are parsed into two arrays.
+**Series.** The header and the row are parsed into one array.
 
 ```nim
-let seriesLength = nextInt(inputData, scanPos)
-let lowerDistinct = nextInt(inputData, scanPos)
-let upperDistinct = nextInt(inputData, scanPos)
-var seriesValues = newSeq[int](seriesLength)
+let seriesLength = int(nextInt64(inputData, scanPos))
+let lowerDistinct = int(nextInt64(inputData, scanPos))
+let upperDistinct = int(nextInt64(inputData, scanPos))
+var seriesValues = newSeq[int64](seriesLength)
 for valueIndex in 0 .. seriesLength - 1:
-  seriesValues[valueIndex] = nextInt(inputData, scanPos)
+  seriesValues[valueIndex] = nextInt64(inputData, scanPos)
 ```
 
 `seriesLength` bounds every loop.
 `seriesValues` holds the row once, so both calls reuse it.
 
-**Window tally.** Open addressing maps each value to its count, and two pointers maintain one window.
+**Window tally.** Open addressing with a per-call stamp maps each value to its count, and two pointers maintain one window.
 
 ```nim
-var tableKeys = newSeq[uint32](hashTableSize)
-var tableCounts = newSeq[int32](hashTableSize)
+var hashTableBits = 2
+while (1 shl hashTableBits) < seriesLength * 2:
+  hashTableBits += 1
+let hashTableSize = 1 shl hashTableBits
+let hashTableMask = hashTableSize - 1
+let hashShift = 64 - hashTableBits
 
-proc countAtMost(values: seq[int], limit: int): int64 =
-  if limit <= 0:
+var tableKeys = newSeq[int64](hashTableSize)
+var tableCounts = newSeq[int32](hashTableSize)
+var tableStamps = newSeq[int32](hashTableSize)
+var currentStamp: int32 = 0
+
+proc countAtMost(values: seq[int64], limit: int): int64 =
+  if limit <= 0 or values.len == 0:
     return 0
   if limit >= values.len:
     return int64(values.len) * int64(values.len + 1) div 2
-  zeroMem(addr tableKeys[0], tableKeys.len * sizeof(uint32))
+  currentStamp += 1
   var leftIndex = 0
   var distinctCount = 0
   var total: int64 = 0
   for rightIndex in 0 ..< values.len:
-    let value = uint32(values[rightIndex])
-    var slot = int((uint64(value) * hashMultiplier) shr (64 - hashTableBits))
+    let value = values[rightIndex]
+    var slot = int((cast[uint64](value) * hashMultiplier) shr hashShift)
     while true:
-      let key = tableKeys[slot]
-      if key == value:
-        if tableCounts[slot] == 0:
-          distinctCount += 1
-        tableCounts[slot] += 1
-        break
-      if key == 0'u32:
+      if tableStamps[slot] != currentStamp:
+        tableStamps[slot] = currentStamp
         tableKeys[slot] = value
         tableCounts[slot] = 1
         distinctCount += 1
         break
+      if tableKeys[slot] == value:
+        if tableCounts[slot] == 0:
+          distinctCount += 1
+        tableCounts[slot] += 1
+        break
       slot = (slot + 1) and hashTableMask
     while distinctCount > limit:
-      let oldValue = uint32(values[leftIndex])
-      var oldSlot = int((uint64(oldValue) * hashMultiplier) shr (64 - hashTableBits))
+      let oldValue = values[leftIndex]
+      var oldSlot = int((cast[uint64](oldValue) * hashMultiplier) shr hashShift)
       while tableKeys[oldSlot] != oldValue:
         oldSlot = (oldSlot + 1) and hashTableMask
       tableCounts[oldSlot] -= 1
@@ -168,15 +177,17 @@ proc countAtMost(values: seq[int], limit: int): int64 =
   return total
 ```
 
-Key `0` marks an empty slot because every item value is at least 1.
-A slot with count 0 keeps its key, so a value that leaves and returns is found again.
-The table has 2 to the power 21 slots, twice the largest possible number of distinct values.
+Incrementing `currentStamp` clears the table in O(1) and allows any integer key including zero without a sentinel collision.
+A slot with count 0 keeps its key for the current call, so a value that leaves and returns is found again.
+The table size is the smallest power of two at least `2 * N`.
 `total` is `int64` because the answer can exceed 2 to the power 32.
 
-**Answer.** Two calls and one buffered write finish the program.
+**Answer.** Two calls and one write finish the program.
 
 ```nim
-let answer = countAtMost(seriesValues, upperDistinct) - countAtMost(seriesValues, lowerDistinct - 1)
+var answer: int64 = 0
+if lowerDistinct <= upperDistinct:
+  answer = countAtMost(seriesValues, upperDistinct) - countAtMost(seriesValues, lowerDistinct - 1)
 stdout.write($answer)
 stdout.write('\n')
 ```

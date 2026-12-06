@@ -13,13 +13,17 @@ while readLine(stdin, inputLine):
 var scanPos = 0
 
 proc nextInt(data: string, pos: var int): int =
-  while pos < data.len and (data[pos] < '0' or data[pos] > '9'):
+  while pos < data.len and data[pos] != '-' and (data[pos] < '0' or data[pos] > '9'):
+    pos += 1
+  var sign = 1
+  if pos < data.len and data[pos] == '-':
+    sign = -1
     pos += 1
   var value = 0
   while pos < data.len and data[pos] >= '0' and data[pos] <= '9':
     value = value * 10 + int(data[pos]) - 48
     pos += 1
-  return value
+  return value * sign
 
 var outputBuffer = ""
 
@@ -73,13 +77,6 @@ for firstNode in 0 .. nodeCount - 1:
         deltaY = shopY[firstNode - 1] - shopY[secondNode - 1]
         deltaZ = shopZ[firstNode - 1] - shopZ[secondNode - 1]
       travelCosts[firstNode][secondNode] = deltaX * deltaX + deltaY * deltaY + deltaZ * deltaZ
-
-for viaNode in 0 .. nodeCount - 1:
-  for firstNode in 0 .. nodeCount - 1:
-    for secondNode in 0 .. nodeCount - 1:
-      let candidateCost = travelCosts[firstNode][viaNode] + travelCosts[viaNode][secondNode]
-      if candidateCost < travelCosts[firstNode][secondNode]:
-        travelCosts[firstNode][secondNode] = candidateCost
 
 let maskCount = 1 shl shopCount
 var bestCosts = newSeq[seq[int64]](maskCount)

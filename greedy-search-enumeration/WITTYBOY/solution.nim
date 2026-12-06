@@ -2,6 +2,7 @@
 {.passC: "-O3".}
 
 const flushBlockBytes = 1 shl 17
+const infCost = 1000000000
 
 var inputData = ""
 var inputLine = ""
@@ -37,18 +38,36 @@ proc digitCount(value: int): int =
     return 3
   return 4
 
+proc relaxRing(values: var seq[int], ringSize: int) =
+  for passIndex in 0 .. 1:
+    var position = 0
+    while position < ringSize:
+      let nextPos = if position + 1 == ringSize: 0 else: position + 1
+      let candidate = values[position] + 1
+      if candidate < values[nextPos]:
+        values[nextPos] = candidate
+      position += 1
+    position = ringSize - 1
+    while position >= 0:
+      let prevPos = if position == 0: ringSize - 1 else: position - 1
+      let candidate = values[position] + 1
+      if candidate < values[prevPos]:
+        values[prevPos] = candidate
+      position -= 1
+
 var isAllowed = newSeq[bool](0)
 var rankOfChannel = newSeq[int](0)
-var allowedChannel = newSeq[int](0)
 var digitOfChannel = newSeq[int](0)
 var nearestTyped = newSeq[int](0)
-var digitNearest: array[5, seq[int]]
+var dp = newSeq[int](0)
+var nextDp = newSeq[int](0)
+var walkFromPrev = newSeq[int](0)
 
 let caseCount = nextInt(inputData, scanPos)
 for caseIndex in 0 .. caseCount - 1:
   let channelCount = nextInt(inputData, scanPos)
   let bannedCount = nextInt(inputData, scanPos)
-  isAllowed = newSeq[bool](channelCount + 1)
+  isAllowed.setLen(channelCount + 1)
   for channelIndex in 1 .. channelCount:
     isAllowed[channelIndex] = true
   for bannedIndex in 0 .. bannedCount - 1:
@@ -57,70 +76,69 @@ for caseIndex in 0 .. caseCount - 1:
   var targets = newSeq[int](targetCount)
   for targetIndex in 0 .. targetCount - 1:
     targets[targetIndex] = nextInt(inputData, scanPos)
-  rankOfChannel = newSeq[int](channelCount + 1)
-  allowedChannel = newSeq[int](0)
-  digitOfChannel = newSeq[int](0)
+  rankOfChannel.setLen(channelCount + 1)
+  digitOfChannel.setLen(0)
   for channelIndex in 1 .. channelCount:
     if isAllowed[channelIndex]:
-      rankOfChannel[channelIndex] = allowedChannel.len
-      allowedChannel.add channelIndex
+      rankOfChannel[channelIndex] = digitOfChannel.len
       digitOfChannel.add digitCount(channelIndex)
-  let allowedCount = allowedChannel.len
-  for digitLength in 1 .. 4:
-    digitNearest[digitLength] = newSeq[int](allowedCount)
-    for position in 0 .. allowedCount - 1:
-      digitNearest[digitLength][position] = allowedCount * 4
-    var lastSeen = -1
-    for step in 0 ..< 2 * allowedCount:
-      let position = step mod allowedCount
-      if digitOfChannel[position] == digitLength:
-        lastSeen = step
-      if lastSeen >= 0:
-        let distance = step - lastSeen
-        if distance < digitNearest[digitLength][position]:
-          digitNearest[digitLength][position] = distance
-    lastSeen = -1
-    for step in 0 ..< 2 * allowedCount:
-      let position = (2 * allowedCount - 1 - step) mod allowedCount
-      if digitOfChannel[position] == digitLength:
-        lastSeen = step
-      if lastSeen >= 0:
-        let distance = step - lastSeen
-        if distance < digitNearest[digitLength][position]:
-          digitNearest[digitLength][position] = distance
-  nearestTyped = newSeq[int](allowedCount)
+  let allowedCount = digitOfChannel.len
+  nearestTyped.setLen(allowedCount)
   for position in 0 .. allowedCount - 1:
-    var bestTyped = digitOfChannel[position]
-    for digitLength in 1 .. 4:
-      let candidate = digitLength + digitNearest[digitLength][position]
-      if candidate < bestTyped:
-        bestTyped = candidate
-    nearestTyped[position] = bestTyped
-  let cycleDistance = allowedCount
-  proc gapCost(firstChannel, secondChannel: int): int =
-    if firstChannel == secondChannel:
-      return 0
-    let firstRank = rankOfChannel[firstChannel]
-    let secondRank = rankOfChannel[secondChannel]
-    var stepDistance = secondRank - firstRank
-    if stepDistance < 0:
-      stepDistance = -stepDistance
-    if cycleDistance - stepDistance < stepDistance:
-      stepDistance = cycleDistance - stepDistance
-    var bestCost = digitCount(secondChannel)
-    if stepDistance < bestCost:
-      bestCost = stepDistance
-    if nearestTyped[secondRank] < bestCost:
-      bestCost = nearestTyped[secondRank]
-    return bestCost
-  var totalClicks = digitCount(targets[0])
+    nearestTyped[position] = digitOfChannel[position]
+  if allowedCount > 1:
+    relaxRing(nearestTyped, allowedCount)
+  dp.setLen(allowedCount)
+  nextDp.setLen(allowedCount)
+  walkFromPrev.setLen(allowedCount)
+  for position in 0 .. allowedCount - 1:
+    dp[position] = infCost
+  var dpNone = digitCount(targets[0])
   for targetIndex in 1 .. targetCount - 1:
-    var gap = gapCost(targets[targetIndex - 1], targets[targetIndex])
-    if targetIndex >= 2:
-      let alternative = 1 + gapCost(targets[targetIndex - 2], targets[targetIndex])
-      if alternative < gap:
-        gap = alternative
-    totalClicks = totalClicks + gap
+    let fromRank = rankOfChannel[targets[targetIndex - 1]]
+    let toRank = rankOfChannel[targets[targetIndex]]
+    if fromRank == toRank:
+      continue
+    var bestPrev = dpNone
+    for position in 0 .. allowedCount - 1:
+      if dp[position] < bestPrev:
+        bestPrev = dp[position]
+      walkFromPrev[position] = dp[position] + 1
+    if allowedCount > 1:
+      relaxRing(walkFromPrev, allowedCount)
+    for position in 0 .. allowedCount - 1:
+      nextDp[position] = infCost
+    let targetDigits = digitOfChannel[toRank]
+    let leftTarget = if toRank == 0: allowedCount - 1 else: toRank - 1
+    let rightTarget = if toRank + 1 == allowedCount: 0 else: toRank + 1
+    for prevRank in 0 .. allowedCount - 1:
+      var stepDistance = fromRank - prevRank
+      if stepDistance < 0:
+        stepDistance = -stepDistance
+      if allowedCount - stepDistance < stepDistance:
+        stepDistance = allowedCount - stepDistance
+      let directDist = if stepDistance < nearestTyped[prevRank]: stepDistance else: nearestTyped[prevRank]
+      var reachCost = bestPrev + directDist
+      if walkFromPrev[prevRank] < reachCost:
+        reachCost = walkFromPrev[prevRank]
+      if prevRank != toRank:
+        let typedCost = reachCost + targetDigits
+        if typedCost < nextDp[prevRank]:
+          nextDp[prevRank] = typedCost
+      if prevRank == leftTarget or prevRank == rightTarget:
+        let dialCost = reachCost + 1
+        if dialCost < nextDp[prevRank]:
+          nextDp[prevRank] = dialCost
+    let directPrevCost = dp[toRank] + 1
+    if directPrevCost < nextDp[fromRank]:
+      nextDp[fromRank] = directPrevCost
+    for position in 0 .. allowedCount - 1:
+      dp[position] = nextDp[position]
+    dpNone = infCost
+  var totalClicks = dpNone
+  for position in 0 .. allowedCount - 1:
+    if dp[position] < totalClicks:
+      totalClicks = dp[position]
   appendOutput("Case #" & $(caseIndex + 1) & ": " & $totalClicks)
   outputBuffer.add '\n'
 

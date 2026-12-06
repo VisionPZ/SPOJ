@@ -118,6 +118,8 @@ assert oracle(case_text([1, 1, 1], 1, 3)) == "6\n"
 assert oracle(case_text([1, 1, 1], 2, 2)) == "0\n"
 assert oracle(case_text([1, 2, 3], 1, 3)) == "6\n"
 assert oracle(case_text([1, 2, 1], 2, 2)) == "3\n"
+assert oracle(case_text([0, 0, 1, 0, 2], 2, 2)) == "6\n"
+assert oracle(case_text([0, MAX_VALUE, 0, 1], 2, 3)) == "6\n"
 
 rng_check = random.Random(20261203)
 for _ in range(400):
@@ -152,6 +154,9 @@ suite.add_many("02_tiny", [
 ascending = list(range(1, 201))
 descending = list(range(200, 0, -1))
 suite.add_many("03_boundary", [
+    case_text([0], 1, 1),
+    case_text([0, 0, 1, 0, 2], 2, 2),
+    case_text([0, MAX_VALUE, 0, 1, MAX_VALUE, 0], 2, 3),
     case_text([2], 1, 1),
     case_text([1, MAX_VALUE], 1, 1),
     case_text([1, MAX_VALUE], 1, 2),

@@ -35,28 +35,31 @@ def canonical(node_count, adjacency, removed):
         if parent[node] >= 0:
             sizes[parent[node]] += sizes[node]
     total = len(alive)
-    center = -1
+    centers = []
     for node in order:
         largest = total - sizes[node]
         for neighbor in adjacency[node]:
             if neighbor != removed and parent[neighbor] == node and sizes[neighbor] > largest:
                 largest = sizes[neighbor]
         if largest * 2 <= total:
-            center = node
-            break
-    rooted_parent = [-2] * node_count
-    rooted_parent[center] = -1
-    rooted_order = [center]
-    for node in rooted_order:
-        for neighbor in adjacency[node]:
-            if neighbor != removed and rooted_parent[neighbor] == -2:
-                rooted_parent[neighbor] = node
-                rooted_order.append(neighbor)
-    signatures = {}
-    for node in reversed(rooted_order):
-        signatures[node] = tuple(sorted(signatures[neighbor] for neighbor in adjacency[node]
-                                        if neighbor != removed and rooted_parent[neighbor] == node))
-    return signatures[center]
+            centers.append(node)
+    def root_sig(center, blocked):
+        rooted_parent = [-2] * node_count
+        rooted_parent[center] = -1
+        rooted_order = [center]
+        for node in rooted_order:
+            for neighbor in adjacency[node]:
+                if neighbor != removed and neighbor != blocked and rooted_parent[neighbor] == -2:
+                    rooted_parent[neighbor] = node
+                    rooted_order.append(neighbor)
+        signatures = {}
+        for node in reversed(rooted_order):
+            signatures[node] = tuple(sorted(signatures[neighbor] for neighbor in adjacency[node]
+                                            if neighbor != removed and neighbor != blocked and rooted_parent[neighbor] == node))
+        return signatures[center]
+    if len(centers) == 1:
+        return (root_sig(centers[0], -1),)
+    return tuple(sorted([root_sig(centers[0], centers[1]), root_sig(centers[1], centers[0])]))
 
 
 def parse(text):
@@ -80,7 +83,7 @@ def oracle(text):
     answers = []
     for node_count, edges in parse(text):
         if node_count == 1:
-            answers.append("0")
+            answers.append("1")
             continue
         adjacency = [[] for _ in range(node_count)]
         degree = [0] * node_count
@@ -165,7 +168,8 @@ SAMPLE_OUT = """1
 4
 """
 assert oracle(SAMPLE) == SAMPLE_OUT
-assert oracle("4\n1\n2\n0 1\n3\n0 1\n1 2\n2\n0 1\n") == "0\n1\n1\n1\n"
+assert oracle("4\n1\n2\n0 1\n3\n0 1\n1 2\n2\n0 1\n") == "1\n1\n1\n1\n"
+assert oracle("1\n11\n6 1\n3 6\n4 3\n2 3\n0 6\n5 2\n10 4\n8 1\n7 10\n9 0\n") == "3\n"
 assert oracle("1\n6\n0 1\n1 2\n2 3\n3 4\n4 5\n") == "1\n"
 assert oracle("1\n6\n0 1\n0 2\n0 3\n3 4\n4 5\n") == "2\n"
 
@@ -178,6 +182,7 @@ suite.add_many("02_tiny", [
     make_text([(3, [(0, 1), (1, 2)])]),
     make_text([(4, [(0, 1), (0, 2), (0, 3)])]),
     make_text([(1, []), (2, [(0, 1)])]),
+    make_text([(11, [(6, 1), (3, 6), (4, 3), (2, 3), (0, 6), (5, 2), (10, 4), (8, 1), (7, 10), (9, 0)])]),
     make_text([(6, [(0, 1), (1, 2), (2, 3), (3, 4), (4, 5)])]),
 ])
 suite.add_many("03_boundary", [

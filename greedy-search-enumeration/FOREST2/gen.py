@@ -77,7 +77,8 @@ def solve_case(trees):
         if angle < 0.0:
             angle += TWO_PI
         half = math.atan2(float(radius), math.sqrt(distance_squared - float(radius) * float(radius)))
-        info.append((distance, angle, half, distance - float(radius)))
+        tangent_sq = center_x * center_x + center_y * center_y - radius * radius
+        info.append((tangent_sq, angle, half, distance - float(radius)))
     coordinates = [0.0, TWO_PI]
     pieces = []
     for _, angle, half, _ in info:
@@ -260,6 +261,10 @@ def main():
     add("17_memory", "thousand_trees", case_text([grid_trees(40, 25, 25, 10)]))
     add("18_precision", "near_tangent", case_text([[(1001, 0, 1000), (3000, 0, 1000)]]))
     add("18_precision", "tiny_sliver", case_text([[(10000, 1, 9999), (-10000, 0, 1)]]))
+    add("20_heuristic_trap", "tangent_order_not_center_order",
+        case_text([[(100, 0, 90), (43, 74, 1)]]), expected="10.000\n")
+    add("20_heuristic_trap", "tangent_order_not_nearest_order",
+        case_text([[(10, 0, 1), (25, 100, 98)]]))
 
     expected_outputs = []
     for cls, label, text, expected, seed, raw in cases:
@@ -276,7 +281,6 @@ def main():
                   expected=expected if expected is not None else computed, raw=raw)
     suite.skip("16_recursion", "The angular sweep is iterative; the statement defines no recursive structure.")
     suite.skip("19_collision", "The solution keeps a sorted interval list, not a hash container.")
-    suite.skip("20_heuristic_trap", "Visibility is an exact interval union test; there is no heuristic choice.")
 
     report = suite.write()
     print(f"{report['case_count']} cases across {len(set(c['class'] for c in report['cases']))} classes")

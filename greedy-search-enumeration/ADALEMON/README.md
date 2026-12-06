@@ -3,7 +3,7 @@
 
 ## Problem
 
-Remove one leaf from an unlabelled tree and count how many different tree shapes can result. A leaf is a vertex of degree one. Two shapes are equal when some relabelling of vertices maps one onto the other. A tree with one vertex holds no lemon and gives answer zero.
+Remove one leaf from an unlabelled tree and count how many different tree shapes can result. A leaf is a vertex of degree one, and a single isolated vertex counts as a leaf too. Two shapes are equal when some relabelling of vertices maps one onto the other. Removing the only vertex of a one-node tree leaves one empty tree, so the answer for one node is one.
 
 The first input line gives `caseCount`. Each case gives `nodeCount`, then `nodeCount − 1` edges with endpoints from zero to `nodeCount − 1`. Print one answer per case.
 
@@ -64,50 +64,58 @@ Sample output:
 
 ## Idea
 
-Two leaves leave the same tree exactly when a symmetry of the original tree can swap them, like matching folds on a paper snowflake. Root the tree at its center and give every rooted subtree a shape number by sorting child numbers. Then give every vertex an orbit number from the pair of its parent orbit and its own shape number. Leaves with equal orbit numbers produce equal trees, so count those numbers. Rebuilding a canonical tree for every leaf costs quadratic time, while this pass touches each vertex once. Root once, number once, and count leaf orbits.
+Deleting one leaf can move the tree's centroid by at most one step. Root the original tree at its one or two centroids and precompute a double 64-bit order-independent hash for every rooted subtree. For each leaf, walk upward to the centroid while updating only the hashes along that path in constant time per edge. Then read the canonical signature of the resulting tree at its one or two centroids and count distinct signatures.
 
 ## Why It Works
 
-1. Removing a leaf deletes one degree-one vertex and keeps the rest of the tree.
-2. For trees, two leaves give isomorphic remainders exactly when an automorphism maps one leaf to the other.
-3. Every automorphism fixes the center or swaps the two central vertices, so a virtual root above the center captures all symmetries.
-4. Sorting the child shape numbers gives a canonical number for each rooted subtree.
-5. A vertex orbit follows from the parent orbit and the subtree shape; equal pairs give equal orbits.
-6. Counting distinct leaf orbit numbers gives the answer.
+1. A one-node or two-node tree leaves exactly one shape after removing a leaf.
+2. For three or more nodes, find the one or two centroids of the original tree and root them under `virtualRoot`.
+3. Every rooted subtree gets two independent 64-bit hashes built from the sum and XOR of mixed child hashes, so child order never matters and updating one child takes constant time.
+4. When the original tree has two centroids, deleting a leaf from one side leaves the opposite centroid as the unique centroid of the remaining tree.
+5. When the original tree has one centroid, that centroid remains a centroid after deletion; a second centroid appears only when `nodeTotal` is odd and another direct child of the centroid already has size `(nodeTotal - 1) div 2`.
+6. Counting distinct canonical signatures over all leaves gives the exact number of non-isomorphic remaining trees, even when two non-equivalent leaves yield isomorphic remainders.
 
 These names carry the main values.
 
 | term | meaning |
 |---|---|
-| `findCenters` | routine that locates one or two central vertices |
-| `virtualRoot` | extra root above the center or above both centers |
-| `subtreeIds` | canonical shape number of each rooted subtree |
-| `orbitIds` | symmetry class number of each vertex |
-| `leafOrbits` | set of orbit numbers held by leaves |
+| `findCenters` | locates the one or two centroids of the tree |
+| `virtualRoot` | extra root above the centroid or both centroids |
+| `hashFirst`, `hashSecond` | pair of 64-bit order-independent subtree hashes |
+| `halfChildren` | direct children of a single centroid with size `(nodeTotal - 1) div 2` |
+| `uniqueShapes` | set of distinct canonical signatures of `T - leaf` |
 
-The virtual root lets one rooting cover both center cases.
+The path update avoids rebuilding the whole tree for each leaf.
 
-A script-generated trace uses the seven-node sample tree with edges 1-2, 0-1, 2-3, 2-4, 3-5, 6-5:
+A trace on the seven-node sample tree with edges 1-2, 0-1, 2-3, 2-4, 3-5, 6-5:
 
-| leaf | shape number | orbit number |
+| removed leaf | remaining degree sequence | distinct shape |
 |---|---|---|
-| 0 | 1 | 5 |
-| 4 | 1 | 4 |
-| 6 | 1 | 7 |
+| 0 | 3, 2, 2, 1, 1, 1 (arm lengths 1, 1, 3) | shape A |
+| 4 | 2, 2, 2, 2, 1, 1 (path of 6) | shape B |
+| 6 | 3, 2, 2, 1, 1, 1 (arm lengths 1, 2, 2) | shape C |
 
-All three leaves have shape number 1, yet their parent orbits differ. Three orbit numbers remain, so three shapes survive.
+All three leaves yield different tree shapes, so the count is three.
 
-Shape numbers start at one inside each case, and the sentinel −1 marks an unset parent. No floating point appears.
+All hashes use unsigned 64-bit arithmetic with no floating point.
 
 ## Code
 
-**Reader, comparators, and keys.** The parser reads digit tokens, and keys pack integers into bytes.
+**Reader and hash mixers.** The parser reads integer tokens, and two splitmix-style mixers build order-independent subtree hashes.
 
 ```nim
-import algorithm
 import tables
 
 const flushBlockBytes = 1 shl 17
+const hashSeedA = 0x9e3779b97f4a7c15'u64
+const hashSeedB = 0xbf58476d1ce4e5b9'u64
+const hashSeedC = 0x94d049bb133111eb'u64
+const hashSeedD = 0x243f6a8885a308d3'u64
+const hashSeedE = 0x13198a2e03707344'u64
+const hashSeedF = 0xa4093822299f31d0'u64
+
+type
+  TreeHash = array[4, uint64]
 
 var inputData = ""
 var inputLine = ""
@@ -126,33 +134,23 @@ proc nextInt(data: string, pos: var int): int =
     pos += 1
   return value
 
-proc compareIds(leftValue, rightValue: int): int =
-  if leftValue < rightValue: return -1
-  if leftValue > rightValue: return 1
-  return 0
+proc mixFirst(value: uint64): uint64 =
+  var mixed = value + hashSeedA
+  mixed = (mixed xor (mixed shr 30)) * hashSeedB
+  mixed = (mixed xor (mixed shr 27)) * hashSeedC
+  return mixed xor (mixed shr 31)
 
-proc encodeNumbers(values: seq[int]): string =
-  var key = newString(values.len * 4)
-  for index in 0 .. values.len - 1:
-    let value = values[index]
-    let offset = index * 4
-    key[offset] = chr(value and 255)
-    key[offset + 1] = chr((value shr 8) and 255)
-    key[offset + 2] = chr((value shr 16) and 255)
-    key[offset + 3] = chr((value shr 24) and 255)
-  return key
+proc mixSecond(value: uint64): uint64 =
+  var mixed = value + hashSeedD
+  mixed = (mixed xor (mixed shr 30)) * hashSeedE
+  mixed = (mixed xor (mixed shr 27)) * hashSeedF
+  return mixed xor (mixed shr 31)
 
-proc encodePair(firstValue, secondValue: int): string =
-  var key = newString(8)
-  key[0] = chr(firstValue and 255)
-  key[1] = chr((firstValue shr 8) and 255)
-  key[2] = chr((firstValue shr 16) and 255)
-  key[3] = chr((firstValue shr 24) and 255)
-  key[4] = chr(secondValue and 255)
-  key[5] = chr((secondValue shr 8) and 255)
-  key[6] = chr((secondValue shr 16) and 255)
-  key[7] = chr((secondValue shr 24) and 255)
-  return key
+proc combineNodeFirst(sumPart: uint64, xorPart: uint64): uint64 =
+  return mixFirst(sumPart xor (xorPart * hashSeedB) xor hashSeedD)
+
+proc combineNodeSecond(sumPart: uint64, xorPart: uint64): uint64 =
+  return mixSecond(sumPart xor (xorPart * hashSeedE) xor hashSeedA)
 
 var outputBuffer = ""
 
@@ -163,10 +161,9 @@ proc appendOutput(text: string) =
     outputBuffer.setLen 0
 ```
 
-Each shape key holds four bytes per child number.
-Each orbit key holds a parent orbit and one shape number.
+Each node combines the sum and XOR of its mixed child hashes so swapping one child takes constant time.
 
-**Adjacency storage.** Arrays hold directed edge slots for every case.
+**Adjacency storage and centroid search.** Flat linked arrays store the tree and locate its one or two centroids.
 
 ```nim
 var edgeTarget: seq[int]
@@ -187,14 +184,7 @@ proc addEdge(sourceNode, targetNode: int) =
   edgeLink[edgeCursor] = nodeHead[sourceNode]
   nodeHead[sourceNode] = edgeCursor
   edgeCursor += 1
-```
 
-Two slots are stored per undirected edge.
-The extra slots hold the virtual root edges.
-
-**Center search.** A walk and subtree sizes locate the one or two centers.
-
-```nim
 proc findCenters(nodeTotal: int): seq[int] =
   var walkParent = newSeq[int](nodeTotal)
   for node in 0 .. nodeTotal - 1:
@@ -238,15 +228,14 @@ proc findCenters(nodeTotal: int): seq[int] =
   return centers
 ```
 
-A center has no component larger than half the tree.
-Reverse walk order turns child sizes into subtree sizes.
+A centroid has no component larger than half the tree.
 
-**Shape and orbit numbering.** The main routine numbers shapes upward and orbits downward.
+**Leaf-deletion hashing.** Precompute subtree hashes once, then update only the path from each leaf to its centroid.
 
 ```nim
 proc countLeafShapes(nodeTotal: int): int =
-  if nodeTotal == 1:
-    return 0
+  if nodeTotal <= 2:
+    return 1
   let centers = findCenters(nodeTotal)
   let virtualRoot = nodeTotal
   addEdge(virtualRoot, centers[0])
@@ -269,57 +258,105 @@ proc countLeafShapes(nodeTotal: int): int =
         rootedOrder.add neighbor
       edgeIndex = edgeLink[edgeIndex]
     orderCursor += 1
-  var subtreeIds = newSeq[int](nodeTotal + 1)
-  var shapeTable = initTable[string, int]()
-  var childIds = newSeq[int]()
+  var subtreeSizes = newSeq[int](nodeTotal + 1)
+  var sumFirst = newSeq[uint64](nodeTotal + 1)
+  var xorFirst = newSeq[uint64](nodeTotal + 1)
+  var hashFirst = newSeq[uint64](nodeTotal + 1)
+  var sumSecond = newSeq[uint64](nodeTotal + 1)
+  var xorSecond = newSeq[uint64](nodeTotal + 1)
+  var hashSecond = newSeq[uint64](nodeTotal + 1)
   for orderPos in countdown(rootedOrder.len - 1, 0):
     let node = rootedOrder[orderPos]
-    childIds.setLen 0
+    var sizeAcc = 1
+    var s1 = 0'u64
+    var x1 = 0'u64
+    var s2 = 0'u64
+    var x2 = 0'u64
     var edgeIndex = nodeHead[node]
     while edgeIndex != -1:
       let neighbor = edgeTarget[edgeIndex]
       if rootedParent[neighbor] == node:
-        childIds.add subtreeIds[neighbor]
+        sizeAcc += subtreeSizes[neighbor]
+        s1 += mixFirst(hashFirst[neighbor])
+        x1 = x1 xor mixFirst(hashFirst[neighbor] + hashSeedA)
+        s2 += mixSecond(hashSecond[neighbor])
+        x2 = x2 xor mixSecond(hashSecond[neighbor] + hashSeedD)
       edgeIndex = edgeLink[edgeIndex]
-    childIds.sort(compareIds)
-    let shapeKey = encodeNumbers(childIds)
-    if shapeTable.hasKey(shapeKey):
-      subtreeIds[node] = shapeTable[shapeKey]
-    else:
-      let assignedId = shapeTable.len + 1
-      shapeTable[shapeKey] = assignedId
-      subtreeIds[node] = assignedId
-  var orbitIds = newSeq[int](nodeTotal + 1)
-  var pairTable = initTable[string, int]()
-  orbitIds[virtualRoot] = 0
-  var nextOrbit = 1
-  for orderPos in 1 .. rootedOrder.len - 1:
-    let node = rootedOrder[orderPos]
-    let parentOrbit = orbitIds[rootedParent[node]]
-    let shapeId = subtreeIds[node]
-    let pairKey = encodePair(parentOrbit, shapeId)
-    if pairTable.hasKey(pairKey):
-      orbitIds[node] = pairTable[pairKey]
-    else:
-      orbitIds[node] = nextOrbit
-      pairTable[pairKey] = nextOrbit
-      nextOrbit += 1
-  var leafOrbits = initTable[int, bool]()
-  for node in 0 .. nodeTotal - 1:
-    var hasChild = false
-    var edgeIndex = nodeHead[node]
+    subtreeSizes[node] = sizeAcc
+    sumFirst[node] = s1
+    xorFirst[node] = x1
+    hashFirst[node] = combineNodeFirst(s1, x1)
+    sumSecond[node] = s2
+    xorSecond[node] = x2
+    hashSecond[node] = combineNodeSecond(s2, x2)
+  var halfChildren: seq[int] = @[]
+  if centers.len == 1 and (nodeTotal mod 2 == 1):
+    let halfTarget = (nodeTotal - 1) div 2
+    var edgeIndex = nodeHead[centers[0]]
     while edgeIndex != -1:
       let neighbor = edgeTarget[edgeIndex]
-      if rootedParent[neighbor] == node:
-        hasChild = true
+      if rootedParent[neighbor] == centers[0] and subtreeSizes[neighbor] == halfTarget:
+        halfChildren.add neighbor
       edgeIndex = edgeLink[edgeIndex]
-    if not hasChild:
-      leafOrbits[orbitIds[node]] = true
-  return leafOrbits.len
+  var uniqueShapes = initTable[TreeHash, bool]()
+  for leaf in 0 .. nodeTotal - 1:
+    if subtreeSizes[leaf] != 1:
+      continue
+    var current = leaf
+    var parentNode = rootedParent[current]
+    var curS1 = sumFirst[parentNode] - mixFirst(hashFirst[current])
+    var curX1 = xorFirst[parentNode] xor mixFirst(hashFirst[current] + hashSeedA)
+    var curH1 = combineNodeFirst(curS1, curX1)
+    var curS2 = sumSecond[parentNode] - mixSecond(hashSecond[current])
+    var curX2 = xorSecond[parentNode] xor mixSecond(hashSecond[current] + hashSeedD)
+    var curH2 = combineNodeSecond(curS2, curX2)
+    var topBranch = current
+    current = parentNode
+    parentNode = rootedParent[current]
+    while parentNode != virtualRoot:
+      curS1 = sumFirst[parentNode] - mixFirst(hashFirst[current]) + mixFirst(curH1)
+      curX1 = xorFirst[parentNode] xor mixFirst(hashFirst[current] + hashSeedA) xor mixFirst(curH1 + hashSeedA)
+      curH1 = combineNodeFirst(curS1, curX1)
+      curS2 = sumSecond[parentNode] - mixSecond(hashSecond[current]) + mixSecond(curH2)
+      curX2 = xorSecond[parentNode] xor mixSecond(hashSecond[current] + hashSeedD) xor mixSecond(curH2 + hashSeedD)
+      curH2 = combineNodeSecond(curS2, curX2)
+      topBranch = current
+      current = parentNode
+      parentNode = rootedParent[current]
+    var signature: TreeHash
+    if centers.len == 2:
+      let otherCenter = if current == centers[0]: centers[1] else: centers[0]
+      let mergedS1 = sumFirst[otherCenter] + mixFirst(curH1)
+      let mergedX1 = xorFirst[otherCenter] xor mixFirst(curH1 + hashSeedA)
+      let mergedS2 = sumSecond[otherCenter] + mixSecond(curH2)
+      let mergedX2 = xorSecond[otherCenter] xor mixSecond(curH2 + hashSeedD)
+      signature = [combineNodeFirst(mergedS1, mergedX1), combineNodeSecond(mergedS2, mergedX2), 0'u64, 0'u64]
+    else:
+      var secondCenter = -1
+      for candidate in halfChildren:
+        if candidate != topBranch:
+          secondCenter = candidate
+          break
+      if secondCenter == -1:
+        signature = [curH1, curH2, 0'u64, 0'u64]
+      else:
+        let splitS1 = curS1 - mixFirst(hashFirst[secondCenter])
+        let splitX1 = curX1 xor mixFirst(hashFirst[secondCenter] + hashSeedA)
+        let leftH1 = combineNodeFirst(splitS1, splitX1)
+        let splitS2 = curS2 - mixSecond(hashSecond[secondCenter])
+        let splitX2 = curX2 xor mixSecond(hashSecond[secondCenter] + hashSeedD)
+        let leftH2 = combineNodeSecond(splitS2, splitX2)
+        let rightH1 = hashFirst[secondCenter]
+        let rightH2 = hashSecond[secondCenter]
+        if leftH1 < rightH1 or (leftH1 == rightH1 and leftH2 <= rightH2):
+          signature = [leftH1, leftH2, rightH1, rightH2]
+        else:
+          signature = [rightH1, rightH2, leftH1, leftH2]
+    uniqueShapes[signature] = true
+  return uniqueShapes.len
 ```
 
-Sorted child numbers form one canonical shape per subtree.
-Equal parent orbit and shape pairs merge two vertices into one orbit.
+Walking upward from each leaf computes the exact centroid signature of the tree without that leaf.
 
 **Case loop.** Each case builds its tree and writes one answer.
 
@@ -341,28 +378,25 @@ stdout.write outputBuffer
 outputBuffer.setLen 0
 ```
 
-Each case reuses the same arrays with fresh sizes.
-The final flush writes all answers.
+Each case reuses the same arrays with fresh sizes, and the final flush writes all answers.
 
 ## Complexity
 
-Reading and numbering touch each vertex and edge once; sorting dominates at high-degree vertices.
+Precomputing subtree hashes takes linear time, and each leaf walks at most the tree depth to its centroid.
 
 | phase | time | space |
 |---|---|---|
 | input read | one pass over edges | one input string |
-| center search | two walks over vertices | sizes and parents |
-| shape numbering | sorted child lists | shape table |
-| orbit numbering | one pair per vertex | orbit table |
+| centroid search | two walks over vertices | sizes and parents |
+| subtree hashes | one bottom-up walk | linear hash arrays |
+| leaf updates | one ancestor walk per leaf | signature table |
 | output | one line per case | block buffer |
 
-The total vertex count bounds every phase across all cases.
+The sum of `N` across all test cases is at most 3000.
 
 | measure | Big O |
 |---|---|
-| time | O(N log N) per case |
+| time | O(N · H) per case, where H is tree height (at most O(N²)) |
 | space | O(N) |
 
-Rebuilding a canonical tree for every leaf costs O(N² log N) on a long path.
-
-Number each subtree once and read leaf orbits directly.
+Updating only the leaf-to-centroid path avoids re-hashing unchanged subtrees while staying exact for every leaf.

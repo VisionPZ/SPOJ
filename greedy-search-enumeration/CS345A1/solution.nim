@@ -29,25 +29,54 @@ proc nextInt(data: string, pos: var int): int =
   return value
 
 proc nextFloat(data: string, pos: var int): float =
-  while pos < data.len and (data[pos] < '0' or data[pos] > '9') and data[pos] != '.' and data[pos] != '-':
+  while pos < data.len and (data[pos] < '0' or data[pos] > '9') and
+        data[pos] != '.' and data[pos] != '-' and data[pos] != '+':
     pos += 1
   var sign = 1.0
   if pos < data.len and data[pos] == '-':
     sign = -1.0
     pos += 1
-  var whole = 0.0
-  while pos < data.len and data[pos] >= '0' and data[pos] <= '9':
-    whole = whole * 10.0 + float(int(data[pos]) - 48)
+  elif pos < data.len and data[pos] == '+':
     pos += 1
-  var fraction = 0.0
-  var scale = 1.0
+  var mantissa = 0.0
+  var decimalShift = 0
+  while pos < data.len and data[pos] >= '0' and data[pos] <= '9':
+    mantissa = mantissa * 10.0 + float(int(data[pos]) - 48)
+    pos += 1
   if pos < data.len and data[pos] == '.':
     pos += 1
     while pos < data.len and data[pos] >= '0' and data[pos] <= '9':
-      fraction = fraction * 10.0 + float(int(data[pos]) - 48)
-      scale = scale * 10.0
+      mantissa = mantissa * 10.0 + float(int(data[pos]) - 48)
+      decimalShift -= 1
       pos += 1
-  return sign * (whole + fraction / scale)
+  if pos < data.len and (data[pos] == 'e' or data[pos] == 'E'):
+    pos += 1
+    var expSign = 1
+    if pos < data.len and data[pos] == '-':
+      expSign = -1
+      pos += 1
+    elif pos < data.len and data[pos] == '+':
+      pos += 1
+    var exponent = 0
+    while pos < data.len and data[pos] >= '0' and data[pos] <= '9':
+      exponent = exponent * 10 + int(data[pos]) - 48
+      pos += 1
+    decimalShift += expSign * exponent
+  var value = sign * mantissa
+  if decimalShift != 0:
+    var power = if decimalShift < 0: -decimalShift else: decimalShift
+    var factor = 1.0
+    var base = 10.0
+    while power > 0:
+      if (power and 1) != 0:
+        factor = factor * base
+      base = base * base
+      power = power shr 1
+    if decimalShift < 0:
+      value = value / factor
+    else:
+      value = value * factor
+  return value
 
 var outputBuffer = ""
 

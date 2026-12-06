@@ -49,27 +49,24 @@ Find the largest disc on differing pegs, like clearing a table before sliding a 
 1. Discs larger than the highest differing disc already sit on the same peg in both arrangements.
 2. Those discs never move, so they can be ignored.
 3. Before a disc moves, all smaller discs must be stacked on the third peg.
-4. A one-jump route gathers them on the spare peg, moves the disc once, then gathers them from that peg.
-5. A two-jump route parks the small stack on the target peg. It moves the disc to the spare peg, shifts the stack to the start peg, moves the disc again, then gathers the stack.
-6. The shortest route is the smaller of those two counts.
+4. Moving that disc directly gathers all smaller discs on the spare peg, moves the disc once, then moves the smaller discs from the spare peg to their target pegs.
+5. Each gather onto a single peg has a unique shortest move count computed from largest small disc down.
 
 | term | meaning |
 |---|---|
 | `startPegs` | peg number of each disc in the start arrangement |
 | `finalPegs` | peg number of each disc in the target arrangement |
 | `sparePeg` | peg that is neither the start peg nor the target peg |
-| `oneJump` | cost of moving the highest differing disc once |
-| `twoJumps` | cost of moving that disc twice |
+| `smallerDiscs` | number of discs smaller than the highest differing disc |
 | `movesToPeg` | moves needed to gather small discs onto one peg |
 
-The two routes cover every shortest path for the highest differing disc.
+The single-jump recurrence matches the SPOJ statement's unique-sequence model.
 
 A script trace of the third sample case gives these numbers:
 
 ```
 highest differing disc 4 spare peg 3
-one jump 7 + 1 + 6 = 14
-two jumps 5 + 8 + 1 + 3 = 17
+moves 7 + 1 + 6 = 14
 answer 14
 ```
 
@@ -139,7 +136,7 @@ The loop runs once per small disc.
 A disc already on the wanted peg adds nothing.
 The spare peg becomes the next wanted peg after a move.
 
-**Case loop.** The driver finds the highest differing disc and compares both routes.
+**Case loop.** The driver finds the highest differing disc and applies the gather recurrence.
 
 ```nim
 while true:
@@ -160,15 +157,8 @@ while true:
       let targetPeg = finalPegs[discIndex]
       let sparePeg = 6 - sourcePeg - targetPeg
       let smallerDiscs = discIndex - 1
-      let oneJump: int64 = movesToPeg(startPegs, smallerDiscs, sparePeg) + 1 +
-                           movesToPeg(finalPegs, smallerDiscs, sparePeg)
-      let twoJumps: int64 = movesToPeg(startPegs, smallerDiscs, targetPeg) +
-                            (int64(1) shl smallerDiscs) + 1 +
-                            movesToPeg(finalPegs, smallerDiscs, sourcePeg)
-      if oneJump < twoJumps:
-        totalMoves = oneJump
-      else:
-        totalMoves = twoJumps
+      totalMoves = movesToPeg(startPegs, smallerDiscs, sparePeg) + 1 +
+                   movesToPeg(finalPegs, smallerDiscs, sparePeg)
       break
     discIndex -= 1
   appendOutput($totalMoves)
@@ -178,7 +168,7 @@ outputBuffer.setLen 0
 ```
 
 The scan stops at the highest differing disc.
-The two counts fit in 64 bits for N up to 30.
+The move count fits in 64 bits for N up to 30.
 The final write emits the buffered lines.
 
 ## Complexity

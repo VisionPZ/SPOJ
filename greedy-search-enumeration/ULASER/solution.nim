@@ -5,7 +5,10 @@ const flushBlockBytes = 1 shl 17
 const firstDigitValue = 48
 const initialStepX = 1
 const initialStepY = -1
-const maxSimulationSteps = 12000000
+const flagOccupied = 1'u8
+const flagVisitedPoint = 2'u8
+const flagDiagPos = 4'u8
+const flagDiagNeg = 8'u8
 
 var inputData = ""
 var inputLine = ""
@@ -61,14 +64,14 @@ for boxIndex in 0 .. boxCount - 1:
   let firstY = nextInt(inputData, scanPos)
   let secondX = nextInt(inputData, scanPos)
   let secondY = nextInt(inputData, scanPos)
-  boxCorners[boxIndex * 4] = firstX
-  boxCorners[boxIndex * 4 + 1] = firstY
-  boxCorners[boxIndex * 4 + 2] = secondX
-  boxCorners[boxIndex * 4 + 3] = secondY
   let lowerX = min(firstX, secondX)
   let upperX = max(firstX, secondX)
   let lowerY = min(firstY, secondY)
   let upperY = max(firstY, secondY)
+  boxCorners[boxIndex * 4] = lowerX
+  boxCorners[boxIndex * 4 + 1] = lowerY
+  boxCorners[boxIndex * 4 + 2] = upperX
+  boxCorners[boxIndex * 4 + 3] = upperY
   if boxIndex == 0:
     minCellX = lowerX
     maxCellX = upperX
@@ -83,32 +86,40 @@ for boxIndex in 0 .. boxCount - 1:
 let gridWidth = maxCellX - minCellX + 1
 let gridHeight = maxCellY - minCellY + 1
 let gridSize = gridWidth * gridHeight
-var occupiedCells = newSeq[int8](gridSize)
-var visitedPoints = newSeq[int8](gridSize)
-var visitedOrientations = newSeq[int8](gridSize)
+var diffGrid = newSeq[int16](gridSize)
+var gridFlags = newSeq[uint8](gridSize)
 
-proc cellIndex(cellX, cellY: int): int =
+proc cellIndex(cellX, cellY: int): int {.inline.} =
   return (cellY - minCellY) * gridWidth + (cellX - minCellX)
 
-proc isOccupied(cellX, cellY: int): bool =
+proc isOccupied(cellX, cellY: int): bool {.inline.} =
   if cellX < minCellX or cellX >= maxCellX or cellY < minCellY or cellY >= maxCellY:
     return false
-  return occupiedCells[cellIndex(cellX, cellY)] == 1
+  return (gridFlags[cellIndex(cellX, cellY)] and flagOccupied) != 0'u8
 
 for boxIndex in 0 .. boxCount - 1:
-  let lowerX = min(boxCorners[boxIndex * 4], boxCorners[boxIndex * 4 + 2])
-  let upperX = max(boxCorners[boxIndex * 4], boxCorners[boxIndex * 4 + 2])
-  let lowerY = min(boxCorners[boxIndex * 4 + 1], boxCorners[boxIndex * 4 + 3])
-  let upperY = max(boxCorners[boxIndex * 4 + 1], boxCorners[boxIndex * 4 + 3])
-  var cellX = lowerX
-  while cellX < upperX:
-    var cellY = lowerY
-    while cellY < upperY:
-      occupiedCells[cellIndex(cellX, cellY)] = 1
-      cellY += 1
-    cellX += 1
+  let lowerX = boxCorners[boxIndex * 4] - minCellX
+  let lowerY = boxCorners[boxIndex * 4 + 1] - minCellY
+  let upperX = boxCorners[boxIndex * 4 + 2] - minCellX
+  let upperY = boxCorners[boxIndex * 4 + 3] - minCellY
+  if lowerX < upperX and lowerY < upperY:
+    diffGrid[lowerY * gridWidth + lowerX] += 1'i16
+    diffGrid[lowerY * gridWidth + upperX] -= 1'i16
+    diffGrid[upperY * gridWidth + lowerX] -= 1'i16
+    diffGrid[upperY * gridWidth + upperX] += 1'i16
 
-visitedPoints[cellIndex(laserX, laserY)] = 1
+var colAccum = newSeq[int32](gridWidth)
+for row in 0 .. gridHeight - 2:
+  let rowBase = row * gridWidth
+  var activeCount = 0'i32
+  for col in 0 .. gridWidth - 2:
+    colAccum[col] += int32(diffGrid[rowBase + col])
+    activeCount += colAccum[col]
+    if activeCount > 0'i32:
+      gridFlags[rowBase + col] = flagOccupied
+diffGrid.setLen 0
+
+gridFlags[cellIndex(laserX, laserY)] = gridFlags[cellIndex(laserX, laserY)] or flagVisitedPoint
 var currentX = laserX
 var currentY = laserY
 var stepX = initialStepX
@@ -117,7 +128,7 @@ var timeValue = 0
 var simulationStep = 0
 var finished = false
 
-while simulationStep < maxSimulationSteps and not finished:
+while simulationStep <= gridSize and not finished:
   let forwardX = currentX + min(0, stepX)
   let forwardY = currentY + min(0, stepY)
   let sideBelowX = currentX + min(0, -stepX)
@@ -148,11 +159,11 @@ while simulationStep < maxSimulationSteps and not finished:
       break
   let travelledX = currentX + min(0, stepX)
   let travelledY = currentY + min(0, stepY)
-  let orientation = if stepX == stepY: 0 else: 1
+  let diagFlag = if stepX == stepY: flagDiagPos else: flagDiagNeg
+  let oppositeFlag = if stepX == stepY: flagDiagNeg else: flagDiagPos
   let travelledIndex = cellIndex(travelledX, travelledY)
-  let previousMask = visitedOrientations[travelledIndex]
-  let oppositeMask: int8 = int8(1 shl (1 - orientation))
-  if (previousMask and oppositeMask) != 0:
+  let cellState = gridFlags[travelledIndex]
+  if (cellState and oppositeFlag) != 0'u8:
     appendOutput(formatHalf(timeValue * 2 + 1))
     appendOutput("\n")
     appendOutput(formatHalf(travelledX * 2 + 1))
@@ -161,7 +172,7 @@ while simulationStep < maxSimulationSteps and not finished:
     appendOutput("\n")
     finished = true
     break
-  visitedOrientations[travelledIndex] = previousMask or int8(1 shl orientation)
+  gridFlags[travelledIndex] = cellState or diagFlag
   let nextX = currentX + stepX
   let nextY = currentY + stepY
   let nextTime = timeValue + 1
@@ -173,7 +184,7 @@ while simulationStep < maxSimulationSteps and not finished:
     finished = true
     break
   let nextIndex = cellIndex(nextX, nextY)
-  if visitedPoints[nextIndex] == 1:
+  if (gridFlags[nextIndex] and flagVisitedPoint) != 0'u8:
     appendOutput(formatHalf(nextTime * 2))
     appendOutput("\n")
     appendOutput(formatHalf(nextX * 2))
@@ -182,7 +193,7 @@ while simulationStep < maxSimulationSteps and not finished:
     appendOutput("\n")
     finished = true
     break
-  visitedPoints[nextIndex] = 1
+  gridFlags[nextIndex] = gridFlags[nextIndex] or flagVisitedPoint
   currentX = nextX
   currentY = nextY
   timeValue = nextTime

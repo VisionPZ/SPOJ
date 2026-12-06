@@ -97,9 +97,9 @@ def oracle(text):
         cursor += 1
         if not parts:
             continue
-        cup_height = int(parts[0])
-        bottom_thickness = int(parts[1])
-        if cup_height == 0:
+        cup_height = float(parts[0])
+        bottom_thickness = float(parts[1])
+        if cup_height == 0.0 and bottom_thickness == 0.0:
             break
         while cursor < len(lines) and lines[cursor].strip() == "":
             cursor += 1
@@ -215,6 +215,8 @@ suite.add_many("02_tiny", [
     render([(10, 1, "5", "2")]),
     render([(12, 3, "3+x/4", "1")]),
     render([(4, 2, "4", "0.5")]),
+    render([(9.5, 1.25, "3+x/6", "17/8-x/8")]),
+    render([(10.0, 0.5, "(x+10)", "10/(x+10)")]),
 ])
 suite.add_many("03_boundary", [
     render([(100, 99, "100", "0.1")]),

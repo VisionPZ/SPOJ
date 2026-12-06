@@ -16,7 +16,7 @@ Input is one line with N, a, b, c and A[0]. Output one integer, the maximum sort
 | modulus c | 1 to 10^18 |
 | judge limit | 4000 ms, 1536 MB |
 
-The product a*A[i] can reach 10^36, so the generator needs a wider-than-64-bit product.
+The product a*A[i] can reach 10^36, so each generator step needs exact modular reduction without slow 128-bit division.
 
 Sample input:
 
@@ -36,23 +36,23 @@ The sorted diameters are 2, 2, 6, 6, 7, 7, 15, 15, 17, 17.
 
 ## Idea
 
-Sorting forty million numbers is like sorting a whole library to find the widest shelf gap. Divide the value range into N equal buckets instead. The widest gap across buckets is at least one bucket width, so any gap inside one bucket cannot win. Track the minimum and maximum value per bucket, then compare neighboring nonempty buckets. Two generator passes avoid storing all diameters, and a wide-integer helper computes each product exactly. Generate twice, then compare bucket edges.
+Sorting forty million numbers is like sorting a whole library to find the widest shelf gap. Divide the value range into N equal buckets instead. The widest gap across buckets is at least one bucket width, so no gap inside one bucket can win. Track only the minimum and maximum value per bucket, then compare neighboring nonempty buckets. Two four-stream generator passes avoid storing all diameters, a precomputed reciprocal replaces integer division, and software prefetching hides random memory latency. Generate twice, then compare bucket edges.
 
 ## Why It Works
 
-1. With N values spanning S, the largest sorted gap is at least S/N, the bucket width.
-2. Two values in one bucket differ by less than that width, so the winning gap crosses a bucket boundary.
+1. With N values spanning S, the largest sorted gap is at least ceil(S / (N - 1)).
+2. Scaling each offset by `bucketScale = ceil((N - 1) * 2^64 / S)` maps any two values at least ceil(S / (N - 1)) apart into different buckets using one 128-bit multiply and a right shift.
 3. The smallest value in a bucket and the largest value in the previous nonempty bucket give the exact gap between those groups.
-4. Generating the sequence twice replaces an array of N diameters with two arrays of bucket bounds.
+4. Splitting the linear congruential sequence into four independent streams via fast affine exponentiation breaks the loop-carried dependency, while extended-precision quotient estimation avoids 128-bit division.
 
 | term | meaning |
 |---|---|
-| `bucketWidth` | value span divided by the flower count |
-| `bucketMinimums` | smallest diameter in each bucket |
-| `bucketMaximums` | largest diameter in each bucket |
-| `multiplyModulo` | exact product modulo c, widening only when the product overflows 64 bits |
+| `advanceGenerator` | skips K steps of the recurrence in O(log K) time to seed four parallel streams |
+| `nextDiameter` | computes `(a * x + b) mod c` using `long double` quotient estimation |
+| `bucketScale` | fixed-point reciprocal replacing per-element bucket division |
+| `BucketRange` | packed minimum and maximum diameter for one bucket in a single cache line |
 
-The four terms cover the bucket layout and the exact generator step.
+The four terms cover the parallel generator step and cache-friendly bucket layout.
 
 A script trace of the sample:
 
@@ -60,7 +60,7 @@ A script trace of the sample:
 generated: 7 17 6 15 2 7 17 6 15 2
 sorted:    2 2 6 6 7 7 15 15 17 17
 gaps:      0 4 0 1 0 8 0 2 0
-bucket width: 15 / 10 = 1
+diameter span: 15
 max gap: 8
 ```
 
@@ -68,137 +68,110 @@ The gap from 7 to 15 is the largest, which matches the sample output.
 
 ## Code
 
-**Input and helpers.** The reader loads five parameters, and the helper computes an exact modular product.
+**Helpers and input.** The affine exponentiator computes starting states for four streams, and the scanner reads five unsigned integers.
 
-```nim
-const flushBlockBytes = 1 shl 17
+```cpp
+struct BucketRange {
+  uint64_t minDiameter;
+  uint64_t maxDiameter;
+};
 
-var inputData = ""
-var inputLine = ""
-while readLine(stdin, inputLine):
-  inputData.add inputLine
-  inputData.add '\n'
-
-var scanPos = 0
-
-proc nextInt(data: string, pos: var int): int =
-  while pos < data.len and (data[pos] < '0' or data[pos] > '9'):
-    pos += 1
-  var value = 0
-  while pos < data.len and data[pos] >= '0' and data[pos] <= '9':
-    value = value * 10 + int(data[pos]) - 48
-    pos += 1
-  return value
-
-var outputBuffer = ""
-
-proc appendOutput(text: string) =
-  outputBuffer.add text
-  if outputBuffer.len >= flushBlockBytes:
-    stdout.write outputBuffer
-    outputBuffer.setLen 0
-
-proc multiplyModulo(firstFactor, secondFactor, modulusValue: int64): int64 {.
-    importc: "multiply_modulo_words", cdecl.}
-
-{.emit: """
-NI64 multiply_modulo_words(NI64 firstFactor, NI64 secondFactor, NI64 modulusValue) {
-  if (firstFactor == 0 || secondFactor <= 9223372036854775807LL / firstFactor) {
-    return (firstFactor * secondFactor) % modulusValue;
-  }
-  return (NI64)((__int128)firstFactor * (__int128)secondFactor % (__int128)modulusValue);
+static uint64_t multiplyMod(uint64_t firstFactor, uint64_t secondFactor, uint64_t modulusValue) {
+  return static_cast<uint64_t>((static_cast<unsigned __int128>(firstFactor) * secondFactor) % modulusValue);
 }
-""".}
+
+static uint64_t advanceGenerator(uint64_t startValue, uint64_t factorValue, uint64_t offsetValue,
+                                 uint64_t modulusValue, uint64_t stepCount) {
+  uint64_t combinedFactor = 1 % modulusValue;
+  uint64_t combinedOffset = 0;
+  uint64_t powerFactor = factorValue;
+  uint64_t powerOffset = offsetValue;
+  uint64_t remainingSteps = stepCount;
+  while (remainingSteps > 0) {
+    if ((remainingSteps & 1ULL) != 0ULL) {
+      combinedFactor = multiplyMod(combinedFactor, powerFactor, modulusValue);
+      combinedOffset = (multiplyMod(combinedOffset, powerFactor, modulusValue) + powerOffset) % modulusValue;
+    }
+    powerOffset = (multiplyMod(powerOffset, powerFactor, modulusValue) + powerOffset) % modulusValue;
+    powerFactor = multiplyMod(powerFactor, powerFactor, modulusValue);
+    remainingSteps >>= 1;
+  }
+  return (multiplyMod(startValue, combinedFactor, modulusValue) + combinedOffset) % modulusValue;
+}
 ```
 
-The scanner builds 64-bit values directly from digits.
-The helper keeps a 64-bit product when it fits and widens to 128 bits otherwise.
-One buffer collects the single output line.
+Fast exponentiation runs in O(log N) time once before the loops.
+Packing `minDiameter` and `maxDiameter` together keeps both fields in one cache line.
 
-**First pass.** One generation pass finds the smallest and largest diameters.
+**First pass.** Four independent streams find the minimum and maximum diameters without 128-bit division.
 
-```nim
-let flowerCount = nextInt(inputData, scanPos)
-let generationFactor = int64(nextInt(inputData, scanPos))
-let generationOffset = int64(nextInt(inputData, scanPos))
-let generationModulus = int64(nextInt(inputData, scanPos))
-let startingDiameter = int64(nextInt(inputData, scanPos))
-
-var smallestDiameter = high(int64)
-var largestDiameter = -1'i64
-var currentDiameter = startingDiameter
-for flowerIndex in 0 .. flowerCount - 1:
-  if currentDiameter < smallestDiameter:
-    smallestDiameter = currentDiameter
-  if currentDiameter > largestDiameter:
-    largestDiameter = currentDiameter
-  currentDiameter = (multiplyModulo(generationFactor, currentDiameter, generationModulus) + generationOffset) mod generationModulus
+```cpp
+  auto nextDiameter = [&](uint64_t currentValue) __attribute__((always_inline)) -> uint64_t {
+    uint64_t quotient = static_cast<uint64_t>(static_cast<long double>(currentValue) * factorRatio);
+    int64_t remainder = static_cast<int64_t>(factorValue * currentValue + offsetValue - quotient * modulusValue);
+    if (remainder < 0) {
+      remainder += signedModulus;
+    } else if (remainder >= signedModulus) {
+      remainder -= signedModulus;
+      if (remainder >= signedModulus) {
+        remainder -= signedModulus;
+      }
+    }
+    return static_cast<uint64_t>(remainder);
+  };
 ```
 
-The extremes define the bucket width without a full sort.
-A constant sequence leaves the largest diameter equal to the smallest.
-Each step adds the offset before reducing, exactly as the formula states.
+Because `modulusValue <= 10^18`, the signed residual stays within `[-c, 3c)` and needs at most two adjustments.
+Four streams let the CPU overlap floating-point and integer latencies across independent chains.
 
-**Second pass.** A fresh generation pass fills bucket bounds, then bucket edges give the answer.
+**Second pass.** A prefetch ring buffer fills the bucket array, then one linear scan reads the maximum gap.
 
-```nim
-var largestGap: int64 = 0
-if largestDiameter > smallestDiameter:
-  let diameterSpan = largestDiameter - smallestDiameter
-  var bucketWidth = diameterSpan div int64(flowerCount)
-  if bucketWidth < 1'i64:
-    bucketWidth = 1'i64
-  let bucketCount = int(diameterSpan div bucketWidth) + 1
-  var bucketMinimums = newSeq[int64](bucketCount)
-  var bucketMaximums = newSeq[int64](bucketCount)
-  for bucketIndex in 0 .. bucketCount - 1:
-    bucketMinimums[bucketIndex] = high(int64)
-    bucketMaximums[bucketIndex] = -1'i64
-  currentDiameter = startingDiameter
-  for flowerIndex in 0 .. flowerCount - 1:
-    let bucketIndex = int((currentDiameter - smallestDiameter) div bucketWidth)
-    if currentDiameter < bucketMinimums[bucketIndex]:
-      bucketMinimums[bucketIndex] = currentDiameter
-    if currentDiameter > bucketMaximums[bucketIndex]:
-      bucketMaximums[bucketIndex] = currentDiameter
-    currentDiameter = (multiplyModulo(generationFactor, currentDiameter, generationModulus) + generationOffset) mod generationModulus
-  var previousMaximum = smallestDiameter
-  var havePreviousBucket = false
-  for bucketIndex in 0 .. bucketCount - 1:
-    if bucketMaximums[bucketIndex] >= 0'i64:
-      if havePreviousBucket:
-        let bucketGap = bucketMinimums[bucketIndex] - previousMaximum
-        if bucketGap > largestGap:
-          largestGap = bucketGap
-      previousMaximum = bucketMaximums[bucketIndex]
-      havePreviousBucket = true
-
-appendOutput($largestGap)
-outputBuffer.add '\n'
-stdout.write outputBuffer
-outputBuffer.setLen 0
+```cpp
+    uint64_t bucketScale = static_cast<uint64_t>(
+        ((static_cast<unsigned __int128>(flowerCount - 1ULL) << 64) + diameterSpan - 1ULL) / diameterSpan);
+    std::vector<BucketRange> buckets(static_cast<size_t>(flowerCount), {UINT64_MAX, 0ULL});
+    constexpr int prefetchDepth = 32;
+    uint64_t pendingValues[prefetchDepth];
+    uint64_t pendingIndices[prefetchDepth];
+    for (int slotIndex = 0; slotIndex < prefetchDepth; ++slotIndex) {
+      pendingValues[slotIndex] = smallestDiameter;
+      pendingIndices[slotIndex] = 0ULL;
+    }
+    int ringHead = 0;
+    auto recordDiameter = [&](uint64_t value) __attribute__((always_inline)) {
+      uint64_t bucketIndex = static_cast<uint64_t>(
+          (static_cast<unsigned __int128>(value - smallestDiameter) * bucketScale) >> 64);
+      __builtin_prefetch(&buckets[static_cast<size_t>(bucketIndex)], 1, 0);
+      uint64_t readyValue = pendingValues[ringHead];
+      uint64_t readyIndex = pendingIndices[ringHead];
+      pendingValues[ringHead] = value;
+      pendingIndices[ringHead] = bucketIndex;
+      ringHead = (ringHead + 1) & (prefetchDepth - 1);
+      BucketRange &targetBucket = buckets[static_cast<size_t>(readyIndex)];
+      if (readyValue < targetBucket.minDiameter) targetBucket.minDiameter = readyValue;
+      if (readyValue > targetBucket.maxDiameter) targetBucket.maxDiameter = readyValue;
+    };
 ```
 
-The bucket count never exceeds the flower count plus one.
-A width of zero is raised to one so division stays defined.
-Only nonempty buckets take part in the final comparison.
+Each diameter waits 32 steps in the ring buffer while its target bucket loads from memory.
+When `diameterSpan <= flowerCount - 1`, a compact byte presence array replaces the bucket array.
 
 ## Complexity
 
-Two generation passes replace sorting and full storage of the sequence.
+Two linear passes replace sorting and full storage of the sequence.
 
 | phase | time | space |
 |---|---|---|
+| stream setup | O(log N) | constant |
 | first pass | N generator steps | constant |
-| second pass | N bucket updates | two arrays of bucket bounds |
-| bucket scan | one pass over buckets | constant |
-| output | one buffered write | block buffer |
+| second pass | N bucket updates | one bucket array of size N |
+| bucket scan | N bucket checks | constant |
 
-Bucket count stays below N + 1 for every input.
+The bucket count never exceeds N for any input.
 
 | measure | Big O |
 |---|---|
 | time | O(N) |
 | space | O(N) |
 
-Sorting forty million values would need O(N log N) comparisons and a large value array. Buckets keep the work linear.
+Sorting forty million values would need O(N log N) comparisons and a large value array. Buckets with four-stream generation and prefetching keep the work linear and cache-friendly.

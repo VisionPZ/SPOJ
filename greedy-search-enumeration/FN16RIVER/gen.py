@@ -36,8 +36,8 @@ def parse(text):
     cursor = 0
     cases = []
     while cursor < len(tokens):
-        source_count = int(tokens[cursor])
-        confluence_count = int(tokens[cursor + 1])
+        source_count = decode64(tokens[cursor])
+        confluence_count = decode64(tokens[cursor + 1])
         cursor += 2
         records = []
         for _ in range(source_count + confluence_count):
@@ -153,7 +153,7 @@ assert len(SAMPLE_OUT.splitlines()) == 12
 
 
 def case_text(source_count, confluence_count, records):
-    lines = [f"{source_count} {confluence_count}"]
+    lines = [f"{encode64(source_count)} {encode64(confluence_count)}"]
     lines.extend(f"{encode64(downstream)} {encode64(distance)}"
                  for downstream, distance in records)
     return "\n".join(lines) + "\n"

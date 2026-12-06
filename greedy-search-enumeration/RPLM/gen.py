@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import collections
+import heapq
 import itertools
 import random
 import sys
@@ -41,17 +42,17 @@ def oracle(text):
             adjacency[target].append((origin, opening, collapse, length, travel))
         width = hammer_supply + 1
         best_time = [INFINITY] * (room_count * width)
-        best_distance = [INFINITY] * (room_count * width)
         best_time[0] = 0
-        best_distance[0] = 0
-        queue = collections.deque([(0, 0)])
-        in_queue = {(0, 0)}
-        while queue:
-            room, used = queue.popleft()
-            in_queue.discard((room, used))
+        pq = [(0, 0, 0)]
+        min_time = -1
+        while pq:
+            current_time, room, used = heapq.heappop(pq)
             state = room * width + used
-            current_time = best_time[state]
-            current_distance = best_distance[state]
+            if current_time != best_time[state]:
+                continue
+            if room == room_count - 1:
+                min_time = current_time
+                break
             for target, opening, collapse, length, travel in adjacency[room]:
                 options = []
                 if current_time < opening:
@@ -73,25 +74,49 @@ def oracle(text):
                     if next_used > hammer_supply:
                         continue
                     next_state = target * width + next_used
-                    next_distance = current_distance + length
-                    if (arrival < best_time[next_state] or
-                            (arrival == best_time[next_state] and
-                             next_distance < best_distance[next_state])):
+                    if arrival < best_time[next_state]:
                         best_time[next_state] = arrival
-                        best_distance[next_state] = next_distance
-                        if (target, next_used) not in in_queue:
-                            in_queue.add((target, next_used))
-                            queue.append((target, next_used))
-        best = (INFINITY, INFINITY)
-        for used in range(width):
-            state = (room_count - 1) * width + used
-            candidate = (best_time[state], best_distance[state])
-            if candidate < best:
-                best = candidate
-        if best[0] >= INFINITY:
+                        heapq.heappush(pq, (arrival, target, next_used))
+        if min_time < 0:
             answers.append(f"Scenario #{scenario_index + 1}: -1")
-        else:
-            answers.append(f"Scenario #{scenario_index + 1}: {best[0]} {best[1]}")
+            continue
+        settled_time = [INFINITY] * (room_count * width)
+        pq2 = [(0, 0, 0, 0)]
+        min_dist = -1
+        while pq2:
+            current_dist, current_time, room, used = heapq.heappop(pq2)
+            state = room * width + used
+            if current_time >= settled_time[state]:
+                continue
+            settled_time[state] = current_time
+            if room == room_count - 1:
+                min_dist = current_dist
+                break
+            for target, opening, collapse, length, travel in adjacency[room]:
+                next_dist = current_dist + length
+                options = []
+                if current_time < opening:
+                    waiting_arrival = opening + travel
+                    waiting_need = 1 if waiting_arrival > collapse else 0
+                    options.append((waiting_arrival, waiting_need))
+                    direct_arrival = current_time + travel
+                    direct_need = 1 + (1 if direct_arrival > collapse else 0)
+                    options.append((direct_arrival, direct_need))
+                elif current_time <= collapse:
+                    direct_arrival = current_time + travel
+                    direct_need = 0 if direct_arrival <= collapse else 1
+                    options.append((direct_arrival, direct_need))
+                else:
+                    direct_arrival = current_time + travel
+                    options.append((direct_arrival, 1))
+                for arrival, need in options:
+                    next_used = used + need
+                    if next_used > hammer_supply or arrival > min_time:
+                        continue
+                    next_state = target * width + next_used
+                    if arrival < settled_time[next_state]:
+                        heapq.heappush(pq2, (next_dist, arrival, target, next_used))
+        answers.append(f"Scenario #{scenario_index + 1}: {min_time} {min_dist}")
     return "\n".join(answers) + "\n"
 
 
@@ -132,6 +157,7 @@ assert oracle("1\n2 1 0\n0 1 5 10 1 1\n") == "Scenario #1: 6 1\n"
 assert oracle("1\n2 1 1\n0 1 5 10 1 1\n") == "Scenario #1: 1 1\n"
 assert oracle("1\n2 1 1\n0 1 1 2 4 3\n") == "Scenario #1: 4 4\n"
 assert oracle("1\n2 1 50\n0 1 100000 100000 10 100\n") == "Scenario #1: 100 10\n"
+assert oracle("1\n3 3 0\n0 1 0 10 10 1\n0 1 0 10 1 2\n1 2 5 10 1 1\n") == "Scenario #1: 6 2\n"
 
 
 def scenario_text(room_count, hammer_supply, edges):
@@ -332,6 +358,11 @@ suite.add(
     "20_heuristic_trap",
     "hammer_is_cheaper_than_wait",
     case_text([(2, 1, [(0, 1, 90000, 100000, 1, 1)]), (2, 1, [(0, 1, 1, 2, 1, 1)])]),
+)
+suite.add(
+    "20_heuristic_trap",
+    "later_shorter_path_wins_after_wait",
+    case_text([(3, 0, [(0, 1, 0, 10, 10, 1), (0, 1, 0, 10, 1, 2), (1, 2, 5, 10, 1, 1)])]),
 )
 suite.skip("16_recursion", "Tunnel relaxation is an explicit queue loop; the statement defines no recursive structure or call depth to bound.")
 suite.skip("18_precision", "Every tunnel time, distance and arrival value is an integer; the statement has no floating-point quantity.")

@@ -135,7 +135,7 @@ assert oracle(" Hello :P :[ .\n#\n") == "Hello :P .\n"
 assert oracle("Only :P :[ :D :-D .\n#\n") == "Only :P :D .\n"
 assert oracle("#\n") == ""
 
-suite = Suite("EMO", oracle, ROOT)
+suite = Suite("EMO", oracle, ROOT, level=2, max_input_bytes=1000000, max_output_bytes=1000000)
 suite.sample(SAMPLE_INPUT)
 suite.add_many("02_tiny", [
     "#\n",
@@ -168,7 +168,7 @@ suite.add_many("04_structured", [
     document(["-_- " * 100 + "."]),
 ])
 suite.add("05_adversarial", "pairs", document([":P :[ ."] * 20000))
-suite.random_cases(random_block, seeds=16, per_seed=80)
+suite.random_cases(random_block, seeds=32, per_seed=200)
 suite.exhaustive_cases(exhaustive_blocks)
 max_lines = []
 total = 0
@@ -194,6 +194,22 @@ suite.add_many("12_numeric", [
     document(["a" * 900000 + " :P :[ ."]),
     document([":P " * 200000 + "."]),
     document(["x " * 200000 + "."]),
+])
+suite.add_many("13_long_run", [
+    document([":P :[ ."] * 100000),
+    document(["word :P :[ :D :-D :/ :) ."] * 30000),
+])
+suite.add("14_extreme", "combined", document(["\u00a0\u201cHello\u201d :P :[ :D :-D ."] * 30000))
+suite.add("15_envelope", "no_nl", SAMPLE_INPUT.rstrip("\n"), raw=True)
+suite.add("15_envelope", "no_hash_eof", "Hello :P :[ .", raw=True)
+suite.add("15_envelope", "crlf_blanks_hash", "\r\n  Hello   :P   :[   .  \r\n\r\n   \r\n\u00a0-_- -__ .#ignored\r\n", raw=True)
+suite.skip("16_recursion", "iterative single-pass line and word scanner uses no recursion")
+suite.add("17_memory", "single_token_950k", document(["a" * 950000 + " :P :[ ."]))
+suite.skip("18_precision", "all inputs and outputs are character streams with no floating-point numbers")
+suite.skip("19_collision", "emoticon detection checks prefix character and length without hash tables")
+suite.add_many("20_heuristic_trap", [
+    document([":P :P :P .", ":-P :[ :-> .", "Hello :P :[ :D ."]),
+    document([":P :P :P :P :P .", "\u00a0:P :[ :D .", " :P :[ :D ."]),
 ])
 
 report = suite.write()

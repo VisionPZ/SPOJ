@@ -49,32 +49,30 @@ Sample output:
 
 Rank each new value by how many earlier values in its sequence are smaller, like placing a card into a sorted hand. Two sequences match exactly when their rank lists match, so the original values stop mattering.
 
-An Aho-Corasick trie stores pattern prefixes by these rank labels. A wavelet tree answers one question fast: in a range of a sequence, how many values are smaller than a given rank? A failure link moves to the longest shorter prefix with the same rank structure, and a terminal link reports a match ending at the current text position.
+An Aho-Corasick trie stores pattern prefixes by these rank labels in an open-addressed hash table for O(1) transitions. All patterns are individually compressed and concatenated into one flat wavelet tree to answer suffix rank queries while building failure links. Scanning the text uses a single sliding-window Fenwick tree (binary indexed tree) whose active window always matches the current trie state's depth, so every text element enters and leaves the tree at most once.
 
-Each text position takes one trie step plus a bounded number of failure jumps. Comparing every suffix with every pattern costs O(n * total pattern length), which is far more.
+Comparing every suffix with every pattern costs O(|S| * total pattern length), while the automaton plus Fenwick window runs in O((|S| + sum |T|) log max(|S|, |T|)).
 
-Takeaway: turn order matching into rank matching, then answer every rank question with a wavelet tree.
+Takeaway: turn order matching into rank matching, build failure links with one flat pattern wavelet tree, and scan the text with one sliding Fenwick tree.
 
 ## Why It Works
 
 1. Two equal-length sequences match when their rank lists match, because ranks encode every pairwise comparison.
-2. The rank label of a value inside a prefix is the count of earlier values that are smaller.
-3. A wavelet tree answers "how many values in this range are below rank r" in O(log σ).
-4. A failure link points to the longest proper suffix of a rank list that is also a trie prefix.
-5. The terminal link of the current state names the matched pattern, if any, ending at this position.
-6. Every text position advances one trie edge or follows a failure link, so the scan is linear in text length times the rank depth.
+2. Compressing each pattern independently to `0 .. len - 1` keeps the shared wavelet tree height at most `ceil(log2(max |T|))`.
+3. Concatenating all compressed patterns into one flat wavelet tree answers `countLess(left, right, value)` for any pattern suffix without per-pattern allocations.
+4. A failure link points to the longest proper suffix of a rank list that is also a trie prefix; `trieTerminalLink` caches the nearest terminal ancestor.
+5. During the text scan, `windowStart` tracks `textIndex - trieDepth[stateNode]`; failure jumps strictly decrease depth and advance `windowStart`, so each text element is added and removed from `textFenwick` at most once.
+6. Whenever `trieTerminalLink[stateNode] != -1`, a pattern matches the suffix ending at `textIndex + 1`.
 
 | term | meaning |
 |---|---|
-| `patternActualRanks` | compressed rank of every pattern value |
-| `patternRanks` | rank-list labels stored on trie edges |
-| `countLess` | count values below a rank inside a range |
-| `buildWavelet` | build the range-count structure in one pass per bit |
-| `findChild` | trie child with a given rank label |
+| `patCompressed` | concatenated per-pattern compressed ranks |
+| `patPrefixRank` | count of smaller earlier elements inside each pattern |
+| `FlatWavelet` | single flat wavelet tree over all patterns |
+| `EdgeHashTable` | O(1) open-addressed map from `(node, label)` to child node |
+| `Fenwick` | binary indexed tree for sliding-window rank queries |
 | `trieTerminalLink` | nearest terminal node on a failure chain |
-| `stateNode` | longest matched prefix after the current text value |
-
-The table names the structures that carry rank queries and failure transitions.
+| `stateNode` | longest matched trie prefix at the current text position |
 
 A worked example comes from the second sample test:
 
@@ -89,344 +87,325 @@ The traced suffixes give output lines 2 and 3.
 
 ## Code
 
-**Input, output and the wavelet tree.** One tree answers every range count with two prefix arrays per level.
+**Buffered IO and flat wavelet tree.** Fast `fread`/`fwrite` buffers handle input and output, and one flat wavelet tree covers all concatenated patterns.
 
-```nim
-const flushBlockBytes = 1 shl 17
+```cpp
+#include <algorithm>
+#include <cstdint>
+#include <cstdio>
+#include <utility>
+#include <vector>
 
-type
-  ChildEntry = object
-    label: int
-    child: int
+using namespace std;
 
-var inputData = ""
-var inputLine = ""
-while readLine(stdin, inputLine):
-  inputData.add inputLine
-  inputData.add '\n'
+static constexpr size_t ioBufferSize = 1 << 17;
+static char readBuffer[ioBufferSize];
+static size_t readPos = 0;
+static size_t readLen = 0;
 
-var scanPos = 0
+static inline char nextChar() {
+  if (readPos >= readLen) {
+    readLen = fread(readBuffer, 1, ioBufferSize, stdin);
+    readPos = 0;
+    if (readLen == 0) {
+      return '\0';
+    }
+  }
+  return readBuffer[readPos++];
+}
 
-proc nextInt(data: string, pos: var int): int =
-  while pos < data.len and (data[pos] < '0' or data[pos] > '9'):
-    pos += 1
-  var value = 0
-  while pos < data.len and data[pos] >= '0' and data[pos] <= '9':
-    value = value * 10 + int(data[pos]) - 48
-    pos += 1
-  return value
+static inline int nextInt() {
+  char ch = nextChar();
+  while (ch != '\0' && ch != '-' && (ch < '0' || ch > '9')) {
+    ch = nextChar();
+  }
+  bool negative = false;
+  if (ch == '-') {
+    negative = true;
+    ch = nextChar();
+  }
+  int64_t value = 0;
+  while (ch >= '0' && ch <= '9') {
+    value = value * 10 + (ch - '0');
+    ch = nextChar();
+  }
+  return static_cast<int>(negative ? -value : value);
+}
 
-var outputBuffer = ""
+static char writeBuffer[ioBufferSize];
+static size_t writePos = 0;
 
-proc appendOutput(text: string) =
-  outputBuffer.add text
-  if outputBuffer.len >= flushBlockBytes:
-    stdout.write outputBuffer
-    outputBuffer.setLen 0
+static inline void flushOutput() {
+  if (writePos > 0) {
+    fwrite(writeBuffer, 1, writePos, stdout);
+    writePos = 0;
+  }
+}
 
-type WaveletTree = object
-  levels: int
-  prefixOnes: seq[seq[int32]]
-  zeroTotals: seq[int32]
+static inline void appendLineInt(int value) {
+  if (writePos + 16 >= ioBufferSize) {
+    flushOutput();
+  }
+  char digits[16];
+  int count = 0;
+  do {
+    digits[count++] = static_cast<char>('0' + (value % 10));
+    value /= 10;
+  } while (value > 0);
+  while (count > 0) {
+    writeBuffer[writePos++] = digits[--count];
+  }
+  writeBuffer[writePos++] = '\n';
+}
 
-proc buildWavelet(values: seq[int], universe: int): WaveletTree =
-  var levels = 0
-  var range = universe
-  while range > 1:
-    range = range shr 1
-    levels += 1
-  result.levels = levels
-  result.prefixOnes = newSeq[seq[int32]](levels)
-  result.zeroTotals = newSeq[int32](levels)
-  if levels == 0:
-    return
-  var current = values
-  var next = newSeq[int](values.len)
-  for level in 0 .. levels - 1:
-    let shift = levels - 1 - level
-    var prefix = newSeq[int32](values.len + 1)
-    var zeroCount = 0
-    for valueIndex in 0 .. current.len - 1:
-      let bit = (current[valueIndex] shr shift) and 1
-      prefix[valueIndex + 1] = prefix[valueIndex] + int32(bit)
-      if bit == 0:
-        zeroCount += 1
-    result.zeroTotals[level] = int32(zeroCount)
-    result.prefixOnes[level] = prefix
-    var zeroPosition = 0
-    var onePosition = zeroCount
-    for valueIndex in 0 .. current.len - 1:
-      let bit = (current[valueIndex] shr shift) and 1
-      if bit == 0:
-        next[zeroPosition] = current[valueIndex]
-        zeroPosition += 1
-      else:
-        next[onePosition] = current[valueIndex]
-        onePosition += 1
-    swap(current, next)
+struct FlatWavelet {
+  int levels = 0;
+  int stride = 0;
+  vector<int32_t> prefixOnes;
+  vector<int32_t> zeroTotals;
 
-proc countLess(tree: WaveletTree, left: int, right: int, value: int): int =
-  if left >= right or value <= 0:
-    return 0
-  if value >= (1 shl tree.levels):
-    return right - left
-  var lowIndex = left
-  var highIndex = right
-  var total = 0
-  for level in 0 .. tree.levels - 1:
-    let shift = tree.levels - 1 - level
-    let onesLow = int(tree.prefixOnes[level][lowIndex])
-    let onesHigh = int(tree.prefixOnes[level][highIndex])
-    let zerosLow = lowIndex - onesLow
-    let zerosHigh = highIndex - onesHigh
-    if ((value shr shift) and 1) == 1:
-      total += zerosHigh - zerosLow
-      lowIndex = int(tree.zeroTotals[level]) + onesLow
-      highIndex = int(tree.zeroTotals[level]) + onesHigh
-    else:
-      lowIndex = zerosLow
-      highIndex = zerosHigh
-  return total
+  void build(const vector<int>& values, int universe) {
+    levels = 0;
+    int range = 1;
+    while (range < universe) {
+      range <<= 1;
+      ++levels;
+    }
+    int length = static_cast<int>(values.size());
+    stride = length + 1;
+    zeroTotals.assign(static_cast<size_t>(levels), 0);
+    prefixOnes.assign(static_cast<size_t>(levels) * static_cast<size_t>(stride), 0);
+    if (levels == 0) {
+      return;
+    }
+    vector<int> current = values;
+    vector<int> next(static_cast<size_t>(length));
+    for (int level = 0; level < levels; ++level) {
+      int shift = levels - 1 - level;
+      int32_t* prefix = prefixOnes.data() + static_cast<size_t>(level) * static_cast<size_t>(stride);
+      int zeroCount = 0;
+      for (int index = 0; index < length; ++index) {
+        int bit = (current[index] >> shift) & 1;
+        prefix[index + 1] = prefix[index] + bit;
+        zeroCount += (bit ^ 1);
+      }
+      zeroTotals[level] = zeroCount;
+      int zeroPos = 0;
+      int onePos = zeroCount;
+      for (int index = 0; index < length; ++index) {
+        int bit = (current[index] >> shift) & 1;
+        if (bit == 0) {
+          next[zeroPos++] = current[index];
+        } else {
+          next[onePos++] = current[index];
+        }
+      }
+      current.swap(next);
+    }
+  }
+
+  inline int countLess(int left, int right, int value) const {
+    if (left >= right || value <= 0) {
+      return 0;
+    }
+    if (levels == 0 || value >= (1 << levels)) {
+      return right - left;
+    }
+    int lowIndex = left;
+    int highIndex = right;
+    int total = 0;
+    for (int level = 0; level < levels; ++level) {
+      int shift = levels - 1 - level;
+      const int32_t* prefix = prefixOnes.data() + static_cast<size_t>(level) * static_cast<size_t>(stride);
+      int onesLow = prefix[lowIndex];
+      int onesHigh = prefix[highIndex];
+      int zerosLow = lowIndex - onesLow;
+      int zerosHigh = highIndex - onesHigh;
+      if ((value >> shift) & 1) {
+        total += zerosHigh - zerosLow;
+        lowIndex = zeroTotals[level] + onesLow;
+        highIndex = zeroTotals[level] + onesHigh;
+      } else {
+        lowIndex = zerosLow;
+        highIndex = zerosHigh;
+      }
+    }
+    return total;
+  }
+};
 ```
 
-The build makes one stable pass per bit level. A query walks one level per bit and reads two prefix counts.
+Storing all levels in one contiguous `prefixOnes` vector avoids per-pattern allocations.
 
-**Sequences and rank compression.** Every value is replaced by its rank among all values of the test.
+**Trie edge table, Fenwick tree, and coordinate compression.** Open addressing gives O(1) trie transitions, and `Fenwick` handles sliding-window rank queries.
 
-```nim
-let testCount = nextInt(inputData, scanPos)
-for testIndex in 0 .. testCount - 1:
-  let sequenceCount = nextInt(inputData, scanPos)
-  var textValues = newSeq[int64]()
-  var patternValues = newSeq[seq[int64]]()
-  for sequenceIndex in 0 .. sequenceCount - 1:
-    let lengthValue = nextInt(inputData, scanPos)
-    var currentValues = newSeq[int64](lengthValue)
-    for valueIndex in 0 .. lengthValue - 1:
-      currentValues[valueIndex] = int64(nextInt(inputData, scanPos))
-    if sequenceIndex == 0:
-      textValues = currentValues
-    else:
-      patternValues.add currentValues
-  var compressed = newSeq[int64]()
-  for value in textValues:
-    compressed.add value
-  for pattern in patternValues:
-    for value in pattern:
-      compressed.add value
-  proc compareValues(leftValue: int64, rightValue: int64): int =
-    if leftValue < rightValue:
-      return -1
-    if leftValue > rightValue:
-      return 1
-    return 0
+```cpp
+struct EdgeHashTable {
+  vector<uint64_t> keys;
+  vector<int> values;
+  uint32_t mask = 0;
 
-  compressed.sort(compareValues)
-  var uniqueValues = newSeq[int64]()
-  for value in compressed:
-    if uniqueValues.len == 0 or uniqueValues[uniqueValues.len - 1] != value:
-      uniqueValues.add value
-  let valueCount = uniqueValues.len
-  var treeSize = 1
-  while treeSize < valueCount:
-    treeSize = treeSize shl 1
-  proc valueRank(value: int64): int =
-    var lowIndex = 0
-    var highIndex = valueCount - 1
-    while lowIndex <= highIndex:
-      let middleIndex = (lowIndex + highIndex) div 2
-      if uniqueValues[middleIndex] == value:
-        return middleIndex
-      if uniqueValues[middleIndex] < value:
-        lowIndex = middleIndex + 1
-      else:
-        highIndex = middleIndex - 1
-    return valueCount
+  void init(int expectedEdges) {
+    uint32_t capacity = 16;
+    while (capacity < static_cast<uint32_t>(expectedEdges) * 4) {
+      capacity <<= 1;
+    }
+    mask = capacity - 1;
+    keys.assign(capacity, UINT64_MAX);
+    values.assign(capacity, 0);
+  }
+
+  static inline uint32_t mixKey(uint64_t key) {
+    key ^= key >> 30;
+    key *= 0xbf58476d1ce4e5b9ULL;
+    key ^= key >> 27;
+    return static_cast<uint32_t>(key);
+  }
+
+  inline int find(int node, int label) const {
+    uint64_t key = (static_cast<uint64_t>(static_cast<uint32_t>(node)) << 32) |
+                   static_cast<uint32_t>(label);
+    uint32_t slot = mixKey(key) & mask;
+    while (keys[slot] != UINT64_MAX) {
+      if (keys[slot] == key) {
+        return values[slot];
+      }
+      slot = (slot + 1) & mask;
+    }
+    return 0;
+  }
+
+  inline void insert(int node, int label, int child) {
+    uint64_t key = (static_cast<uint64_t>(static_cast<uint32_t>(node)) << 32) |
+                   static_cast<uint32_t>(label);
+    uint32_t slot = mixKey(key) & mask;
+    while (keys[slot] != UINT64_MAX) {
+      slot = (slot + 1) & mask;
+    }
+    keys[slot] = key;
+    values[slot] = child;
+  }
+};
+
+struct Fenwick {
+  int size = 0;
+  vector<int> tree;
+
+  void init(int limit) {
+    size = limit;
+    tree.assign(static_cast<size_t>(size + 1), 0);
+  }
+
+  inline void add(int index, int delta) {
+    for (int pos = index; pos <= size; pos += pos & -pos) {
+      tree[pos] += delta;
+    }
+  }
+
+  inline int query(int index) const {
+    int total = 0;
+    for (int pos = index; pos > 0; pos -= pos & -pos) {
+      total += tree[pos];
+    }
+    return total;
+  }
+};
 ```
 
-`treeSize` is the next power of two above the value count, so every rank fits in the tree's bit levels.
+A load factor under 25% keeps every `EdgeHashTable` probe short.
 
-**Rank trees for patterns and text.** Each pattern gets its own wavelet tree and its edge labels.
+**Aho-Corasick build and sliding-window text scan.** Failure links query `patternWavelet`, and the text scan maintains a single sliding window in `textFenwick`.
 
-```nim
-  var patternTrees = newSeq[WaveletTree]()
-  var patternActualRanks = newSeq[seq[int]]()
-  var patternRanks = newSeq[seq[int]]()
-  for pattern in patternValues:
-    var actualRanks = newSeq[int](pattern.len)
-    for valueIndex in 0 .. pattern.len - 1:
-      actualRanks[valueIndex] = valueRank(pattern[valueIndex])
-    let tree = buildWavelet(actualRanks, treeSize)
-    var ranks = newSeq[int](pattern.len)
-    for valueIndex in 0 .. pattern.len - 1:
-      ranks[valueIndex] = countLess(tree, 0, valueIndex, actualRanks[valueIndex])
-    patternTrees.add tree
-    patternActualRanks.add actualRanks
-    patternRanks.add ranks
-  var textRanks = newSeq[int](textValues.len)
-  for valueIndex in 0 .. textValues.len - 1:
-    textRanks[valueIndex] = valueRank(textValues[valueIndex])
-  let textTree = buildWavelet(textRanks, treeSize)
+```cpp
+    int rootZeroChild = edgeTable.find(0, 0);
+    vector<int> bfsQueue;
+    bfsQueue.reserve(trieDepth.size());
+    for (int edge = childHead[0]; edge != -1; edge = childNext[edge]) {
+      int child = childNode[edge];
+      trieFail[child] = 0;
+      bfsQueue.push_back(child);
+    }
+
+    for (size_t queueHead = 0; queueHead < bfsQueue.size(); ++queueHead) {
+      int parent = bfsQueue[queueHead];
+      trieTerminalLink[parent] = trieTerminal[parent] ? parent : trieTerminalLink[trieFail[parent]];
+      for (int edge = childHead[parent]; edge != -1; edge = childNext[edge]) {
+        int child = childNode[edge];
+        int endPos = trieEndOffset[child];
+        int rankValue = patCompressed[endPos - 1];
+        int ancestor = trieFail[parent];
+        int assigned = 0;
+        while (ancestor != 0) {
+          int windowLength = trieDepth[ancestor];
+          int smallerRank = patternWavelet.countLess(endPos - windowLength - 1, endPos - 1, rankValue);
+          int candidate = edgeTable.find(ancestor, smallerRank);
+          if (candidate != 0) {
+            assigned = candidate;
+            break;
+          }
+          ancestor = trieFail[ancestor];
+        }
+        if (assigned == 0) {
+          assigned = rootZeroChild;
+        }
+        trieFail[child] = assigned;
+        bfsQueue.push_back(child);
+      }
+    }
+
+    vector<int> textRank;
+    int maxTextRank = compressSequence(textRaw, textRank, true);
+    Fenwick textFenwick;
+    textFenwick.init(max(1, maxTextRank));
+
+    int stateNode = 0;
+    int windowStart = 0;
+    for (int textIndex = 0; textIndex < textLength; ++textIndex) {
+      int currentRank = textRank[textIndex];
+      while (true) {
+        if (stateNode == 0) {
+          while (windowStart < textIndex) {
+            textFenwick.add(textRank[windowStart++], -1);
+          }
+          if (rootZeroChild != 0) {
+            stateNode = rootZeroChild;
+          }
+          break;
+        }
+        int targetStart = textIndex - trieDepth[stateNode];
+        while (windowStart < targetStart) {
+          textFenwick.add(textRank[windowStart++], -1);
+        }
+        int smallerCount = textFenwick.query(currentRank - 1);
+        int candidate = edgeTable.find(stateNode, smallerCount);
+        if (candidate != 0) {
+          stateNode = candidate;
+          break;
+        }
+        stateNode = trieFail[stateNode];
+      }
+      if (stateNode != 0) {
+        textFenwick.add(currentRank, 1);
+      } else {
+        windowStart = textIndex + 1;
+      }
+      if (trieTerminalLink[stateNode] != -1) {
+        appendLineInt(textIndex + 1);
+      }
+    }
 ```
 
-The edge label of a pattern value is its rank among the earlier pattern values. The text tree answers the same question for any text window.
-
-**Trie over rank labels.** A sorted child list gives binary search per edge.
-
-```nim
-  var trieDepth = newSeq[int](1)
-  var trieFail = newSeq[int](1)
-  var triePattern = newSeq[int](1)
-  var triePosition = newSeq[int](1)
-  var trieTerminal = newSeq[bool](1)
-  var trieTerminalLink = newSeq[int](1)
-  trieTerminalLink[0] = -1
-  var children = newSeq[seq[ChildEntry]](1)
-  for patternIndex in 0 .. patternRanks.len - 1:
-    var currentNode = 0
-    for rankIndex in 0 .. patternRanks[patternIndex].len - 1:
-      let labelValue = patternRanks[patternIndex][rankIndex]
-      var foundChild = 0
-      for entry in children[currentNode]:
-        if entry.label == labelValue:
-          foundChild = entry.child
-          break
-      if foundChild == 0:
-        foundChild = children.len
-        children.add newSeq[ChildEntry]()
-        trieDepth.add rankIndex + 1
-        trieFail.add 0
-        triePattern.add patternIndex
-        triePosition.add rankIndex + 1
-        trieTerminal.add false
-        trieTerminalLink.add -1
-        children[currentNode].add ChildEntry(label: labelValue, child: foundChild)
-      currentNode = foundChild
-      if rankIndex == patternRanks[patternIndex].len - 1:
-        trieTerminal[currentNode] = true
-
-  for nodeIndex in 0 .. children.len - 1:
-    for entryIndex in 1 .. children[nodeIndex].len - 1:
-      let currentEntry = children[nodeIndex][entryIndex]
-      var insertAt = entryIndex
-      while insertAt > 0 and children[nodeIndex][insertAt - 1].label > currentEntry.label:
-        children[nodeIndex][insertAt] = children[nodeIndex][insertAt - 1]
-        insertAt -= 1
-      children[nodeIndex][insertAt] = currentEntry
-
-  proc findChild(nodeIndex: int, labelValue: int): int =
-    let entryList = children[nodeIndex]
-    var lowIndex = 0
-    var highIndex = entryList.len - 1
-    while lowIndex <= highIndex:
-      let middleIndex = (lowIndex + highIndex) div 2
-      if entryList[middleIndex].label == labelValue:
-        return entryList[middleIndex].child
-      if entryList[middleIndex].label < labelValue:
-        lowIndex = middleIndex + 1
-      else:
-        highIndex = middleIndex - 1
-    return 0
-```
-
-Children are sorted once, so each trie step costs one binary search over a short list.
-
-**Failure links.** A failure link reuses the pattern suffix rank structure and needs one range count per candidate.
-
-```nim
-  proc smallerInSuffix(patternIndex: int, endPosition: int, windowLength: int, rankValue: int): int =
-    if windowLength <= 0:
-      return 0
-    return countLess(patternTrees[patternIndex], endPosition - windowLength - 1,
-                     endPosition - 1, rankValue)
-
-  var queue = newSeq[int]()
-  for entry in children[0]:
-    trieFail[entry.child] = 0
-    queue.add entry.child
-  var queueHead = 0
-  while queueHead < queue.len:
-    let parentNode = queue[queueHead]
-    queueHead += 1
-    if trieTerminal[parentNode]:
-      trieTerminalLink[parentNode] = parentNode
-    else:
-      trieTerminalLink[parentNode] = trieTerminalLink[trieFail[parentNode]]
-    for entry in children[parentNode]:
-      let childNode = entry.child
-      let patternIndex = triePattern[childNode]
-      let endPosition = triePosition[childNode]
-      let rankValue = patternActualRanks[patternIndex][endPosition - 1]
-      var ancestorNode = trieFail[parentNode]
-      var assigned = 0
-      if ancestorNode != 0:
-        var smallerRank = smallerInSuffix(patternIndex, endPosition, trieDepth[ancestorNode], rankValue)
-        while true:
-          let candidate = findChild(ancestorNode, smallerRank)
-          if candidate != 0:
-            assigned = candidate
-            break
-          ancestorNode = trieFail[ancestorNode]
-          if ancestorNode == 0:
-            break
-          smallerRank = smallerInSuffix(patternIndex, endPosition, trieDepth[ancestorNode], rankValue)
-      if assigned == 0:
-        assigned = findChild(0, 0)
-      trieFail[childNode] = assigned
-      queue.add childNode
-```
-
-The breadth-first order guarantees that a parent's failure link is known before its children are processed.
-
-**Text scan.** Each text value takes one trie step or a failure jump, and a terminal link prints the position.
-
-```nim
-  var stateNode = 0
-  for textIndex in 0 .. textValues.len - 1:
-    let currentPosition = textIndex + 1
-    let currentRank = textRanks[textIndex]
-    while true:
-      if stateNode == 0:
-        let candidate = findChild(0, 0)
-        if candidate != 0:
-          stateNode = candidate
-        break
-      let windowLength = trieDepth[stateNode]
-      let smallerCount = countLess(textTree, currentPosition - windowLength - 1,
-                                   currentPosition - 1, currentRank)
-      let candidate = findChild(stateNode, smallerCount)
-      if candidate != 0:
-        stateNode = candidate
-        break
-      stateNode = trieFail[stateNode]
-    if trieTerminalLink[stateNode] != -1:
-      appendOutput($currentPosition)
-      outputBuffer.add '\n'
-
-stdout.write outputBuffer
-outputBuffer.setLen 0
-```
-
-The terminal link is separate from the state, so a shorter pattern can still match after a failure jump.
+Advancing `windowStart` whenever `stateNode` falls back keeps `textFenwick` aligned with the active suffix length.
 
 ## Complexity
 
-The rank trees replace per-suffix comparisons with logarithmic range counts.
+Let `N` be the text length (up to 400000) and `P` be the total pattern length (up to 100000).
 
 | phase | time | space |
 |---|---|---|
-| read and parse | O(V) | O(V) |
-| sort and compress | O(V log V) | O(V) |
-| wavelet build | O(V log σ) | O(V log σ) |
-| trie build | O(P) expected, binary search per edge | O(P) |
-| failure links | O(P log σ) | O(P) |
-| text scan | O(n log σ) plus failure jumps | O(1) extra |
+| pattern compression and wavelet build | O(P log max |T|) | O(P log max |T|) |
+| Aho-Corasick failure links | O(P log max |T|) | O(P) |
+| text compression and Fenwick scan | O(N log N) | O(N) |
+| total | O(N log N + P log max |T|) | O(N + P log max |T|) |
 
-| measure | Big O |
-|---|---|
-| time | O((n + P + V) log σ) |
-| space | O((n + P) log σ) |
-
-Here V is the total input length, n is the text length, P is the total pattern length, and σ is the number of distinct values. Checking every suffix against every pattern would cost O(n * P).
-
-Takeaway: one logarithmic range count per trie step replaces a full suffix comparison.
+Naive suffix matching takes O(N * P), whereas the sliding Fenwick tree and flat pattern wavelet tree stay within a few megabytes and well under one second.

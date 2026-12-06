@@ -5,7 +5,7 @@ import strutils
 
 const flushBlockBytes = 1 shl 17
 const firstDigitValue = 48
-const integrationPrecision = 150
+const integrationPrecision = 400
 const glassDensity = 2.5
 const waterDensity = 1.0
 const heightPrecision = 0.0000000001
@@ -27,14 +27,25 @@ while readLine(stdin, inputLine):
 
 var scanPos = 0
 
-proc nextInt(data: string, pos: var int): int =
-  while pos < data.len and (data[pos] < '0' or data[pos] > '9'):
+proc nextFloat(data: string, pos: var int): float =
+  while pos < data.len and not ((data[pos] >= '0' and data[pos] <= '9') or data[pos] == '.' or data[pos] == '-'):
     pos += 1
-  var value = 0
+  var sign = 1.0
+  if pos < data.len and data[pos] == '-':
+    sign = -1.0
+    pos += 1
+  var value = 0.0
   while pos < data.len and data[pos] >= '0' and data[pos] <= '9':
-    value = value * 10 + int(data[pos]) - firstDigitValue
+    value = value * 10.0 + float(int(data[pos]) - firstDigitValue)
     pos += 1
-  return value
+  if pos < data.len and data[pos] == '.':
+    pos += 1
+    var weight = 0.1
+    while pos < data.len and data[pos] >= '0' and data[pos] <= '9':
+      value = value + float(int(data[pos]) - firstDigitValue) * weight
+      weight = weight * 0.1
+      pos += 1
+  return sign * value
 
 proc nextLine(data: string, pos: var int): string =
   while pos < data.len and (data[pos] == '\n' or data[pos] == '\r' or data[pos] == ' ' or data[pos] == '\t'):
@@ -71,7 +82,7 @@ proc addNode(parser: var ExpressionParser, opCode: int, leftIndex: int, rightInd
   return parser.opCodes.len - 1
 
 proc peekChar(parser: var ExpressionParser): char =
-  while parser.position < parser.text.len and parser.text[parser.position] == ' ':
+  while parser.position < parser.text.len and (parser.text[parser.position] == ' ' or parser.text[parser.position] == '\t'):
     parser.position += 1
   if parser.position < parser.text.len:
     return parser.text[parser.position]
@@ -119,6 +130,8 @@ proc parseOperand(parser: var ExpressionParser): int =
     elif currentChar == '(':
       discard takeChar(parser)
       nodeIndex = parseExpression(parser)
+      if peekChar(parser) == ')':
+        discard takeChar(parser)
       break
     elif currentChar == 'x':
       discard takeChar(parser)
@@ -149,9 +162,10 @@ proc parseProduct(parser: var ExpressionParser): int =
 proc parseExpression(parser: var ExpressionParser): int =
   var leftIndex = parseProduct(parser)
   while true:
-    let currentChar = takeChar(parser)
+    let currentChar = peekChar(parser)
     if currentChar != '+' and currentChar != '-':
       return leftIndex
+    discard takeChar(parser)
     let rightIndex = parseProduct(parser)
     if currentChar == '+':
       leftIndex = addNode(parser, opAdd, leftIndex, rightIndex)
@@ -198,35 +212,47 @@ proc evaluatePlan(parser: ExpressionParser, order: seq[int], xValue: float): flo
         evaluationStack[stackTop - 1] = leftValue / rightValue
   return evaluationStack[0]
 
-proc integrateSimpson(parser: ExpressionParser, order: seq[int], lowerBound: float, upperBound: float): float =
+proc integratePair(parser: ExpressionParser, order: seq[int], lowerBound: float, upperBound: float): tuple[area: float, moment: float] =
+  if upperBound <= lowerBound:
+    return (0.0, 0.0)
   let subintervals = 2 * integrationPrecision
   let deltaWidth = (upperBound - lowerBound) / float(subintervals)
-  var accumulated = evaluatePlan(parser, order, lowerBound) +
-                    evaluatePlan(parser, order, upperBound)
+  let firstVal = evaluatePlan(parser, order, lowerBound)
+  let lastVal = evaluatePlan(parser, order, upperBound)
+  var areaSum = firstVal + lastVal
+  var momentSum = lowerBound * firstVal + upperBound * lastVal
   for stepIndex in 1 .. integrationPrecision - 1:
-    let samplePoint = lowerBound + float(2 * stepIndex - 1) * deltaWidth
-    accumulated = accumulated + 4.0 * evaluatePlan(parser, order, samplePoint)
-    accumulated = accumulated + 2.0 * evaluatePlan(parser, order, samplePoint + deltaWidth)
-  accumulated = accumulated + 4.0 * evaluatePlan(parser, order, upperBound - deltaWidth)
-  return deltaWidth * accumulated / 3.0
+    let oddPoint = lowerBound + float(2 * stepIndex - 1) * deltaWidth
+    let oddVal = evaluatePlan(parser, order, oddPoint)
+    areaSum = areaSum + 4.0 * oddVal
+    momentSum = momentSum + 4.0 * oddPoint * oddVal
+    let evenPoint = oddPoint + deltaWidth
+    let evenVal = evaluatePlan(parser, order, evenPoint)
+    areaSum = areaSum + 2.0 * evenVal
+    momentSum = momentSum + 2.0 * evenPoint * evenVal
+  let finalOddPoint = upperBound - deltaWidth
+  let finalOddVal = evaluatePlan(parser, order, finalOddPoint)
+  areaSum = areaSum + 4.0 * finalOddVal
+  momentSum = momentSum + 4.0 * finalOddPoint * finalOddVal
+  let scale = deltaWidth / 3.0
+  return (scale * areaSum, scale * momentSum)
 
-proc combinedCenter(parser: ExpressionParser, innerOrder: seq[int], weightedOrder: seq[int],
+proc combinedCenter(parser: ExpressionParser, innerOrder: seq[int],
                     glassMassCenter: float, glassWeight: float, bottomValue: float, levelValue: float): float =
-  let waterWeight = waterDensity * integrateSimpson(parser, innerOrder, bottomValue, levelValue)
+  let waterPair = integratePair(parser, innerOrder, bottomValue, levelValue)
+  let waterWeight = waterDensity * waterPair.area
   if waterWeight <= 0.0:
     return glassMassCenter
-  let waterCenter = integrateSimpson(parser, weightedOrder, bottomValue, levelValue) / waterWeight
-  return (glassMassCenter * glassWeight + waterCenter * waterWeight) / (glassWeight + waterWeight)
+  let waterMoment = waterDensity * waterPair.moment
+  return (glassMassCenter * glassWeight + waterMoment) / (glassWeight + waterWeight)
 
 var innerOrder: seq[int]
-var weightedInnerOrder: seq[int]
 var outerOrder: seq[int]
-var weightedOuterOrder: seq[int]
 
 while true:
-  let cupHeight = nextInt(inputData, scanPos)
-  let bottomThickness = nextInt(inputData, scanPos)
-  if cupHeight == 0:
+  let heightValue = nextFloat(inputData, scanPos)
+  let bottomValue = nextFloat(inputData, scanPos)
+  if heightValue <= 0.0 and bottomValue <= 0.0:
     break
   let radiusExpression = nextLine(inputData, scanPos)
   let thicknessExpression = nextLine(inputData, scanPos)
@@ -245,54 +271,46 @@ while true:
   let innerRoot = addNode(parser, opSubtract, outerRoot, thicknessRoot)
   let innerSquareRoot = addNode(parser, opSquare, innerRoot, 0)
   let outerSquareRoot = addNode(parser, opSquare, outerRoot, 0)
-  let variableRoot = addNode(parser, opVariable, 0, 0)
-  let weightedOuterRoot = addNode(parser, opMultiply, variableRoot, outerSquareRoot)
-  let weightedInnerRoot = addNode(parser, opMultiply, variableRoot, innerSquareRoot)
 
   evaluationStack = newSeq[float](parser.opCodes.len + 2)
   innerOrder = @[]
-  weightedInnerOrder = @[]
   outerOrder = @[]
-  weightedOuterOrder = @[]
   buildOrder(parser, innerSquareRoot, innerOrder)
-  buildOrder(parser, weightedInnerRoot, weightedInnerOrder)
   buildOrder(parser, outerSquareRoot, outerOrder)
-  buildOrder(parser, weightedOuterRoot, weightedOuterOrder)
 
-  let heightValue = float(cupHeight)
-  let bottomValue = float(bottomThickness)
-  let outerIntegral = integrateSimpson(parser, outerOrder, 0.0, heightValue)
-  let innerIntegral = integrateSimpson(parser, innerOrder, bottomValue, heightValue)
-  let fullWeight = glassDensity * outerIntegral
-  let airWeight = glassDensity * innerIntegral
-  let fullMassCenter = integrateSimpson(parser, weightedOuterOrder, 0.0, heightValue) / outerIntegral
-  let airMassCenter = integrateSimpson(parser, weightedInnerOrder, bottomValue, heightValue) / innerIntegral
+  let outerPair = integratePair(parser, outerOrder, 0.0, heightValue)
+  let innerPair = integratePair(parser, innerOrder, bottomValue, heightValue)
+  let fullWeight = glassDensity * outerPair.area
+  let airWeight = glassDensity * innerPair.area
   let glassWeight = fullWeight - airWeight
-  let glassMassCenter = (fullMassCenter * fullWeight - airMassCenter * airWeight) / glassWeight
+  let glassMassCenter = (glassDensity * outerPair.moment - glassDensity * innerPair.moment) / glassWeight
 
   var lowLevel = bottomValue
   var highLevel = heightValue
   var waterLevel: float
-  if glassMassCenter < lowLevel:
+  if glassMassCenter <= lowLevel:
     waterLevel = lowLevel
-  elif combinedCenter(parser, innerOrder, weightedInnerOrder, glassMassCenter,
-                      glassWeight, bottomValue, highLevel) > highLevel:
+  elif combinedCenter(parser, innerOrder, glassMassCenter, glassWeight, bottomValue, highLevel) >= highLevel:
     waterLevel = highLevel
   else:
     while highLevel - lowLevel > heightPrecision:
       let middleLevel = (lowLevel + highLevel) / 2.0
-      let centerValue = combinedCenter(parser, innerOrder, weightedInnerOrder,
-                                      glassMassCenter, glassWeight, bottomValue, middleLevel)
+      let centerValue = combinedCenter(parser, innerOrder, glassMassCenter, glassWeight, bottomValue, middleLevel)
       if middleLevel < centerValue:
         lowLevel = middleLevel
       else:
         highLevel = middleLevel
     waterLevel = (lowLevel + highLevel) / 2.0
 
-  let waterVolume = waterDensity * integrateSimpson(parser, innerOrder, bottomValue, waterLevel)
-  let literCount = piValue * waterVolume / 1000.0
+  let waterPair = integratePair(parser, innerOrder, bottomValue, waterLevel)
+  var literCount = piValue * waterDensity * waterPair.area / 1000.0
+  var waterDepth = waterLevel - bottomValue
+  if literCount < 0.0:
+    literCount = 0.0
+  if waterDepth < 0.0:
+    waterDepth = 0.0
   appendOutput("Pour " & formatFloat(literCount, ffDecimal, 3) & " litres / " &
-               formatFloat(waterLevel - bottomValue, ffDecimal, 3) & " cm of water.\n")
+               formatFloat(waterDepth, ffDecimal, 3) & " cm of water.\n")
 
 stdout.write outputBuffer
 outputBuffer.setLen 0
