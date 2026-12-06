@@ -62,7 +62,7 @@ Treat each stop height as a station, like hopping between ledges on a cliff wher
 2. At any stop height the digger can walk to every column, so the last column is irrelevant to future choices.
 3. Drilling from depth d in column c reaches the shallowest rock deeper than d in that column, or escapes below all rocks.
 4. The treasure is collected by stopping at depth Y, or by drilling past depth Y in column X - 1 or X + 1.
-5. Drilling in column X itself stops at or above depth Y; it is invalid only when the first rock lies below Y + 1.
+5. Drilling in column X from above depth Y must stop strictly above depth Y; hitting a rock below depth Y drills right into the treasure and is forbidden.
 6. Every transition reaches a strictly greater stop height, so the states form a directed acyclic order.
 
 | term | meaning |
@@ -81,7 +81,7 @@ surface -> column 7: rock at depth 4, stop at 3, bits 1
 depth 3 -> column 5: rock at depth 5, stop at 4, bits 2
 depth 4 -> column 7: rock at depth 10, stop at 9, bits 3
 treasure at depth 8 is passed in column 7
-depth 9 -> column 10: no rock below, finish
+depth 9 -> column 8: no rock below, finish
 ```
 
 No further bit breaks are needed after depth 9, so the answer is 3.
@@ -164,17 +164,19 @@ Depths and costs fit in signed integers.
 ```nim
 let landLength = nextInt(inputData, scanPos)
 let rockCount = nextInt(inputData, scanPos)
-var columnRocks = newSeq[seq[int]](landLength + 1)
+var columnRocks = newSeq[seq[int]](landLength)
 var stopDepths = newSeq[int]()
 stopDepths.add 0
 for rockIndex in 0 .. rockCount - 1:
   let rockDepth = nextInt(inputData, scanPos)
   let rockColumn = nextInt(inputData, scanPos)
-  columnRocks[rockColumn].add rockDepth
-  stopDepths.add rockDepth - 1
+  if rockColumn >= 0 and rockColumn < landLength:
+    columnRocks[rockColumn].add rockDepth
+    if rockDepth >= 1:
+      stopDepths.add rockDepth - 1
 let treasureDepth = nextInt(inputData, scanPos)
 let treasureColumn = nextInt(inputData, scanPos)
-for column in 0 .. landLength:
+for column in 0 .. landLength - 1:
   columnRocks[column].sort(ascending)
 stopDepths.sort(ascending)
 var uniqueDepths = newSeq[int]()
@@ -208,16 +210,14 @@ for depthIndex in 0 .. uniqueDepths.len - 1:
       activeFlag = 1
     if activeFlag == 0 and currentDepth > treasureDepth:
       continue
-    for column in 0 .. landLength:
+    for column in 0 .. landLength - 1:
       let rockAhead = firstRockBelow(columnRocks[column], currentDepth)
       var nextFlag = activeFlag
       if nextFlag == 0:
         if currentDepth < treasureDepth:
           if column == treasureColumn:
-            if rockAhead == 0 or rockAhead > treasureDepth + 1:
+            if rockAhead == 0 or rockAhead > treasureDepth:
               continue
-            if rockAhead == treasureDepth + 1:
-              nextFlag = 1
           elif column == treasureColumn - 1 or column == treasureColumn + 1:
             if rockAhead == 0 or rockAhead >= treasureDepth + 1:
               nextFlag = 1
