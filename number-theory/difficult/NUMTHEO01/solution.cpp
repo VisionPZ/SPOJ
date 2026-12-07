@@ -1,103 +1,174 @@
 #include <cstdint>
 #include <cstdio>
 #include <string>
-#include <vector>
 
-static const int flushBlockBytes = 1 << 17;
+static const size_t flushBlockBytes = 1 << 17;
+static const uint64_t highestSignBit = 1ULL << 63;
 
 static std::string readInputBytes() {
-  std::string data;
-  char chunk[65536];
-  size_t got;
-  while ((got = std::fread(chunk, 1, sizeof(chunk), stdin)) > 0) {
-    data.append(chunk, got);
+  std::string inputData;
+  char inputChunk[1 << 16];
+  size_t chunkBytes;
+  while ((chunkBytes = std::fread(inputChunk, 1, sizeof(inputChunk), stdin)) > 0) {
+    inputData.append(inputChunk, chunkBytes);
   }
-  return data;
+  return inputData;
 }
 
-static bool nextUInt64(const std::string &data, size_t &pos, uint64_t &value) {
-  while (pos < data.size() && (data[pos] < '0' || data[pos] > '9')) {
-    pos++;
+static bool nextSignedInteger(const std::string &inputData, size_t &scanPos, int64_t &value) {
+  while (scanPos < inputData.size() && inputData[scanPos] != '-' &&
+         (inputData[scanPos] < '0' || inputData[scanPos] > '9')) {
+    scanPos++;
   }
-  if (pos >= data.size()) {
+  if (scanPos >= inputData.size()) {
     return false;
   }
-  value = 0;
-  while (pos < data.size() && data[pos] >= '0' && data[pos] <= '9') {
-    value = value * 10ULL + static_cast<uint64_t>(data[pos] - '0');
-    pos++;
+  bool negativeValue = false;
+  if (inputData[scanPos] == '-') {
+    negativeValue = true;
+    scanPos++;
   }
+  uint64_t magnitudeValue = 0;
+  while (scanPos < inputData.size() && inputData[scanPos] >= '0' &&
+         inputData[scanPos] <= '9') {
+    magnitudeValue =
+        magnitudeValue * 10ULL + static_cast<uint64_t>(inputData[scanPos] - '0');
+    scanPos++;
+  }
+  value = negativeValue ? -static_cast<int64_t>(magnitudeValue)
+                        : static_cast<int64_t>(magnitudeValue);
   return true;
 }
 
-static void appendUInt64(std::string &outBuffer, uint64_t value) {
+static void appendSignedInteger(std::string &outputBuffer, int64_t value) {
+  uint64_t magnitudeValue =
+      value < 0 ? 0ULL - static_cast<uint64_t>(value) : static_cast<uint64_t>(value);
   char digits[24];
-  int len = 0;
-  if (value == 0) {
-    digits[len++] = '0';
+  int digitCount = 0;
+  if (magnitudeValue == 0) {
+    digits[digitCount++] = '0';
   } else {
-    while (value > 0) {
-      digits[len++] = static_cast<char>('0' + (value % 10ULL));
-      value /= 10ULL;
+    while (magnitudeValue > 0) {
+      digits[digitCount++] =
+          static_cast<char>('0' + static_cast<int>(magnitudeValue % 10ULL));
+      magnitudeValue /= 10ULL;
     }
   }
-  while (len > 0) {
-    outBuffer.push_back(digits[--len]);
+  if (value < 0) {
+    outputBuffer.push_back('-');
   }
-  outBuffer.push_back('\n');
-  if (static_cast<int>(outBuffer.size()) >= flushBlockBytes) {
-    std::fwrite(outBuffer.data(), 1, outBuffer.size(), stdout);
-    outBuffer.clear();
+  while (digitCount > 0) {
+    outputBuffer.push_back(digits[--digitCount]);
   }
+  outputBuffer.push_back('\n');
+  if (outputBuffer.size() >= flushBlockBytes) {
+    std::fwrite(outputBuffer.data(), 1, outputBuffer.size(), stdout);
+    outputBuffer.clear();
+  }
+}
+
+static int64_t wrapSignedProduct(int64_t runningValue, int64_t factor) {
+  uint64_t productBits =
+      static_cast<uint64_t>(runningValue) * static_cast<uint64_t>(factor);
+  return productBits >= highestSignBit
+             ? static_cast<int64_t>(productBits - highestSignBit) + INT64_MIN
+             : static_cast<int64_t>(productBits);
+}
+
+struct ModulusPlan {
+  uint64_t magnitudeDivisor;
+  uint64_t shiftMask;
+  uint64_t reciprocal;
+  int32_t shiftBits;
+  bool powerOfTwo;
+};
+
+static ModulusPlan planModulus(uint64_t magnitudeDivisor) {
+  ModulusPlan plan{};
+  plan.magnitudeDivisor = magnitudeDivisor;
+  plan.powerOfTwo = (magnitudeDivisor & (magnitudeDivisor - 1)) == 0;
+  if (plan.powerOfTwo) {
+    plan.shiftMask = magnitudeDivisor - 1;
+    return plan;
+  }
+  int32_t shiftWidth = 63 - __builtin_clzll(magnitudeDivisor);
+  plan.shiftBits = 64 + shiftWidth;
+  plan.reciprocal =
+      static_cast<uint64_t>((static_cast<unsigned __int128>(1) << plan.shiftBits) /
+                            magnitudeDivisor) +
+      1;
+  return plan;
+}
+
+static uint64_t remainderMagnitude(uint64_t magnitude, const ModulusPlan &plan) {
+  if (plan.powerOfTwo) {
+    return magnitude & plan.shiftMask;
+  }
+  uint64_t quotient = static_cast<uint64_t>(
+      (static_cast<unsigned __int128>(plan.reciprocal) * magnitude) >>
+      plan.shiftBits);
+  uint64_t remainder = magnitude - quotient * plan.magnitudeDivisor;
+  if (remainder >= plan.magnitudeDivisor) {
+    remainder -= plan.magnitudeDivisor;
+  }
+  return remainder;
+}
+
+static int64_t remainderOfWrappedProduct(int64_t wrappedProduct,
+                                        const ModulusPlan &plan) {
+  uint64_t magnitude = wrappedProduct < 0
+                           ? 0ULL - static_cast<uint64_t>(wrappedProduct)
+                           : static_cast<uint64_t>(wrappedProduct);
+  uint64_t remainder = remainderMagnitude(magnitude, plan);
+  return wrappedProduct < 0 ? -static_cast<int64_t>(remainder)
+                            : static_cast<int64_t>(remainder);
+}
+
+static int64_t factorialRemainder(int64_t factorialIndex, int64_t modulusValue) {
+  if (modulusValue == 0) {
+    return 0;
+  }
+  int64_t runningValue = 1 % modulusValue;
+  if (modulusValue < 0) {
+    for (int64_t factor = 1; factor <= factorialIndex; factor++) {
+      runningValue = wrapSignedProduct(runningValue, factor) % modulusValue;
+      if (runningValue == 0) {
+        break;
+      }
+    }
+    return runningValue;
+  }
+  ModulusPlan plan = planModulus(static_cast<uint64_t>(modulusValue));
+  for (int64_t factor = 1; factor <= factorialIndex; factor++) {
+    int64_t wrappedProduct = wrapSignedProduct(runningValue, factor);
+    runningValue = remainderOfWrappedProduct(wrappedProduct, plan);
+    if (runningValue == 0) {
+      break;
+    }
+  }
+  return runningValue;
 }
 
 int main() {
   std::string inputData = readInputBytes();
-  size_t scanPos = 0;
   std::string outputBuffer;
-  outputBuffer.reserve(flushBlockBytes + 64);
+  outputBuffer.reserve(flushBlockBytes + 32);
 
-  std::vector<uint64_t> values;
-  uint64_t parsedValue = 0;
-  while (nextUInt64(inputData, scanPos, parsedValue)) {
-    values.push_back(parsedValue);
+  size_t scanPos = 0;
+  int64_t queryCount = 0;
+  if (!nextSignedInteger(inputData, scanPos, queryCount)) {
+    return 0;
   }
-  while (!values.empty() && values.back() == 0) {
-    values.pop_back();
+  int64_t answeredQueries = 0;
+  int64_t factorialIndex = 0;
+  int64_t modulusValue = 0;
+  while (answeredQueries < queryCount &&
+         nextSignedInteger(inputData, scanPos, factorialIndex) &&
+         nextSignedInteger(inputData, scanPos, modulusValue)) {
+    appendSignedInteger(outputBuffer,
+                        factorialRemainder(factorialIndex, modulusValue));
+    answeredQueries++;
   }
-
-  size_t pairStart = 0;
-  if (!values.empty() && values[0] <= (values.size() - 1) / 2 &&
-      values.size() == 1 + 2 * values[0]) {
-    pairStart = 1;
-  } else if (values.size() % 2 == 0) {
-    pairStart = 0;
-  } else if (!values.empty()) {
-    pairStart = 1;
-  }
-  for (size_t pairPos = pairStart; pairPos + 1 < values.size(); pairPos += 2) {
-    uint64_t factorialIndex = values[pairPos];
-    uint64_t modulusValue = values[pairPos + 1];
-    if (modulusValue <= 1ULL || factorialIndex >= modulusValue) {
-      appendUInt64(outputBuffer, 0ULL);
-      continue;
-    }
-    uint64_t productValue = 1ULL;
-    for (uint64_t factor = 2ULL; factor <= factorialIndex; factor++) {
-      if (productValue <= UINT64_MAX / factor) {
-        productValue = (productValue * factor) % modulusValue;
-      } else {
-        productValue = static_cast<uint64_t>(
-            (static_cast<unsigned __int128>(productValue) * factor) %
-            modulusValue);
-      }
-      if (productValue == 0ULL) {
-        break;
-      }
-    }
-    appendUInt64(outputBuffer, productValue);
-  }
-
   if (!outputBuffer.empty()) {
     std::fwrite(outputBuffer.data(), 1, outputBuffer.size(), stdout);
   }
