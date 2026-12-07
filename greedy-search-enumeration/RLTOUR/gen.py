@@ -15,6 +15,8 @@ from spoj_hardcases import Suite
 MAX_HEIGHT = 1000000000
 MAX_DOLLS = 500
 MAX_CASES = 500
+MAX_INPUT_BYTES = 3697004
+MAX_OUTPUT_BYTES = 2750000
 
 SAMPLE = """2
 3
@@ -26,45 +28,25 @@ SAMPLE = """2
 """
 SAMPLE_OUT = "13 14 12\n13 12 14\n"
 
+validated_cases = set()
 
-def counts_at_least(arrangement):
-    values = sorted(set(arrangement))
-    position_of = {value: index + 1 for index, value in enumerate(values)}
-    tree = [0] * (len(values) + 1)
+
+def counted_containers(arrangement):
+    ordered = sorted(set(arrangement))
+    index_of = {value: position + 1 for position, value in enumerate(ordered)}
+    tree = [0] * (len(ordered) + 1)
     seen = 0
     result = []
     for height in arrangement:
-        position = position_of[height]
-        below = 0
+        position = index_of[height]
+        strictly_below = 0
         cursor = position - 1
         while cursor > 0:
-            below += tree[cursor]
+            strictly_below += tree[cursor]
             cursor -= cursor & -cursor
-        result.append(seen - below)
+        result.append(seen - strictly_below)
         cursor = position
-        while cursor <= len(values):
-            tree[cursor] += 1
-            cursor += cursor & -cursor
-        seen += 1
-    return result
-
-
-def counts_strictly_greater(arrangement):
-    values = sorted(set(arrangement))
-    position_of = {value: index + 1 for index, value in enumerate(values)}
-    tree = [0] * (len(values) + 1)
-    seen = 0
-    result = []
-    for height in arrangement:
-        position = position_of[height]
-        at_or_below = 0
-        cursor = position
-        while cursor > 0:
-            at_or_below += tree[cursor]
-            cursor -= cursor & -cursor
-        result.append(seen - at_or_below)
-        cursor = position
-        while cursor <= len(values):
+        while cursor <= len(ordered):
             tree[cursor] += 1
             cursor += cursor & -cursor
         seen += 1
@@ -74,31 +56,55 @@ def counts_strictly_greater(arrangement):
 def reference_answer(heights, counts):
     remaining = sorted(heights)
     answer = [0] * len(heights)
-    for position in range(len(heights) - 1, -1, -1):
-        rank = counts[position] + 1
+    for place in range(len(heights) - 1, -1, -1):
+        rank = counts[place] + 1
         if rank > len(remaining):
             rank = len(remaining)
-        answer[position] = remaining.pop(len(remaining) - rank)
+        if rank < 1:
+            rank = 1
+        answer[place] = remaining.pop(len(remaining) - rank)
     return answer
 
 
-def brute_reconstruct(heights, counts, strict):
+def brute_reconstruct(heights, counts):
     for candidate in set(itertools.permutations(heights)):
         candidate = list(candidate)
-        measured = (counts_strictly_greater(candidate) if strict
-                    else counts_at_least(candidate))
-        if measured == counts:
+        if counted_containers(candidate) == counts:
             return candidate
     return None
+
+
+def case_line(heights, counts):
+    return "\n".join([
+        str(len(heights)),
+        " ".join(str(value) for value in heights),
+        " ".join(str(value) for value in counts),
+    ])
 
 
 def block(cases):
     lines = [str(len(cases))]
     for heights, counts in cases:
-        lines.append(str(len(heights)))
-        lines.append(" ".join(str(value) for value in heights))
-        lines.append(" ".join(str(value) for value in counts))
+        key = (tuple(heights), tuple(counts))
+        if key not in validated_cases:
+            assert counted_containers(reference_answer(heights, counts)) == counts
+            validated_cases.add(key)
+        lines.append(case_line(heights, counts))
     return "\n".join(lines) + "\n"
+
+
+def legal_case(arrangement):
+    return arrangement[:], counted_containers(arrangement)
+
+
+def random_case(rng, doll_count, ceiling):
+    heights = [rng.randint(1, ceiling) for _ in range(doll_count)]
+    arrangement = heights[:]
+    rng.shuffle(arrangement)
+    counts = counted_containers(arrangement)
+    given = heights[:]
+    rng.shuffle(given)
+    return given, counts
 
 
 def oracle(text):
@@ -118,35 +124,12 @@ def oracle(text):
     return "\n".join(answers) + "\n"
 
 
-def valid_pair(rng, doll_count, distinct, strict, wide):
-    if wide:
-        heights = [rng.randint(1, MAX_HEIGHT) for _ in range(doll_count)]
-    else:
-        heights = [rng.randint(1, distinct) for _ in range(doll_count)]
-    arrangement = heights[:]
-    rng.shuffle(arrangement)
-    counts = (counts_strictly_greater(arrangement) if strict
-              else counts_at_least(arrangement))
-    shuffled = heights[:]
-    rng.shuffle(shuffled)
-    return shuffled, counts
-
-
 def mixed_block(rng, per_seed):
     cases = []
     for _ in range(per_seed):
-        mode = rng.random()
         doll_count = rng.randint(1, 45)
-        if mode < 0.4:
-            heights, counts = valid_pair(rng, doll_count, 6, False, False)
-        elif mode < 0.75:
-            heights, counts = valid_pair(rng, doll_count, 6, True, False)
-        elif mode < 0.9:
-            heights, counts = valid_pair(rng, doll_count, 6, False, True)
-        else:
-            heights = [rng.randint(1, MAX_HEIGHT) for _ in range(doll_count)]
-            counts = [rng.randint(0, position) for position in range(doll_count)]
-        cases.append((heights, counts))
+        ceiling = rng.choice((3, 12, 60, MAX_HEIGHT))
+        cases.append(random_case(rng, doll_count, ceiling))
     return block(cases)
 
 
@@ -154,117 +137,148 @@ def exhaustive_blocks():
     for doll_count in range(1, 5):
         for heights in itertools.product((1, 2), repeat=doll_count):
             cases = []
-            ranges = [range(position + 1) for position in range(doll_count)]
+            ranges = [range(0, place + 1) for place in range(doll_count)]
             for counts in itertools.product(*ranges):
-                cases.append((list(heights), list(counts)))
+                arrangement = reference_answer(list(heights), list(counts))
+                if counted_containers(arrangement) == list(counts):
+                    cases.append((list(heights), list(counts)))
             label = "n{}_{}".format(doll_count, "".join(str(value) for value in heights))
             yield label, block(cases)
 
 
 assert oracle(SAMPLE) == SAMPLE_OUT
 assert reference_answer([1], [0]) == [1]
-assert reference_answer([5, 5, 5], [0, 0, 0]) == [5, 5, 5]
+assert reference_answer([5, 5, 5], [0, 1, 2]) == [5, 5, 5]
 assert reference_answer([12, 13, 14], [0, 0, 2]) == [13, 14, 12]
 assert reference_answer([1, 2, 3], [0, 0, 2]) == [2, 3, 1]
 for doll_count in range(1, 7):
     for heights in itertools.combinations_with_replacement((1, 2, 3), doll_count):
         for arrangement in set(itertools.permutations(heights)):
             arrangement = list(arrangement)
-            assert reference_answer(heights, counts_at_least(arrangement)) == arrangement
-            assert reference_answer(heights, counts_strictly_greater(arrangement)) == arrangement
+            measured = counted_containers(arrangement)
+            assert reference_answer(heights, measured) == arrangement
             if doll_count <= 4:
-                assert brute_reconstruct(heights, counts_at_least(arrangement), False) == arrangement
-                assert brute_reconstruct(heights, counts_strictly_greater(arrangement), True) == arrangement
+                assert brute_reconstruct(heights, measured) == arrangement
 
-suite = Suite("RLTOUR", oracle, ROOT)
+suite = Suite("RLTOUR", oracle, ROOT, level=2,
+              max_input_bytes=MAX_INPUT_BYTES, max_output_bytes=MAX_OUTPUT_BYTES)
 suite.sample(SAMPLE)
+
 suite.add_many("02_tiny", [
-    block([([1], [0]), ([2], [0])]),
-    block([([7, 7], [1, 0])]),
-    block([([7, 7], [0, 0]), ([2, 1], [1, 0])]),
-    block([([1, 2], [0, 0])]),
-    block([([1, 2, 3], [0, 0, 0])]),
-    block([([3, 2, 1], [0, 1, 2])]),
+    block([([1], [0]), ([MAX_HEIGHT], [0])]),
+    block([([7, 7], [0, 1]), ([2, 1], [0, 1])]),
+    block([([2, 1], [0, 0]), ([1, 2], [0, 0])]),
+    block([([1, 2, 3], [0, 0, 0]), ([3, 2, 1], [0, 1, 2])]),
+    block([([5, 5, 5], [0, 1, 2])]),
 ])
+
 suite.add_many("03_boundary", [
-    block([([1000000000], [0])]),
-    block([([2, 1000000000], [1, 0])]),
-    block([([1000000000, 1], [1, 0])]),
-    block([([1000000000, 1000000000, 1000000000], [0, 0, 0])]),
-    block([([1000000000, 1000000000, 1], [2, 1, 0])]),
-    block([([1] * MAX_DOLLS, [position for position in range(MAX_DOLLS)])]),
-    block([([1] * MAX_DOLLS, [0] * MAX_DOLLS)]),
-    block([([MAX_HEIGHT] * MAX_DOLLS, [0] * MAX_DOLLS)]),
+    block([([MAX_HEIGHT], [0])]),
+    block([([1, MAX_HEIGHT], [0, 1])]),
+    block([([MAX_HEIGHT, 1], [0, 1])]),
+    block([([MAX_HEIGHT, MAX_HEIGHT], [0, 1])]),
+    block([([1] * MAX_DOLLS, list(range(MAX_DOLLS)))]),
+    block([([2, 2, 1], [0, 1, 2])]),
+    block([([MAX_HEIGHT] * 2 + [1], [0, 1, 2])]),
 ])
+
 suite.add_many("04_structured", [
-    block([(list(range(1, 8)), [0] * 7)]),
-    block([(list(range(7, 0, -1)), [0] * 7)]),
-    block([([4] * 6, [0, 1, 2, 3, 4, 5])]),
-    block([([4] * 6, [0] * 6)]),
-    block([([1, 6, 1, 6, 1, 6, 1, 6], [0, 0, 1, 1, 2, 2, 3, 3])]),
-    block([([1, 1, 1, 2, 2, 2, 3, 3, 3], [0, 1, 2, 0, 1, 2, 0, 1, 2])]),
-    block([([9, 8, 7, 6, 5, 4, 3, 2, 1], [0, 0, 1, 2, 3, 4, 5, 6, 7])]),
-    block([([5, 5, 4, 4, 3, 3, 2, 2, 1, 1], [0, 1, 0, 1, 0, 1, 0, 1, 0, 1])]),
+    block([legal_case(list(range(1, 8)))]),
+    block([legal_case(list(range(7, 0, -1)))]),
+    block([legal_case([4, 4, 4, 4, 4, 4])]),
+    block([legal_case([1, 6, 1, 6, 1, 6, 1, 6])]),
+    block([legal_case([1, 1, 1, 2, 2, 2, 3, 3, 3])]),
+    block([legal_case([9, 8, 7, 6, 5, 4, 3, 2, 1])]),
+    block([legal_case([5, 5, 4, 4, 3, 3, 2, 2, 1, 1])]),
+    block([legal_case([2, 9, 2, 9, 2, 9, 2])]),
 ])
+
+adversarial_descending = [MAX_HEIGHT - offset for offset in range(MAX_DOLLS)]
 suite.add_many("05_adversarial", [
-    block([([5, 5, 5], [2, 1, 0])]),
-    block([([5, 5, 5], [0, 0, 0])]),
-    block([([1, 2, 2, 2, 3], [0, 0, 1, 2, 1])]),
-    block([([5, 5, 5, 1], [0, 0, 0, 0])]),
-    block([([9] * MAX_DOLLS,
-            [0] + [position - 1 for position in range(1, MAX_DOLLS)])]),
-    block([([9] * 250 + [1] * 250,
-            [0] * 250 + [250] * 250)]),
-    block([([3, 3, 3, 3, 7, 7, 7, 7, 7, 7],
-            [0, 1, 0, 1, 0, 1, 2, 3, 4, 5])]),
-    block([([1000000000] * 10,
-            [0, 1, 0, 1, 2, 3, 0, 1, 2, 3])]),
+    block([legal_case(adversarial_descending)]),
+    block([legal_case([9] * 250 + [1] * 250)]),
+    block([legal_case([1] * 250 + [9] * 250)]),
+    block([legal_case([4] * MAX_DOLLS)]),
+    block([legal_case([7, 7, 3, 3, 7, 7, 3, 3, 7, 7])]),
 ])
-suite.random_cases(mixed_block, seeds=16, per_seed=60)
+
+suite.random_cases(mixed_block, seeds=32, per_seed=40)
 suite.exhaustive_cases(exhaustive_blocks)
-max_input_cases = []
-max_output_cases = []
-rng_input = random.Random(880001)
-for case_index in range(MAX_CASES):
-    heights, counts = valid_pair(rng_input, MAX_DOLLS, 6, case_index % 2 == 0, True)
-    max_input_cases.append((heights, counts))
-    output_counts = [0] * MAX_DOLLS
-    for position in range(1, MAX_DOLLS):
-        output_counts[position] = (position + case_index) % (position + 1)
-    max_output_cases.append(([MAX_HEIGHT] * MAX_DOLLS, output_counts))
-suite.add("08_max_input", "max", block(max_input_cases))
-suite.add("09_max_output", "max", block(max_output_cases))
-sample_crlf = SAMPLE.replace("\n", "\r\n")
+
+max_height_case = ([MAX_HEIGHT] * MAX_DOLLS, list(range(MAX_DOLLS)))
+max_input_text = block([max_height_case] * MAX_CASES)
+max_output_text = block([max_height_case] * (MAX_CASES - 1))
+suite.add("08_max_input", "full", max_input_text)
+suite.add("09_max_output", "full", max_output_text)
+assert len(max_input_text.encode("utf-8")) == MAX_INPUT_BYTES
+assert len(max_output_text.encode("utf-8")) >= 9 * MAX_OUTPUT_BYTES // 10
+
 suite.add_many("10_format", [
-    sample_crlf,
-    "\n\n1\n\n3\n\n12   13  14\n0 0 2\n\n",
+    SAMPLE.replace("\n", "\r\n"),
+    "\n\n1\n\n3\n\n12   13  014\n\n0 0 2\n\n",
     "1 3 12 13 14 0 0 2\n",
-    "2\r\n3\r\n12 13 14\r\n0 0 2\r\n3\r\n12 14 13\r\n0 1 0\r\n\r\n",
-    "2\n\n3\n12 13 14\n\n0 0 2\n\n3\n12 14 13\n\n0 1 0\n\n",
+    "\t2\t\n3\t12\t13\t14\n0\t0\t2\n3\n12 14 13\n0 1 0\n",
     " 2 \n 3 \n 12 13 14 \n 0 0 2 \n 3 \n 12 14 13 \n 0 1 0 \n",
+    "2\n3\n12 13 14\n0 0 2\n3\n12 14 13\n0 1 0\n\n\n",
 ])
-state_case = valid_pair(random.Random(770001), 40, 5, True, False)
-alternate_a = valid_pair(random.Random(770002), 30, 4, True, False)
-alternate_b = valid_pair(random.Random(770003), 30, 4, False, False)
-mixed_lengths = [([2], [0]), ([1], [0]), ([4, 4, 4], [0, 0, 0]),
-                 ([9, 1, 9, 1], [0, 1, 0, 1])]
+
+state_primary = random_case(random.Random(770001), 60, 5)
+state_secondary = random_case(random.Random(770002), 35, 7)
+state_tertiary = random_case(random.Random(770003), 35, 4)
+short_shapes = [legal_case([2]), legal_case([4, 4, 4]),
+                legal_case([9, 1, 9, 1]), legal_case([3])]
 suite.add_many("11_state", [
-    block([state_case] * 30),
-    block([alternate_a, alternate_b] * 15),
-    block(mixed_lengths * 10),
-    block([valid_pair(random.Random(770010 + index), 50, 6, index % 2 == 0, False)
-           for index in range(24)]),
+    block([state_primary] * 30),
+    block([state_secondary, state_tertiary] * 15),
+    block(short_shapes * 10),
+    block([random_case(random.Random(770010 + index), 50, 6) for index in range(24)]),
 ])
+
 suite.add_many("12_numeric", [
-    block([([1, 1000000000], [1, 0])]),
-    block([([1000000000, 999999999, 1, 2], [3, 2, 0, 1])]),
-    block([([MAX_HEIGHT] * MAX_DOLLS,
-            [position for position in range(MAX_DOLLS)])]),
-    block([(list(range(MAX_HEIGHT, MAX_HEIGHT - 12, -1)),
-            [0, 1, 0, 1, 2, 3, 0, 1, 2, 3, 4, 5])]),
-    block([([1, 1, 1000000000, 1000000000],
-            [0, 1, 0, 1])]),
+    block([legal_case([MAX_HEIGHT] * (MAX_DOLLS - 1) + [1])]),
+    block([legal_case([MAX_HEIGHT, MAX_HEIGHT - 1])]),
+    block([legal_case([MAX_HEIGHT - 1, MAX_HEIGHT])]),
+    block([legal_case([MAX_HEIGHT, 1, MAX_HEIGHT, 1])]),
+    block([legal_case([1, MAX_HEIGHT] * 250)]),
+    block([legal_case([MAX_HEIGHT] * 3 + [1] * 3)]),
 ])
+
+long_run_heights = [1 + (index * 37) % 211 for index in range(MAX_DOLLS)]
+long_run_case = legal_case(long_run_heights)
+suite.add("13_long_run", "full", block([long_run_case] * MAX_CASES))
+
+suite.add("14_extreme", "combined", block([max_height_case]))
+
+envelope_tables = ("\t3\r\n"
+                   "0003\t3\r\n"
+                   "0000000012   0000000013\t14\r\n"
+                   "00 00 002\r\n"
+                   "0003\n"
+                   "12 14 13\n"
+                   "0 1 0\n"
+                   "1\n"
+                   "1000000000\n"
+                   "0")
+envelope_plain = "1\n3\n0012 0013 0014\n0 0 2"
+suite.add("15_envelope", "tables", envelope_tables, raw=True)
+suite.add("15_envelope", "eof", envelope_plain, raw=True)
+
+suite.add("20_heuristic_trap", "layered", block([
+    ([12, 13, 14], [0, 0, 2]),
+    ([4, 5, 6], [0, 0, 2]),
+    legal_case([2, 3, 2]),
+    ([3, 2, 1], [0, 0, 0]),
+    legal_case([6, 1, 6, 1, 6]),
+]))
+
+suite.skip("16_recursion",
+           "The statement caps the doll count at 500 and the rebuild is a loop over places, so no recursion exists.")
+suite.skip("17_memory",
+           "One case holds at most 500 dolls, so the arrays stay at a few thousand bytes and no large allocation is needed.")
+suite.skip("18_precision",
+           "Every height and count is an integer and the output is integer text, so no floating point value appears.")
+suite.skip("19_collision",
+           "The program sorts heights and indexes a compressed counter array with no hash container, so no key set can collide.")
 
 report = suite.write()
 print("{} cases across {} classes".format(
@@ -272,14 +286,18 @@ print("{} cases across {} classes".format(
 
 trace_heights = [12, 13, 14]
 trace_counts = [0, 0, 2]
-remaining = sorted(trace_heights, reverse=True)
-print("remaining sorted: {}  counts: {}".format(remaining, trace_counts))
-answer = [0] * 3
-for position in range(2, -1, -1):
-    rank = trace_counts[position] + 1
-    chosen = remaining[rank - 1]
-    print("position {}: rank {} -> height {}".format(position, rank, chosen))
-    answer[position] = chosen
-    remaining.pop(rank - 1)
-print("reconstructed: {}".format(answer))
-print("checked counts: {}".format(counts_at_least(answer)))
+print("given heights: {}  counts: {}".format(trace_heights, trace_counts))
+trace_remaining = sorted(trace_heights, reverse=True)
+print("remaining tallest first: {}".format(trace_remaining))
+trace_answer = [0] * 3
+for place in range(2, -1, -1):
+    rank = trace_counts[place] + 1
+    if rank > len(trace_remaining):
+        rank = len(trace_remaining)
+    chosen = trace_remaining[rank - 1]
+    print("place {}: rank {} of {} gives {}".format(
+        place, rank, len(trace_remaining), chosen))
+    trace_answer[place] = chosen
+    trace_remaining.pop(rank - 1)
+print("rebuilt line: {}".format(trace_answer))
+print("recounted containers: {}".format(counted_containers(trace_answer)))
