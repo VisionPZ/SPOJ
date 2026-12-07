@@ -4,21 +4,19 @@
 
 ## Problem
 
-A word ring chains words so each word's last two letters match the next word's first two letters. The last word closes the ring by matching the first word. Among all rings built from a subset of the given words, find the largest average word length.
+The input holds words in blocks. A ring places a subset of the words in a circle so that the last two letters of every word equal the first two letters of the next word, and the last word also matches the first. Each word is used at most once.
 
-Each word may appear at most once. A one-word ring counts when that word's first two letters equal its last two letters. A word needs two letters at each end, so a length-one word cannot join a ring.
-
-The input is a sequence of blocks. Each block starts with n, then n lowercase words of at most 1000 letters. A final block with n = 0 ends the input.
+For one block, report the largest average word length over all rings. A single word forms a ring only when its first two letters equal its last two letters. A one-letter word has no two-letter ends, so it never joins a ring. Every block is independent, and a word count of 0 ends the input.
 
 | item | bound |
-|---|---|
-| n per block | 1 to 100000 |
+| --- | --- |
+| words in a block | 1 to 100000 |
 | word length | 1 to 1000 |
-| letter-pair vertices | 26 times 26 = 676 |
+| two-letter pairs | 26 times 26 = 676 |
 | time limit | 3000 ms |
 | memory limit | 1536 MB |
 
-For each block print the maximum average with exactly two decimals, or `No solution.` when no ring exists. The judge accepts an error up to 0.01.
+Print one line per block with the average cut to two decimals, or `No solution.` when the block has no ring.
 
 Sample input:
 
@@ -36,206 +34,258 @@ Sample output:
 21.66
 ```
 
+The ring uses word lengths 20, 21 and 24. The total 65 over three words is 21.666..., and the sample cuts it to 21.66.
+
 ## Idea
 
-Think of every two-letter pair as a station and every word as a one-way train whose travel time is its length. The best ring is the loop with the highest average travel time per train.
+Treat each two-letter pair as a vertex. A word of length at least 2 is a directed edge from its first pair to its last pair, and the edge weight is the word length. A ring is a directed cycle, and its average is the cycle weight divided by the number of edges. The task is the maximum mean cycle.
 
-Encode a pair as a number from 0 to 675 and add an edge from a word's first pair to its last pair. The edge weight is the word length. A ring is a directed cycle, so the answer is the maximum cycle mean.
+Many words can connect the same ordered pair. Keeping only the longest word for each ordered pair is safe: a cycle that uses a shorter parallel word gains weight on the same edge count when it uses the longest one. The graph then has at most one edge per ordered pair and at most 676 vertices.
 
-Karp's dynamic program finds that mean without listing cycles. Score rows hold the heaviest walk of each length ending at each used pair. For each pair, the smallest slope between the full-length score and an earlier score is that pair's cycle-mean bound. The largest bound over all pairs is the answer.
-
-The work is O(U * E) per block, with U used pairs (at most 676) and E words. Enumerating rings is exponential.
+Karp's algorithm finds the maximum mean cycle from walk scores. Row zero gives score zero to every vertex. Row k holds the heaviest walk of exactly k edges ending at each vertex. With U vertices, the answer is the largest over vertices of the smallest slope between row U and an earlier row.
 
 ## Why It Works
 
-1. A word of length at least 2 is an edge from its first pair to its last pair, weighted by its length.
-2. A length-one word has no two-letter endpoint, so it creates no edge and cannot affect the ring.
-3. A word ring is exactly a directed cycle, and its average is total weight divided by edge count.
-4. `scores` holds the heaviest walk of exactly k edges ending at each used pair; row 0 is zero at every pair.
-5. With U used pairs, any U-edge walk ending at a pair contains a cycle on the way to that pair.
-6. Karp's slope divides the U-step score minus an earlier score by the missing length. The minimum over earlier lengths is the tightest bound for that pair.
-7. Taking the maximum of those bounds over all pairs gives the maximum cycle mean.
-8. If no pair has a U-step walk, the block has no cycle, so the answer is `No solution.`
+1. A word of length at least 2 becomes an edge from its first pair to its last pair, weighted by the word length.
+2. A one-letter word has no two-letter endpoint, so it creates no edge.
+3. A ring is exactly a directed cycle, and its average is total weight divided by edge count.
+4. Row zero sets `scoreTable` to zero for every vertex, so a walk may start anywhere.
+5. Row k keeps the heaviest walk of exactly k edges that ends at each vertex.
+6. A parallel edge with a shorter word never helps a cycle, because the longest word gives the same edge count with more weight.
+7. With U vertices, every U-edge walk that ends at a vertex repeats a vertex, so it contains a cycle.
+8. The slope between row U and an earlier row measures that cycle. The smallest slope per vertex is its tightest bound, and the largest bound over all vertices is the maximum mean cycle.
+9. When no vertex has a U-edge walk, the block has no cycle, so the answer is `No solution.`
 
 Terms:
 
 | term | meaning |
-|---|---|
-| `usedVertexCount` | distinct letter pairs in the block, at most 676 |
-| `scores` | best walk weight for every length and endpoint |
+| --- | --- |
+| `vertexCount` | distinct letter pairs in the block, at most 676 |
+| `scoreTable` | best walk weight for every length and endpoint |
+| `bestAverage` | largest cycle mean found over all endpoints |
 | `candidateAverage` | long score minus short score, divided by the length gap |
 
-The sample trace from gen.py:
+The sample trace:
 
 ```text
-in->al length 20
-al->te length 21
-te->in length 24
-cycle total 65 over 3 words -> 21.666666
+in -> al  weight 20
+al -> te  weight 21
+te -> in  weight 24
+cycle total 65 over 3 words -> 21.666...
 ```
 
-The loop closes after three words, so 65 divided by 3 prints as 21.66. A block holding only the word `a` has no edge, so it prints `No solution.`
+The ring closes after three words, so 65 divided by 3 prints as 21.66. A block holding only the word `a` has no edge and prints `No solution.`
 
 ## Code
 
-**Input, scanner and output.** The stream is read once and integers are scanned by hand.
+**Input reader and number writer.** The whole standard input is read once, and the answer is written through a single text buffer.
 
-```nim
-const flushBlockBytes = 1 shl 17
-const firstDigitValue = 48
-const letterOffset = 97
-const alphabetSize = 26
-const vertexCount = alphabetSize * alphabetSize
-const unreachableScore = -1 shl 50
-const hugeAnswer = 1e50
+```cpp
+static string readAllInput() {
+  string data;
+  data.reserve(1 << 20);
+  char chunk[1 << 16];
+  size_t got;
+  while ((got = fread(chunk, 1, sizeof(chunk), stdin)) > 0) {
+    data.append(chunk, got);
+  }
+  return data;
+}
 
-var inputData = ""
-var inputLine = ""
-while readLine(stdin, inputLine):
-  inputData.add inputLine
-  inputData.add '\n'
+static int bestPairLength[pairVertexCount * pairVertexCount];
+static int compactIndex[pairVertexCount];
+static vector<int> scoreTable;
+static string outputText;
 
-var scanPos = 0
-
-proc nextInt(data: string, pos: var int): int =
-  while pos < data.len and (data[pos] < '0' or data[pos] > '9'):
-    pos += 1
-  var value = 0
-  while pos < data.len and data[pos] >= '0' and data[pos] <= '9':
-    value = value * 10 + int(data[pos]) - firstDigitValue
-    pos += 1
-  return value
-
-proc letterCode(letter: char): int =
-  return int(letter) - letterOffset
-
-var outputBuffer = ""
-
-proc appendOutput(text: string) =
-  outputBuffer.add text
-  if outputBuffer.len >= flushBlockBytes:
-    stdout.write outputBuffer
-    outputBuffer.setLen 0
-
-proc appendAverage(average: float) =
-  let scaledValue = int64(average * 100.0 + 1e-4)
-  let wholePart = scaledValue div 100
-  let fractionPart = scaledValue mod 100
-  if fractionPart < 10:
-    appendOutput($wholePart & ".0" & $fractionPart)
-  else:
-    appendOutput($wholePart & "." & $fractionPart)
+static void appendNumberPair(long long scaledValue) {
+  char digits[32];
+  int at = 0;
+  long long wholePart = scaledValue / 100;
+  int fractionPart = (int)(scaledValue % 100);
+  if (wholePart == 0) {
+    digits[at++] = '0';
+  } else {
+    char reversed[24];
+    int count = 0;
+    while (wholePart > 0) {
+      reversed[count++] = (char)('0' + (int)(wholePart % 10));
+      wholePart /= 10;
+    }
+    while (count > 0) {
+      digits[at++] = reversed[--count];
+    }
+  }
+  digits[at++] = '.';
+  digits[at++] = (char)('0' + fractionPart / 10);
+  digits[at++] = (char)('0' + fractionPart % 10);
+  outputText.append(digits, at);
+  outputText.push_back('\n');
+}
 ```
 
-The output buffer flushes at 128 KiB. The average is scaled by 100 and truncated; a guard of `1e-4` only repairs float error at an exact cent.
+**Scan, deduplicate and compact.** Every word becomes one edge, and only the longest word per ordered pair is kept.
 
-**Edge reading and compact numbering.** Each word of length at least 2 becomes one edge.
-
-```nim
-var compactIndex = newSeq[int](vertexCount)
-var compactStamp = newSeq[int](vertexCount)
-var blockStamp = 0
-var scores = newSeq[int]((vertexCount + 1) * vertexCount)
-
-while true:
-  let wordCount = nextInt(inputData, scanPos)
-  if wordCount == 0:
-    break
-  blockStamp += 1
-  var edgeFrom = newSeq[int](wordCount)
-  var edgeTo = newSeq[int](wordCount)
-  var edgeLength = newSeq[int](wordCount)
-  var edgeCount = 0
-  var usedVertexCount = 0
-  for wordIndex in 0 .. wordCount - 1:
-    while scanPos < inputData.len and inputData[scanPos] <= ' ':
-      scanPos += 1
-    let wordStart = scanPos
-    while scanPos < inputData.len and inputData[scanPos] > ' ':
-      scanPos += 1
-    let currentLength = scanPos - wordStart
-    if currentLength < 2:
-      continue
-    let sourceCode = letterCode(inputData[wordStart]) * alphabetSize +
-      letterCode(inputData[wordStart + 1])
-    let targetCode = letterCode(inputData[wordStart + currentLength - 2]) * alphabetSize +
-      letterCode(inputData[wordStart + currentLength - 1])
-    if compactStamp[sourceCode] != blockStamp:
-      compactStamp[sourceCode] = blockStamp
-      compactIndex[sourceCode] = usedVertexCount
-      usedVertexCount += 1
-    if compactStamp[targetCode] != blockStamp:
-      compactStamp[targetCode] = blockStamp
-      compactIndex[targetCode] = usedVertexCount
-      usedVertexCount += 1
-    edgeFrom[edgeCount] = compactIndex[sourceCode]
-    edgeTo[edgeCount] = compactIndex[targetCode]
-    edgeLength[edgeCount] = currentLength
-    edgeCount += 1
+```cpp
+int main() {
+  string data = readAllInput();
+  size_t scanPos = 0;
+  size_t dataLength = data.size();
+  outputText.reserve(1 << 20);
+  while (true) {
+    while (scanPos < dataLength && (data[scanPos] < '0' || data[scanPos] > '9')) {
+      ++scanPos;
+    }
+    if (scanPos >= dataLength) {
+      break;
+    }
+    int wordCount = 0;
+    while (scanPos < dataLength && data[scanPos] >= '0' && data[scanPos] <= '9') {
+      wordCount = wordCount * 10 + (data[scanPos] - '0');
+      ++scanPos;
+    }
+    if (wordCount == 0) {
+      break;
+    }
+    vector<int> touchedPairs;
+    touchedPairs.reserve(wordCount < 1024 ? wordCount : 1024);
+    for (int wordIndex = 0; wordIndex < wordCount; ++wordIndex) {
+      while (scanPos < dataLength && data[scanPos] <= ' ') {
+        ++scanPos;
+      }
+      size_t wordStart = scanPos;
+      while (scanPos < dataLength && data[scanPos] > ' ') {
+        ++scanPos;
+      }
+      size_t wordLength = scanPos - wordStart;
+      if (wordLength < 2) {
+        continue;
+      }
+      int sourceCode = (data[wordStart] - letterBase) * alphabetSize +
+                       (data[wordStart + 1] - letterBase);
+      int targetCode = (data[scanPos - 2] - letterBase) * alphabetSize +
+                       (data[scanPos - 1] - letterBase);
+      int pairKey = sourceCode * pairVertexCount + targetCode;
+      if (bestPairLength[pairKey] < (int)wordLength) {
+        if (bestPairLength[pairKey] == 0) {
+          touchedPairs.push_back(pairKey);
+        }
+        bestPairLength[pairKey] = (int)wordLength;
+      }
+    }
+    if (touchedPairs.empty()) {
+      outputText.append("No solution.\n");
+      continue;
+    }
+    vector<WeightedEdge> edges;
+    edges.reserve(touchedPairs.size());
+    vector<int> touchedVertices;
+    touchedVertices.reserve(pairVertexCount);
+    int vertexCount = 0;
+    for (int vertex = 0; vertex < pairVertexCount; ++vertex) {
+      compactIndex[vertex] = -1;
+    }
+    for (size_t touched = 0; touched < touchedPairs.size(); ++touched) {
+      int pairKey = touchedPairs[touched];
+      int sourceCode = pairKey / pairVertexCount;
+      int targetCode = pairKey % pairVertexCount;
+      int edgeWeight = bestPairLength[pairKey];
+      bestPairLength[pairKey] = 0;
+      if (compactIndex[sourceCode] < 0) {
+        compactIndex[sourceCode] = vertexCount++;
+        touchedVertices.push_back(sourceCode);
+      }
+      if (compactIndex[targetCode] < 0) {
+        compactIndex[targetCode] = vertexCount++;
+        touchedVertices.push_back(targetCode);
+      }
+      edges.push_back({compactIndex[sourceCode], compactIndex[targetCode], edgeWeight});
+    }
+    for (size_t touched = 0; touched < touchedVertices.size(); ++touched) {
+      compactIndex[touchedVertices[touched]] = -1;
+    }
+    size_t tableSize = (size_t)(vertexCount + 1) * (size_t)vertexCount;
+    if (scoreTable.size() < tableSize) {
+      scoreTable.resize(tableSize);
+    }
+    int* table = scoreTable.data();
+    for (int vertex = 0; vertex < vertexCount; ++vertex) {
+      table[vertex] = 0;
+    }
 ```
 
-A word shorter than two letters is dropped before it becomes an edge. The stamp arrays number only the pairs that occur, so a block with few pairs runs few DP rounds. The score table is allocated once and reused.
+**Walk scores and cycle mean.** Each round extends every reachable walk by one edge, then the slope scan extracts the maximum mean.
 
-**Walk scores and cycle mean.** Each round extends every reachable walk by one edge.
-
-```nim
-  if usedVertexCount == 0:
-    appendOutput("No solution.")
-  else:
-    for resetRow in 1 .. usedVertexCount:
-      let resetOffset = resetRow * vertexCount
-      for resetColumn in 0 .. usedVertexCount - 1:
-        scores[resetOffset + resetColumn] = unreachableScore
-    for pathLength in 1 .. usedVertexCount:
-      let previousOffset = (pathLength - 1) * vertexCount
-      let currentOffset = pathLength * vertexCount
-      for edgeIndex in 0 .. edgeCount - 1:
-        let sourceScore = scores[previousOffset + edgeFrom[edgeIndex]]
-        if sourceScore > unreachableScore:
-          let candidate = sourceScore + edgeLength[edgeIndex]
-          let targetPosition = currentOffset + edgeTo[edgeIndex]
-          if candidate > scores[targetPosition]:
-            scores[targetPosition] = candidate
-    var bestAverage = -hugeAnswer
-    for targetVertex in 0 .. usedVertexCount - 1:
-      let finalScore = scores[usedVertexCount * vertexCount + targetVertex]
-      if finalScore == unreachableScore:
-        continue
-      var vertexBest = hugeAnswer
-      for pathLength in 0 .. usedVertexCount - 1:
-        let earlierScore = scores[pathLength * vertexCount + targetVertex]
-        if earlierScore == unreachableScore:
-          continue
-        let candidateAverage = float(finalScore - earlierScore) /
-          float(usedVertexCount - pathLength)
-        if candidateAverage < vertexBest:
-          vertexBest = candidateAverage
-      if vertexBest > bestAverage:
-        bestAverage = vertexBest
-    if bestAverage <= -hugeAnswer / 2.0:
-      appendOutput("No solution.")
-    else:
-      appendAverage(bestAverage)
-  outputBuffer.add '\n'
-
-stdout.write outputBuffer
-outputBuffer.setLen 0
+```cpp
+    for (int step = 1; step <= vertexCount; ++step) {
+      int* currentRow = table + (size_t)step * vertexCount;
+      for (int vertex = 0; vertex < vertexCount; ++vertex) {
+        currentRow[vertex] = unreachableScore;
+      }
+    }
+    for (int step = 1; step <= vertexCount; ++step) {
+      const int* previousRow = table + (size_t)(step - 1) * vertexCount;
+      int* currentRow = table + (size_t)step * vertexCount;
+      for (size_t edgeIndex = 0; edgeIndex < edges.size(); ++edgeIndex) {
+        const WeightedEdge& edge = edges[edgeIndex];
+        int previousScore = previousRow[edge.sourceVertex];
+        if (previousScore == unreachableScore) {
+          continue;
+        }
+        int candidate = previousScore + edge.edgeWeight;
+        if (candidate > currentRow[edge.targetVertex]) {
+          currentRow[edge.targetVertex] = candidate;
+        }
+      }
+    }
+    const int* finalRow = table + (size_t)vertexCount * vertexCount;
+    long double bestAverage = -1.0e30L;
+    bool foundRing = false;
+    for (int vertex = 0; vertex < vertexCount; ++vertex) {
+      int finalScore = finalRow[vertex];
+      if (finalScore == unreachableScore) {
+        continue;
+      }
+      long double vertexBest = 1.0e30L;
+      for (int earlierStep = 0; earlierStep < vertexCount; ++earlierStep) {
+        int earlierScore = table[(size_t)earlierStep * vertexCount + vertex];
+        if (earlierScore == unreachableScore) {
+          continue;
+        }
+        long double candidateAverage =
+            (long double)(finalScore - earlierScore) / (long double)(vertexCount - earlierStep);
+        if (candidateAverage < vertexBest) {
+          vertexBest = candidateAverage;
+        }
+      }
+      if (vertexBest > bestAverage) {
+        bestAverage = vertexBest;
+        foundRing = true;
+      }
+    }
+    if (!foundRing) {
+      outputText.append("No solution.\n");
+    } else {
+      long long scaledValue = (long long)(bestAverage * 100.0L + 1.0e-6L);
+      appendNumberPair(scaledValue);
+    }
+  }
+  fwrite(outputText.data(), 1, outputText.size(), stdout);
+  return 0;
+}
 ```
-
-Round zero starts every used pair at zero. Each round sweeps the edge list once and keeps the best walk per endpoint. The slope loop keeps the smallest candidate per pair; the outer loop keeps the largest.
 
 ## Complexity
 
 | phase | time | space |
-|---|---|---|
-| input read | one pass over n words | one input string |
-| edge build | one edge per word | three arrays of n integers |
-| walk relaxation | U rounds over all edges | (U + 1) times 676 integers |
+| --- | --- | --- |
+| input read | one pass over the bytes | one input string |
+| edge build | one edge per word | one length table of 676 times 676 |
+| walk relaxation | U rounds over all distinct edges | (U + 1) times U integers |
 | slope extraction | U checks per used pair | none beyond the score table |
 
 | measure | Big O |
-|---|---|
-| time | O(U * E) per block, U at most 676 |
-| space | O(676 * U + n) |
+| --- | --- |
+| time | O(U * E) per block, with U at most 676 and E at most the word count |
+| space | O(676 * U + input size) |
 
-The score table holds at most 457652 integers and is reused across blocks. Enumerating all rings is exponential, while the walk table is linear in word count. The fixed 26-letter alphabet keeps U at or below 676.
+The score table holds at most 457652 integers and is reused across blocks. The fixed 26-letter alphabet keeps U at or below 676. A cycle enumeration would be exponential, while the walk table stays linear in the number of distinct ordered pairs.
