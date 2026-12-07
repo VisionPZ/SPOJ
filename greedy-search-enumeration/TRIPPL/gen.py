@@ -4,8 +4,8 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-REPO_ROOT = ROOT.parent.parent
-for candidate in (REPO_ROOT / "skills" / "spoj" / "tools", REPO_ROOT / "bin"):
+for parent in ROOT.parents:
+    candidate = parent / "skills" / "spoj" / "tools"
     if (candidate / "spoj_hardcases.py").exists():
         sys.path.insert(0, str(candidate))
         break
@@ -115,7 +115,8 @@ for team_count in range(7):
 for team_count in range(3, 41):
     assert count_cycles(carousel(team_count)) == answer(team_count)
 
-suite = Suite("TRIPPL", oracle, ROOT)
+suite = Suite("TRIPPL", oracle, ROOT, level=2,
+              max_input_bytes=800007, max_output_bytes=1800000)
 suite.sample("""3
 3
 4
@@ -189,7 +190,7 @@ def random_block(rng, count):
     return case_text(counts)
 
 
-suite.random_cases(random_block, seeds=16, per_seed=200)
+suite.random_cases(random_block, seeds=32, per_seed=200)
 
 
 def exhaustive_blocks():
@@ -233,6 +234,48 @@ suite.add_many("12_numeric", [
     case_text([999999, 500001, 1]),
     case_text([999998, 500000, 2]),
     case_text([3, 1000000, 4, 999999]),
+])
+suite.add_many("13_long_run", [
+    case_text([777777] * 100000),
+    case_text([500000] * 100000),
+    case_text([314159, 271828] * 50000),
+])
+suite.add_many("14_extreme", [
+    case_text([1000000, 999999] * 50000),
+    case_text([1000000, 0] * 50000),
+    case_text([999999, 999998, 999997] * 33333 + [1000000]),
+])
+suite.add_many("15_envelope", [
+    "3\n000003\n0004\n0000005\n",
+    "3\r\n0003\r\n04\r\n5\r\n",
+    "3\t\n3\t4\t5\t\n",
+    "4\n3\n4\n5\n6",
+    "2\n0001000000\n000000000003\n",
+    "4\n+3\n+4\n+5\n+6\n",
+    "  2  \n  000000  \n  1000000  \n",
+    "1\n\n0000008\n\n",
+])
+suite.add_many("16_recursion", [
+    case_text(list(range(100000, 0, -1))),
+    case_text(list(range(1, 100001))),
+])
+suite.add_many("17_memory", [
+    case_text([1000000] * 50000 + [999999] * 50000),
+    case_text([999999] * 50000 + [0] * 50000),
+])
+suite.add_many("18_precision", [
+    case_text([524287, 786431, 786432, 999997]),
+    case_text([3, 5, 7, 9, 11, 13, 15, 17]),
+    case_text([1000000 - shift for shift in range(16)]),
+])
+suite.add_many("19_collision", [
+    case_text([999983] * 500 + [999979] * 500),
+    case_text([104729] * 1000 + [104723] * 1000),
+])
+suite.add_many("20_heuristic_trap", [
+    case_text([6, 8, 10, 12, 14, 16, 18, 20, 22, 24]),
+    case_text([5, 7, 9, 11, 13, 15, 17, 19, 21, 23]),
+    case_text([2, 3, 4] * 1000),
 ])
 
 
