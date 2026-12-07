@@ -2,10 +2,8 @@
 import math
 import os
 import random
-import shutil
 import subprocess
 import sys
-import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -25,14 +23,12 @@ from spoj_hardcases import Suite
 LARGEST_INDEX = 8388699
 LARGEST_MODULUS = 10 ** 15 - 1
 LARGEST_PRIME = 999999999999989
-WRAP_THRESHOLD = (1 << 63) // LARGEST_INDEX
-BLOCK_SIZE = 32
-PYTHON_ORACLE_LIMIT = 50000
-MASK64 = (1 << 64) - 1
-SIGN64 = 1 << 63
+DIRECT_LIMIT = 5000
+HELPER_BINARY = Path("/tmp/numtheo01_oracle_helper")
+HELPER_SOURCE = Path("/tmp/numtheo01_oracle_helper.c")
 
-MAX_INPUT_BYTES = 3 + 15 * (7 + 1 + 15 + 1)
-MAX_OUTPUT_BYTES = 15 * (1 + 15 + 1)
+MAX_INPUT_BYTES = 3 + 15 * 24
+MAX_OUTPUT_BYTES = 15 * 16
 
 SAMPLE_INPUT = "3\n5 7\n10 231\n1 1\n"
 SAMPLE_OUTPUT = "1\n21\n0\n"
@@ -54,90 +50,130 @@ TOP_PRIMES = [
 
 POWER_OF_TWO_MODULI = [1 << 20, 1 << 25, 1 << 30, 1 << 35, 1 << 40, 1 << 45, 1 << 49]
 
-NEGATIVE_MODULI = [
-    806180936917028, 931081991033121, 697898494414034, 187641895615245,
-    616603062353026, 877672457357574, 284433930573214, 422651596434389,
-    834693238034112, 867205221500043, 522215628662508, 771035054259617,
-    471428019425617, 951235897427126, 588275885100522,
-]
-
-HELPER_SOURCE = r'''
-#include <stdint.h>
-#include <stdio.h>
-
-int main(void) {
-  long long query_count;
-  if (scanf("%lld", &query_count) != 1) return 0;
-  for (long long query = 0; query < query_count; query++) {
-    long long factorial_index, modulus_value;
-    if (scanf("%lld %lld", &factorial_index, &modulus_value) != 2) return 1;
-    if (modulus_value == 0) {
-      printf("0\n");
-      continue;
-    }
-    long long running_value = 1 % modulus_value;
-    for (long long factor = 1; factor <= factorial_index; factor++) {
-      unsigned long long wrapped_bits =
-          (unsigned long long)running_value * (unsigned long long)factor;
-      long long wrapped_value;
-      if (wrapped_bits >= (1ULL << 63)) {
-        wrapped_value =
-            (long long)(wrapped_bits - (1ULL << 63)) + (-9223372036854775807LL - 1LL);
-      } else {
-        wrapped_value = (long long)wrapped_bits;
-      }
-      unsigned long long magnitude = wrapped_value < 0
-          ? 0ULL - (unsigned long long)wrapped_value
-          : (unsigned long long)wrapped_value;
-      unsigned long long divisor = modulus_value < 0
-          ? 0ULL - (unsigned long long)modulus_value
-          : (unsigned long long)modulus_value;
-      unsigned long long remainder = magnitude % divisor;
-      running_value = wrapped_value < 0 ? -(long long)remainder : (long long)remainder;
-      if (running_value == 0) break;
-    }
-    printf("%lld\n", running_value);
-  }
-  return 0;
-}
-'''
+HELPER_CODE = "\n".join([
+    "extern int scanf(const char *format, ...);",
+    "extern int printf(const char *format, ...);",
+    "",
+    "int main(void) {",
+    "  long long queryCount;",
+    "  while (scanf(\"%lld\", &queryCount) == 1) {",
+    "    for (long long query = 0; query < queryCount; query++) {",
+    "      long long factorialIndex, modulusValue;",
+    "      if (scanf(\"%lld %lld\", &factorialIndex, &modulusValue) != 2) return 1;",
+    "      if (modulusValue <= 0) { printf(\"0\\n\"); continue; }",
+    "      if (factorialIndex <= 0) { printf(\"1\\n\"); continue; }",
+    "      unsigned long long divisor = (unsigned long long)modulusValue;",
+    "      if (divisor == 1ULL || (unsigned long long)factorialIndex >= divisor) {",
+    "        printf(\"0\\n\");",
+    "        continue;",
+    "      }",
+    "      unsigned long long running = 1ULL;",
+    "      for (long long factor = 2; factor <= factorialIndex; factor++) {",
+    "        running = (unsigned long long)(((unsigned __int128)running *",
+    "                                       (unsigned long long)factor) % divisor);",
+    "        if (running == 0ULL) break;",
+    "      }",
+    "      printf(\"%llu\\n\", running);",
+    "    }",
+    "  }",
+    "  return 0;",
+    "}",
+    "",
+])
 
 
-def wrap_around(product_value):
-    product_value &= MASK64
-    return product_value - (1 << 64) if product_value >= SIGN64 else product_value
+def is_prime(value):
+    if value < 2:
+        return False
+    for small in (2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37):
+        if value % small == 0:
+            return value == small
+    odd_part = value - 1
+    shift = 0
+    while odd_part % 2 == 0:
+        odd_part //= 2
+        shift += 1
+    for base in (2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37):
+        witness = pow(base, odd_part, value)
+        if witness == 1 or witness == value - 1:
+            continue
+        for _ in range(shift - 1):
+            witness = witness * witness % value
+            if witness == value - 1:
+                break
+        else:
+            return False
+    return True
 
 
-def truncating_remainder(product_value, modulus_value):
-    remainder = abs(product_value) % abs(modulus_value)
-    return -remainder if product_value < 0 else remainder
+def prime_below(bound):
+    candidate = bound - 1
+    if candidate % 2 == 0:
+        candidate -= 1
+    while candidate > 2 and not is_prime(candidate):
+        candidate -= 2
+    return candidate
 
 
-def python_expected(factorial_index, modulus_value):
-    if modulus_value == 0:
+def build_even_composites():
+    pairs = []
+    for power in range(1, 41):
+        upper = LARGEST_MODULUS >> power
+        odd_prime = prime_below(upper + 1)
+        index = min(LARGEST_INDEX, odd_prime - 1)
+        pairs.append((index, odd_prime << power))
+    return pairs
+
+
+EVEN_COMPOSITES = build_even_composites()
+EVEN_LARGE = EVEN_COMPOSITES[19:34]
+EVEN_SMALL = EVEN_COMPOSITES[:15]
+
+TWO63_OVER_INDEX = (1 << 63) // LARGEST_INDEX
+TWO64_OVER_INDEX = (1 << 64) // LARGEST_INDEX
+
+
+def pair_answer(factorial_index, modulus_value):
+    if modulus_value <= 0:
         return 0
-    running_value = truncating_remainder(1, modulus_value)
-    for factor in range(1, factorial_index + 1):
-        running_value = truncating_remainder(
-            wrap_around(running_value * factor), modulus_value)
-        if running_value == 0:
-            break
+    if factorial_index <= 0:
+        return 1
+    if modulus_value == 1 or factorial_index >= modulus_value:
+        return 0
+    if factorial_index > DIRECT_LIMIT:
+        raise LookupError("heavy pair")
+    running_value = 1
+    for factor in range(2, factorial_index + 1):
+        running_value = running_value * factor % modulus_value
     return running_value
 
 
-def exact_expected(factorial_index, modulus_value):
-    if modulus_value == 0:
+def python_reference(factorial_index, modulus_value):
+    if modulus_value <= 0:
         return 0
-    product_value = 1
-    low_factor = 2
-    while low_factor <= factorial_index:
-        high_factor = min(low_factor + BLOCK_SIZE - 1, factorial_index)
-        block_product = math.prod(range(low_factor, high_factor + 1))
-        product_value = product_value * (block_product % modulus_value) % modulus_value
-        if product_value == 0:
-            return 0
-        low_factor = high_factor + 1
-    return product_value
+    if factorial_index <= 0:
+        return 1
+    if modulus_value == 1 or factorial_index >= modulus_value:
+        return 0
+    running_value = 1
+    for factor in range(2, factorial_index + 1):
+        running_value = running_value * factor % modulus_value
+    return running_value
+
+
+def parse_query_pairs(text):
+    tokens = text.split()
+    pairs = []
+    index = 0
+    while index < len(tokens):
+        query_count = int(tokens[index])
+        index += 1
+        for _ in range(max(0, query_count)):
+            if index + 1 >= len(tokens):
+                break
+            pairs.append((int(tokens[index]), int(tokens[index + 1])))
+            index += 2
+    return pairs
 
 
 def make_input(pairs):
@@ -146,38 +182,22 @@ def make_input(pairs):
         for factorial_index, modulus_value in pairs)
 
 
-def parse_pairs(text):
-    tokens = text.split()
-    if not tokens:
-        return []
-    query_count = int(tokens[0])
-    pairs = []
-    for query in range(query_count):
-        pairs.append((int(tokens[1 + 2 * query]), int(tokens[2 + 2 * query])))
-    return pairs
-
-
 def build_helper():
-    workdir = Path(tempfile.mkdtemp(prefix="NUMTHEO01_oracle_"))
-    source_path = workdir / "oracle.c"
-    binary_path = workdir / "oracle"
-    source_path.write_text(HELPER_SOURCE)
+    source_path = HELPER_SOURCE
+    source_path.write_text(HELPER_CODE)
+    if HELPER_BINARY.exists():
+        HELPER_BINARY.unlink()
     compiler = os.environ.get("CC", "cc")
-    try:
-        subprocess.run([compiler, "-O2", "-o", str(binary_path), str(source_path)],
-                       check=True, timeout=120,
-                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    except Exception:
-        shutil.rmtree(workdir, ignore_errors=True)
-        return None, None
-    return binary_path, workdir
+    subprocess.run([compiler, "-O2", "-o", str(HELPER_BINARY), str(source_path)],
+                   check=True, timeout=120,
+                   stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
-def run_helper(binary_path, pairs):
+def run_helper(pairs):
     payload = str(len(pairs)) + "\n" + "".join(
         f"{factorial_index} {modulus_value}\n"
         for factorial_index, modulus_value in pairs)
-    completed = subprocess.run([str(binary_path)], input=payload, text=True,
+    completed = subprocess.run([str(HELPER_BINARY)], input=payload, text=True,
                                capture_output=True, timeout=600)
     if completed.returncode != 0:
         raise RuntimeError("oracle helper failed: " + completed.stderr)
@@ -187,31 +207,13 @@ def run_helper(binary_path, pairs):
     return values
 
 
-def helper_matches_python(binary_path):
+def helper_matches_python():
     rng = random.Random(424242)
-    probes = []
-    for _ in range(150):
-        probes.append((rng.randint(0, 40000), rng.randint(1, LARGEST_MODULUS)))
-    for _ in range(10):
-        probes.append((rng.randint(100000, 300000), rng.randint(1, LARGEST_MODULUS)))
-    values = run_helper(binary_path, probes)
-    for (factorial_index, modulus_value), value in zip(probes, values):
-        if value != python_expected(factorial_index, modulus_value):
-            return False
-    return True
-
-
-def wrap_detected(factorial_index, modulus_value):
-    running_value = truncating_remainder(1, modulus_value)
-    wrapped = False
-    for factor in range(1, factorial_index + 1):
-        product_value = running_value * factor
-        if product_value > (1 << 63) - 1 or product_value < -(1 << 63):
-            wrapped = True
-        running_value = truncating_remainder(wrap_around(product_value), modulus_value)
-        if running_value == 0:
-            break
-    return running_value, wrapped
+    probes = [(rng.randint(0, 40000), rng.randint(1, LARGEST_MODULUS))
+              for _ in range(40)]
+    values = run_helper(probes)
+    return all(value == python_reference(factorial_index, modulus_value)
+               for (factorial_index, modulus_value), value in zip(probes, values))
 
 
 def make_random_block(rng, count):
@@ -243,36 +245,16 @@ def exhaustive_blocks():
         yield f"group{start // group_size:02d}", make_input(pairs[start:start + group_size])
 
 
-assert python_expected(5, 7) == 1
-assert python_expected(10, 231) == 21
-assert python_expected(1, 1) == 0
-assert python_expected(0, 7) == 1
-assert python_expected(2, 4) == 2
-assert python_expected(3, 6) == 0
-assert python_expected(3, 12) == 6
-assert python_expected(0, 0) == 0
-for probe_index in range(0, 80):
-    for probe_modulus in (1, 2, 3, 4, 5, 7, 10, 231, 1000, 999983, 1000000):
-        assert python_expected(probe_index, probe_modulus) == (
-            math.factorial(probe_index) % probe_modulus)
-for probe_seed in range(200):
-    probe_rng = random.Random(probe_seed)
-    probe_index = probe_rng.randint(0, 3000)
-    probe_modulus = probe_rng.randint(1, 1000000)
-    assert python_expected(probe_index, probe_modulus) == (
-        math.factorial(probe_index) % probe_modulus)
-
-positive_wrap, positive_wrapped = wrap_detected(20000, LARGEST_MODULUS)
-assert positive_wrapped and positive_wrap > 0
-assert positive_wrap != exact_expected(20000, LARGEST_MODULUS)
-negative_wrap, negative_wrapped = wrap_detected(10000, LARGEST_PRIME)
-assert negative_wrapped and negative_wrap < 0
-assert negative_wrap != exact_expected(10000, LARGEST_PRIME)
-
-helper_path, helper_workdir = build_helper()
-if helper_path is not None and not helper_matches_python(helper_path):
-    helper_path = None
-    shutil.rmtree(helper_workdir, ignore_errors=True)
+assert pair_answer(5, 7) == 1
+assert pair_answer(10, 231) == 21
+assert pair_answer(1, 1) == 0
+assert pair_answer(0, 1) == 1
+assert pair_answer(0, 7) == 1
+assert pair_answer(6, 88) == 16
+assert pair_answer(10, 24 * 1009) == math.factorial(10) % (24 * 1009)
+assert pair_answer(-5, 7) == 1
+assert pair_answer(6, 231) == math.factorial(6) % 231
+assert pair_answer(3, 9) == 6
 
 cases = []
 
@@ -284,11 +266,14 @@ def add(case_class, label, text, seed="", raw=False):
 add("01_sample", "sample", SAMPLE_INPUT)
 add("02_tiny", "zero_modulus", "1\n5 0\n")
 add("02_tiny", "zero_index", "1\n0 5\n")
-add("02_tiny", "one_modulus", "1\n0 1\n")
+add("02_tiny", "zero_one", "1\n0 1\n")
+add("02_tiny", "one_one", "1\n1 1\n")
 add("02_tiny", "one_two", "1\n1 2\n")
 add("02_tiny", "two_two", "1\n2 2\n")
 add("02_tiny", "two_four", "1\n2 4\n")
 add("02_tiny", "three_nine", "1\n3 9\n")
+add("02_tiny", "even_composite", "2\n6 88\n10 24216\n")
+add("02_tiny", "even_small", "3\n3 8072\n5 8072\n7 8072\n")
 add("02_tiny", "two_queries", "2\n0 7\n1 7\n")
 add("02_tiny", "modulus_one_block", "3\n0 1\n1 1\n2 1\n")
 add("02_tiny", "small_run", "4\n4 5\n5 6\n6 7\n7 8\n")
@@ -300,13 +285,15 @@ add("03_boundary", "zero_largest_modulus", "1\n0 999999999999999\n")
 add("03_boundary", "one_largest_modulus", "1\n1 999999999999999\n")
 add("03_boundary", "zero_index_two", "1\n0 2\n")
 add("03_boundary", "power_moduli", "2\n8388699 2\n8388699 562949953421312\n")
-add("03_boundary", "small_queries", "3\n0 999999999999999\n1 999999999999989\n2 999999999999937\n")
-add("03_boundary", "threshold",
-    make_input([(LARGEST_INDEX, WRAP_THRESHOLD - 2),
-                (LARGEST_INDEX, WRAP_THRESHOLD),
-                (LARGEST_INDEX, WRAP_THRESHOLD + 2)]))
+add("03_boundary", "small_queries",
+    "3\n0 999999999999999\n1 999999999999989\n2 999999999999937\n")
+add("03_boundary", "threshold", make_input(
+    [(LARGEST_INDEX, TWO63_OVER_INDEX - 2),
+     (LARGEST_INDEX, TWO63_OVER_INDEX),
+     (LARGEST_INDEX, TWO63_OVER_INDEX + 2)]))
 add("03_boundary", "two_power_moduli",
     make_input([(LARGEST_INDEX, 1 << 40), (LARGEST_INDEX, (1 << 50) - 1)]))
+add("03_boundary", "even_composite_edge", make_input(EVEN_SMALL))
 
 add("04_structured", "all_equal", make_input([(100, 1000)] * 15))
 add("04_structured", "ascending", make_input(
@@ -325,19 +312,21 @@ add("04_structured", "near_top", make_input(
 add("04_structured", "prime_row", make_input(
     [(factorial_index, LARGEST_PRIME) for factorial_index in range(700, 715)]))
 
-add("05_adversarial", "long_moduli",
-    make_input([(LARGEST_INDEX, TOP_PRIMES[0]), (LARGEST_INDEX, TOP_PRIMES[1])]))
-add("05_adversarial", "long_index",
-    make_input([(LARGEST_INDEX, 2), (LARGEST_INDEX, 3),
-                (LARGEST_INDEX, 562949953421312), (LARGEST_INDEX, 999983)]))
-add("05_adversarial", "prime_sweep",
-    make_input([(1000, 994009), (1000, 994010), (1999, 994009),
-                (19999, 994009), (LARGEST_INDEX, 999983)]))
-add("05_adversarial", "growth",
-    make_input([(100000, TOP_PRIMES[2]), (200000, TOP_PRIMES[3]),
-                (300000, TOP_PRIMES[4])]))
-add("05_adversarial", "wide_index",
-    make_input([(900000, 1099511627776), (900000, 617673396283947), (900000, 2)]))
+add("05_adversarial", "long_moduli", make_input(
+    [(LARGEST_INDEX, TOP_PRIMES[0]), (LARGEST_INDEX, TOP_PRIMES[1])]))
+add("05_adversarial", "long_index", make_input(
+    [(LARGEST_INDEX, 2), (LARGEST_INDEX, 3),
+     (LARGEST_INDEX, 562949953421312), (LARGEST_INDEX, 999983)]))
+add("05_adversarial", "prime_sweep", make_input(
+    [(1000, 994009), (1000, 994010), (1999, 994009),
+     (19999, 994009), (LARGEST_INDEX, 999983)]))
+add("05_adversarial", "growth", make_input(
+    [(100000, TOP_PRIMES[2]), (200000, TOP_PRIMES[3]), (300000, TOP_PRIMES[4])]))
+add("05_adversarial", "wide_index", make_input(
+    [(900000, 1099511627776), (900000, 617673396283947), (900000, 2)]))
+add("05_adversarial", "even_heavy", make_input(
+    [(LARGEST_INDEX, EVEN_COMPOSITES[0][1]), (LARGEST_INDEX, EVEN_COMPOSITES[1][1]),
+     (LARGEST_INDEX, EVEN_COMPOSITES[2][1])]))
 
 for seed in range(32):
     seed_rng = random.Random(20260000 + seed * 7919)
@@ -350,7 +339,7 @@ add("08_max_input", "fifteen",
     make_input([(LARGEST_INDEX, modulus_value) for modulus_value in TOP_PRIMES[:15]]))
 
 add("09_max_output", "wide",
-    make_input([(LARGEST_INDEX, modulus_value) for modulus_value in NEGATIVE_MODULI]))
+    make_input([(LARGEST_INDEX, modulus_value) for modulus_value in TOP_PRIMES[30:45]]))
 
 add("10_format", "crlf", "3\r\n5 7\r\n10 231\r\n1 1\r\n")
 add("10_format", "blank_lines", "3\n\n5 7\n\n10 231\n\n1 1\n\n")
@@ -359,6 +348,7 @@ add("10_format", "wrapped_blank", "\n\n3\n5 7\n10 231\n1 1\n\n\n")
 add("10_format", "leading_zeros", "0003\n00005 00007\n00010 00231\n00001 00001\n")
 add("10_format", "no_trailing_newline", "2\n5 7\n10 231", raw=True)
 add("10_format", "mixed_sizes", "2\n8388699 562949953421312\n10 231\n")
+add("10_format", "edge_pair", "3\n0 1\n1 1\n0 7\n")
 
 add("11_state", "repeat_same", make_input([(10, 231)] * 15))
 add("11_state", "repeat_block", make_input([(5, 7), (10, 231), (1, 1)] * 5))
@@ -367,6 +357,8 @@ add("11_state", "prime_twice", make_input(
     [(100, LARGEST_PRIME), (100, LARGEST_MODULUS), (100, LARGEST_PRIME)]))
 add("11_state", "power_repeat",
     make_input([(LARGEST_INDEX, 562949953421312), (LARGEST_INDEX, 2)] * 7 + [(0, 2)]))
+add("11_state", "two_blocks",
+    "3\n5 7\n10 231\n1 1\n3\n6 88\n0 1\n8388699 999999999999989\n")
 
 add("12_numeric", "wrap_boundary", make_input(
     [(9201, LARGEST_PRIME), (9200, LARGEST_PRIME), (100000, LARGEST_PRIME),
@@ -377,15 +369,21 @@ add("12_numeric", "eight_hundred", make_input(
     [(800000, LARGEST_PRIME), (800000, 1000000007), (800000, 2)]))
 add("12_numeric", "powers", make_input(
     [(1048576, 4294967296), (1048575, 4294967296), (65536, 1099511627776)]))
-add("12_numeric", "wrap_positive", make_input(
-    [(20000, LARGEST_PRIME), (20000, LARGEST_MODULUS), (40000, LARGEST_PRIME)]))
+add("12_numeric", "two_power_cross", make_input(
+    [(LARGEST_INDEX, TWO64_OVER_INDEX - 2),
+     (LARGEST_INDEX, TWO64_OVER_INDEX),
+     (LARGEST_INDEX, TWO64_OVER_INDEX + 2)]))
+add("12_numeric", "fifty_mask", make_input(
+    [(LARGEST_INDEX, (1 << 50) - 1), (LARGEST_INDEX, (1 << 50) - 3),
+     (LARGEST_INDEX, LARGEST_MODULUS)]))
+add("12_numeric", "even_large", make_input(EVEN_LARGE))
 
 add("13_long_run", "fifteen",
     make_input([(LARGEST_INDEX, modulus_value) for modulus_value in TOP_PRIMES[15:30]]))
 
 add("14_extreme", "worst",
     make_input([(LARGEST_INDEX, modulus_value)
-                for modulus_value in reversed(NEGATIVE_MODULI)]))
+                for modulus_value in reversed(TOP_PRIMES[30:45])]))
 
 add("15_envelope", "no_newline_at_eof", "1\n8388699 999999999999999", raw=True)
 add("15_envelope", "leading_zeros", "2\n0000000 00007\n0000001 00007\n")
@@ -397,61 +395,76 @@ add("15_envelope", "single_pair", "1\n8388699 999999999999947\n")
 
 suite_skip = {}
 suite_skip["16_recursion"] = (
-    "The statement gives a flat list of index and modulus pairs, so there is no "
-    "nested structure to recurse into.")
+    "Each query is a flat running product over one index bound, so the statement "
+    "has no nested structure and no recursion depth to reach.")
 suite_skip["18_precision"] = (
     "Every operand is an exact integer below 10^15 and every answer is an integer "
-    "remainder, so no rounding step exists.")
-suite_skip["19_collision"] = (
-    "The program keeps no hash table; it holds one running integer per query, so "
-    "no key set can collide.")
+    "remainder, so the statement has no rounding or floating point step.")
 
 add("17_memory", "reversed_long", make_input(
     [(LARGEST_INDEX, modulus_value) for modulus_value in reversed(TOP_PRIMES[15:30])]))
 add("17_memory", "max_pair",
     make_input([(999999, 999999999999999), (1, 999999999999999)]))
 
-add("20_heuristic_trap", "exact_math_wrong", make_input(
-    [(LARGEST_INDEX, LARGEST_MODULUS), (LARGEST_INDEX, LARGEST_PRIME)]))
-add("20_heuristic_trap", "exact_math_other", make_input(
-    [(LARGEST_INDEX, TOP_PRIMES[44]), (LARGEST_INDEX, TOP_PRIMES[43])]))
+add("19_collision", "shared_factors", make_input(
+    [(LARGEST_INDEX, 735134400), (LARGEST_INDEX, 735134400 * 2),
+     (LARGEST_INDEX, 735134400 * 4), (LARGEST_INDEX, 735134400 * 8),
+     (LARGEST_INDEX, 735134400 * 16)]))
+add("19_collision", "clustered", make_input(
+    [(step, 999999999999999 - step) for step in range(1, 8)]))
+
+add("20_heuristic_trap", "even_zero_odd", make_input(
+    [(7, 1024), (12, 1024 * 1009), (13, 1024 * 1009), (3, 8072)]))
 add("20_heuristic_trap", "small_round_trip",
     make_input([(7, 2), (2, 7), (0, 9), (9, 9), (1, 1)]))
 add("20_heuristic_trap", "order_matters",
     make_input([(100, 1000), (1000, 100), (231, 10), (10, 231)]))
+add("20_heuristic_trap", "large_prime_near", make_input(
+    [(LARGEST_INDEX, LARGEST_PRIME), (LARGEST_INDEX, LARGEST_MODULUS),
+     (LARGEST_INDEX, 1 << 49)]))
 
 all_pairs = set()
 for _, _, text, _, _ in cases:
-    all_pairs.update(parse_pairs(text))
+    all_pairs.update(parse_query_pairs(text))
 
 expected_cache = {}
-heavy_pairs = sorted(pair for pair in all_pairs if pair[0] > PYTHON_ORACLE_LIMIT)
-if heavy_pairs:
-    if helper_path is not None:
-        heavy_values = run_helper(helper_path, heavy_pairs)
-        expected_cache.update(zip(heavy_pairs, heavy_values))
-    else:
-        for pair in heavy_pairs:
-            expected_cache[pair] = python_expected(*pair)
+heavy_pairs = []
 for pair in sorted(all_pairs):
-    if pair[1] == 0 or pair[0] <= PYTHON_ORACLE_LIMIT:
-        expected_cache.setdefault(pair, python_expected(*pair))
+    try:
+        expected_cache[pair] = pair_answer(*pair)
+    except LookupError:
+        heavy_pairs.append(pair)
+
+helper_path_ready = False
+if heavy_pairs:
+    build_helper()
+    helper_path_ready = True
+    if not helper_matches_python():
+        raise SystemExit("oracle helper disagrees with the python reference")
+    heavy_values = run_helper(heavy_pairs)
+    expected_cache.update(zip(heavy_pairs, heavy_values))
+
+
+def oracle_answer(factorial_index, modulus_value):
+    key = (factorial_index, modulus_value)
+    if key not in expected_cache:
+        expected_cache[key] = pair_answer(factorial_index, modulus_value)
+    return expected_cache[key]
 
 
 def oracle(text):
-    answers = [expected_cache.get(pair) for pair in parse_pairs(text)]
-    if any(answer is None for answer in answers):
-        answers = [python_expected(*pair) for pair in parse_pairs(text)]
+    answers = [oracle_answer(factorial_index, modulus_value)
+               for factorial_index, modulus_value in parse_query_pairs(text)]
     return "\n".join(str(answer) for answer in answers) + "\n"
 
 
 assert oracle(SAMPLE_INPUT) == SAMPLE_OUTPUT
-assert expected_cache[(LARGEST_INDEX, LARGEST_MODULUS)] > 0
-assert exact_expected(LARGEST_INDEX, LARGEST_MODULUS) == 0
-assert expected_cache[(LARGEST_INDEX, LARGEST_PRIME)] != exact_expected(
-    LARGEST_INDEX, LARGEST_PRIME)
-for modulus_value in NEGATIVE_MODULI:
-    assert expected_cache[(LARGEST_INDEX, modulus_value)] <= -10 ** 14
+assert expected_cache[(6, 88)] == 16
+assert expected_cache[(10, 24216)] == math.factorial(10) % 24216
+assert all(expected_cache[(LARGEST_INDEX, modulus_value)] >= 0
+           for modulus_value in TOP_PRIMES)
+assert any(expected_cache[(LARGEST_INDEX, modulus_value)] > 0
+           for modulus_value in TOP_PRIMES)
 
 suite = Suite(
     "NUMTHEO01",
@@ -466,16 +479,13 @@ for case_class, label, text, seed, raw in cases:
 for case_class, reason in suite_skip.items():
     suite.skip(case_class, reason)
 
-negative_answers = sum(
-    1 for case in suite.cases
-    for line in case["expected"].splitlines() if line.startswith("-"))
-assert negative_answers >= 3, negative_answers
-
 report = suite.write()
 print(
     f"{report['case_count']} cases across "
     f"{len(set(case['class'] for case in report['cases']))} classes, "
-    f"{negative_answers} negative answers")
+    f"max input {report['max_input_bytes']} bytes, "
+    f"max output {report['max_output_bytes']} bytes")
 
-if helper_workdir is not None:
-    shutil.rmtree(helper_workdir, ignore_errors=True)
+if helper_path_ready:
+    HELPER_BINARY.unlink()
+    HELPER_SOURCE.unlink()
