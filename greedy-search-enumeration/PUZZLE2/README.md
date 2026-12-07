@@ -10,7 +10,7 @@ Input begins with K blocks. Each block gives N and M, then N rows of initial col
 
 | item | bound |
 |---|---|
-| blocks K | not bounded explicitly |
+| blocks K | read from the first line, no explicit bound |
 | rows N | 1 to 100 |
 | columns M | 1 to 100 |
 | judge limit | 500 ms, 1536 MB |
@@ -46,29 +46,20 @@ NO
 
 ## Idea
 
-One flip stencil is reused for every column, like one rubber stamp pressed on a whole sheet at once. Pick a row mask, XOR it into every column, then reorder the columns. The trick is to cancel the unknown mask: subtract one column from all columns of each grid, so the mask disappears.
+A row flip is one rubber stamp pressed on the whole sheet: the same N-bit mask reaches every column, and a column becomes the XOR of itself and that mask. Column swaps only reorder columns, and swaps commute with flips. So the question is whether one mask and one reordering turn the initial column multiset into the final column multiset.
 
-The program reads each grid as columns of N bits packed into two 64-bit words. It writes every initial column as its XOR with the first initial column, sorts those M keys, then tries every final column as the partner of that anchor and compares the two sorted key lists. Each block costs O(M^2 log M) key comparisons plus O(N M) reading. Trying every row mask or every column order would cost exponential or factorial time. Takeaway: one anchor per grid removes the shared mask, and sorted XOR keys decide the match.
+The unknown mask is removed by comparing differences. Pick one column of each grid as an anchor. Replace every column by its XOR with the anchor. If a common mask and a permutation exist, the mask cancels inside each difference, and the two sorted difference lists agree.
 
-## Why It Works
-
-1. Write BLUE as 1 and RED as 0, so a row flip toggles every bit in one row.
-2. The chosen rows form one N-bit mask, and a flip XORs the mask into every column of the grid.
-3. White buttons only reorder whole columns, and flips commute with swaps.
-4. A transform exists exactly when some mask and some column order turn every initial column into its final column.
-5. XOR both sides with the anchor column: the mask cancels, and the multiset of anchor differences must agree.
-6. Two grids match when some final anchor reproduces the sorted key list of the initial anchor.
+The initial side uses column zero as its anchor. The final side cannot know which final column is the image of that anchor, so every final column takes a turn. One matching sorted list answers YES. Taken literally, the search would try every row mask (2^N) or every column order (M!), which is far too slow; the anchor differences need only M^2 log M work.
 
 The decision uses four values.
 
 | term | meaning |
 |---|---|
-| `Column` | one column stored as two 64-bit words |
+| `ColumnKey` | one column stored as two 64-bit words |
 | `initialKeys` | sorted XOR differences from the initial anchor |
 | `finalKeys` | sorted XOR differences from one final anchor |
 | `transformable` | whether some final anchor reproduces `initialKeys` |
-
-The table names the values used by the comparison.
 
 For a three-row example, the initial grid is below.
 
@@ -90,140 +81,223 @@ The final grid is below.
 
 Its columns are `101`, `111`, `000`. Anchor `111` gives differences `000`, `010`, `111`, which equal `initialKeys`, so the answer is YES. The mask here flips the last row only, a mask that is neither empty nor all rows.
 
+## Why It Works
+
+1. Write BLUE as 1 and RED as 0, so a row flip toggles every bit in one row.
+2. The chosen rows form one N-bit mask, and a flip XORs that mask into every column of the grid.
+3. White buttons only reorder whole columns, and flips commute with swaps.
+4. A transform exists exactly when some mask and some column order turn every initial column into its final column.
+5. XOR both sides with the anchor column: the mask cancels, and the multiset of anchor differences must agree.
+6. The initial grid fixes its anchor at column zero, while the final grid tries every column, because the image of column zero is not known in advance.
+7. Two grids match when some final anchor reproduces the sorted key list of the initial anchor.
+
+The initial keys are built once. Each final anchor needs one fill and one sort, so the outer loop over anchors carries the M^2 log M term.
+
 ## Code
 
-**Input and scanning.** The reader loads the whole input once and skips separators.
+**Reading and tokenizing.** The whole stream is loaded at once, then split on any byte at or below 32, which covers spaces, tabs, CRLF and blank lines.
 
-```nim
-import algorithm
+```cpp
+#pragma GCC optimize("O3")
+#include <algorithm>
+#include <cstdint>
+#include <cstdio>
+#include <string>
+#include <vector>
 
-const flushBlockBytes = 1 shl 17
-const rowBitsPerWord = 64
+struct ColumnKey {
+    std::uint64_t lowWord;
+    std::uint64_t highWord;
+};
 
-type
-  Column = tuple[lowWord, highWord: uint64]
+static inline bool isSpaceByte(unsigned char byte) {
+    return byte <= 32;
+}
 
-var inputData = ""
-var inputLine = ""
-while readLine(stdin, inputLine):
-  inputData.add inputLine
-  inputData.add '\n'
+static bool nextToken(const std::string &source, std::size_t &position,
+                      const char *&tokenStart, std::size_t &tokenLength) {
+    const std::size_t sourceLength = source.size();
+    while (position < sourceLength &&
+           isSpaceByte(static_cast<unsigned char>(source[position]))) {
+        ++position;
+    }
+    if (position >= sourceLength) {
+        tokenStart = source.data() + sourceLength;
+        tokenLength = 0;
+        return false;
+    }
+    tokenStart = source.data() + position;
+    while (position < sourceLength &&
+           !isSpaceByte(static_cast<unsigned char>(source[position]))) {
+        ++position;
+    }
+    tokenLength = static_cast<std::size_t>(source.data() + position - tokenStart);
+    return true;
+}
 
-var scanPos = 0
-
-proc nextInt(data: string, pos: var int): int =
-  while pos < data.len and (data[pos] < '0' or data[pos] > '9'):
-    pos += 1
-  var value = 0
-  while pos < data.len and data[pos] >= '0' and data[pos] <= '9':
-    value = value * 10 + int(data[pos]) - 48
-    pos += 1
-  return value
-
-proc nextColor(data: string, pos: var int): char =
-  while pos < data.len and data[pos] != 'B' and data[pos] != 'R':
-    pos += 1
-  let foundColor = data[pos]
-  pos += 1
-  return foundColor
+static long long parseIntegerToken(const char *tokenStart, std::size_t tokenLength) {
+    std::size_t tokenIndex = 0;
+    bool negative = false;
+    if (tokenIndex < tokenLength &&
+        (tokenStart[tokenIndex] == '-' || tokenStart[tokenIndex] == '+')) {
+        negative = tokenStart[tokenIndex] == '-';
+        ++tokenIndex;
+    }
+    long long value = 0;
+    while (tokenIndex < tokenLength &&
+           tokenStart[tokenIndex] >= '0' && tokenStart[tokenIndex] <= '9') {
+        value = value * 10 + (tokenStart[tokenIndex] - '0');
+        ++tokenIndex;
+    }
+    return negative ? -value : value;
+}
 ```
 
-The color scanner stops at the first B or R.
-Blank lines are skipped as ordinary separators.
-The whole stream sits in one string, so every read is a pointer step.
+Reading a color is one look at its first byte, so `BLUE` and `blue` both count as blue, and any other word counts as red. The integer token reader accepts a leading sign, so the stream stays aligned even if a bound carries one.
 
-**Column helpers.** Each grid becomes M columns of N bits.
+**Column keys and the decision.** Each column becomes two words, and every comparison costs constant time.
 
-```nim
-proc setBit(column: var Column, rowIndex: int) =
-  if rowIndex < rowBitsPerWord:
-    column.lowWord = column.lowWord or (1'u64 shl rowIndex)
-  else:
-    column.highWord = column.highWord or (1'u64 shl (rowIndex - rowBitsPerWord))
+```cpp
+static inline void setColumnBit(ColumnKey &column, int rowIndex) {
+    if (rowIndex < 64) {
+        column.lowWord |= std::uint64_t(1) << rowIndex;
+    } else {
+        column.highWord |= std::uint64_t(1) << (rowIndex - 64);
+    }
+}
 
-proc xorColumn(left, right: Column): Column =
-  (lowWord: left.lowWord xor right.lowWord,
-   highWord: left.highWord xor right.highWord)
+static bool keyLess(const ColumnKey &leftKey, const ColumnKey &rightKey) {
+    if (leftKey.highWord != rightKey.highWord) {
+        return leftKey.highWord < rightKey.highWord;
+    }
+    return leftKey.lowWord < rightKey.lowWord;
+}
 
-proc compareColumns(left, right: Column): int =
-  if left.highWord < right.highWord:
-    return -1
-  if left.highWord > right.highWord:
-    return 1
-  if left.lowWord < right.lowWord:
-    return -1
-  if left.lowWord > right.lowWord:
-    return 1
-  return 0
+static bool keyEqual(const ColumnKey &leftKey, const ColumnKey &rightKey) {
+    return leftKey.highWord == rightKey.highWord &&
+           leftKey.lowWord == rightKey.lowWord;
+}
 
-proc readGrid(data: string, pos: var int, rowCount, columnCount: int): seq[Column] =
-  result = newSeq[Column](columnCount)
-  for rowIndex in 0 .. rowCount - 1:
-    for columnIndex in 0 .. columnCount - 1:
-      if nextColor(data, pos) == 'B':
-        setBit(result[columnIndex], rowIndex)
+static void fillKeys(const std::vector<ColumnKey> &columns, std::size_t anchorIndex,
+                     std::vector<ColumnKey> &keys) {
+    const ColumnKey anchor = columns[anchorIndex];
+    keys.resize(columns.size());
+    for (std::size_t columnIndex = 0; columnIndex < columns.size(); ++columnIndex) {
+        keys[columnIndex].lowWord = columns[columnIndex].lowWord ^ anchor.lowWord;
+        keys[columnIndex].highWord = columns[columnIndex].highWord ^ anchor.highWord;
+    }
+    std::sort(keys.begin(), keys.end(), keyLess);
+}
+
+static bool transformable(const std::vector<ColumnKey> &initialColumns,
+                          const std::vector<ColumnKey> &finalColumns) {
+    if (initialColumns.size() != finalColumns.size()) {
+        return false;
+    }
+    if (initialColumns.empty()) {
+        return true;
+    }
+    std::vector<ColumnKey> initialKeys;
+    std::vector<ColumnKey> finalKeys;
+    fillKeys(initialColumns, 0, initialKeys);
+    for (std::size_t anchorIndex = 0; anchorIndex < finalColumns.size(); ++anchorIndex) {
+        fillKeys(finalColumns, anchorIndex, finalKeys);
+        if (std::equal(finalKeys.begin(), finalKeys.end(), initialKeys.begin(), keyEqual)) {
+            return true;
+        }
+    }
+    return false;
+}
 ```
 
-Two words cover the 100 rows.
-`setBit` sends row 64 and above to the high word.
-The comparator orders by the high word first.
+`fillKeys` writes the XOR differences and sorts them. `transformable` builds `initialKeys` once from column zero, then rebuilds `finalKeys` for each final anchor and compares with `keyEqual`. The empty case covers a zero-column grid, and the size check keeps the two lists aligned.
 
-**Anchor keys and the decision.** One sort per grid and one sort per candidate anchor.
+**Grid reading.** Rows and columns are both walked once.
 
-```nim
-proc normalizedKeys(columns: seq[Column], baseIndex: int): seq[Column] =
-  result = newSeq[Column](columns.len)
-  let baseColumn = columns[baseIndex]
-  for columnIndex in 0 .. columns.len - 1:
-    result[columnIndex] = xorColumn(columns[columnIndex], baseColumn)
-  sort(result, compareColumns)
-
-proc transformable(initial, final: seq[Column]): bool =
-  let initialKeys = normalizedKeys(initial, 0)
-  for baseIndex in 0 .. final.len - 1:
-    let finalKeys = normalizedKeys(final, baseIndex)
-    var sameKeys = true
-    for keyIndex in 0 .. initialKeys.len - 1:
-      if initialKeys[keyIndex] != finalKeys[keyIndex]:
-        sameKeys = false
-        break
-    if sameKeys:
-      return true
-  return false
+```cpp
+static void readGrid(const std::string &source, std::size_t &position,
+                     int rowCount, int columnCount,
+                     std::vector<ColumnKey> &columns) {
+    columns.assign(static_cast<std::size_t>(columnCount), ColumnKey{0, 0});
+    for (int rowIndex = 0; rowIndex < rowCount; ++rowIndex) {
+        for (int columnIndex = 0; columnIndex < columnCount; ++columnIndex) {
+            const char *tokenStart = nullptr;
+            std::size_t tokenLength = 0;
+            if (!nextToken(source, position, tokenStart, tokenLength) || tokenLength == 0) {
+                return;
+            }
+            const char firstByte = tokenStart[0];
+            if (firstByte == 'B' || firstByte == 'b') {
+                setColumnBit(columns[static_cast<std::size_t>(columnIndex)], rowIndex);
+            }
+        }
+    }
+}
 ```
 
-The initial anchor is column zero.
-Every final column takes a turn as the partner anchor.
-The first matching key list returns YES.
+`readGrid` stores color by color into the column that owns the current cell. Row index 64 and above moves into `highWord`, which covers the statement bound of 100 rows.
 
-**Block loop.** Both grids are read column by column and compared.
+**Block loop and output.** Answers collect in one byte buffer and leave in large writes.
 
-```nim
-var outputBuffer = ""
+```cpp
+static char outputBuffer[1 << 17];
+static std::size_t outputLength = 0;
 
-proc appendOutput(text: string) =
-  outputBuffer.add text
-  if outputBuffer.len >= flushBlockBytes:
-    stdout.write outputBuffer
-    outputBuffer.setLen 0
+static inline void appendAnswer(bool reachable) {
+    if (outputLength + 4 > sizeof(outputBuffer)) {
+        std::fwrite(outputBuffer, 1, outputLength, stdout);
+        outputLength = 0;
+    }
+    if (reachable) {
+        outputBuffer[outputLength++] = 'Y';
+        outputBuffer[outputLength++] = 'E';
+        outputBuffer[outputLength++] = 'S';
+        outputBuffer[outputLength++] = '\n';
+    } else {
+        outputBuffer[outputLength++] = 'N';
+        outputBuffer[outputLength++] = 'O';
+        outputBuffer[outputLength++] = '\n';
+    }
+}
 
-let blockCount = nextInt(inputData, scanPos)
-for blockIndex in 0 .. blockCount - 1:
-  let rowCount = nextInt(inputData, scanPos)
-  let columnCount = nextInt(inputData, scanPos)
-  let initialColumns = readGrid(inputData, scanPos, rowCount, columnCount)
-  let finalColumns = readGrid(inputData, scanPos, rowCount, columnCount)
-  if transformable(initialColumns, finalColumns):
-    appendOutput("YES\n")
-  else:
-    appendOutput("NO\n")
-stdout.write outputBuffer
-outputBuffer.setLen 0
+int main() {
+    std::string source;
+    char chunk[1 << 16];
+    std::size_t bytesRead = 0;
+    while ((bytesRead = std::fread(chunk, 1, sizeof(chunk), stdin)) > 0) {
+        source.append(chunk, bytesRead);
+    }
+    std::size_t position = 0;
+    const char *tokenStart = nullptr;
+    std::size_t tokenLength = 0;
+    if (!nextToken(source, position, tokenStart, tokenLength)) {
+        return 0;
+    }
+    const long long blockCount = parseIntegerToken(tokenStart, tokenLength);
+    std::vector<ColumnKey> initialColumns;
+    std::vector<ColumnKey> finalColumns;
+    for (long long blockIndex = 0; blockIndex < blockCount; ++blockIndex) {
+        if (!nextToken(source, position, tokenStart, tokenLength)) {
+            break;
+        }
+        const int rowCount = static_cast<int>(parseIntegerToken(tokenStart, tokenLength));
+        if (!nextToken(source, position, tokenStart, tokenLength)) {
+            break;
+        }
+        const int columnCount = static_cast<int>(parseIntegerToken(tokenStart, tokenLength));
+        readGrid(source, position, rowCount, columnCount, initialColumns);
+        readGrid(source, position, rowCount, columnCount, finalColumns);
+        appendAnswer(transformable(initialColumns, finalColumns));
+    }
+    if (outputLength > 0) {
+        std::fwrite(outputBuffer, 1, outputLength, stdout);
+        outputLength = 0;
+    }
+    return 0;
+}
 ```
 
-Each grid is read row by row into column words.
-One answer line is appended per block.
-The buffer flushes every 128 KiB and once at the end.
+Each block reads both grids from the same cursor, so the blank line is skipped like any other separator. `appendAnswer` flushes before the buffer could overflow, and `main` flushes the remainder once.
 
 ## Complexity
 
@@ -240,7 +314,7 @@ A key is two 64-bit words, so a comparison costs constant time.
 | measure | Big O |
 |---|---|
 | time per block | O(N M + M^2 log M) |
-| space per block | O(N M) bits |
+| space per block | O(M) keys plus the input text |
 | time total | O(K (N M + M^2 log M)) |
 
 Trying every row mask costs O(2^N N M) and every column order costs O(M!) time. Anchor keys reduce the decision to sorted lists.
