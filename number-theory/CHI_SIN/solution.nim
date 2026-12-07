@@ -1,15 +1,24 @@
 {.push checks: off.}
 {.passC: "-O3".}
 
-import math
-
 const limbBase = 1000000000
-const fractionalDigits = 380
+const fractionalDigits = 252
+const seriesGuardDigits = 220
+const tinyExponentCutoff = 40
+const tinyGuardDigits = 40
 const outputDigits = 101
 const flushBlockBytes = 1 shl 17
+const readChunkBytes = 1 shl 16
+const digitPowers = [1, 10, 100, 1000, 10000, 100000, 1000000, 10000000, 100000000]
 
 type BigNumber = seq[int32]
 type Reduction = tuple[reduced: BigNumber, negative: bool]
+type CircleConstants = object
+  circle: BigNumber
+  halfCircle: BigNumber
+  quarterCircle: BigNumber
+  unitValue: BigNumber
+  seriesCutoff: BigNumber
 
 proc trimBig(value: var BigNumber) =
   while value.len > 0 and value[value.len - 1] == 0:
@@ -68,6 +77,19 @@ proc addBig(left: BigNumber, right: BigNumber): BigNumber =
   trimBig(answer)
   return answer
 
+proc addInPlace(target: var BigNumber, other: BigNumber) =
+  if other.len > target.len:
+    let missing = other.len - target.len
+    for _ in 1 .. missing: target.add 0
+  var carry: int64 = 0
+  for index in 0 .. target.len - 1:
+    var combined = int64(target[index]) + carry
+    if index < other.len: combined = combined + int64(other[index])
+    target[index] = int32(combined mod int64(limbBase))
+    carry = combined div int64(limbBase)
+  if carry > 0: target.add int32(carry)
+  trimBig(target)
+
 proc subtractBig(left: BigNumber, right: BigNumber): BigNumber =
   var answer: BigNumber = @[]
   answer.setLen left.len
@@ -83,6 +105,19 @@ proc subtractBig(left: BigNumber, right: BigNumber): BigNumber =
     answer[index] = int32(difference)
   trimBig(answer)
   return answer
+
+proc subtractInPlace(target: var BigNumber, other: BigNumber) =
+  var borrow: int64 = 0
+  for index in 0 .. target.len - 1:
+    var difference = int64(target[index]) - borrow
+    if index < other.len: difference = difference - int64(other[index])
+    if difference < 0:
+      difference = difference + int64(limbBase)
+      borrow = 1
+    else:
+      borrow = 0
+    target[index] = int32(difference)
+  trimBig(target)
 
 proc multiplyBig(left: BigNumber, right: BigNumber): BigNumber =
   if left.len == 0 or right.len == 0:
@@ -124,6 +159,11 @@ proc powerOfTen(digitCount: int): BigNumber =
     multiplySmall(value, 10)
   return value
 
+proc unitAtScale(): BigNumber =
+  var value = newSeq[int32](fractionalDigits div 9 + 1)
+  value[fractionalDigits div 9] = 1
+  return value
+
 proc multiplyByPowerOfTen(value: BigNumber, digitCount: int): BigNumber =
   if value.len == 0: return @[]
   let limbShift = digitCount div 9
@@ -132,7 +172,7 @@ proc multiplyByPowerOfTen(value: BigNumber, digitCount: int): BigNumber =
   for index in 0 .. value.len - 1:
     answer[index + limbShift] = value[index]
   if digitRemainder > 0:
-    multiplySmall(answer, int32(pow(10.0, float(digitRemainder))))
+    multiplySmall(answer, int32(digitPowers[digitRemainder]))
   trimBig(answer)
   return answer
 
@@ -144,7 +184,7 @@ proc divideByPowerOfTen(value: BigNumber, digitCount: int): BigNumber =
     answer[index - limbShift] = value[index]
   let digitRemainder = digitCount mod 9
   if digitRemainder > 0:
-    discard divideSmallInPlace(answer, int32(pow(10.0, float(digitRemainder))))
+    discard divideSmallInPlace(answer, int32(digitPowers[digitRemainder]))
   trimBig(answer)
   return answer
 
@@ -233,7 +273,7 @@ proc isNegative(token: string): bool =
     if character >= '0' and character <= '9': return false
   return false
 
-proc parseFixed(text: string): BigNumber =
+proc parseFixed(text: string, scale: int): BigNumber =
   var wholeDigits = ""
   var fractionDigits = ""
   var afterPoint = false
@@ -249,36 +289,18 @@ proc parseFixed(text: string): BigNumber =
   for character in wholeDigits:
     multiplySmall(value, 10)
     addSmall(value, int32(ord(character) - 48))
-  value = multiplyByPowerOfTen(value, fractionalDigits)
+  value = multiplyByPowerOfTen(value, scale)
   if fractionDigits.len > 0:
-    let kept = min(fractionalDigits, fractionDigits.len)
+    let kept = min(scale, fractionDigits.len)
     var fractionValue: BigNumber = @[]
     for index in 0 .. kept - 1:
       multiplySmall(fractionValue, 10)
       addSmall(fractionValue, int32(ord(fractionDigits[index]) - 48))
-    value = addBig(value, multiplyByPowerOfTen(fractionValue, fractionalDigits - kept))
+    value = addBig(value, multiplyByPowerOfTen(fractionValue, scale - kept))
   return value
 
-proc multiplyFixed(left: BigNumber, right: BigNumber): BigNumber =
-  return divideByPowerOfTen(multiplyBig(left, right), fractionalDigits)
-
-proc reciprocalFixed(value: BigNumber): BigNumber =
-  if value.len == 0: return @[]
-  let unitValue = powerOfTen(fractionalDigits)
-  let decimalExponent = decimalLength(value) - 1 - fractionalDigits
-  var guess = powerOfTen(fractionalDigits - decimalExponent)
-  discard divideSmallInPlace(guess, 8)
-  let doubleUnit = scaledSmall(unitValue, 2)
-  for iteration in 1 .. 18:
-    let product = multiplyFixed(value, guess)
-    if compareBig(product, doubleUnit) >= 0: break
-    let complement = subtractBig(doubleUnit, product)
-    guess = multiplyFixed(guess, complement)
-  return guess
-
-proc divideFixed(numerator: BigNumber, denominator: BigNumber): BigNumber =
-  if numerator.len == 0 or denominator.len == 0: return @[]
-  return multiplyFixed(numerator, reciprocalFixed(denominator))
+proc multiplyFixed(left: BigNumber, right: BigNumber, scale: int): BigNumber =
+  return divideByPowerOfTen(multiplyBig(left, right), scale)
 
 proc formatSignificant(value: BigNumber): string =
   if value.len == 0: return "0"
@@ -292,6 +314,28 @@ proc formatSignificant(value: BigNumber): string =
   while rendered.len > 1 and rendered[rendered.len - 1] == '0':
     rendered.setLen(rendered.len - 1)
   return rendered
+
+proc tinyExponent(text: string): int =
+  var wholeHasDigit = false
+  for character in text:
+    if character == '.': break
+    if character >= '1' and character <= '9':
+      wholeHasDigit = true
+      break
+  if wholeHasDigit: return 0
+  var zeroCount = 0
+  var afterPoint = false
+  for character in text:
+    if character == '.':
+      afterPoint = true
+    elif afterPoint and character >= '0' and character <= '9':
+      if character == '0':
+        zeroCount = zeroCount + 1
+      else:
+        let exponent = zeroCount + 1
+        if exponent >= tinyExponentCutoff: return exponent
+        return 0
+  return 0
 
 proc nextIndex(inputData: string, position: var int): int =
   while position < inputData.len and (inputData[position] < '0' or inputData[position] > '9'):
@@ -311,73 +355,114 @@ proc nextToken(inputData: string, position: var int): string =
     position = position + 1
   return token
 
-proc arctanSeries(argument: BigNumber): BigNumber =
-  let squared = multiplyFixed(argument, argument)
+proc readAllInput(): string =
+  var data = ""
+  var buffer = newString(readChunkBytes)
+  while true:
+    let received = readBuffer(stdin, addr buffer[0], buffer.len)
+    if received <= 0: break
+    if received == buffer.len:
+      data.add buffer
+    else:
+      data.add buffer[0 ..< received]
+  return data
+
+proc arctanSeries(argument: BigNumber, scale: int): BigNumber =
+  let squared = multiplyFixed(argument, argument, scale)
   var term = argument
   var total = argument
   var sign = -1
   var denominator = 1
   while denominator <= 1400:
-    term = multiplyFixed(term, squared)
+    term = multiplyFixed(term, squared, scale)
     denominator = denominator + 2
     if sign > 0:
-      total = addBig(total, divideSmall(term, int32(denominator)))
+      addInPlace(total, divideSmall(term, int32(denominator)))
     else:
       let quotient = divideSmall(term, int32(denominator))
       if compareBig(total, quotient) < 0: break
-      total = subtractBig(total, quotient)
+      subtractInPlace(total, quotient)
     sign = -sign
     if term.len == 0: break
   return total
 
-proc machinPi(): BigNumber =
-  let unitValue = powerOfTen(fractionalDigits)
+proc machinPi(scale: int): BigNumber =
+  let unitValue = powerOfTen(scale)
   let fifth = divideSmall(unitValue, 5)
   let twoThirtyNinth = divideSmall(unitValue, 239)
-  let first = scaledSmall(arctanSeries(fifth), 16)
-  let second = scaledSmall(arctanSeries(twoThirtyNinth), 4)
+  let first = scaledSmall(arctanSeries(fifth, scale), 16)
+  let second = scaledSmall(arctanSeries(twoThirtyNinth, scale), 4)
   return subtractBig(first, second)
 
-proc sineSeries(argument: BigNumber): BigNumber =
-  let squared = multiplyFixed(argument, argument)
-  var term = argument
-  var total = argument
-  var denominator = 1
+proc buildConstants(): CircleConstants =
+  result.circle = machinPi(fractionalDigits)
+  result.halfCircle = divideSmall(result.circle, 2)
+  result.quarterCircle = divideSmall(result.circle, 4)
+  result.unitValue = unitAtScale()
+  result.seriesCutoff = powerOfTen(fractionalDigits - seriesGuardDigits)
+
+proc multiplyBigInto(product: var BigNumber, left: BigNumber, right: BigNumber) =
+  if left.len == 0 or right.len == 0:
+    product.setLen 0
+    return
+  let fullLength = left.len + right.len
+  product.setLen fullLength
+  for index in 0 .. fullLength - 1:
+    product[index] = 0
+  for leftIndex in 0 .. left.len - 1:
+    var carry: int64 = 0
+    for rightIndex in 0 .. right.len - 1:
+      let slot = leftIndex + rightIndex
+      let combined = int64(product[slot]) + int64(left[leftIndex]) * int64(right[rightIndex]) + carry
+      product[slot] = int32(combined mod int64(limbBase))
+      carry = combined div int64(limbBase)
+    var slot = leftIndex + right.len
+    while carry > 0:
+      let combined = int64(product[slot]) + carry
+      product[slot] = int32(combined mod int64(limbBase))
+      carry = combined div int64(limbBase)
+      slot = slot + 1
+  trimBig(product)
+
+proc multiplyFixedInto(destination: var BigNumber, left: BigNumber, right: BigNumber, scratch: var BigNumber, scale: int) =
+  multiplyBigInto(scratch, left, right)
+  let limbShift = scale div 9
+  if scratch.len <= limbShift:
+    destination.setLen 0
+    return
+  destination.setLen scratch.len - limbShift
+  for index in limbShift .. scratch.len - 1:
+    destination[index - limbShift] = scratch[index]
+  let digitRemainder = scale mod 9
+  if digitRemainder > 0:
+    discard divideSmallInPlace(destination, int32(digitPowers[digitRemainder]))
+  trimBig(destination)
+
+proc seriesSum(start: BigNumber, squared: BigNumber, cutoff: BigNumber, scale: int, firstDivisor: int): BigNumber =
+  var term = start
+  var total = start
+  var scratch: BigNumber = @[]
+  var denominator = firstDivisor - 1
   var sign = -1
-  while denominator <= 900:
-    term = multiplyFixed(term, squared)
+  while true:
+    multiplyFixedInto(term, term, squared, scratch, scale)
     denominator = denominator + 1
-    term = divideSmall(term, int32(denominator))
+    discard divideSmallInPlace(term, int32(denominator))
     denominator = denominator + 1
-    term = divideSmall(term, int32(denominator))
-    if term.len == 0: break
+    discard divideSmallInPlace(term, int32(denominator))
+    if compareBig(term, cutoff) < 0: break
     if sign > 0:
-      total = addBig(total, term)
+      addInPlace(total, term)
     else:
-      total = subtractBig(total, term)
+      subtractInPlace(total, term)
     sign = -sign
   return total
 
-proc cosineSeries(argument: BigNumber): BigNumber =
-  let unitValue = powerOfTen(fractionalDigits)
-  let squared = multiplyFixed(argument, argument)
-  var term = unitValue
-  var total = unitValue
-  var denominator = 0
-  var sign = -1
-  while denominator <= 900:
-    term = multiplyFixed(term, squared)
-    denominator = denominator + 1
-    term = divideSmall(term, int32(denominator))
-    denominator = denominator + 1
-    term = divideSmall(term, int32(denominator))
-    if term.len == 0: break
-    if sign > 0:
-      total = addBig(total, term)
-    else:
-      total = subtractBig(total, term)
-    sign = -sign
-  return total
+proc sineSeries(argument: BigNumber, squared: BigNumber, cutoff: BigNumber, scale: int): BigNumber =
+  return seriesSum(argument, squared, cutoff, scale, 2)
+
+proc cosineSeries(unitValue: BigNumber, squared: BigNumber, cutoff: BigNumber, scale: int): BigNumber =
+  return seriesSum(unitValue, squared, cutoff, scale, 1)
 
 proc reduceToHalfTurn(value: BigNumber, circleConstant: BigNumber): Reduction =
   let fullTurn = scaledSmall(circleConstant, 2)
@@ -397,37 +482,40 @@ proc reduceToHalfTurn(value: BigNumber, circleConstant: BigNumber): Reduction =
     turnSign = true
   return (remainder, turnSign)
 
-proc sineFixed(value: BigNumber, circleConstant: BigNumber): BigNumber =
-  let unitValue = powerOfTen(fractionalDigits)
-  let halfCircle = divideSmall(circleConstant, 2)
-  let quarterCircle = divideSmall(circleConstant, 4)
+proc sineFixed(value: BigNumber, constants: CircleConstants): BigNumber =
   var reduced = value
-  if compareBig(reduced, halfCircle) > 0:
-    reduced = subtractBig(circleConstant, reduced)
+  if compareBig(reduced, constants.halfCircle) > 0:
+    reduced = subtractBig(constants.circle, reduced)
   var useCosine = false
-  if compareBig(reduced, quarterCircle) > 0:
-    reduced = subtractBig(halfCircle, reduced)
+  if compareBig(reduced, constants.quarterCircle) > 0:
+    reduced = subtractBig(constants.halfCircle, reduced)
     useCosine = true
+  let squared = multiplyFixed(reduced, reduced, fractionalDigits)
   if useCosine:
-    return cosineSeries(reduced)
-  return sineSeries(reduced)
+    return cosineSeries(constants.unitValue, squared, constants.seriesCutoff, fractionalDigits)
+  return sineSeries(reduced, squared, constants.seriesCutoff, fractionalDigits)
 
-var inputData: string
-var line: string
-while readLine(stdin, line):
-  inputData.add line
-  inputData.add "\n"
-
+var inputData = readAllInput()
 var position = 0
 let caseCount = nextIndex(inputData, position)
-let circleConstant = machinPi()
+let constants = buildConstants()
 var outputBuffer = ""
 for caseIndex in 1 .. caseCount:
   let argumentToken = nextToken(inputData, position)
   let tokenNegative = isNegative(argumentToken)
-  let argumentValue = parseFixed(expandExponent(argumentToken))
-  let reduction = reduceToHalfTurn(argumentValue, circleConstant)
-  let answer = sineFixed(reduction.reduced, circleConstant)
+  let expandedToken = expandExponent(argumentToken)
+  let exponent = tinyExponent(expandedToken)
+  var answer: BigNumber = @[]
+  var reduction: Reduction = (@[], false)
+  if exponent > 0:
+    let tinyScale = 3 * exponent + tinyGuardDigits
+    let tinyValue = parseFixed(expandedToken, tinyScale)
+    let tinySquared = multiplyFixed(tinyValue, tinyValue, tinyScale)
+    answer = sineSeries(tinyValue, tinySquared, @[int32(1)], tinyScale)
+  else:
+    let argumentValue = parseFixed(expandedToken, fractionalDigits)
+    reduction = reduceToHalfTurn(argumentValue, constants.circle)
+    answer = sineFixed(reduction.reduced, constants)
   var rendered = formatSignificant(answer)
   if (tokenNegative xor reduction.negative) and answer.len > 0:
     rendered = "-" & rendered
