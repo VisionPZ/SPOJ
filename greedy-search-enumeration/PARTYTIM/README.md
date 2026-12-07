@@ -4,21 +4,19 @@
 
 ## Problem
 
-Two elevators A and B start at floor 0 of an n-floor resort. Everyone waiting on floors 0 through n-1 must reach the party on floor n. An elevator moves from floor i to floor j in j−i time units. Carrying x riders on that move costs `A[i] XOR A[j] XOR x`, and elevator B uses its own array B. A stop takes no time.
+Two elevators start on floor 0 of a resort, and every guest waiting on floors 0 through n−1 must reach the party on floor n. A move from floor i to floor j costs `A[i] XOR A[j] XOR x` on elevator A, where x is the number of guests aboard, and elevator B uses its array B. The whole trip must finish in the smallest possible time; that smallest time is n, so elevators move upward only. Among all plans that finish in time n, pick the one with the smallest total cost.
 
-The trip must finish in the least possible time, and then cost the least. The minimum time is n, so both elevators may only move upward and may stop wherever they like.
+Input starts with the number of test cases. Each case gives n, then n+1 values for A, then n+1 values for B, then n waiting counts. Output one minimum cost per line.
 
 | item | bound |
 |---|---|
 | test cases | at most 10 |
 | floors n | 1 to 30 |
-| people per floor | at least 1 |
-| people per case | at most 1000 |
+| guests per floor | at least 1 |
+| guests per case | at most 1000 |
 | elevator values | 0 to 1000 |
 | judge limit | 1000 ms, 1536 MB |
 | source limit | 50000 bytes |
-
-Input starts with the test count. Each case gives n, then n+1 A values, n+1 B values, and n waiting counts. Output has one minimum cost per line.
 
 Sample input:
 
@@ -43,266 +41,273 @@ Sample output:
 
 ## Idea
 
-Treat each elevator like a delivery van that may skip houses. The van charges for each run between two addresses where it stops, so a direct run is not the sum of the small runs.
+Think of each elevator as a delivery van that may leave the road for good. A van pays one charge per run between two stops, no matter how many floors that run crosses. The trick is that an elevator does not have to reach floor n. Once both elevators stand on the same floor, one of them can hand over every rider, stay there forever, and pay nothing more. Only the other elevator finishes the trip.
 
-An elevator pays for each leg between two consecutive stops, and the leg cost uses the number of riders aboard during that leg. Since stops are free, an elevator can stop at any floor, skip any floor, or stop for good. Only one thing is fixed: a floor with waiting people must be a stop for at least one elevator.
+A plan is therefore a walk up the floors. At each floor at least one elevator must stop, because every floor has a guest. When both stop, riders may switch at no cost. When only one stops, it takes the new guests and the other keeps its load. The program keeps a table per floor: where A last stopped, where B last stopped, and how many riders A holds. The full load of B follows from the running guest count.
 
-The program tracks three facts per floor: where elevator A last stopped, where elevator B last stopped, and how many riders A carries. All people from the floors seen so far are inside the two elevators, so A's count fixes B's count. When both elevators stop at the same floor, riders may switch freely, so every split of the riders has the same cost.
+The naive method lists every stop pattern for both elevators. Each elevator has about 2ⁿ patterns, so the pair costs about 4ⁿ steps. The table sweep keeps only the reachable combinations, so it costs a polynomial number of steps per case.
 
 ## Why It Works
 
-1. The minimum time is n, because a rider at floor 0 must rise n floors at one floor per time unit.
-2. Time n allows only upward moves and stops. A downward detour of d floors adds 2d time.
-3. Every floor from 0 to n-1 has a waiting person, so at least one elevator stops there.
-4. A leg from floor i to floor j with x riders costs `A[i] XOR A[j] XOR x`. A trip is the sum of its legs.
-5. A rider may leave an elevator only where it stops, and may board another elevator only where that one also stops.
-6. The future depends only on each elevator's last stop and its load. So the state is `(floor, last stop of A, last stop of B, load of A)`.
-7. When both elevators stop at the same floor, the leg costs depend on the old loads. The new split is free, so all splits share one cheapest value.
+1. The fastest delivery takes n time units, because a guest on floor 0 needs n upward units.
+2. A plan that finishes in n time uses upward moves only, so each elevator visits its stops in increasing floor order.
+3. Every floor holds at least one guest, so some elevator stops on every floor from 0 to n−1.
+4. A rider can leave an elevator only where it stops, and can board the other only where that one stops too.
+5. At a shared stop the transfer is free, so the split of the riders after the stop costs nothing.
+6. A parked elevator has no later stops, so its future cost is zero.
+7. The future depends only on each elevator's last stop and A's load. The table stores exactly that.
 
 | term | meaning |
 |---|---|
-| `previousPeople` | riders picked up through floor `floorIndex - 1` |
-| `waitingHere` | riders waiting on floor `floorIndex` |
-| `aStepBase` | XOR of the two A values around the current floor |
-| `bStepBase` | XOR of the two B values around the current floor |
-| `aStoppedStates` | cheapest costs when A last stopped at each floor |
-| `costBothStopped` | cheapest cost when both elevators stopped at the floor |
+| `peoplePrefix` | guests picked up through the previous floor |
+| `loadA` | riders inside elevator A during the current run |
+| `loadB` | riders inside elevator B, equal to the prefix minus `loadA` |
+| `sameState` | best cost when both elevators stopped on the previous floor |
+| `currentA` | best cost when A last stopped on the previous floor and B stopped earlier |
+| `currentB` | best cost when B last stopped on the previous floor and A stopped earlier |
+| `onlyA` | best cost when B parked and A carries everyone |
+| `onlyB` | best cost when A parked and B carries everyone |
+| `bestBoth` | best cost when both stop on the current floor |
 
 The table names the values used at each floor.
 
-A generated trace walks the cheapest plan of a small case. The case has `n = 2`, `A = [1, 7, 0]`, `B = [6, 6, 0]`, and `waiting = [3, 2]`. The answer is 4.
+A generated trace walks the cheapest plan of the first sample case. The case has n = 2, A = [0, 1, 3], B = [0, 1, 5], and waiting = [2, 1]. The answer is 1.
 
 ```
-floor 0: 3 people. A takes 1, B takes 2.
-floor 0 to 2, A carries 1: 1 XOR 0 XOR 1 = 0
-floor 0 to 1, B carries 2: 6 XOR 6 XOR 2 = 2
-floor 1: 2 people board B, which now carries 4.
-floor 1 to 2, B carries 4: 6 XOR 0 XOR 4 = 2
-total 0 + 2 + 2 = 4
+floor 0: 2 guests. A takes 1, B takes 1.
+floor 0 to 1, A carries 1: 0 XOR 1 XOR 1 = 0
+floor 0 to 1, B carries 1: 0 XOR 1 XOR 1 = 0
+floor 1: 1 guest boards. B hands its rider to A and parks at floor 1.
+floor 1 to 2, A carries 3: 1 XOR 3 XOR 3 = 1
+total 0 + 0 + 1 = 1
 ```
 
-A plan that stops both elevators at every floor costs 6, so the skipped stop is what wins.
+A plan that sends the empty B from floor 1 to floor 2 adds `B[1] XOR B[2] XOR 0 = 1 XOR 5 = 4`, so parking wins.
 
 ## Code
 
-**Input and scanning.** One buffer holds the whole stream, and a hand scanner reads integers.
+**Input scan.** One buffer holds the whole stream and a hand scanner reads integers.
 
-```nim
-const flushBlockBytes = 1 shl 17
-const infiniteCost = int64(1000000000000000000)
+```cpp
+char *inputCursor = nullptr;
+char *inputEnd = nullptr;
 
-var inputData = ""
-var inputLine = ""
-while readLine(stdin, inputLine):
-  inputData.add inputLine
-  inputData.add '\n'
+void readWholeInput(std::vector<char> &storage) {
+    char block[1 << 16];
+    size_t got;
+    while ((got = fread(block, 1, sizeof(block), stdin)) > 0) {
+        storage.insert(storage.end(), block, block + got);
+    }
+}
 
-var scanPos = 0
-
-proc nextInt(data: string, pos: var int): int =
-  while pos < data.len and (data[pos] < '0' or data[pos] > '9'):
-    pos += 1
-  var value = 0
-  while pos < data.len and data[pos] >= '0' and data[pos] <= '9':
-    value = value * 10 + int(data[pos]) - 48
-    pos += 1
-  return value
+long long nextInteger() {
+    while (inputCursor < inputEnd && (*inputCursor < '0' || *inputCursor > '9')) {
+        ++inputCursor;
+    }
+    long long value = 0;
+    while (inputCursor < inputEnd && *inputCursor >= '0' && *inputCursor <= '9') {
+        value = value * 10 + (*inputCursor - '0');
+        ++inputCursor;
+    }
+    return value;
+}
 ```
 
-The scanner skips every separator, including carriage returns and blank lines.
-All four lines of a case live in one string.
-Values stay below 1001.
+The scanner skips every separator, including carriage returns and blank lines. It reads the stream once and touches each byte once.
 
-**Output buffer.** Answers collect in one buffer and leave in blocks.
+**Output writer.** Answers collect in one block and leave with a single write.
 
-```nim
-var outputBuffer = ""
+```cpp
+char outputBlock[flushBlockBytes];
+int outputUsed = 0;
 
-proc appendOutput(text: string) =
-  outputBuffer.add text
-  if outputBuffer.len >= flushBlockBytes:
-    stdout.write outputBuffer
-    outputBuffer.setLen 0
+void flushOutput() {
+    if (outputUsed > 0) {
+        fwrite(outputBlock, 1, outputUsed, stdout);
+        outputUsed = 0;
+    }
+}
+
+void writeInteger(long long value) {
+    if (outputUsed > flushBlockBytes - 32) {
+        flushOutput();
+    }
+    char digits[24];
+    int digitCount = 0;
+    if (value == 0) {
+        digits[digitCount++] = '0';
+    } else {
+        while (value > 0) {
+            digits[digitCount++] = char('0' + int(value % 10));
+            value /= 10;
+        }
+    }
+    while (digitCount > 0) {
+        outputBlock[outputUsed++] = digits[--digitCount];
+    }
+}
 ```
 
-The buffer flushes after 128 KiB.
-Each answer is appended with one newline.
-A final flush closes the output.
+The block holds 128 KiB. Each answer is appended with one newline, and a final flush closes the output.
 
-**Case input and prefix sums.** The case arrays and the running people count are read once.
+**Case input.** The two value arrays and the guest prefix are read once.
 
-```nim
-let caseCount = nextInt(inputData, scanPos)
-for caseIndex in 0 .. caseCount - 1:
-  let floorCount = nextInt(inputData, scanPos)
-  var elevatorAValues = newSeq[int](floorCount + 1)
-  var elevatorBValues = newSeq[int](floorCount + 1)
-  for floorIndex in 0 .. floorCount:
-    elevatorAValues[floorIndex] = nextInt(inputData, scanPos)
-  for floorIndex in 0 .. floorCount:
-    elevatorBValues[floorIndex] = nextInt(inputData, scanPos)
-  var peoplePrefix = newSeq[int](floorCount + 1)
-  for floorIndex in 0 .. floorCount - 1:
-    peoplePrefix[floorIndex + 1] =
-      peoplePrefix[floorIndex] + nextInt(inputData, scanPos)
+```cpp
+        int floorCount = int(nextInteger());
+        for (int floor = 0; floor <= floorCount; ++floor) {
+            elevatorA[floor] = nextInteger();
+        }
+        for (int floor = 0; floor <= floorCount; ++floor) {
+            elevatorB[floor] = nextInteger();
+        }
+        peoplePrefix[0] = 0;
+        for (int floor = 0; floor < floorCount; ++floor) {
+            peoplePrefix[floor + 1] = peoplePrefix[floor] + nextInteger();
+        }
+        long long totalPeople = peoplePrefix[floorCount];
 
-  var costBothStopped = newSeq[int64](floorCount)
-  var costOnlyA = newSeq[int64](floorCount)
-  var costOnlyB = newSeq[int64](floorCount)
-  var aStoppedStates = newSeq[seq[seq[int64]]](floorCount)
-  var bStoppedStates = newSeq[seq[seq[int64]]](floorCount)
-  costBothStopped[0] = 0
-  costOnlyA[0] = 0
-  costOnlyB[0] = 0
-  aStoppedStates[0] = @[]
-  bStoppedStates[0] = @[]
+        for (long long loadA = 0; loadA <= peoplePrefix[1]; ++loadA) {
+            sameState[loadA] = 0;
+        }
+        for (int floor = 0; floor < floorCount; ++floor) {
+            onlyA[floor] = infiniteCost;
+            onlyB[floor] = infiniteCost;
+        }
+        onlyA[0] = 0;
+        onlyB[0] = 0;
 ```
 
-`peoplePrefix` counts everyone waiting on the floors seen so far.
-Both elevators stand on floor 0, so both stopped there.
-`costOnlyA` and `costOnlyB` cover the case where the other elevator quit.
+Both elevators stand on floor 0, so both count as stopped there. `onlyA[0]` and `onlyB[0]` cover the plan where one elevator parks at once.
 
-**Floor sweep.** Each floor pays the legs of the elevators that stop, then spreads the riders.
+**Shared-stop sweep.** When both elevators stop, the new floor's guests join the pool and the split is free.
 
-```nim
-  for floorIndex in 1 .. floorCount - 1:
-    let previousPeople = peoplePrefix[floorIndex]
-    let currentPeople = peoplePrefix[floorIndex + 1]
-    let waitingHere = currentPeople - previousPeople
-    let aStepBase = elevatorAValues[floorIndex - 1] xor elevatorAValues[floorIndex]
-    let bStepBase = elevatorBValues[floorIndex - 1] xor elevatorBValues[floorIndex]
-
-    var bestSame = infiniteCost
-    for passengersA in 0 .. previousPeople:
-      let candidate = costBothStopped[floorIndex - 1] +
-        int64(aStepBase xor passengersA) +
-        int64(bStepBase xor (previousPeople - passengersA))
-      if candidate < bestSame:
-        bestSame = candidate
-
-    for otherStop in 0 .. floorIndex - 2:
-      let oldArr = aStoppedStates[floorIndex - 1][otherStop]
-      let bLegBase = elevatorBValues[otherStop] xor elevatorBValues[floorIndex]
-      for passengersA in 0 .. previousPeople:
-        let candidate = oldArr[passengersA] +
-          int64(aStepBase xor passengersA) +
-          int64(bLegBase xor (previousPeople - passengersA))
-        if candidate < bestSame:
-          bestSame = candidate
-
-    for otherStop in 0 .. floorIndex - 2:
-      let oldArr = bStoppedStates[floorIndex - 1][otherStop]
-      let aLegBase = elevatorAValues[otherStop] xor elevatorAValues[floorIndex]
-      for passengersA in 0 .. previousPeople:
-        let candidate = oldArr[passengersA] +
-          int64(aLegBase xor passengersA) +
-          int64(bStepBase xor (previousPeople - passengersA))
-        if candidate < bestSame:
-          bestSame = candidate
+```cpp
+            {
+                long long *rowA = nextA.data() + size_t(floor - 1) * loadStride;
+                long long *rowB = nextB.data() + size_t(floor - 1) * loadStride;
+                for (long long loadA = 0; loadA <= before; ++loadA) {
+                    long long cost = sameState[loadA];
+                    if (cost >= infiniteCost) {
+                        continue;
+                    }
+                    long long loadB = before - loadA;
+                    long long movedA = cost + (stepA ^ loadA);
+                    long long movedB = cost + (stepB ^ loadB);
+                    long long both = movedA + (stepB ^ loadB);
+                    if (both < bestBoth) {
+                        bestBoth = both;
+                    }
+                    if (movedA < rowA[loadA + here]) {
+                        rowA[loadA + here] = movedA;
+                    }
+                    if (movedB < rowB[loadA]) {
+                        rowB[loadA] = movedB;
+                    }
+                }
+            }
 ```
 
-`bestSame` is the cheapest arrival with both elevators stopping here.
-Every split of the riders is then free, so one value serves all of them.
-The two pair loops handle the case where only A stops or only B stops.
+`bestBoth` is the cheapest arrival with both elevators stopping here. Every split of the pool then shares that one value.
 
-**New pair states.** Each earlier stop pair keeps A's load as its array index.
+**One earlier stop.** Only A stops on the current floor while B keeps its old stop and its full load.
 
-```nim
-    var newAStopped = newSeq[seq[int64]](floorIndex + 1)
-    for otherStop in 0 .. floorIndex - 2:
-      let oldArr = aStoppedStates[floorIndex - 1][otherStop]
-      var newArr = newSeq[int64](currentPeople + 1)
-      for passengersA in 0 .. currentPeople:
-        newArr[passengersA] = infiniteCost
-      for passengersA in 0 .. previousPeople:
-        let candidate = oldArr[passengersA] + int64(aStepBase xor passengersA)
-        if candidate < newArr[passengersA + waitingHere]:
-          newArr[passengersA + waitingHere] = candidate
-      newAStopped[otherStop] = newArr
-
-    var mergedA = newSeq[int64](currentPeople + 1)
-    for passengersA in 0 .. currentPeople:
-      mergedA[passengersA] = infiniteCost
-    for passengersA in 0 .. previousPeople:
-      let candidate = costBothStopped[floorIndex - 1] + int64(aStepBase xor passengersA)
-      if candidate < mergedA[passengersA + waitingHere]:
-        mergedA[passengersA + waitingHere] = candidate
-    for otherStop in 0 .. floorIndex - 2:
-      let oldArr = bStoppedStates[floorIndex - 1][otherStop]
-      let aLegBase = elevatorAValues[otherStop] xor elevatorAValues[floorIndex]
-      for passengersA in 0 .. previousPeople:
-        let candidate = oldArr[passengersA] + int64(aLegBase xor passengersA)
-        if candidate < mergedA[passengersA + waitingHere]:
-          mergedA[passengersA + waitingHere] = candidate
-    newAStopped[floorIndex - 1] = mergedA
+```cpp
+            for (int otherStop = 0; otherStop < floor - 1; ++otherStop) {
+                long long *table = currentA.data() + size_t(otherStop) * loadStride;
+                long long *rowA = nextA.data() + size_t(otherStop) * loadStride;
+                long long *rowB = nextB.data() + size_t(floor - 1) * loadStride;
+                int legB = int(elevatorB[otherStop] ^ elevatorB[floor]);
+                for (long long loadA = 0; loadA <= before; ++loadA) {
+                    long long cost = table[loadA];
+                    if (cost >= infiniteCost) {
+                        continue;
+                    }
+                    long long loadB = before - loadA;
+                    long long movedA = cost + (stepA ^ loadA);
+                    long long both = movedA + (legB ^ loadB);
+                    if (both < bestBoth) {
+                        bestBoth = both;
+                    }
+                    if (movedA < rowA[loadA + here]) {
+                        rowA[loadA + here] = movedA;
+                    }
+                    long long movedB = cost + (legB ^ loadB);
+                    if (movedB < rowB[loadA]) {
+                        rowB[loadA] = movedB;
+                    }
+                }
+            }
 ```
 
-`newAStopped` means A stopped on this floor and B last stopped at b.
-Only A stops here, so the waiting people join A and B keeps its count.
-The merged array also accepts states where both stopped on the previous floor.
+The mirror loop with `currentB` covers the case where B stops and A keeps its old stop.
 
-**Closing costs.** The final answer pays the last leg to floor n for every running elevator.
+**Parking.** After both stop, one elevator may retire while the other carries everyone.
 
-```nim
-  let topFloor = floorCount - 1
-  let totalPeople = peoplePrefix[floorCount]
-  let finalAStep = elevatorAValues[topFloor] xor elevatorAValues[floorCount]
-  let finalBStep = elevatorBValues[topFloor] xor elevatorBValues[floorCount]
-  var bestCost = costOnlyA[topFloor] + int64(finalAStep xor totalPeople)
-  let singleBTotal = costOnlyB[topFloor] + int64(finalBStep xor totalPeople)
-  if singleBTotal < bestCost:
-    bestCost = singleBTotal
-  for passengersA in 0 .. totalPeople:
-    let candidate = costBothStopped[topFloor] +
-      int64(finalAStep xor passengersA) +
-      int64(finalBStep xor (totalPeople - passengersA))
-    if candidate < bestCost:
-      bestCost = candidate
-  for otherStop in 0 .. topFloor - 1:
-    let oldArr = aStoppedStates[topFloor][otherStop]
-    let bLegBase = elevatorBValues[otherStop] xor elevatorBValues[floorCount]
-    for passengersA in 0 .. totalPeople:
-      let candidate = oldArr[passengersA] +
-        int64(finalAStep xor passengersA) +
-        int64(bLegBase xor (totalPeople - passengersA))
-      if candidate < bestCost:
-        bestCost = candidate
-  for otherStop in 0 .. topFloor - 1:
-    let oldArr = bStoppedStates[topFloor][otherStop]
-    let aLegBase = elevatorAValues[otherStop] xor elevatorAValues[floorCount]
-    for passengersA in 0 .. totalPeople:
-      let candidate = oldArr[passengersA] +
-        int64(aLegBase xor passengersA) +
-        int64(finalBStep xor (totalPeople - passengersA))
-      if candidate < bestCost:
-        bestCost = candidate
-  appendOutput($bestCost)
-  outputBuffer.add '\n'
+```cpp
+            long long bestOnlyA = infiniteCost;
+            long long bestOnlyB = infiniteCost;
+            if (onlyA[floor - 1] < infiniteCost) {
+                bestOnlyA = onlyA[floor - 1] + ((elevatorA[floor - 1] ^ elevatorA[floor]) ^ before);
+            }
+            if (onlyB[floor - 1] < infiniteCost) {
+                bestOnlyB = onlyB[floor - 1] + ((elevatorB[floor - 1] ^ elevatorB[floor]) ^ before);
+            }
+            if (bestBoth < bestOnlyA) {
+                bestOnlyA = bestBoth;
+            }
+            if (bestBoth < bestOnlyB) {
+                bestOnlyB = bestBoth;
+            }
+            onlyA[floor] = bestOnlyA;
+            onlyB[floor] = bestOnlyB;
 ```
 
-The last leg charges each elevator from its own last stop.
-A stopped elevator pays nothing more.
-Costs fit easily in 64 bits.
+A parked elevator pays no later run. That is the fix that a plan forcing both elevators to floor n misses.
+
+**Closing cost.** Every still-running elevator pays its last run from its own last stop.
+
+```cpp
+        int topFloor = floorCount - 1;
+        int finalStepA = int(elevatorA[topFloor] ^ elevatorA[floorCount]);
+        int finalStepB = int(elevatorB[topFloor] ^ elevatorB[floorCount]);
+        long long answer = infiniteCost;
+        if (onlyA[topFloor] < infiniteCost) {
+            long long candidate = onlyA[topFloor] +
+                ((elevatorA[topFloor] ^ elevatorA[floorCount]) ^ totalPeople);
+            if (candidate < answer) {
+                answer = candidate;
+            }
+        }
+        if (onlyB[topFloor] < infiniteCost) {
+            long long candidate = onlyB[topFloor] +
+                ((elevatorB[topFloor] ^ elevatorB[floorCount]) ^ totalPeople);
+            if (candidate < answer) {
+                answer = candidate;
+            }
+        }
+```
+
+The parked branch adds nothing. The two-elevator branches below it charge each elevator from its own last stop. Costs fit easily in 64 bits.
 
 ## Complexity
 
-The floor sweep dominates. For each floor it visits every stop pair and every rider count.
+The floor sweep dominates. For each floor it visits every reachable stop pair and every rider count for that pair.
 
 | phase | time | space |
 |---|---|---|
-| input read | one pass over the tokens | one input string |
-| floor sweep | O(n² P) | O(n² P) for the state arrays |
-| answer | O(n P) | none |
-| output | one write per block | one output string |
+| input read | one pass over the bytes | one input buffer |
+| floor sweep | O(n² · P) | O(n · P) for the state rows |
+| closing cost | O(n · P) | none |
+| output | one write per block | one 128 KiB block |
 
-Here P is the total number of people in the case.
+Here P is the number of guests in the case.
 
 | measure | Big O |
 |---|---|
-| time per case | O(n² P) |
-| space per case | O(n² P) |
-| total | O(T · n² P) |
+| time per case | O(n² · P) |
+| space per case | O(n · P) |
+| total | O(T · n² · P) |
 
-With n at most 30 and P at most 1000, the sweep touches under two million states per case.
+With n at most 30 and P at most 1000, the sweep touches about nine hundred thousand states per case.
 
-A plan that lists every possible route for both elevators is exponential, 2ⁿ choices per elevator, so the floor sweep is the practical method.
+The naive route enumeration tries about 4ⁿ elevator pairs, which is far past the judge limit for n = 30. The table sweep stays inside the limit and handles the parking choice exactly.
