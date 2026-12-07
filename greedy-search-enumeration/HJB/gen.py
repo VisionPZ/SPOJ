@@ -14,6 +14,8 @@ from spoj_hardcases import Suite
 MOD = 1000000007
 MAX_COUNT = 500000
 MAX_VALUE = 1000000000
+MAX_INPUT_BYTES = 5500000
+MAX_OUTPUT_BYTES = 11
 
 
 def direct_goodness(values):
@@ -145,7 +147,7 @@ def valley_total(count, valley):
     return total % MOD
 
 
-for check_count in (3, 4, 5, 6, 7):
+for check_count in (3, 4, 5, 6, 7, 8, 9, 10, 11, 12):
     for check_valley in range(1, check_count + 1):
         assert valley_total(check_count, check_valley) == direct_goodness(
             valley_values(check_count, check_valley)), (check_count, check_valley)
@@ -157,7 +159,9 @@ def permutation_values(count, rng, step):
     return [value * step for value in order]
 
 
-suite = Suite("HJB", oracle, ROOT)
+suite = Suite("HJB", oracle, ROOT, level=2,
+              max_input_bytes=MAX_INPUT_BYTES,
+              max_output_bytes=MAX_OUTPUT_BYTES)
 
 suite.sample("5\n5 3 0 9 8 \n")
 
@@ -194,9 +198,9 @@ suite.add_many("04_structured", [
 max_decreasing = descending(MAX_COUNT, 2000)
 suite.add("05_adversarial", "decreasing_max", input_text(max_decreasing),
           expected="0\n")
-max_valley = valley_values(MAX_COUNT, MAX_COUNT // 2)
-suite.add("05_adversarial", "valley_max", input_text(max_valley),
-          expected=f"{valley_total(MAX_COUNT, MAX_COUNT // 2)}\n")
+mid_valley = valley_values(200000, 60000)
+suite.add("05_adversarial", "valley_mid", input_text(mid_valley),
+          expected=f"{valley_total(200000, 60000)}\n")
 suite.add_many("05_adversarial", [
     input_text(permutation_values(550, random.Random(51), 1800)),
     input_text(sawtooth(550, 5)),
@@ -211,7 +215,7 @@ def random_block(rng, size):
     return input_text([rng.randint(0, top) for _ in range(count)])
 
 
-suite.random_cases(random_block, seeds=16, per_seed=60)
+suite.random_cases(random_block, seeds=32, per_seed=200)
 extra_rng = random.Random(9001)
 for extra in range(24):
     count = extra_rng.randint(2, 260)
@@ -237,19 +241,20 @@ def exhaustive_blocks():
 
 suite.exhaustive_cases(exhaustive_blocks)
 
-max_ascending = ascending(MAX_COUNT, 2000)
-suite.add("08_max_input", "ascending", input_text(max_ascending),
-          expected=f"{all_pairs_total(MAX_COUNT)}\n")
 max_equal = [MAX_VALUE] * MAX_COUNT
-suite.add("09_max_output", "equal", input_text(max_equal),
+suite.add("08_max_input", "maximum_values", input_text(max_equal),
           expected=f"{all_pairs_total(MAX_COUNT)}\n")
+
+output_equal = [MAX_VALUE] * 200000
+suite.add("09_max_output", "wide_answer", input_text(output_equal),
+          expected=f"{all_pairs_total(200000)}\n")
 
 suite.add_many("10_format", [
     "5\n5 3 0 9 8  \n",
     "5\n5   3 0    9 8\n",
-    "5\n5 3 0 9 8",
     "5\r\n5 3 0 9 8\r\n",
     "5\n5 3 0 9 8\n\n",
+    "4\n1 2 3 4",
 ])
 
 suite.add_many("11_state", [
@@ -265,6 +270,44 @@ suite.add_many("12_numeric", [
     input_text([0] * 400),
     input_text(alternating(400, 0, MAX_VALUE)),
     input_text(descending(400, 2500)),
+])
+
+long_valley = valley_values(MAX_COUNT, 123457)
+suite.add("13_long_run", "periodic_valley", input_text(long_valley),
+          expected=f"{valley_total(MAX_COUNT, 123457)}\n")
+
+suite.add("14_extreme", "zero_max_length", input_text([0] * MAX_COUNT),
+          expected=f"{all_pairs_total(MAX_COUNT)}\n")
+
+suite.add_many("15_envelope", [
+    "3\n007 0 0008\n",
+    "4\n1\t2\t3\t4\n",
+    "2\n0 1",
+    "5\n5 3 0 9 8   \n",
+    "5\n\n5 3 0 9 8\n\n",
+])
+
+suite.add("16_recursion", "deep_descent", input_text(descending(400000, 1)),
+          expected="0\n")
+
+suite.add("17_memory", "full_ascending", input_text(ascending(MAX_COUNT, 1)),
+          expected=f"{all_pairs_total(MAX_COUNT)}\n")
+
+suite.skip("18_precision",
+           "The statement counts whole segment pairs modulo 1000000007, so "
+           "no fractional or floating-point rounding can occur.")
+
+collision_rng = random.Random(4242)
+suite.add("19_collision", "clustered_values",
+          input_text([collision_rng.choice([0, 1, 2, 3, 5, 8]) for _ in range(1500)]))
+suite.add("19_collision", "bucket_edges",
+          input_text([value % 5 for value in range(1300)]))
+
+suite.add_many("20_heuristic_trap", [
+    input_text([5, 1, 4, 0, 3, 2]),
+    input_text([1, 100, 2, 3, 0, 50]),
+    input_text([2, 2, 1, 1, 3, 3]),
+    input_text([9, 0, 8, 1, 7, 2, 6, 3]),
 ])
 
 report = suite.write()
