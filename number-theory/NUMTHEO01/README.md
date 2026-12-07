@@ -57,7 +57,7 @@ The naive way computes the full factorial first, which overflows every machine w
 | `factorialIndex` | factorial upper bound `n` |
 | `modulusValue` | divisor `x` |
 | `productValue` | running value of `k! mod x` |
-| `queryCount` | `t`, the number of pairs |
+| `inputData` | the whole input read as one byte string |
 | `flushBlockBytes` | 128 KiB output buffer flush threshold |
 
 Worked trace for sample query `10 231`: `6! = 720 -> 27`, `*7 -> 189`, `*8 -> 126`, `*9 -> 210`, `*10 -> 21`.
