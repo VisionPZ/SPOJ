@@ -40,26 +40,27 @@ Sample output:
 
 ## Idea
 
-Sweep from the right like checking a wall from its far end, and remember the tallest y seen so far. A soldier matters only when its group beats that remembered height, like spotting the last peak on a skyline. Group soldiers with equal x, keep the highest y in each group, and compare that height with the best height to the right. A two-pass radix sort by x covers input that arrives out of order. A pairwise scan would test N squared pairs; the sweep tests each group once.
+Walk the soldiers from the right end, like reading a skyline from its last peak. Soldiers with equal x form one group, and only the tallest soldier in a group can survive, because the shorter ones in the same column are covered by the taller one. A group joins the frontline when its tallest y beats every y already seen at larger x. The best height to the right lives in one variable, so the sweep needs no second array.
+
+The program reads the whole stream in blocks, scans integers in place, and checks that x is ascending. If a later x is smaller than the one before it, a `std::sort` by x restores the order before the sweep. The scanner also accepts a leading minus sign, so negative coordinates parse without a special path.
 
 ## Why It Works
 
-1. A soldier is hidden exactly when some soldier to its right has a y at least as large.
-2. Equal-x soldiers hide each other except the one with the largest y.
-3. That largest y is frontline only if it exceeds the best y from larger x values.
-4. Sweeping right to left keeps that best y available in one variable.
-5. A two-pass radix sort by x makes the sweep valid even when the order is broken.
+1. A soldier is hidden exactly when another soldier with x at least as large has y at least as large.
+2. Inside one x group those soldiers cover each other, so only the largest y in the group can be frontline.
+3. That largest y is frontline exactly when it is larger than the best y from every group to its right.
+4. A right-to-left sweep visits groups in order of decreasing x, so `bestRightHeight` holds the best y of every group already passed.
+5. A sort by x applies rule 4 to input whose x order is broken.
 
 | term | meaning |
 |---|---|
-| `groupX` | x coordinate of the group being processed |
-| `groupHeight` | largest y inside that group |
-| `bestRightHeight` | largest y among all groups already scanned |
+| `groupX` | x coordinate shared by the current group |
+| `groupHeight` | largest y inside the current group |
+| `bestRightHeight` | largest y among groups already scanned |
 | `frontlineCount` | number of groups that beat the remembered height |
+| `orderedByX` | false when a later x is smaller than an earlier x |
 
-The four rows describe the state carried by the sweep.
-
-A worked example on the sample:
+Worked example on the sample:
 
 ```
 x=5 group height 1, bestRightHeight -1 -> frontline
@@ -70,135 +71,174 @@ x=0 group height 1, bestRightHeight 5 -> hidden
 total frontline = 3
 ```
 
-The trace matches the three points listed in the sample explanation.
+The trace matches the three soldiers named in the sample.
 
 ## Code
 
-**Bulk input and the digit scanner.** One buffer takes the whole stream; the scanner reads integers in place.
+**Bulk input and the integer scanner.** One growing buffer takes the whole stream, and `nextInteger` reads values in place.
 
-```nim
-const radixBits = 16
-const radixSize = 1 shl radixBits
-const radixMask = radixSize - 1
+```cpp
+static char *inputData = nullptr;
+static size_t inputLength = 0;
+static size_t inputCursor = 0;
 
-type Soldier = object
-  coordX: int
-  coordY: int
+static void loadInput() {
+    size_t capacity = 1u << 21;
+    inputData = static_cast<char *>(std::malloc(capacity));
+    if (inputData == nullptr) {
+        std::exit(1);
+    }
+    for (;;) {
+        if (inputLength == capacity) {
+            capacity *= 2;
+            char *grown = static_cast<char *>(std::realloc(inputData, capacity));
+            if (grown == nullptr) {
+                std::exit(1);
+            }
+            inputData = grown;
+        }
+        size_t got = std::fread(inputData + inputLength, 1, capacity - inputLength, stdin);
+        if (got == 0) {
+            break;
+        }
+        inputLength += got;
+    }
+}
 
-var inputData = newString(1 shl 20)
-var usedBytes = 0
-while true:
-  if usedBytes == inputData.len:
-    inputData.setLen(inputData.len * 2)
-  let gotBytes = stdin.readBuffer(addr inputData[usedBytes], inputData.len - usedBytes)
-  if gotBytes <= 0:
-    break
-  usedBytes += gotBytes
-inputData.setLen(usedBytes)
-
-var scanPos = 0
-
-proc nextInt(data: string, pos: var int): int =
-  while pos < data.len and (data[pos] < '0' or data[pos] > '9'):
-    pos += 1
-  var value = 0
-  while pos < data.len and data[pos] >= '0' and data[pos] <= '9':
-    value = value * 10 + int(data[pos]) - 48
-    pos += 1
-  return value
+static int nextInteger() {
+    while (inputCursor < inputLength &&
+           (inputData[inputCursor] < '0' || inputData[inputCursor] > '9') &&
+           inputData[inputCursor] != '-') {
+        ++inputCursor;
+    }
+    bool negative = false;
+    if (inputCursor < inputLength && inputData[inputCursor] == '-') {
+        negative = true;
+        ++inputCursor;
+    }
+    long long value = 0;
+    while (inputCursor < inputLength &&
+           inputData[inputCursor] >= '0' && inputData[inputCursor] <= '9') {
+        value = value * 10 + (inputData[inputCursor] - '0');
+        ++inputCursor;
+    }
+    return negative ? static_cast<int>(-value) : static_cast<int>(value);
+}
 ```
 
-The loop doubles the buffer when it fills, so the bytes are read in blocks, not per line.
-The scanner skips every non-digit byte, so blank lines and extra spaces cost nothing.
-Coordinates are never negative, so no sign branch is needed.
+The loop doubles the buffer when it fills, so bytes arrive in blocks, not per line. The scanner skips every byte that is not a digit or a minus sign, so blank lines, tabs and carriage returns cost nothing. A minus sign sets `negative`, so negative coordinates parse. The value is built in `long long` and narrowed to `int` at the end.
 
-**Two-pass radix sort by x.** The counting pass is stable, so two 16-bit passes sort 30-bit keys.
+**Buffered output.** The single answer goes through a 128 KiB byte buffer.
 
-```nim
-proc radixSortByX(values: var seq[Soldier], scratch: var seq[Soldier]) =
-  var bucketStart = newSeq[int](radixSize)
-  for shift in [0, radixBits]:
-    for bucket in 0 .. radixSize - 1:
-      bucketStart[bucket] = 0
-    for soldier in values:
-      bucketStart[(soldier.coordX shr shift) and radixMask] += 1
-    var nextIndex = 0
-    for bucket in 0 .. radixSize - 1:
-      let bucketCount = bucketStart[bucket]
-      bucketStart[bucket] = nextIndex
-      nextIndex += bucketCount
-    for soldier in values:
-      let bucket = (soldier.coordX shr shift) and radixMask
-      scratch[bucketStart[bucket]] = soldier
-      bucketStart[bucket] += 1
-    swap(values, scratch)
+```cpp
+static char outputData[1u << 17];
+static size_t outputLength = 0;
+
+static void flushOutput() {
+    if (outputLength > 0) {
+        std::fwrite(outputData, 1, outputLength, stdout);
+        outputLength = 0;
+    }
+}
+
+static void writeInteger(long long value) {
+    if (outputLength + 32 > sizeof(outputData)) {
+        flushOutput();
+    }
+    char digits[24];
+    int digitCount = 0;
+    bool negative = value < 0;
+    unsigned long long magnitude = negative
+        ? static_cast<unsigned long long>(-value)
+        : static_cast<unsigned long long>(value);
+    if (magnitude == 0) {
+        digits[digitCount++] = '0';
+    }
+    while (magnitude > 0) {
+        digits[digitCount++] = static_cast<char>('0' + magnitude % 10);
+        magnitude /= 10;
+    }
+    if (negative) {
+        digits[digitCount++] = '-';
+    }
+    while (digitCount > 0) {
+        outputData[outputLength++] = digits[--digitCount];
+    }
+    outputData[outputLength++] = '\n';
+}
 ```
 
-The first pass orders by the low 16 bits of x, the second by the high bits.
-Each pass costs one count and one placement, so the sort is linear, not N log N.
-The sort runs only when the order check finds a drop in x, so ordered input skips it.
+`writeInteger` builds the digits from the back, writes the sign when needed, and appends one newline. `flushOutput` calls `fwrite` once, so no heap allocation happens per number.
 
-**Right-to-left scan.** Each equal-x group contributes at most one frontline soldier.
+**Order check and right-to-left sweep.** `main` reads the pairs, repairs the order when needed, and counts the groups that beat the remembered height.
 
-```nim
-let soldierCount = nextInt(inputData, scanPos)
-var soldiers = newSeq[Soldier](soldierCount)
-for soldierIndex in 0 .. soldierCount - 1:
-  soldiers[soldierIndex].coordX = nextInt(inputData, scanPos)
-  soldiers[soldierIndex].coordY = nextInt(inputData, scanPos)
-
-var needsSorting = false
-for soldierIndex in 1 .. soldierCount - 1:
-  if soldiers[soldierIndex].coordX < soldiers[soldierIndex - 1].coordX:
-    needsSorting = true
-    break
-if needsSorting:
-  var scratch = newSeq[Soldier](soldierCount)
-  radixSortByX(soldiers, scratch)
-
-var frontlineCount = 0
-var bestRightHeight = -1
-var scanIndex = soldierCount - 1
-while scanIndex >= 0:
-  let groupX = soldiers[scanIndex].coordX
-  var groupHeight = -1
-  while scanIndex >= 0 and soldiers[scanIndex].coordX == groupX:
-    if soldiers[scanIndex].coordY > groupHeight:
-      groupHeight = soldiers[scanIndex].coordY
-    scanIndex -= 1
-  if groupHeight > bestRightHeight:
-    frontlineCount += 1
-    bestRightHeight = groupHeight
-
-var outputBuffer = ""
-outputBuffer.add $frontlineCount
-outputBuffer.add '\n'
-stdout.write outputBuffer
+```cpp
+int main() {
+    loadInput();
+    int soldierCount = nextInteger();
+    if (soldierCount <= 0) {
+        writeInteger(0);
+        flushOutput();
+        return 0;
+    }
+    Soldier *soldiers = static_cast<Soldier *>(
+        std::malloc(sizeof(Soldier) * static_cast<size_t>(soldierCount)));
+    if (soldiers == nullptr) {
+        std::exit(1);
+    }
+    bool orderedByX = true;
+    for (int index = 0; index < soldierCount; ++index) {
+        soldiers[index].coordX = nextInteger();
+        soldiers[index].coordY = nextInteger();
+        if (index > 0 && soldiers[index].coordX < soldiers[index - 1].coordX) {
+            orderedByX = false;
+        }
+    }
+    if (!orderedByX) {
+        std::sort(soldiers, soldiers + soldierCount,
+                  [](const Soldier &left, const Soldier &right) {
+                      return left.coordX < right.coordX;
+                  });
+    }
+    long long frontlineCount = 0;
+    int bestRightHeight = INT_MIN;
+    int scanIndex = soldierCount - 1;
+    while (scanIndex >= 0) {
+        int groupX = soldiers[scanIndex].coordX;
+        int groupHeight = INT_MIN;
+        while (scanIndex >= 0 && soldiers[scanIndex].coordX == groupX) {
+            if (soldiers[scanIndex].coordY > groupHeight) {
+                groupHeight = soldiers[scanIndex].coordY;
+            }
+            --scanIndex;
+        }
+        if (groupHeight > bestRightHeight) {
+            ++frontlineCount;
+            bestRightHeight = groupHeight;
+        }
+    }
+    writeInteger(frontlineCount);
+    flushOutput();
+    std::free(soldiers);
+    return 0;
+}
 ```
 
-The order check stops at the first drop in x, so sorted input costs one pass.
-The inner loop consumes a whole equal-x group at once.
-The height comparison uses strict inequality, so a tie with a larger x hides the left soldier.
-One number is written after the sweep ends.
+The read loop records both coordinates and clears `orderedByX` at the first drop in x. The optional `std::sort` puts equal x values next to each other, and the inner loop consumes a whole group at once. The height comparison is strict, so a tie with a larger x hides the left group.
 
 ## Complexity
 
-The scan visits each soldier once, and the radix sort touches each soldier twice per pass.
-
 | phase | time | space |
 |---|---|---|
-| input read | one pass over the input bytes | one input string |
+| input read | one pass over the input bytes | one input buffer |
 | order check | one pass over x values | constant |
-| fallback sort | two counting passes over the soldiers | one copy of the soldier array |
-| sweep | one pass from right to left | one soldier array |
-| output | one line | one small string |
-
-Ordered input skips the sort and stays linear; unordered input pays two linear passes.
+| fallback sort | O(N log N) when x is unordered | the soldier array |
+| sweep | one pass from right to left | the soldier array |
+| output | one line | 128 KiB buffer |
 
 | measure | Big O |
 |---|---|
-| time | O(N) |
+| time | O(N) for ordered input, O(N log N) after a fallback sort |
 | space | O(N) for the coordinate pairs |
 
-Checking every pair would cost O(N squared), which is too large for a million soldiers.
-The sweep keeps only the best height to the right of each group.
+Checking every pair would cost O(N squared), which is too large for a million soldiers. The sweep keeps only the best height to the right of each group.

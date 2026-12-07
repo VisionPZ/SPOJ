@@ -12,34 +12,53 @@ for candidate in (REPO_ROOT / "skills" / "spoj" / "tools", REPO_ROOT / "bin"):
         break
 from spoj_hardcases import Suite
 
-INDEX_BOUND = 8388700
-BLOCK = 1024
-SAMPLE = """3
-5 7
-10 231
-1 1
-"""
-SAMPLE_OUT = """1
-21
-0
-"""
+LARGEST_INDEX = 8388699
+LARGEST_MODULUS = 10 ** 15 - 1
+LARGEST_PRIME = 999999999999989
+SECOND_PRIME = 999999999999937
+THIRD_PRIME = 999999999999979
+BLOCK_SIZE = 32
+MAX_INPUT_BYTES = 3 + 15 * (7 + 1 + 15 + 1)
+MAX_OUTPUT_BYTES = 15 * (15 + 1)
+
+SAMPLE_INPUT = "3\n5 7\n10 231\n1 1\n"
+SAMPLE_OUTPUT = "1\n21\n0\n"
+
+SMOOTH_MODULI = [
+    562949953421312,
+    617673396283947,
+    476837158203125,
+    232630513987207,
+    379749833583241,
+    302875106592253,
+    582622237229761,
+    116490258898219,
+    952809757913927,
+    109418989131512,
+    292118499509981,
+    787662783788549,
+    617673396283947,
+    562949953421312,
+    232630513987207,
+]
 
 
-def factorial_mod(factorial_index, modulus_value):
+def factorial_remainder(factorial_index, modulus_value):
     if modulus_value <= 1:
         return 0
+    if factorial_index == 0:
+        return 1 % modulus_value
     if factorial_index >= modulus_value:
         return 0
-    if factorial_index <= 4000:
-        return math.factorial(factorial_index) % modulus_value
     product_value = 1
-    low = 2
-    while low <= factorial_index:
-        high = min(low + BLOCK - 1, factorial_index)
-        product_value = (product_value * (math.prod(range(low, high + 1)) % modulus_value)) % modulus_value
+    low_factor = 2
+    while low_factor <= factorial_index:
+        high_factor = min(low_factor + BLOCK_SIZE - 1, factorial_index)
+        block_product = math.prod(range(low_factor, high_factor + 1))
+        product_value = product_value * (block_product % modulus_value) % modulus_value
         if product_value == 0:
             return 0
-        low = high + 1
+        low_factor = high_factor + 1
     return product_value
 
 
@@ -54,68 +73,95 @@ def oracle(text):
         factorial_index = tokens[cursor]
         modulus_value = tokens[cursor + 1]
         cursor += 2
-        answers.append(str(factorial_mod(factorial_index, modulus_value)))
+        answers.append(str(factorial_remainder(factorial_index, modulus_value)))
     return "\n".join(answers) + "\n"
 
 
 def make_input(pairs):
-    return str(len(pairs)) + "\n" + "".join(f"{index} {modulus}\n" for index, modulus in pairs)
+    return str(len(pairs)) + "\n" + "".join(
+        f"{factorial_index} {modulus_value}\n"
+        for factorial_index, modulus_value in pairs
+    )
 
 
-def covered_modulus(rng, exponent_limit=4):
-    bases = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47]
+def smooth_modulus(rng):
+    bases = (2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31)
     value = 1
-    while value * bases[0] < 10 ** 15:
-        base = rng.choice(bases)
-        exponent = rng.randint(1, exponent_limit)
-        candidate = value * base ** exponent
+    while True:
+        candidate = value * rng.choice(bases) ** rng.randint(1, 3)
         if candidate >= 10 ** 15:
             break
         value = candidate
-        if rng.random() < 0.35:
+        if rng.random() < 0.4:
             break
-    return value
+    return max(2, value)
 
 
 def make_random_block(rng, count):
     pairs = []
-    for _ in range(count):
+    for _ in range(max(1, min(count, 6))):
         style = rng.random()
-        if style < 0.35:
-            index = rng.randint(0, 4000)
-            modulus = rng.randint(2, 10 ** 15 - 1)
-        elif style < 0.6:
-            index = rng.randint(0, 200000)
-            modulus = rng.randint(2, 10 ** 9)
-        elif style < 0.8:
-            index = rng.randint(200000, INDEX_BOUND - 1)
-            modulus = covered_modulus(rng)
+        if style < 0.30:
+            pairs.append((rng.randint(0, 3000), rng.randint(2, LARGEST_MODULUS)))
+        elif style < 0.55:
+            pairs.append((rng.randint(0, 8000), rng.randint(2, 10 ** 9)))
+        elif style < 0.75:
+            pairs.append((rng.randint(400000, LARGEST_INDEX), rng.choice(SMOOTH_MODULI)))
+        elif style < 0.90:
+            index = rng.randint(0, LARGEST_INDEX)
+            pairs.append((index, rng.randint(2, max(2, index + 1))))
         else:
-            index = rng.randint(0, INDEX_BOUND - 1)
-            modulus = rng.randint(2, index + 1)
-        pairs.append((index, modulus))
+            pairs.append((rng.randint(0, 900000), smooth_modulus(rng)))
     return make_input(pairs)
 
 
 def exhaustive_blocks():
-    pairs = [(index, modulus) for index in range(0, 7) for modulus in range(1, 9)]
-    group_size = 14
+    pairs = [
+        (factorial_index, modulus_value)
+        for factorial_index in range(10)
+        for modulus_value in range(1, 13)
+    ]
+    group_size = 15
     for start in range(0, len(pairs), group_size):
-        group = pairs[start:start + group_size]
-        yield f"g{start // group_size:02d}", make_input(group)
+        yield f"group{start // group_size:02d}", make_input(pairs[start:start + group_size])
 
 
-assert oracle(SAMPLE) == SAMPLE_OUT
-assert factorial_mod(5, 7) == 1
-assert factorial_mod(10, 231) == 21
-assert factorial_mod(1, 1) == 0
-assert factorial_mod(20, 999999999999999) == 902008176642432
-for probe_index in range(0, 60):
-    for probe_modulus in range(1, 40):
-        assert factorial_mod(probe_index, probe_modulus) == math.factorial(probe_index) % probe_modulus
+assert oracle(SAMPLE_INPUT) == SAMPLE_OUTPUT
+assert factorial_remainder(5, 7) == 1
+assert factorial_remainder(10, 231) == 21
+assert factorial_remainder(1, 1) == 0
+assert factorial_remainder(0, 1) == 0
+assert factorial_remainder(0, 7) == 1
+assert factorial_remainder(2, 4) == 2
+assert factorial_remainder(3, 6) == 0
+assert factorial_remainder(3, 12) == 6
+assert factorial_remainder(20, LARGEST_PRIME) == 902008176666752
+assert factorial_remainder(17, LARGEST_PRIME) == 355687428096000
+assert factorial_remainder(LARGEST_INDEX, 2) == 0
+assert factorial_remainder(LARGEST_INDEX, SMOOTH_MODULI[0]) == 0
+assert factorial_remainder(8388699, 8388699) == 0
+for probe_index in range(0, 80):
+    for probe_modulus in range(1, 60):
+        assert factorial_remainder(probe_index, probe_modulus) == (
+            math.factorial(probe_index) % probe_modulus
+        )
+for probe_seed in range(300):
+    probe_rng = random.Random(probe_seed)
+    probe_index = probe_rng.randint(0, 900)
+    probe_modulus = probe_rng.randint(1, 6000)
+    assert factorial_remainder(probe_index, probe_modulus) == (
+        math.factorial(probe_index) % probe_modulus
+    )
 
-suite = Suite("NUMTHEO01", oracle, ROOT)
-suite.sample(SAMPLE)
+suite = Suite(
+    "NUMTHEO01",
+    oracle,
+    ROOT,
+    level=2,
+    max_input_bytes=MAX_INPUT_BYTES,
+    max_output_bytes=MAX_OUTPUT_BYTES,
+)
+suite.sample(SAMPLE_INPUT)
 suite.add_many("02_tiny", [
     "1\n0 5\n",
     "1\n0 1\n",
@@ -124,55 +170,116 @@ suite.add_many("02_tiny", [
     "1\n2 4\n",
     "1\n3 9\n",
     "2\n0 7\n1 7\n",
-    "2\n0 2\n0 3\n",
     "3\n0 1\n1 1\n2 1\n",
-    "3\n4 5\n5 6\n6 7\n",
+    "4\n4 5\n5 6\n6 7\n7 8\n",
 ])
 suite.add_many("03_boundary", [
-    "1\n8388699 999999999999989\n",
-    "1\n8388699 999999999999999\n",
-    "1\n8388699 8388699\n",
     "1\n8388699 1\n",
+    "1\n8388699 8388699\n",
+    "1\n8388699 8388700\n",
+    "1\n8388698 8388700\n",
     "1\n0 999999999999999\n",
-    "1\n8388698 999999999999989\n",
-    "2\n8388699 2\n8388699 999999999999999\n",
+    "1\n1 999999999999999\n",
+    "2\n8388699 2\n8388699 562949953421312\n",
+    "3\n0 999999999999999\n1 999999999999989\n2 999999999999937\n",
 ])
 suite.add_many("04_structured", [
     make_input([(100, 1000)] * 15),
-    make_input([(index, index + 1) for index in range(1, 16)]),
-    make_input([(index, index + 1) for index in range(15, 0, -1)]),
+    make_input([(factorial_index, factorial_index + 1) for factorial_index in range(1, 16)]),
+    make_input([(factorial_index, factorial_index + 1) for factorial_index in range(15, 0, -1)]),
     make_input([(50, 97), (50, 98), (51, 97), (51, 98), (52, 99), (52, 100)]),
-    make_input([(1000, 999999999999989), (1000, 2), (1000, 1000003), (1000, 999999999999999)]),
-    make_input([(8388699 - step, 2 + step) for step in range(6)]),
-    make_input([(17, 999999999999999), (18, 999999999999999), (19, 999999999999999), (20, 999999999999999)]),
+    make_input([(1000, LARGEST_PRIME), (1000, 2), (1000, 1000003), (1000, LARGEST_MODULUS)]),
+    make_input([(LARGEST_INDEX - step, 2 + step) for step in range(6)]),
+    make_input([(17, LARGEST_MODULUS), (18, LARGEST_MODULUS), (19, LARGEST_MODULUS)]),
+    make_input([(factorial_index, LARGEST_PRIME) for factorial_index in range(700, 715)]),
 ])
 suite.add_many("05_adversarial", [
-    make_input([(8388699, 999999999999989), (8388699, 999999999999999), (8388699, 999999999999937), (8388699, 2), (8388699, 3)]),
-    make_input([(8388699, 999999999999998), (8388699, 999999999999990), (8388699, 7), (8388699, 11)]),
-    make_input([(1000, 994009), (1000, 994009 + 1), (1999, 994009), (8388699, 994009), (8388699, 999983)]),
-    make_input([(100000, 999999999999989), (200000, 999999999999989), (300000, 999999999999989), (400000, 999999999999989)]),
+    make_input([(999999999999999, 999999999999998), (900000, 999999999999998)]),
+    make_input([(8388699, 2), (8388699, 3), (8388699, 562949953421312), (8388699, 999983)]),
+    make_input([(1000, 994009), (1000, 994010), (1999, 994009), (19999, 994009), (8388699, 999983)]),
+    make_input([(100000, LARGEST_PRIME), (200000, SECOND_PRIME), (300000, THIRD_PRIME)]),
+    make_input([(900000, 1099511627776), (900000, 617673396283947), (900000, 2)]),
 ])
-suite.random_cases(make_random_block, seeds=16, per_seed=15)
+suite.random_cases(make_random_block, seeds=32, per_seed=2)
 suite.exhaustive_cases(exhaustive_blocks)
-suite.add("08_max_input", "maxbytes", make_input([(8388699, 999999999999999)] * 15))
-suite.add("09_max_output", "wide", make_input([(index, 999999999999989) for index in range(17, 32)]))
+suite.add(
+    "08_max_input",
+    "fifteen",
+    str(len(SMOOTH_MODULI))
+    + "\n"
+    + "".join(f"{LARGEST_INDEX} {modulus_value}\n" for modulus_value in SMOOTH_MODULI),
+)
+suite.add(
+    "09_max_output",
+    "wide",
+    make_input([(factorial_index, LARGEST_PRIME) for factorial_index in range(18, 33)]),
+)
 suite.add_many("10_format", [
     "3\r\n5 7\r\n10 231\r\n1 1\r\n",
     "3\n\n5 7\n\n10 231\n\n1 1\n\n",
     "  3  \n  5   7  \n\t10\t231\t\n 1 1 \n",
     "\n\n3\n5 7\n10 231\n1 1\n\n\n",
+    "0003\n00005 00007\n00010 00231\n00001 00001\n",
+    "2\n5 7\n10 231",
+    "2\n8388699 562949953421312\n10 231",
 ])
 suite.add_many("11_state", [
     make_input([(10, 231)] * 15),
     make_input([(5, 7), (10, 231), (1, 1)] * 5),
-    make_input([(10, 231), (231, 10), (10, 231), (231, 10)] * 3),
-    make_input([(100, 999999999999989), (100, 999999999999999), (100, 999999999999989), (100, 999999999999989)]),
+    make_input([(10, 231), (231, 10)] * 7 + [(0, 231)]),
+    make_input([(100, LARGEST_PRIME), (100, LARGEST_MODULUS), (100, LARGEST_PRIME)]),
+    make_input([(LARGEST_INDEX, 562949953421312), (LARGEST_INDEX, 2)] * 7 + [(0, 2)]),
 ])
 suite.add_many("12_numeric", [
-    make_input([(9201, 999999999999989), (9200, 999999999999989), (100000, 999999999999989), (0, 999999999999999)]),
-    make_input([(200000, 999999999999999), (300000, 999999999999999), (8388699, 999999999999999), (8388699, 999999999999989)]),
-    make_input([(1000000, 999999999999989), (1000000, 1000000007), (1000000, 2)]),
+    make_input([(9201, LARGEST_PRIME), (9200, LARGEST_PRIME), (100000, LARGEST_PRIME), (0, LARGEST_MODULUS)]),
+    make_input([(1000000, LARGEST_PRIME), (1000000, 2), (1000000, 562949953421312)]),
+    make_input([(800000, LARGEST_PRIME), (800000, 1000000007), (800000, 2)]),
+    make_input([(1048576, 4294967296), (1048575, 4294967296), (65536, 1099511627776)]),
+])
+suite.add(
+    "13_long_run",
+    "fifteen",
+    make_input([(150000 + 500 * query_index, SECOND_PRIME) for query_index in range(15)]),
+)
+suite.add(
+    "14_extreme",
+    "worst",
+    make_input([(LARGEST_INDEX, LARGEST_PRIME), (LARGEST_INDEX, 562949953421312)]),
+)
+suite.add_many("15_envelope", [
+    make_input([(LARGEST_INDEX, LARGEST_MODULUS)]),
+    make_input([(0, LARGEST_MODULUS), (1, LARGEST_MODULUS)]),
+    make_input([(1000000, LARGEST_PRIME)]),
+    make_input([(LARGEST_INDEX, 562949953421312)]),
+    make_input([(8388699, 232630513987207)]),
+])
+suite.skip(
+    "16_recursion",
+    "The statement gives a flat list of index and modulus pairs, so no nested structure exists to recurse into.",
+)
+suite.add_many("17_memory", [
+    make_input([(LARGEST_INDEX - index, SMOOTH_MODULI[index]) for index in range(15)]),
+    make_input([(LARGEST_INDEX, SMOOTH_MODULI[14 - index]) for index in range(15)]),
+    make_input([(999999, 999999999999999), (1, 999999999999999)]),
+])
+suite.skip(
+    "18_precision",
+    "Every operand is an exact integer below 10^15 and the answer is an integer remainder, so no rounding step exists.",
+)
+suite.add_many("19_collision", [
+    make_input([(12345, LARGEST_PRIME)] * 15),
+    make_input([(1000, 231)] * 15),
+    make_input([(7777, LARGEST_PRIME), (7777, 562949953421312)] * 7 + [(1, 1)]),
+])
+suite.add_many("20_heuristic_trap", [
+    make_input([(8388699, 5), (5, 8388699), (3, 8388700), (8388699, 3)]),
+    make_input([(7, 2), (2, 7), (0, 9), (9, 9), (1, 1)]),
+    make_input([(8388699, 10), (10, 8388699), (8388699, 6), (6, 8388699)]),
+    make_input([(100, 1000), (1000, 100), (231, 10), (10, 231)]),
 ])
 
 report = suite.write()
-print(f"{report['case_count']} cases across {len(set(case['class'] for case in report['cases']))} classes")
+print(
+    f"{report['case_count']} cases across "
+    f"{len(set(case['class'] for case in report['cases']))} classes"
+)

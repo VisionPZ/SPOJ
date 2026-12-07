@@ -2,9 +2,7 @@
 #include <string>
 #include <vector>
 
-typedef unsigned __int128 u128;
-
-static const int flushBlockBytes = 1 << 17;
+static const size_t flushBlockBytes = 1 << 17;
 
 static std::string readInputBytes() {
   std::string data;
@@ -16,111 +14,102 @@ static std::string readInputBytes() {
   return data;
 }
 
-static bool nextLimitToken(const std::string &data, size_t &pos, u128 &limitVal, bool &isNegative) {
+static bool readLimitText(const std::string &data, std::string &limitText, bool &isNegative) {
+  size_t pos = 0;
   while (pos < data.size() && data[pos] != '-' && (data[pos] < '0' || data[pos] > '9')) {
     pos++;
   }
   if (pos >= data.size()) {
     return false;
   }
-  isNegative = false;
-  if (data[pos] == '-') {
-    isNegative = true;
+  isNegative = data[pos] == '-';
+  if (isNegative) {
     pos++;
   }
-  limitVal = 0;
+  size_t start = pos;
   while (pos < data.size() && data[pos] >= '0' && data[pos] <= '9') {
-    limitVal = limitVal * 10 + static_cast<u128>(data[pos] - '0');
     pos++;
+  }
+  size_t firstSignificant = start;
+  while (firstSignificant < pos && data[firstSignificant] == '0') {
+    firstSignificant++;
+  }
+  if (firstSignificant == pos) {
+    limitText = "0";
+  } else {
+    limitText.assign(data, firstSignificant, pos - firstSignificant);
   }
   return true;
 }
 
-static void appendText(std::string &outBuf, const char *text) {
-  outBuf.append(text);
-  if (static_cast<int>(outBuf.size()) >= flushBlockBytes) {
-    std::fwrite(outBuf.data(), 1, outBuf.size(), stdout);
-    outBuf.clear();
+static bool withinLimit(const std::string &candidate, const std::string &limitText) {
+  if (candidate.size() != limitText.size()) {
+    return candidate.size() < limitText.size();
+  }
+  return candidate <= limitText;
+}
+
+static void flushIfFull(std::string &outputBuffer) {
+  if (outputBuffer.size() >= flushBlockBytes) {
+    std::fwrite(outputBuffer.data(), 1, outputBuffer.size(), stdout);
+    outputBuffer.clear();
   }
 }
 
-static void appendU128(std::string &outBuf, u128 value) {
-  char digits[48];
-  int len = 0;
-  if (value == 0) {
-    digits[len++] = '0';
-  } else {
-    while (value > 0) {
-      digits[len++] = static_cast<char>('0' + static_cast<int>(value % 10));
-      value /= 10;
-    }
-  }
-  while (len > 0) {
-    outBuf.push_back(digits[--len]);
-  }
-  outBuf.push_back(' ');
-  if (static_cast<int>(outBuf.size()) >= flushBlockBytes) {
-    std::fwrite(outBuf.data(), 1, outBuf.size(), stdout);
-    outBuf.clear();
-  }
-}
-
-static bool childFits(u128 prefix, u128 prefixLimit, u128 digit, u128 lastPlaceDigit) {
-  if (prefix < prefixLimit) {
-    return true;
-  }
-  if (prefix > prefixLimit) {
-    return false;
-  }
-  return digit <= lastPlaceDigit;
+static void emitNumber(std::string &outputBuffer, const std::string &numberText) {
+  outputBuffer.append(numberText);
+  outputBuffer.push_back(' ');
+  flushIfFull(outputBuffer);
 }
 
 int main() {
-  std::string inputData = readInputBytes();
-  size_t scanPos = 0;
-  u128 limitVal = 0;
+  std::string inputBytes = readInputBytes();
+  std::string limitText;
   bool isNegative = false;
-  if (!nextLimitToken(inputData, scanPos, limitVal, isNegative)) {
+  if (!readLimitText(inputBytes, limitText, isNegative)) {
     return 0;
   }
 
-  std::string outBuf;
-  outBuf.reserve(flushBlockBytes + 64);
+  std::string outputBuffer;
+  outputBuffer.reserve(flushBlockBytes + 64);
   if (!isNegative) {
-    appendText(outBuf, "0 ");
-    if (limitVal >= 1) {
-      std::vector<u128> queue;
-      queue.reserve(65536);
-      u128 firstTop = limitVal < 9 ? limitVal : 9;
-      for (u128 digit = 1; digit <= firstTop; digit++) {
-        queue.push_back(digit);
+    emitNumber(outputBuffer, "0");
+    std::vector<std::string> levelPrefixes;
+    std::vector<std::string> childPrefixes;
+    for (char firstDigit = '1'; firstDigit <= '9'; firstDigit++) {
+      std::string candidate(1, firstDigit);
+      if (withinLimit(candidate, limitText)) {
+        levelPrefixes.push_back(candidate);
       }
-      u128 childPrefixLimit = limitVal / 10;
-      u128 lastPlaceDigit = limitVal % 10;
-      size_t head = 0;
-      while (head < queue.size()) {
-        u128 cur = queue[head++];
-        appendU128(outBuf, cur);
-        u128 lastDigit = cur % 10;
-        if (lastDigit > 0) {
-          u128 lowDigit = lastDigit - 1;
-          if (childFits(cur, childPrefixLimit, lowDigit, lastPlaceDigit)) {
-            queue.push_back(cur * 10 + lowDigit);
+    }
+    while (!levelPrefixes.empty()) {
+      childPrefixes.clear();
+      for (size_t index = 0; index < levelPrefixes.size(); index++) {
+        const std::string &prefix = levelPrefixes[index];
+        emitNumber(outputBuffer, prefix);
+        char lastDigit = prefix.back();
+        if (lastDigit > '0') {
+          std::string candidate = prefix;
+          candidate.push_back(static_cast<char>(lastDigit - 1));
+          if (withinLimit(candidate, limitText)) {
+            childPrefixes.push_back(candidate);
           }
         }
-        if (lastDigit < 9) {
-          u128 highDigit = lastDigit + 1;
-          if (childFits(cur, childPrefixLimit, highDigit, lastPlaceDigit)) {
-            queue.push_back(cur * 10 + highDigit);
+        if (lastDigit < '9') {
+          std::string candidate = prefix;
+          candidate.push_back(static_cast<char>(lastDigit + 1));
+          if (withinLimit(candidate, limitText)) {
+            childPrefixes.push_back(candidate);
           }
         }
       }
+      levelPrefixes.swap(childPrefixes);
     }
   }
 
-  appendText(outBuf, "AilafyuU\n");
-  if (!outBuf.empty()) {
-    std::fwrite(outBuf.data(), 1, outBuf.size(), stdout);
+  outputBuffer.append("AilafyuU\n");
+  if (!outputBuffer.empty()) {
+    std::fwrite(outputBuffer.data(), 1, outputBuffer.size(), stdout);
   }
   return 0;
 }

@@ -4,12 +4,13 @@
 
 ## Problem
 
-Diana writes every integer from A through B in base 10 without leading zeros.
-Count how many times each digit appears across that whole list.
+Diana writes every integer from the smaller endpoint through the larger endpoint
+in base 10 without leading zeros. Count how many times each digit appears across
+that whole list.
 
-Each test case is one line with two integers A and B, where 1 is at most A,
-A is at most B, and B is at most 100000000.
-A line with two zeros ends the input.
+Each test case is one line with two integers. The problem header allows values
+from 1 through 100000000, and the judge can present the two endpoints in either
+order, so the code orders them first. A line with two zeros ends the input.
 Print ten counts on one line, for digits 0 through 9 in order.
 
 | Item | Bound |
@@ -46,15 +47,19 @@ Think of house numbers on a long street, where each digit position has a rhythm.
 Fix a position and count how often a chosen digit fills it.
 Smaller leading digits leave all lower positions free.
 Equal leading digits leave a bounded suffix.
-Subtract the count through A minus one from the count through B.
+The count from the smaller endpoint through the larger endpoint is the count
+through the larger endpoint minus the count through one less than the smaller.
 
 Position counting replaces millions of written integers with a few arithmetic steps.
 
 ## Why It Works
 
-1. The count from A through B equals the count through B minus the count before A.
+1. The count from the smaller endpoint through the larger endpoint equals the
+   count through the larger endpoint minus the count through one less than the
+   smaller endpoint.
 2. Shorter numbers contribute fixed counts based on their digit length.
-3. A smaller leading digit frees all remaining positions, giving 10 raised to that remainder.
+3. A smaller leading digit frees all remaining positions, giving 10 raised to
+   that remainder.
 4. An equal leading digit leaves only the numeric suffix available.
 
 | Term | Meaning |
@@ -73,32 +78,56 @@ Script-generated example from `gen.py`:
 100 11 21 20 20 20 20 20 20 20 20
 ```
 
-The trace shows counts from 1 up to each printed limit.
+Each line starts with a limit, then lists the ten counts for 1 through that
+limit. For limit 9 the digit 0 is absent and each digit 1 through 9 appears once.
+For limit 99 the digit 0 appears nine times and each other digit appears twenty
+times. For limit 100 the extra number adds two zeros and one one, so zero rises
+to eleven and one rises to twenty-one.
 
 ## Code
 
-**Scanner and powers.** This block reads each endpoint and prepares powers of ten.
+**Reader.** This block reads all input bytes through a buffer that doubles when
+full, then scans them in place.
 
 ```nim
-const firstDigitValue = 48
-const flushBlockBytes = 1 shl 17
+{.push checks: off.}
+{.passC: "-O3".}
 
-var inputData = ""
-var inputLine = ""
-while readLine(stdin, inputLine):
-  inputData.add inputLine
-  inputData.add '\n'
+const digitZeroCode = 48
+const outputBlockBytes = 1 shl 17
 
+var inputCapacity = 1 shl 16
+var inputBuffer = newSeq[char](inputCapacity)
+var inputLength = 0
+
+while true:
+  if inputLength == inputCapacity:
+    inputCapacity = inputCapacity * 2
+    inputBuffer.setLen(inputCapacity)
+  let readCount = stdin.readBuffer(addr inputBuffer[inputLength], inputCapacity - inputLength)
+  if readCount <= 0:
+    break
+  inputLength += readCount
+
+let inputPointer = cast[ptr UncheckedArray[char]](addr inputBuffer[0])
 var scanPos = 0
+```
 
-proc nextNumber(data: string, pos: var int): int64 =
-  while pos < data.len and (data[pos] < '0' or data[pos] > '9'):
-    pos += 1
+`readBuffer` fills the buffer without one allocation per line.
+`inputPointer` gives direct byte access during scanning.
+
+**Scanner and powers.** This block reads one non-negative integer and prepares
+powers of ten.
+
+```nim
+proc nextValue(position: var int): int64 =
+  while position < inputLength and (inputPointer[position] < '0' or inputPointer[position] > '9'):
+    position += 1
   var value = 0.int64
-  while pos < data.len and data[pos] >= '0' and data[pos] <= '9':
-    value = value * 10 + int64(int(data[pos]) - firstDigitValue)
-    pos += 1
-  return value
+  while position < inputLength and inputPointer[position] >= '0' and inputPointer[position] <= '9':
+    value = value * 10 + int64(int(inputPointer[position]) - digitZeroCode)
+    position += 1
+  value
 
 var powersOfTen: array[12, int64]
 powersOfTen[0] = 1
@@ -106,9 +135,8 @@ for exponent in 1..11:
   powersOfTen[exponent] = powersOfTen[exponent - 1] * 10
 ```
 
-`nextNumber` skips non-digits and builds a 64-bit value.
+`nextValue` skips non-digits and builds a 64-bit value.
 `powersOfTen` holds 10 raised to exponents up to 11.
-The zero line is detected in the main loop below.
 
 **Counting function.** This block counts digits from one up to a given limit.
 
@@ -148,44 +176,84 @@ The first loop handles all shorter digit lengths.
 The second loop splits each position into smaller and equal leading digits.
 All arithmetic stays in 64-bit integers.
 
-**Answer loop.** This block prints ten differences per test case.
+**Output.** This block writes bytes into a fixed buffer and has no string
+allocation per number.
 
 ```nim
-var outputBuffer = ""
-proc appendOutput(text: string) =
-  outputBuffer.add text
-  if outputBuffer.len >= flushBlockBytes:
-    stdout.write outputBuffer
-    outputBuffer.setLen 0
+var outputBuffer: array[outputBlockBytes, char]
+var outputLength = 0
 
-while true:
-  let lowerBound = nextNumber(inputData, scanPos)
-  let upperBound = nextNumber(inputData, scanPos)
-  if lowerBound == 0 and upperBound == 0: break
-  let before = countThrough(lowerBound - 1)
-  let through = countThrough(upperBound)
-  for digit in 0..9:
-    if digit > 0:
-      appendOutput(" ")
-    appendOutput($(through[digit] - before[digit]))
-  appendOutput("\n")
+proc flushOutput() =
+  if outputLength > 0:
+    discard stdout.writeBuffer(addr outputBuffer[0], outputLength)
+    outputLength = 0
 
-stdout.write outputBuffer
-outputBuffer.setLen 0
+proc appendByte(character: char) =
+  if outputLength == outputBlockBytes:
+    flushOutput()
+  outputBuffer[outputLength] = character
+  outputLength += 1
+
+proc appendNumber(value: int64) =
+  if value == 0:
+    appendByte('0')
+    return
+  var digitBuffer: array[24, char]
+  var digitCount = 0
+  var remaining = value
+  while remaining > 0:
+    digitBuffer[digitCount] = char(digitZeroCode + int(remaining mod 10))
+    digitCount += 1
+    remaining = remaining div 10
+  while digitCount > 0:
+    digitCount -= 1
+    appendByte(digitBuffer[digitCount])
 ```
 
-`before` counts through A minus one, and `through` counts through B.
+`appendNumber` converts one count into decimal digits in place.
+`flushOutput` writes the block only when it is full.
+
+**Answer loop.** This block orders each pair, subtracts two prefix counts and
+prints ten differences.
+
+```nim
+while true:
+  let lowerBound = nextValue(scanPos)
+  if scanPos >= inputLength:
+    break
+  let upperBound = nextValue(scanPos)
+  if lowerBound == 0 and upperBound == 0:
+    break
+  var firstEndpoint = lowerBound
+  var secondEndpoint = upperBound
+  if firstEndpoint > secondEndpoint:
+    let swapValue = firstEndpoint
+    firstEndpoint = secondEndpoint
+    secondEndpoint = swapValue
+  let beforeFirst = countThrough(firstEndpoint - 1)
+  let throughSecond = countThrough(secondEndpoint)
+  for digit in 0..9:
+    if digit > 0:
+      appendByte(' ')
+    appendNumber(throughSecond[digit] - beforeFirst[digit])
+  appendByte('\n')
+
+flushOutput()
+```
+
+`beforeFirst` counts through one less than the smaller endpoint, and
+`throughSecond` counts through the larger endpoint.
 Spaces appear between counts but not after the last one.
-The buffer flushes every 128 KiB.
 
 ## Complexity
 
-Each endpoint triggers only a short fixed-length calculation.
+Cost: constant work per test case, so O(T) time and O(I) space, where T is the
+number of test cases and I is the input size in bytes.
 
 | Phase | Time | Space |
 |---|---|---|
 | Input read | one pass over input bytes | input bytes |
-| Counting | ten positions times ten digits | one count array |
+| Counting | nine positions times ten digits | one count array |
 | Output | one write per 128 KiB block | block buffer |
 
 Work per case does not grow with the numeric endpoints.

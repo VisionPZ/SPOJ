@@ -42,186 +42,188 @@ Yes
 
 ## Idea
 
-Treat the passes as one-way roads, like a fleet of trucks that never drives back downhill. Every road must keep the truck the same distance or closer to the goal line. Then walk backwards from the goal to see which positions can arrive there.
+View each pass as a one-way road between two sites of a small grid. The grid has at most `maximumSiteCount` sites, which is `101 * 101`. A pass from `(x0, y0)` to `(x1, y1)` is legal only when `x1 >= x0`.
 
-Reverse adjacency stores each pass only once. A single breadth-first search from the goal marks every position with a route to it. The whole test costs one sweep over the passes plus one sweep over the marked positions.
+Store every pass in reverse form. The array `reverseHead` holds the first pass that ends at a site, and `edgeNext` links the remaining passes that end there. The array `edgeFrom` holds the start site of each pass.
+
+Start a breadth-first search at `goalSite`. The search follows reverse passes, so it finds every site with a forward chain of passes that ends at the goal. After the search, every site in `usedSite` must also be in `reachable`. A single illegal pass or a single stranded site answers `No`.
+
+The field is tiny, yet the pass count is large. Flat static arrays avoid per-test heap work. Each test clears only the small site arrays, then reads `passCount` passes into the edge arrays.
 
 ## Why It Works
 
-1. Distance from `(x, y)` to the goal line `x = W` equals `W - x`.
-2. A pass never increases that distance exactly when `x1 >= x0`.
-3. A position reaches the goal if a chain of passes ends at `(W, H/2)`.
-4. Reversing every pass turns that chain into a path from the goal to the position.
-5. A breadth-first search over reverse passes finds all positions with such a path.
+1. A pass is a directed edge from `startSite` to `endSite`.
+2. The reverse list under `endSite` points back to `startSite`.
+3. A breadth-first search from `goalSite` reaches a site exactly when a forward chain from that site ends at the goal.
+4. The goal reaches itself with an empty chain, so a self-loop at the goal is valid.
+5. Every used site must be reached; otherwise a listed position has no route to the goal.
+6. If any pass has `endX < startX`, that pass moves play away from the goal line and the answer is `No` without a search.
 
 | term | meaning |
 |---|---|
 | `rowLength` | stride used to pack a field position into one integer |
 | `goalSite` | packed index of the goal point |
-| `reverseHead` | first reverse pass leaving each position |
+| `reverseHead` | first reverse pass that ends at a site |
 | `usedSite` | whether a position occurs in any pass |
 | `reachable` | whether a position can reach the goal |
+| `queueBuffer` | packed sites waiting in the search |
 
-In the first sample test, the pass runs from `(0, 1)` to `(2, 1)`. The endpoint is the goal, so both positions pass. In the second test, every pass either enters the goal or enters `(1, 1)`, which then enters the goal.
+For the first sample test, the pass runs from `(0, 1)` to `(2, 1)`. The end site is `goalSite`, so the reverse search reaches `(0, 1)` and every used site passes.
+
+For the second sample test, the reverse search starts at `(2, 1)`. It reaches `(1, 1)` through the pass from `(1, 1)`, then reaches `(0, 0)` and `(0, 2)` through passes into `(1, 1)`. Every used site is reached, so the answer is `Yes`.
+
+A trap case adds the pass `(0, 0) -> (1, 0)` beside the good pass `(0, 0) -> (2, 1)`. Site `(0, 0)` reaches the goal, but site `(1, 0)` has no route to the goal. The answer is `No`.
 
 ## Code
 
-**Input and helpers.** One bulk read loads all of stdin; the scanner walks that buffer.
+**Input.** One bulk read loads all of stdin. The scanner walks that buffer and uses a sentinel at the end.
 
-```nim
-const emptyEdge = 0
-const firstDigitValue = 48
-const initialBufferBytes = 1 shl 20
-
-var inputBuffer: ptr UncheckedArray[char]
-var inputLength = 0
-var fallbackInput = ""
-
-proc loadInput() =
-  var reportedSize: int64 = 0
-  try:
-    reportedSize = getFileSize(stdin)
-  except IOError:
-    reportedSize = 0
-  if reportedSize > 0:
-    let totalBytes = int(reportedSize)
-    inputBuffer = cast[ptr UncheckedArray[char]](alloc(totalBytes + 1))
-    var loadedBytes = 0
-    while loadedBytes < totalBytes:
-      let gotBytes = stdin.readBuffer(addr inputBuffer[loadedBytes], totalBytes - loadedBytes)
-      if gotBytes <= 0:
-        break
-      loadedBytes += gotBytes
-    inputBuffer[loadedBytes] = '\n'
-    inputLength = loadedBytes
-  else:
-    fallbackInput = newString(initialBufferBytes)
-    var loadedBytes = 0
-    while true:
-      if loadedBytes == fallbackInput.len:
-        fallbackInput.setLen(fallbackInput.len * 2)
-      let gotBytes = stdin.readBuffer(addr fallbackInput[loadedBytes], fallbackInput.len - loadedBytes)
-      if gotBytes <= 0:
-        break
-      loadedBytes += gotBytes
-    fallbackInput.setLen(loadedBytes + 1)
-    fallbackInput[loadedBytes] = '\n'
-    inputLength = loadedBytes
-    inputBuffer = cast[ptr UncheckedArray[char]](addr fallbackInput[0])
-
-loadInput()
-
-var scanIndex = 0
-
-proc nextInt(): int =
-  var index = scanIndex
-  while index < inputLength and (inputBuffer[index] < '0' or inputBuffer[index] > '9'):
-    index += 1
-  var value = 0
-  while true:
-    let digit = int(inputBuffer[index]) - firstDigitValue
-    if digit < 0 or digit > 9:
-      break
-    value = value * 10 + digit
-    index += 1
-  scanIndex = index
-  return value
-
-proc answerText(isStrong: bool): string =
-  if isStrong:
-    return "Yes"
-  return "No"
-
-var outputBuffer = ""
+```cpp
+#pragma GCC optimize("O3")
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <sys/stat.h>
+#include <string>
 ```
 
-Blank lines need no special handling.
-A regular file reports its size, so one allocation holds every byte.
-A pipe falls back to a growing buffer, so both stdin shapes work.
-The sentinel newline stops the digit loop without a length test.
+**Buffers and scanner.** The site arrays stay small, while the edge arrays hold one entry per pass. The scanner accepts a leading minus sign for safety.
 
-**Read the passes.** Each pass is checked and stored in reverse form.
+```cpp
+static const int maximumSiteCount = 101 * 101;
+static const int maximumPassCount = 1000000;
 
-```nim
-let caseCount = nextInt()
-for caseNumber in 0 .. caseCount - 1:
-  let fieldWidth = nextInt()
-  let fieldHeight = nextInt()
-  let passCount = nextInt()
-  let rowLength = fieldHeight + 1
-  let siteCount = (fieldWidth + 1) * rowLength
-  let goalSite = fieldWidth * rowLength + fieldHeight div 2
-  var reverseHead = newSeq[int](siteCount)
-  var edgeFrom = newSeq[int](passCount + 1)
-  var edgeNext = newSeq[int](passCount + 1)
-  var usedSite = newSeq[bool](siteCount)
-  var isStrong = true
-  var edgeIndex = 0
-  for passNumber in 0 .. passCount - 1:
-    let startX = nextInt()
-    let startY = nextInt()
-    let endX = nextInt()
-    let endY = nextInt()
-    if endX < startX:
-      isStrong = false
-    let startSite = startX * rowLength + startY
-    let endSite = endX * rowLength + endY
-    usedSite[startSite] = true
-    usedSite[endSite] = true
-    edgeIndex += 1
-    edgeFrom[edgeIndex] = startSite
-    edgeNext[edgeIndex] = reverseHead[endSite]
-    reverseHead[endSite] = edgeIndex
+static char* inputData;
+static const char* inputCursor;
+
+static int reverseHead[maximumSiteCount];
+static int edgeFrom[maximumPassCount + 1];
+static int edgeNext[maximumPassCount + 1];
+static bool usedSite[maximumSiteCount];
+static bool reachable[maximumSiteCount];
+static int queueBuffer[maximumSiteCount];
+
+static void loadInput() {
+    struct stat status;
+    size_t capacity = 1u << 20;
+    if (fstat(0, &status) == 0 && S_ISREG(status.st_mode) && status.st_size > 0) {
+        capacity = static_cast<size_t>(status.st_size) + 1;
+    }
+    char* storage = static_cast<char*>(malloc(capacity + 1));
+    size_t length = 0;
+    for (;;) {
+        if (length == capacity) {
+            capacity *= 2;
+            storage = static_cast<char*>(realloc(storage, capacity + 1));
+        }
+        size_t got = fread(storage + length, 1, capacity - length, stdin);
+        if (got == 0) {
+            break;
+        }
+        length += got;
+    }
+    storage[length] = '\0';
+    inputData = storage;
+    inputCursor = storage;
+}
+
+static inline int nextInteger() {
+    const char* cursor = inputCursor;
+    while (true) {
+        char symbol = *cursor;
+        if (symbol == '\0') {
+            break;
+        }
+        if ((symbol >= '0' && symbol <= '9') || symbol == '-') {
+            break;
+        }
+        ++cursor;
+    }
+    int sign = 1;
+    if (*cursor == '-') {
+        sign = -1;
+        ++cursor;
+    }
+    int value = 0;
+    while (true) {
+        int digit = *cursor - '0';
+        if (digit < 0 || digit > 9) {
+            break;
+        }
+        value = value * 10 + digit;
+        ++cursor;
+    }
+    inputCursor = cursor;
+    return sign * value;
+}
 ```
 
-Packing a position as `x * rowLength + y` avoids pair keys.
-A backward pass marks the strategy invalid but is still stored.
-Both endpoints are recorded for the final check.
+**Read, search, answer.** Each pass is stored once. The search starts at `goalSite`, then the final loop checks every used site.
 
-**Search backwards.** The queue expands reverse passes from the goal.
-
-```nim
-  var reachable = newSeq[bool](siteCount)
-  var queue = newSeq[int](siteCount)
-  var queueHead = 0
-  var queueTail = 0
-  reachable[goalSite] = true
-  queue[queueTail] = goalSite
-  queueTail += 1
-  while queueHead < queueTail:
-    let currentSite = queue[queueHead]
-    queueHead += 1
-    var edgeCursor = reverseHead[currentSite]
-    while edgeCursor != emptyEdge:
-      let previousSite = edgeFrom[edgeCursor]
-      if not reachable[previousSite]:
-        reachable[previousSite] = true
-        queue[queueTail] = previousSite
-        queueTail += 1
-      edgeCursor = edgeNext[edgeCursor]
+```cpp
+int main() {
+    loadInput();
+    int caseCount = nextInteger();
+    std::string answer;
+    answer.reserve(static_cast<size_t>(caseCount) * 4 + 4);
+    for (int caseNumber = 0; caseNumber < caseCount; ++caseNumber) {
+        int fieldWidth = nextInteger();
+        int fieldHeight = nextInteger();
+        int passCount = nextInteger();
+        int rowLength = fieldHeight + 1;
+        int siteCount = (fieldWidth + 1) * rowLength;
+        int goalSite = fieldWidth * rowLength + fieldHeight / 2;
+        memset(reverseHead, 0, static_cast<size_t>(siteCount) * sizeof(int));
+        memset(usedSite, 0, static_cast<size_t>(siteCount) * sizeof(bool));
+        memset(reachable, 0, static_cast<size_t>(siteCount) * sizeof(bool));
+        bool strong = true;
+        int edgeCount = 0;
+        for (int passNumber = 0; passNumber < passCount; ++passNumber) {
+            int startX = nextInteger();
+            int startY = nextInteger();
+            int endX = nextInteger();
+            int endY = nextInteger();
+            if (endX < startX) {
+                strong = false;
+            }
+            int startSite = startX * rowLength + startY;
+            int endSite = endX * rowLength + endY;
+            usedSite[startSite] = true;
+            usedSite[endSite] = true;
+            ++edgeCount;
+            edgeFrom[edgeCount] = startSite;
+            edgeNext[edgeCount] = reverseHead[endSite];
+            reverseHead[endSite] = edgeCount;
+        }
+        if (strong) {
+            int queueHead = 0;
+            int queueTail = 0;
+            reachable[goalSite] = true;
+            queueBuffer[queueTail++] = goalSite;
+            while (queueHead < queueTail) {
+                int currentSite = queueBuffer[queueHead++];
+                for (int edgeIndex = reverseHead[currentSite]; edgeIndex != 0;
+                     edgeIndex = edgeNext[edgeIndex]) {
+                    int previousSite = edgeFrom[edgeIndex];
+                    if (!reachable[previousSite]) {
+                        reachable[previousSite] = true;
+                        queueBuffer[queueTail++] = previousSite;
+                    }
+                }
+            }
+            for (int siteIndex = 0; siteIndex < siteCount; ++siteIndex) {
+                if (usedSite[siteIndex] && !reachable[siteIndex]) {
+                    strong = false;
+                    break;
+                }
+            }
+        }
+        answer += strong ? "Yes\n" : "No\n";
+    }
+    fwrite(answer.data(), 1, answer.size(), stdout);
+    return 0;
+}
 ```
-
-Each position enters the queue at most once.
-The queue holds packed positions, not coordinate pairs.
-Unreachable positions stay false after the search ends.
-
-**Final check.** Every used position must appear in the reachable set.
-
-```nim
-  if isStrong:
-    for siteIndex in 0 .. siteCount - 1:
-      if usedSite[siteIndex] and not reachable[siteIndex]:
-        isStrong = false
-        break
-  outputBuffer.add answerText(isStrong)
-  outputBuffer.add '\n'
-stdout.write outputBuffer
-outputBuffer.setLen 0
-```
-
-A failed monotonicity check skips the scan.
-One answer line is emitted per test.
-One write sends every answer line at the end.
 
 ## Complexity
 
@@ -230,13 +232,13 @@ Each pass is read, checked and linked once.
 | phase | time | space |
 |---|---|---|
 | pass reading | one pass over M passes | two edge arrays |
-| reverse search | one visit per reachable site | queue and mark arrays |
+| reverse search | one visit per reachable site and one scan of its reverse passes | queue and mark arrays |
 | final check | one pass over field sites | no extra space |
 
 | measure | Big O |
 |---|---|
 | time per test | O(M + W*H) |
 | space per test | O(M + W*H) |
+| total time | O(sum of M + sum of W*H) |
 
-Testing each position with its own search would cost O(M * W*H) time.
-The single reverse search gives the same answer in linear time.
+Testing each position with its own search would cost O(M * W*H) time. The single reverse search gives the same answer in linear time.

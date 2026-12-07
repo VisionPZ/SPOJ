@@ -4,17 +4,18 @@
 
 ## Problem
 
-Given a difficulty array, score a subarray by walking it left to right: each element adds its difficulty times the angry value for how many times that difficulty has appeared so far in the subarray. Point assignments change one difficulty. Report the score for each range query.
-
-The input gives `N`, the `N` difficulties, the `N` angry values, `Q`, then one `t x y` line per operation. Type 1 asks for the range `[x, y]`. Type 2 sets position `x` to difficulty `y`. Answers print in input order.
+The statement is the same as: given `N` difficulties and `N` angry values, score any subarray `[x, y]` by walking it left to right. When a difficulty `d` appears for the `k`-th time inside that subarray, the score grows by the product of `d` and the angry value of rank `k`. A type 1 operation asks for one range score, a type 2 operation overwrites one difficulty, and every answer prints on its own line in input order.
 
 | item | bound |
 |---|---|
-| array size `N` | 1 to 100000 |
-| operations `Q` | 1 to 100000 |
-| difficulties and angry entries | 1 to 100000 |
+| `N` | 1 to 100000 |
+| `Q` | 1 to 100000 |
+| difficulties | 1 to 100000 |
+| angry values | 1 to 100000 |
 | type 1 range | `1 <= x <= y <= N` |
 | judge limit | 2000 ms, 1536 MB |
+
+The largest score adds at most `100000 * 100000` once per position, so one answer needs 64 bits.
 
 Sample input:
 
@@ -36,280 +37,344 @@ Sample output:
 
 ## Idea
 
-Walking a range again for every query repeats the same counting, like re-reading a whole shopping list to answer one question. Keep one window of positions and one point in time, and slide each of them one step at a time. Every step updates the running score with one multiplication.
+Rewalking a range for every query repeats the same counting. Keep one window instead: two ends plus one time point. Consecutive queries move those three numbers a few steps, and each step changes the score with one multiplication.
 
-The algorithm is Mo's algorithm with modifications. A query is a point `(l, r, t)` in three dimensions. Sorting queries along a 3D Hilbert curve keeps consecutive points close, so the window and the time pointer travel little. Each pointer move costs constant time. Scanning a whole range per query costs its length instead.
+A query is a point in three numbers: `leftEnd`, `rightEnd` and `timeIndex`, where the last one counts the assignments that happened before the query. Sorting the points by block keeps consecutive points near each other, so the three pointers travel little in total.
+
+| item | meaning |
+|---|---|
+| `activeLeft`, `activeRight` | current window ends |
+| `activeTime` | assignments already applied |
+| `occurrenceCounts[d]` | how often `d` appears in the window |
+| `activeScore` | score of the window |
+| `leftEnd`, `rightEnd` | stored window ends of a query |
+| `timeIndex` | stored time of a query |
+
+Block width comes from `integerSquareRoot` when no assignment occurs and from `cubeRootFloor` otherwise, which matches a third coordinate of size up to `Q`. Blocks alternate direction on `rightEnd` and on `timeIndex`, so a pointer that reaches the far side of its block continues from there instead of walking back.
+
+A small worked example uses the sample array:
+
+| query | subarray | occurrences | arithmetic | answer |
+|---|---|---|---|---|
+| 3 to 6 | 3, 3, 1, 1 | 3 twice, 1 twice | 3*1 + 3*2 + 1*1 + 1*2 | 12 |
+| 1 to 5 | 1, 2, 3, 3, 1 | 1 twice, 2 once, 3 twice | 1*1 + 2*1 + 3*1 + 3*2 + 1*2 | 14 |
+
+The first row shows the walk: the first 3 uses `anger[1]`, the second 3 uses `anger[2]`, and the same rule applies to the two 1s.
 
 ## Why It Works
 
-1. A value `d` that appears `c` times in the window adds `d * angry[1] + ... + d * angry[c]`, which is `d` times the prefix sum of the first `c` angry values.
-2. Adding one position of difficulty `d` raises its count from `c` to `c + 1` and adds `d * angry[c + 1]`.
-3. Removing one position lowers the count and subtracts `d * angry[c]`.
-4. A change inside the window is a remove followed by an add. A change outside only edits the working array.
-5. Applying changes in time order and undoing them in reverse order keeps the working array correct at every query.
-6. The Hilbert key orders by `l`, `r`, and `t` together, so total pointer travel stays bounded.
+1. A difficulty `d` that appears `c` times in the window adds `d * anger[1] + ... + d * anger[c]`, because its occurrences use the ranks 1 to `c`.
+2. Adding a position of difficulty `d` raises its count from `c` to `c + 1` and adds `d * anger[c + 1]`.
+3. Removing a position lowers its count from `c` to `c - 1` and subtracts `d * anger[c]`.
+4. An assignment inside the window is a removal followed by an addition. An assignment outside only edits the working array.
+5. Applying assignments in increasing time and undoing them in decreasing time keeps the working array equal to the state of the query.
+6. The block order makes `activeLeft` move at most one block per query, `activeRight` sweep each block range once per `rightBlock`, and `activeTime` sweep once per block pair.
+7. `activeScore` is a 64-bit sum, so no partial value overflows.
 
-| term | meaning |
-|---|---|
-| `d` | difficulty of one array position |
-| `c` | how many times `d` appears in the current window |
-| `d * angry[c]` | score added by the `c`-th occurrence of `d` |
-| `activeSum` | score of the current window |
-| `activeTime` | number of modifications currently applied |
-
-The worked example uses the sample array and its angry values.
-
-| query | difficulties | counts | arithmetic | answer |
-|---|---|---|---|---|
-| 3 to 6 | 3, 3, 1, 1 | 3 twice, 1 twice | 3x1 + 3x2 + 1x1 + 1x2 | 12 |
-| 1 to 5 | 1, 2, 3, 3, 1 | 1 twice, 2 once, 3 twice | 1x1 + 2x1 + 3x1 + 3x2 + 1x2 | 14 |
-
-The running total uses 64-bit integers because one window can add up to about 10^15. Counts fit in a plain integer because no count exceeds `N`.
+Undoing an assignment needs the old value, so the parse stores the value at the position before the change. Answers are kept in a slot named by `answerIndex`, which restores input order after the sort.
 
 ## Code
 
-**Ordering.** A compact form of Skilling's Hilbert transform maps `(l, r, t)` to one 64-bit key.
+**Input.** One buffer holds the whole stream, and the scanner accepts any layout.
 
-```nim
-import algorithm
+```cpp
+char *inputBuffer = nullptr;
+size_t scanOffset = 0;
 
-const flushBlockBytes = 1 shl 17
-const hilbertBits = 17
+void loadWholeInput() {
+  size_t capacity = 1u << 21;
+  char *buffer = static_cast<char *>(std::malloc(capacity));
+  size_t used = 0;
+  for (;;) {
+    if (used + 2 >= capacity) {
+      capacity <<= 1;
+      buffer = static_cast<char *>(std::realloc(buffer, capacity));
+    }
+    size_t taken = std::fread(buffer + used, 1, capacity - used - 1, stdin);
+    used += taken;
+    if (taken == 0) break;
+  }
+  buffer[used] = '\0';
+  inputBuffer = buffer;
+}
 
-type QueryRecord = object
-  leftEnd: int
-  rightEnd: int
-  timeIndex: int
-  answerIndex: int
-  orderKey: int64
-
-proc hilbertDistance(first, second, third: int): int64 =
-  var a = first
-  var b = second
-  var c = third
-  var q = 1 shl (hilbertBits - 1)
-  while q > 1:
-    let mask = q - 1
-    if (a and q) != 0:
-      a = a xor mask
-    if (b and q) != 0:
-      a = a xor mask
-    else:
-      var swap = (a xor b) and mask
-      a = a xor swap
-      b = b xor swap
-    if (c and q) != 0:
-      a = a xor mask
-    else:
-      var swapOther = (a xor c) and mask
-      a = a xor swapOther
-      c = c xor swapOther
-    q = q shr 1
-  b = b xor a
-  c = c xor b
-  var flip = 0
-  q = 1 shl (hilbertBits - 1)
-  while q > 1:
-    if (c and q) != 0:
-      flip = flip xor (q - 1)
-    q = q shr 1
-  a = a xor flip
-  b = b xor flip
-  c = c xor flip
-  var key: int64 = 0
-  var bit = 0
-  while bit < hilbertBits:
-    key = key or (int64((a shr bit) and 1) shl (3 * bit + 2))
-    key = key or (int64((b shr bit) and 1) shl (3 * bit + 1))
-    key = key or (int64((c shr bit) and 1) shl (3 * bit))
-    bit += 1
-  return key
+inline int nextInteger() {
+  const char *cursor = inputBuffer + scanOffset;
+  while (*cursor && (*cursor < '0' || *cursor > '9')) ++cursor;
+  int value = 0;
+  while (*cursor >= '0' && *cursor <= '9') {
+    value = value * 10 + (*cursor - '0');
+    ++cursor;
+  }
+  scanOffset = static_cast<size_t>(cursor - inputBuffer);
+  return value;
+}
 ```
 
-The transform runs 17 bit rounds, since every coordinate is below 2^17. The interleave puts `l`, `r`, and `t` into one integer. Sorting by that integer is a single comparison.
+**Output.** Answers become bytes in a 128 KiB buffer and flush in blocks.
 
-**Reading.** The scanner walks one input buffer and skips every non-digit byte.
+```cpp
+constexpr size_t outputCapacity = 1u << 17;
+char outputBuffer[outputCapacity];
+size_t outputUsed = 0;
 
-```nim
-proc compareQueryRecords(leftQuery, rightQuery: QueryRecord): int =
-  if leftQuery.orderKey < rightQuery.orderKey:
-    return -1
-  if leftQuery.orderKey > rightQuery.orderKey:
-    return 1
-  return 0
+inline void flushOutput() {
+  if (outputUsed != 0) {
+    std::fwrite(outputBuffer, 1, outputUsed, stdout);
+    outputUsed = 0;
+  }
+}
 
-var inputData = ""
-var inputLine = ""
-while readLine(stdin, inputLine):
-  inputData.add inputLine
-  inputData.add '\n'
-
-var scanPos = 0
-
-proc nextInt(data: string, pos: var int): int =
-  while pos < data.len and (data[pos] < '0' or data[pos] > '9'):
-    pos += 1
-  var value = 0
-  while pos < data.len and data[pos] >= '0' and data[pos] <= '9':
-    value = value * 10 + int(data[pos]) - 48
-    pos += 1
-  return value
+inline void writeAnswer(long long value) {
+  char digits[24];
+  int length = 0;
+  if (value == 0) {
+    digits[length++] = '0';
+  }
+  while (value > 0) {
+    digits[length++] = static_cast<char>('0' + value % 10);
+    value /= 10;
+  }
+  for (int index = 0; index < (length >> 1); ++index) {
+    char swapped = digits[index];
+    digits[index] = digits[length - 1 - index];
+    digits[length - 1 - index] = swapped;
+  }
+  digits[length++] = '\n';
+  if (outputUsed + static_cast<size_t>(length) >= outputCapacity) flushOutput();
+  std::memcpy(outputBuffer + outputUsed, digits, static_cast<size_t>(length));
+  outputUsed += static_cast<size_t>(length);
+}
 ```
 
-The whole stream is read once, so blank lines and Windows line endings cost nothing. The digit value is the byte value minus 48. Answers collect in one buffer and flush in blocks.
+**Query order.** A record holds the window ends, the time, the answer slot and two block numbers. The comparator snakes over blocks in `leftEnd`, then `rightEnd`, then `timeIndex`.
 
-**Parsing.** Type 1 lines become queries with the current update count as their time. Type 2 lines store both the old and the new difficulty.
+```cpp
+struct QueryRecord {
+  int leftEnd;
+  int rightEnd;
+  int timeIndex;
+  int answerIndex;
+  int leftBlock;
+  int rightBlock;
+};
 
-```nim
-let problemCount = nextInt(inputData, scanPos)
-var currentValues = newSeq[int](problemCount + 1)
-var initialValues = newSeq[int](problemCount + 1)
-var maxDifficulty = 0
-for position in 1 .. problemCount:
-  currentValues[position] = nextInt(inputData, scanPos)
-  initialValues[position] = currentValues[position]
-  if currentValues[position] > maxDifficulty:
-    maxDifficulty = currentValues[position]
-var angerValues = newSeq[int](problemCount + 1)
-for position in 1 .. problemCount:
-  angerValues[position] = nextInt(inputData, scanPos)
-let operationCount = nextInt(inputData, scanPos)
+int integerSquareRoot(int value) {
+  int low = 0;
+  int high = value < 65536 ? value : 65536;
+  while (low < high) {
+    int middle = low + (high - low + 1) / 2;
+    if (static_cast<long long>(middle) * middle <= value) {
+      low = middle;
+    } else {
+      high = middle - 1;
+    }
+  }
+  return low;
+}
 
-var queryRecords = newSeq[QueryRecord]()
-var modificationPositions = newSeq[int]()
-var modificationOldValues = newSeq[int]()
-var modificationNewValues = newSeq[int]()
-modificationPositions.add 0
-modificationOldValues.add 0
-modificationNewValues.add 0
-var updateCount = 0
-for operationIndex in 0 .. operationCount - 1:
-  let operationType = nextInt(inputData, scanPos)
-  let firstValue = nextInt(inputData, scanPos)
-  let secondValue = nextInt(inputData, scanPos)
-  if operationType == 1:
-    queryRecords.add QueryRecord(leftEnd: firstValue, rightEnd: secondValue, timeIndex: updateCount,
-                                 answerIndex: queryRecords.len, orderKey: 0)
-  else:
-    updateCount += 1
-    modificationPositions.add firstValue
-    modificationOldValues.add currentValues[firstValue]
-    modificationNewValues.add secondValue
-    currentValues[firstValue] = secondValue
-    if secondValue > maxDifficulty:
-      maxDifficulty = secondValue
+int cubeRootFloor(long long value) {
+  int low = 1;
+  int high = 1;
+  while (static_cast<long long>(high) * high * high <= value) high <<= 1;
+  while (low < high) {
+    int middle = low + (high - low) / 2;
+    if (static_cast<long long>(middle) * middle * middle <= value) {
+      low = middle + 1;
+    } else {
+      high = middle;
+    }
+  }
+  return low - 1;
+}
 
-var workValues = newSeq[int](problemCount + 1)
-for position in 1 .. problemCount:
-  workValues[position] = initialValues[position]
-
-for queryIndex in 0 .. queryRecords.len - 1:
-  queryRecords[queryIndex].orderKey = hilbertDistance(
-    queryRecords[queryIndex].leftEnd - 1,
-    queryRecords[queryIndex].rightEnd - 1,
-    queryRecords[queryIndex].timeIndex)
-queryRecords.sort(compareQueryRecords)
+bool queryBefore(const QueryRecord &first, const QueryRecord &second) {
+  if (first.leftBlock != second.leftBlock) return first.leftBlock < second.leftBlock;
+  if (first.rightBlock != second.rightBlock) {
+    if (first.leftBlock & 1) return first.rightBlock > second.rightBlock;
+    return first.rightBlock < second.rightBlock;
+  }
+  if ((first.leftBlock + first.rightBlock) & 1) return first.timeIndex > second.timeIndex;
+  return first.timeIndex < second.timeIndex;
+}
 ```
 
-`answerIndex` restores the original query order after sorting. `maxDifficulty` sizes the count array to the largest difficulty that ever appears.
+**Reading the array.** `largestDifficulty` sizes the count table. The array is stored twice: the sweep starts from the initial copy, and the parse keeps a live copy to record the value before each assignment.
 
-**Window updates.** Two helpers move the score by one occurrence, and two more apply or undo one modification.
-
-```nim
-var occurrenceCounts = newSeq[int](maxDifficulty + 1)
-var activeSum: int64 = 0
-var activeLeft = 1
-var activeRight = 0
-var activeTime = 0
-
-{.push checks: off.}
-proc addPosition(position: int) {.inline.} =
-  let difficulty = workValues[position]
-  occurrenceCounts[difficulty] += 1
-  activeSum = activeSum + int64(difficulty) * int64(angerValues[occurrenceCounts[difficulty]])
-
-proc removePosition(position: int) {.inline.} =
-  let difficulty = workValues[position]
-  occurrenceCounts[difficulty] -= 1
-  activeSum = activeSum - int64(difficulty) * int64(angerValues[occurrenceCounts[difficulty] + 1])
+```cpp
+  const int problemCount = nextInteger();
+  int *currentValues = static_cast<int *>(std::malloc(sizeof(int) * (problemCount + 2)));
+  int *initialValues = static_cast<int *>(std::malloc(sizeof(int) * (problemCount + 2)));
+  int largestDifficulty = 0;
+  for (int position = 1; position <= problemCount; ++position) {
+    int difficulty = nextInteger();
+    currentValues[position] = difficulty;
+    initialValues[position] = difficulty;
+    if (difficulty > largestDifficulty) largestDifficulty = difficulty;
+  }
+  int *angerValues = static_cast<int *>(std::malloc(sizeof(int) * (problemCount + 2)));
+  for (int occurrence = 1; occurrence <= problemCount; ++occurrence) {
+    angerValues[occurrence] = nextInteger();
+  }
+  const int operationCount = nextInteger();
 ```
 
-Adding reads the new count, removing reads the old one. The hot section turns off runtime index checks; every index stays inside its array by construction.
+**Reading operations.** A type 1 line becomes a query with the current update count as its time. A type 2 line stores the previous and the next value. A run with no queries prints nothing.
 
-```nim
-proc applyModification(timeIndex: int) {.inline.} =
-  let position = modificationPositions[timeIndex]
-  let replacement = modificationNewValues[timeIndex]
-  if position >= activeLeft and position <= activeRight:
-    removePosition(position)
-    workValues[position] = replacement
-    addPosition(position)
-  else:
-    workValues[position] = replacement
+```cpp
+  QueryRecord *queries = static_cast<QueryRecord *>(std::malloc(sizeof(QueryRecord) * (operationCount + 2)));
+  int queryCount = 0;
+  int *modificationPositions = static_cast<int *>(std::malloc(sizeof(int) * (operationCount + 2)));
+  int *modificationPrevious = static_cast<int *>(std::malloc(sizeof(int) * (operationCount + 2)));
+  int *modificationNext = static_cast<int *>(std::malloc(sizeof(int) * (operationCount + 2)));
+  int updateCount = 0;
+  for (int operationIndex = 0; operationIndex < operationCount; ++operationIndex) {
+    const int operationType = nextInteger();
+    const int firstArgument = nextInteger();
+    const int secondArgument = nextInteger();
+    if (operationType == 1) {
+      QueryRecord &record = queries[queryCount];
+      record.leftEnd = firstArgument;
+      record.rightEnd = secondArgument;
+      record.timeIndex = updateCount;
+      record.answerIndex = queryCount;
+      record.leftBlock = 0;
+      record.rightBlock = 0;
+      ++queryCount;
+    } else {
+      ++updateCount;
+      modificationPositions[updateCount] = firstArgument;
+      modificationPrevious[updateCount] = currentValues[firstArgument];
+      modificationNext[updateCount] = secondArgument;
+      currentValues[firstArgument] = secondArgument;
+      if (secondArgument > largestDifficulty) largestDifficulty = secondArgument;
+    }
+  }
 
-proc revertModification(timeIndex: int) {.inline.} =
-  let position = modificationPositions[timeIndex]
-  let previous = modificationOldValues[timeIndex]
-  if position >= activeLeft and position <= activeRight:
-    removePosition(position)
-    workValues[position] = previous
-    addPosition(position)
-  else:
-    workValues[position] = previous
+  if (queryCount == 0) {
+    return 0;
+  }
 ```
 
-A change inside the window updates the score at once. A change outside only edits the working array, so a later window move sees the right value.
+**Setting up the sweep.** Two pointers start on an empty window at time zero, and the answer array keeps one slot per query.
 
-**Sweep.** Time moves first, then the four window edges. Answers are stored by original index.
+```cpp
+  int blockSize = std::max(1, integerSquareRoot(problemCount));
+  if (updateCount != 0) {
+    blockSize = std::max(1, cubeRootFloor(static_cast<long long>(problemCount) * problemCount));
+  }
+  for (int queryIndex = 0; queryIndex < queryCount; ++queryIndex) {
+    queries[queryIndex].leftBlock = queries[queryIndex].leftEnd / blockSize;
+    queries[queryIndex].rightBlock = queries[queryIndex].rightEnd / blockSize;
+  }
+  std::sort(queries, queries + queryCount, queryBefore);
 
-```nim
-proc runSweep() =
-  var answerValues = newSeq[int64](queryRecords.len)
-  for queryRecord in queryRecords:
-    while activeTime < queryRecord.timeIndex:
-      activeTime += 1
-      applyModification(activeTime)
-    while activeTime > queryRecord.timeIndex:
-      revertModification(activeTime)
-      activeTime -= 1
-    while activeLeft > queryRecord.leftEnd:
-      activeLeft -= 1
-      addPosition(activeLeft)
-    while activeRight < queryRecord.rightEnd:
-      activeRight += 1
-      addPosition(activeRight)
-    while activeLeft < queryRecord.leftEnd:
-      removePosition(activeLeft)
-      activeLeft += 1
-    while activeRight > queryRecord.rightEnd:
-      removePosition(activeRight)
-      activeRight -= 1
-    answerValues[queryRecord.answerIndex] = activeSum
-  for answerValue in answerValues:
-    appendOutput($answerValue)
-    appendOutput("\n")
+  int *workingValues = static_cast<int *>(std::malloc(sizeof(int) * (problemCount + 2)));
+  std::memcpy(workingValues + 1, initialValues + 1, sizeof(int) * static_cast<size_t>(problemCount));
+  int *occurrenceCounts = static_cast<int *>(std::malloc(sizeof(int) * (largestDifficulty + 2)));
+  std::memset(occurrenceCounts, 0, sizeof(int) * static_cast<size_t>(largestDifficulty + 2));
 
-{.pop.}
+  long long *answers = static_cast<long long *>(std::malloc(sizeof(long long) * (queryCount + 2)));
 
-runSweep()
-stdout.write outputBuffer
-outputBuffer.setLen 0
+  long long activeScore = 0;
+  int activeLeft = 1;
+  int activeRight = 0;
+  int activeTime = 0;
+
+  int *__restrict counts = occurrenceCounts;
+  int *__restrict work = workingValues;
+  const int *__restrict anger = angerValues;
 ```
 
-Each loop condition compares one pointer with one target. Every pass through a body changes the score in constant time. The final write flushes the remaining buffer once.
+**Sweep.** Time moves first, then the four window edges. Every answered query stores its slot.
+
+```cpp
+  for (int queryIndex = 0; queryIndex < queryCount; ++queryIndex) {
+    const int targetLeft = queries[queryIndex].leftEnd;
+    const int targetRight = queries[queryIndex].rightEnd;
+    const int targetTime = queries[queryIndex].timeIndex;
+    while (activeTime < targetTime) {
+      ++activeTime;
+      const int position = modificationPositions[activeTime];
+      const int replacement = modificationNext[activeTime];
+      if (position >= activeLeft && position <= activeRight) {
+        const int difficulty = work[position];
+        const int remaining = --counts[difficulty];
+        activeScore -= static_cast<long long>(difficulty) * anger[remaining + 1];
+        work[position] = replacement;
+        const int grown = ++counts[replacement];
+        activeScore += static_cast<long long>(replacement) * anger[grown];
+      } else {
+        work[position] = replacement;
+      }
+    }
+    while (activeTime > targetTime) {
+      const int position = modificationPositions[activeTime];
+      const int previous = modificationPrevious[activeTime];
+      if (position >= activeLeft && position <= activeRight) {
+        const int difficulty = work[position];
+        const int remaining = --counts[difficulty];
+        activeScore -= static_cast<long long>(difficulty) * anger[remaining + 1];
+        work[position] = previous;
+        const int grown = ++counts[previous];
+        activeScore += static_cast<long long>(previous) * anger[grown];
+      } else {
+        work[position] = previous;
+      }
+      --activeTime;
+    }
+    while (activeLeft > targetLeft) {
+      --activeLeft;
+      const int difficulty = work[activeLeft];
+      const int grown = ++counts[difficulty];
+      activeScore += static_cast<long long>(difficulty) * anger[grown];
+    }
+    while (activeRight < targetRight) {
+      ++activeRight;
+      const int difficulty = work[activeRight];
+      const int grown = ++counts[difficulty];
+      activeScore += static_cast<long long>(difficulty) * anger[grown];
+    }
+    while (activeLeft < targetLeft) {
+      const int difficulty = work[activeLeft];
+      const int remaining = --counts[difficulty];
+      activeScore -= static_cast<long long>(difficulty) * anger[remaining + 1];
+      ++activeLeft;
+    }
+    while (activeRight > targetRight) {
+      const int difficulty = work[activeRight];
+      const int remaining = --counts[difficulty];
+      activeScore -= static_cast<long long>(difficulty) * anger[remaining + 1];
+      --activeRight;
+    }
+    answers[queries[queryIndex].answerIndex] = activeScore;
+  }
+```
+
+**Finish.** Answers print in input order.
+
+```cpp
+  for (int answerIndex = 0; answerIndex < queryCount; ++answerIndex) {
+    writeAnswer(answers[answerIndex]);
+  }
+
+  flushOutput();
+  return 0;
+```
 
 ## Complexity
 
 | phase | time | space |
 |---|---|---|
-| parsing | one pass over `N` and `Q` | arrays of size `N` and `Q` |
-| sort | `O(Q log Q)` | one key per query |
-| sweep | `O((N + Q)^(5/3))` pointer moves | counts of size `maxDifficulty` |
-| output | one pass over the answers | one flush buffer |
+| read | `O(N + Q)` | one input buffer |
+| sort | `O(Q log Q)` | one record per query |
+| sweep | `O((N + Q)^(5/3))` moves | two arrays over `N` |
+| output | `O(Q)` | one 128 KiB buffer |
 
 | measure | Big O |
 |---|---|
-| time | `O((N + Q)^(5/3))` |
-| space | `O(N + Q + maxDifficulty)` |
+| time with assignments | `O((N + Q)^(5/3))` |
+| time without assignments | `O((N + Q) * sqrt(N))` |
+| space | `O(N + Q + largestDifficulty)` |
 
-The exponent matches the usual three-dimensional Mo bound: block width `(N + Q)^(2/3)` and `Q` queries give `(N + Q)^(5/3)` pointer moves. A naive scan of every range is `O(NQ)`. The Hilbert order turns those repeated scans into a bounded walk over one window.
+A direct scan of every range is `O(NQ)`, which is far larger for the maximum sizes. Removing the time dimension lowers the exponent from `5/3` to `3/2`, and the code picks the smaller block width for that case.

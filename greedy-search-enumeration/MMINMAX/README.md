@@ -4,18 +4,21 @@
 
 ## Problem
 
-Cut a simple polygon into triangles without adding points, and keep the largest triangle as small as possible. The polygon may be dented, so a cut between two vertices is legal only when the whole cut stays inside the polygon.
+Cut a simple polygon into triangles using straight cuts between its own corners, then report the smallest area the biggest triangle can have.
 
-The input starts with the scenario count. Each scenario gives the vertex count m and then m vertex pairs in border order. Output one line per scenario with the minimax area.
+The polygon may be dented. A cut between two corners is legal only when the whole cut stays inside the polygon. A dent can rule out a cut that looks short. No corner is added and none is moved.
+
+The input starts with the scenario count. Each scenario gives the corner count m, then m corner pairs in border order. Print one line per scenario with the minimax area.
 
 | item | bound |
 |---|---|
 | scenarios | positive integer |
-| vertices m | 3 to 49 |
+| corners m | 3 to 49 |
 | coordinates x and y | 0 to 10000 |
+| output shape | one area per scenario, one decimal digit |
 | judge limit | 1000 ms, 1536 MB |
 
-A triangulation uses m minus three chords and creates m minus two triangles. A chord must lie entirely inside the polygon, so a dent can make a straight cut illegal.
+A slicing uses m minus three cuts and produces m minus two triangles.
 
 Sample input:
 
@@ -36,250 +39,334 @@ Sample output:
 9.0
 ```
 
+The sample holds one dented hexagon, and its best slicing keeps the biggest triangle at area 9.
+
 ## Idea
 
-Cutting a polygon is like slicing a cake: every cut must stay inside the cake, and each cut leaves two smaller pieces to balance.
+Slicing the polygon is like scoring a cake: each straight cut has to stay inside the cake, and each cut turns one piece into two.
 
-A cut is legal when its open segment touches no vertex, crosses no border, and its midpoint lies inside the polygon. An interval DP stores the best worst-triangle area for every vertex chain closed by a legal cut.
+The program is an interval dynamic program over the border order. A cut from corner i to corner j is legal when the open segment misses every other corner and every border edge. The cut also has to leave each end through the inside angle. The table `bestMaxAreas` holds the smallest possible biggest triangle for the border chain from i to j. Each entry tries every `splitVertex` between its two ends and keeps the smallest of the maxima.
 
-Each transition tries one split and takes the maximum of three values: the new triangle and the two smaller chains. It then keeps the smallest maximum. Listing every triangulation grows by Catalan numbers and cannot finish at m = 49.
+One chain costs one scan over its interior corners, so a whole scenario costs O(m^3). Listing every slicing instead costs a Catalan number of cases, which is far past m = 49.
 
-Check every cut once, then run the split DP on legal cuts only. That keeps the cubic cost and returns the true optimum.
+The takeaway: pay the cubic price once for the cut table and the interval table, never a Catalan number of slicings.
 
 ## Why It Works
 
-1. Border order means every triangle of a triangulation uses three vertices i < k < j and splits the chain i..j into two shorter chains.
-2. A cut is legal when its open segment avoids every vertex and border edge, and its midpoint is inside. Those tests are exact for a simple polygon.
-3. When all three sides of triangle (i, k, j) are legal, the triangle lies inside the polygon. A simple polygon has no hole for it to enclose.
-4. The DP stores the least worst area per chain. Each candidate is the maximum of the triangle and both chains, and the minimum over k is optimal by induction on chain length.
-5. Twice the area is an integer cross product, so one decimal digit is exact and the answer ends in .0 or .5.
+1. A border chain from corner i to corner j plus the cut from i to j bounds a smaller simple polygon. Every slicing of that chain splits it into one triangle (i, k, j) and two shorter chains.
+2. A cut is legal exactly when the open segment misses every corner, misses every border edge, and leaves both ends inside the local interior angle. Those tests use integer cross products only.
+3. When all three sides of a triangle are legal cuts, the triangle lies inside the polygon. A simple polygon has no hole, so a closed triangle built on legal cuts cannot wrap around outside area.
+4. Each entry therefore takes the maximum of the new triangle and the two shorter chains, then the minimum over every split. Induction on chain length makes that minimum optimal.
+5. Twice an area is an integer cross product, so every answer is a multiple of 0.5 and a single decimal digit is exact.
 
 The table maps each name to its role in the driver.
 
 | term | meaning |
 |---|---|
-| `bestMaxAreas` | least worst doubled area for each vertex chain |
-| `chainIsValid` | whether a straight cut between two vertices stays inside |
-| `doubledTriangleArea` | twice the area of one triangle |
-| `spanLength` | number of border steps in the current chain |
-| `splitVertex` | vertex chosen as the triangle tip |
-| `answerDoubled` | twice the final minimax area |
-| `largeArea` | sentinel for an unprocessed chain |
+| `chordIsLegal` | table of legal cuts, filled once per scenario |
+| `chordLeavesIntoInterior` | inside-angle test at one end of a cut |
+| `bestMaxAreas` | smallest biggest doubled area per border chain |
+| `unreachableArea` | sentinel larger than any legal triangle |
+| `spanLength` | border steps covered by the current chain |
+| `splitVertex` | corner that becomes the tip of the triangle |
 
-The names above match the driver, so each fact maps to one line of code.
+Each name above appears in the driver with the same role.
 
-For the sample, the best legal triangulation uses triangles (0, 1, 5), (1, 2, 3), (1, 3, 5) and (3, 4, 5). Their doubled areas are 11, 18, 18 and 8, so the largest is 18 and the answer is 18 / 2 = 9.0.
+The example below comes from the sample hexagon and was printed by the test oracle.
 
-The straight cut from vertex 0 to vertex 2 is rejected because its midpoint (8, 2.5) lies outside the polygon. The chain from 1 to 5 splits at 3: triangle (1, 3, 5) has doubled area 18, chain 1..3 has value 18 and chain 3..5 has value 8.
+| triangle | doubled area |
+|---|---|
+| corners 0, 1, 5 | 11 |
+| corners 1, 2, 3 | 18 |
+| corners 1, 3, 5 | 18 |
+| corners 3, 4, 5 | 8 |
 
-Twice an area stays integral because coordinates are integers. The sentinel is far larger than any triangle in a 10000 by 10000 box.
+The four doubled areas add to 55, which is the doubled area of the hexagon, so the slicing covers the shape exactly. The largest value is 18, and 18 divided by 2 gives the printed 9.0.
+
+The cut from corner 0 to corner 2 has midpoint (8, 2.5), which sits outside the hexagon, so `chordIsLegalTest` rejects it. The cut from corner 0 to corner 3 is legal, yet the best slicing does not use it, because the table compares every option.
 
 ## Code
 
-**Input and scanner.** The reader stores all bytes and parses digits by hand.
+Input sits in one growing buffer and a hand scanner reads the integers.
 
-```nim
-const flushBlockBytes = 1 shl 17
-const largeArea = int64(1000000000000000000)
+```cpp
+void readWholeInput() {
+  inputCapacity = 1 << 16;
+  inputBuffer = static_cast<char*>(std::malloc(inputCapacity));
+  for (;;) {
+    if (inputLength == inputCapacity) {
+      inputCapacity *= 2;
+      inputBuffer = static_cast<char*>(std::realloc(inputBuffer, inputCapacity));
+    }
+    size_t got = std::fread(inputBuffer + inputLength, 1, inputCapacity - inputLength, stdin);
+    if (got == 0) break;
+    inputLength += got;
+  }
+}
 
-var inputData = ""
-var inputLine = ""
-while readLine(stdin, inputLine):
-  inputData.add inputLine
-  inputData.add '\n'
-
-var scanPos = 0
-
-proc nextInt(data: string, pos: var int): int =
-  while pos < data.len and (data[pos] < '0' or data[pos] > '9'):
-    pos += 1
-  var value = 0
-  while pos < data.len and data[pos] >= '0' and data[pos] <= '9':
-    value = value * 10 + int(data[pos]) - 48
-    pos += 1
-  return value
-
-var outputBuffer = ""
-
-proc appendOutput(text: string) =
-  outputBuffer.add text
-  if outputBuffer.len >= flushBlockBytes:
-    stdout.write outputBuffer
-    outputBuffer.setLen 0
+int64_t nextInteger() {
+  while (scanPos < inputLength) {
+    char current = inputBuffer[scanPos];
+    if ((current >= '0' && current <= '9') || current == '-') break;
+    ++scanPos;
+  }
+  bool isNegative = false;
+  if (scanPos < inputLength && inputBuffer[scanPos] == '-') {
+    isNegative = true;
+    ++scanPos;
+  }
+  int64_t value = 0;
+  while (scanPos < inputLength) {
+    char current = inputBuffer[scanPos];
+    if (current < '0' || current > '9') break;
+    value = value * 10 + (current - '0');
+    ++scanPos;
+  }
+  return isNegative ? -value : value;
+}
 ```
 
-The scanner skips every non-digit byte, so spaces, tabs and line endings need no special case. The output buffer flushes in 128 KiB blocks.
+The buffer doubles as it fills, so the read stays linear. The scanner skips any byte that is not a digit or a minus sign, so spaces, tabs, `CRLF` and blank lines need no special case.
 
-**Orientation and segment tests.** Three integer predicates decide how two segments touch.
+Output collects into one block buffer and one write sends it.
 
-```nim
-proc orientationValue(firstX: int64, firstY: int64, secondX: int64, secondY: int64,
-                      thirdX: int64, thirdY: int64): int64 =
-  (secondX - firstX) * (thirdY - firstY) - (secondY - firstY) * (thirdX - firstX)
+```cpp
+void appendNumber(int64_t value) {
+  char digits[24];
+  int digitCount = 0;
+  if (value == 0) digits[digitCount++] = '0';
+  while (value > 0) {
+    digits[digitCount++] = static_cast<char>('0' + static_cast<int>(value % 10));
+    value /= 10;
+  }
+  if (outputLength + digitCount + 3 > flushBlockBytes) flushOutput();
+  while (digitCount > 0) outputBuffer[outputLength++] = digits[--digitCount];
+}
 
-proc pointOnSegment(firstX: int64, firstY: int64, secondX: int64, secondY: int64,
-                    pointX: int64, pointY: int64): bool =
-  if orientationValue(firstX, firstY, secondX, secondY, pointX, pointY) != 0:
-    return false
-  return pointX >= min(firstX, secondX) and pointX <= max(firstX, secondX) and
-         pointY >= min(firstY, secondY) and pointY <= max(firstY, secondY)
-
-proc segmentsIntersect(firstX: int64, firstY: int64, secondX: int64, secondY: int64,
-                       thirdX: int64, thirdY: int64, fourthX: int64, fourthY: int64): bool =
-  let firstSide = orientationValue(firstX, firstY, secondX, secondY, thirdX, thirdY)
-  let secondSide = orientationValue(firstX, firstY, secondX, secondY, fourthX, fourthY)
-  let thirdSide = orientationValue(thirdX, thirdY, fourthX, fourthY, firstX, firstY)
-  let fourthSide = orientationValue(thirdX, thirdY, fourthX, fourthY, secondX, secondY)
-  if ((firstSide > 0 and secondSide < 0) or (firstSide < 0 and secondSide > 0)) and
-     ((thirdSide > 0 and fourthSide < 0) or (thirdSide < 0 and fourthSide > 0)):
-    return true
-  if firstSide == 0 and pointOnSegment(firstX, firstY, secondX, secondY, thirdX, thirdY):
-    return true
-  if secondSide == 0 and pointOnSegment(firstX, firstY, secondX, secondY, fourthX, fourthY):
-    return true
-  if thirdSide == 0 and pointOnSegment(thirdX, thirdY, fourthX, fourthY, firstX, firstY):
-    return true
-  if fourthSide == 0 and pointOnSegment(thirdX, thirdY, fourthX, fourthY, secondX, secondY):
-    return true
-  return false
+void appendLine(int64_t doubledArea) {
+  appendNumber(doubledArea / 2);
+  outputBuffer[outputLength++] = '.';
+  outputBuffer[outputLength++] = (doubledArea % 2 == 0) ? '0' : '5';
+  outputBuffer[outputLength++] = '\n';
+}
 ```
 
-A zero orientation means three points are collinear. The inclusive branch catches a segment that touches a border without crossing it.
+`flushBlockBytes` caps memory at 128 KiB. `appendLine` prints the doubled area with a zero or a five in the single decimal place, so no floating point step is needed.
 
-**Legal cut test.** A cut passes when no vertex sits on it, no border edge crosses it, and its midpoint is inside.
+Three integer predicates decide how two segments meet.
 
-```nim
-proc midpointInsidePolygon(vertexXs: seq[int64], vertexYs: seq[int64],
-                           vertexCount: int, firstVertex: int, secondVertex: int): bool =
-  let midX2 = vertexXs[firstVertex] + vertexXs[secondVertex]
-  let midY2 = vertexYs[firstVertex] + vertexYs[secondVertex]
-  var inside = false
-  for edgeStart in 0 .. vertexCount - 1:
-    let edgeEnd = (edgeStart + 1) mod vertexCount
-    let startY2 = vertexYs[edgeStart] * 2
-    let endY2 = vertexYs[edgeEnd] * 2
-    if (startY2 > midY2) != (endY2 > midY2):
-      let deltaY = endY2 - startY2
-      let startX2 = vertexXs[edgeStart] * 2
-      let endX2 = vertexXs[edgeEnd] * 2
-      let crossX = startX2 * deltaY + (midY2 - startY2) * (endX2 - startX2)
-      let targetX = midX2 * deltaY
-      if deltaY > 0:
-        if crossX > targetX:
-          inside = not inside
-      else:
-        if crossX < targetX:
-          inside = not inside
-  return inside
+```cpp
+inline int64_t orientationValue(int64_t firstX, int64_t firstY, int64_t secondX, int64_t secondY,
+                                int64_t thirdX, int64_t thirdY) {
+  return (secondX - firstX) * (thirdY - firstY) - (secondY - firstY) * (thirdX - firstX);
+}
 
-proc chordIsValid(vertexXs: seq[int64], vertexYs: seq[int64], vertexCount: int,
-                  firstVertex: int, secondVertex: int): bool =
-  if (firstVertex + 1) mod vertexCount == secondVertex or
-     (secondVertex + 1) mod vertexCount == firstVertex:
-    return true
-  let firstX = vertexXs[firstVertex]
-  let firstY = vertexYs[firstVertex]
-  let secondX = vertexXs[secondVertex]
-  let secondY = vertexYs[secondVertex]
-  for otherVertex in 0 .. vertexCount - 1:
-    if otherVertex != firstVertex and otherVertex != secondVertex:
-      if pointOnSegment(firstX, firstY, secondX, secondY,
-                        vertexXs[otherVertex], vertexYs[otherVertex]):
-        return false
-  for edgeStart in 0 .. vertexCount - 1:
-    let edgeEnd = (edgeStart + 1) mod vertexCount
-    if edgeStart == firstVertex or edgeStart == secondVertex or
-       edgeEnd == firstVertex or edgeEnd == secondVertex:
-      continue
-    if segmentsIntersect(firstX, firstY, secondX, secondY,
-                         vertexXs[edgeStart], vertexYs[edgeStart],
-                         vertexXs[edgeEnd], vertexYs[edgeEnd]):
-      return false
-  return midpointInsidePolygon(vertexXs, vertexYs, vertexCount, firstVertex, secondVertex)
+inline bool pointOnSegment(int64_t firstX, int64_t firstY, int64_t secondX, int64_t secondY,
+                           int64_t pointX, int64_t pointY) {
+  if (orientationValue(firstX, firstY, secondX, secondY, pointX, pointY) != 0) return false;
+  return pointX >= (firstX < secondX ? firstX : secondX) &&
+         pointX <= (firstX > secondX ? firstX : secondX) &&
+         pointY >= (firstY < secondY ? firstY : secondY) &&
+         pointY <= (firstY > secondY ? firstY : secondY);
+}
+
+inline bool segmentsIntersect(int64_t firstX, int64_t firstY, int64_t secondX, int64_t secondY,
+                              int64_t thirdX, int64_t thirdY, int64_t fourthX, int64_t fourthY) {
+  int64_t firstSide = orientationValue(firstX, firstY, secondX, secondY, thirdX, thirdY);
+  int64_t secondSide = orientationValue(firstX, firstY, secondX, secondY, fourthX, fourthY);
+  if ((firstSide > 0 && secondSide > 0) || (firstSide < 0 && secondSide < 0)) return false;
+  int64_t thirdSide = orientationValue(thirdX, thirdY, fourthX, fourthY, firstX, firstY);
+  int64_t fourthSide = orientationValue(thirdX, thirdY, fourthX, fourthY, secondX, secondY);
+  if ((thirdSide > 0 && fourthSide > 0) || (thirdSide < 0 && fourthSide < 0)) return false;
+  if (firstSide != 0 && secondSide != 0 && thirdSide != 0 && fourthSide != 0) return true;
+  if (firstSide == 0 && pointOnSegment(firstX, firstY, secondX, secondY, thirdX, thirdY)) return true;
+  if (secondSide == 0 && pointOnSegment(firstX, firstY, secondX, secondY, fourthX, fourthY)) return true;
+  if (thirdSide == 0 && pointOnSegment(thirdX, thirdY, fourthX, fourthY, firstX, firstY)) return true;
+  if (fourthSide == 0 && pointOnSegment(thirdX, thirdY, fourthX, fourthY, secondX, secondY)) return true;
+  return false;
+}
 ```
 
-The midpoint is handled in doubled coordinates, so the inside test stays exact in integers. Adjacent vertices are border edges and pass without a test.
+`orientationValue` is a cross product, so a zero means three points are collinear. `segmentsIntersect` reports a touching contact as well as a crossing, and a legal cut must avoid both.
 
-**Interval DP and output.** Chains grow by span, and only legal chains enter the table.
+A cut passes when it clears every border edge and leaves both ends into the interior.
 
-```nim
-proc doubledTriangleArea(firstX: int64, firstY: int64, secondX: int64, secondY: int64,
-                         thirdX: int64, thirdY: int64): int64 =
-  let crossProduct = orientationValue(firstX, firstY, secondX, secondY, thirdX, thirdY)
-  if crossProduct < 0:
-    return -crossProduct
-  return crossProduct
+```cpp
+inline int previousVertexOf(int vertexCount, int vertexIndex) {
+  return vertexIndex == 0 ? vertexCount - 1 : vertexIndex - 1;
+}
 
-let scenarioCount = nextInt(inputData, scanPos)
-for scenarioIndex in 0 .. scenarioCount - 1:
-  let vertexCount = nextInt(inputData, scanPos)
-  var vertexXs = newSeq[int64](vertexCount)
-  var vertexYs = newSeq[int64](vertexCount)
-  for vertexIndex in 0 .. vertexCount - 1:
-    vertexXs[vertexIndex] = int64(nextInt(inputData, scanPos))
-    vertexYs[vertexIndex] = int64(nextInt(inputData, scanPos))
-  var chainIsValid = newSeq[bool](vertexCount * vertexCount)
-  for firstVertex in 0 .. vertexCount - 1:
-    for secondVertex in firstVertex + 1 .. vertexCount - 1:
-      chainIsValid[firstVertex * vertexCount + secondVertex] =
-        chordIsValid(vertexXs, vertexYs, vertexCount, firstVertex, secondVertex)
-  var bestMaxAreas = newSeq[int64](vertexCount * vertexCount)
-  for stateIndex in 0 .. vertexCount * vertexCount - 1:
-    bestMaxAreas[stateIndex] = largeArea
-  for leftVertex in 0 .. vertexCount - 2:
-    bestMaxAreas[leftVertex * vertexCount + leftVertex + 1] = 0
-  for spanLength in 2 .. vertexCount - 1:
-    for leftVertex in 0 .. vertexCount - spanLength - 1:
-      let rightVertex = leftVertex + spanLength
-      if not chainIsValid[leftVertex * vertexCount + rightVertex]:
-        continue
-      var smallestMaximum = largeArea
-      for splitVertex in leftVertex + 1 .. rightVertex - 1:
-        if not chainIsValid[leftVertex * vertexCount + splitVertex]:
-          continue
-        if not chainIsValid[splitVertex * vertexCount + rightVertex]:
-          continue
-        var candidate = doubledTriangleArea(
-          vertexXs[leftVertex], vertexYs[leftVertex],
-          vertexXs[splitVertex], vertexYs[splitVertex],
-          vertexXs[rightVertex], vertexYs[rightVertex])
-        let leftMaximum = bestMaxAreas[leftVertex * vertexCount + splitVertex]
-        if leftMaximum > candidate:
-          candidate = leftMaximum
-        let rightMaximum = bestMaxAreas[splitVertex * vertexCount + rightVertex]
-        if rightMaximum > candidate:
-          candidate = rightMaximum
-        if candidate < smallestMaximum:
-          smallestMaximum = candidate
-      bestMaxAreas[leftVertex * vertexCount + rightVertex] = smallestMaximum
-  let answerDoubled = bestMaxAreas[vertexCount - 1]
-  let wholePart = answerDoubled div 2
-  if answerDoubled mod 2 == 0:
-    appendOutput($wholePart & ".0\n")
-  else:
-    appendOutput($wholePart & ".5\n")
-stdout.write outputBuffer
-outputBuffer.setLen 0
+inline int nextVertexAfter(int vertexCount, int vertexIndex) {
+  int nextVertex = vertexIndex + 1;
+  return nextVertex == vertexCount ? 0 : nextVertex;
+}
+
+bool chordLeavesIntoInterior(int vertexCount, int fromVertex, int targetVertex) {
+  int previousVertex = previousVertexOf(vertexCount, fromVertex);
+  int nextVertex = nextVertexAfter(vertexCount, fromVertex);
+  int64_t turnValue = orientationValue(
+      vertexXs[previousVertex], vertexYs[previousVertex],
+      vertexXs[fromVertex], vertexYs[fromVertex],
+      vertexXs[nextVertex], vertexYs[nextVertex]);
+  int64_t nextSide = orientationValue(
+      vertexXs[fromVertex], vertexYs[fromVertex],
+      vertexXs[nextVertex], vertexYs[nextVertex],
+      vertexXs[targetVertex], vertexYs[targetVertex]);
+  int64_t previousSide = orientationValue(
+      vertexXs[previousVertex], vertexYs[previousVertex],
+      vertexXs[fromVertex], vertexYs[fromVertex],
+      vertexXs[targetVertex], vertexYs[targetVertex]);
+  if (turnValue > 0) return nextSide > 0 && previousSide > 0;
+  if (turnValue < 0) return nextSide >= 0 || previousSide >= 0;
+  return previousSide > 0;
+}
+
+bool chordIsLegalTest(int vertexCount, int firstVertex, int secondVertex) {
+  int nextAfterFirst = nextVertexAfter(vertexCount, firstVertex);
+  int nextAfterSecond = nextVertexAfter(vertexCount, secondVertex);
+  if (nextAfterFirst == secondVertex || nextAfterSecond == firstVertex) return true;
+  int64_t firstX = vertexXs[firstVertex];
+  int64_t firstY = vertexYs[firstVertex];
+  int64_t secondX = vertexXs[secondVertex];
+  int64_t secondY = vertexYs[secondVertex];
+  int forwardSpan = secondVertex - firstVertex;
+  if (forwardSpan == 2 || forwardSpan == vertexCount - 2) {
+    int middleVertex = nextAfterFirst;
+    if (pointOnSegment(firstX, firstY, secondX, secondY,
+                       vertexXs[middleVertex], vertexYs[middleVertex])) return false;
+  }
+  int64_t chordMinX = firstX < secondX ? firstX : secondX;
+  int64_t chordMaxX = firstX > secondX ? firstX : secondX;
+  int64_t chordMinY = firstY < secondY ? firstY : secondY;
+  int64_t chordMaxY = firstY > secondY ? firstY : secondY;
+  for (int edgeStart = 0; edgeStart < vertexCount; ++edgeStart) {
+    if (edgeStart == firstVertex || edgeStart == secondVertex) continue;
+    int edgeEnd = nextVertexAfter(vertexCount, edgeStart);
+    if (edgeEnd == firstVertex || edgeEnd == secondVertex) continue;
+    if (edgeMaxXs[edgeStart] < chordMinX || edgeMinXs[edgeStart] > chordMaxX) continue;
+    if (edgeMaxYs[edgeStart] < chordMinY || edgeMinYs[edgeStart] > chordMaxY) continue;
+    if (segmentsIntersect(firstX, firstY, secondX, secondY,
+                          vertexXs[edgeStart], vertexYs[edgeStart],
+                          vertexXs[edgeEnd], vertexYs[edgeEnd])) return false;
+  }
+  return chordLeavesIntoInterior(vertexCount, firstVertex, secondVertex) &&
+         chordLeavesIntoInterior(vertexCount, secondVertex, firstVertex);
+}
 ```
 
-Adjacent vertices form a chain with area zero. Shorter spans are ready before longer ones need them. The final entry covers the whole polygon.
+`chordLeavesIntoInterior` reads the turn at one end. A convex corner keeps the wedge between its two edges. A reflex corner keeps everything except the outside wedge, and a straight corner keeps one half plane.
+
+The corner list is flipped when the border runs clockwise.
+
+```cpp
+void solveScenario(int vertexCount) {
+  int64_t signedArea2 = 0;
+  for (int vertexIndex = 0; vertexIndex < vertexCount; ++vertexIndex) {
+    int nextVertex = vertexIndex + 1;
+    if (nextVertex == vertexCount) nextVertex = 0;
+    signedArea2 += vertexXs[vertexIndex] * vertexYs[nextVertex] -
+                  vertexXs[nextVertex] * vertexYs[vertexIndex];
+  }
+  if (signedArea2 < 0) {
+    for (int leftIndex = 0, rightIndex = vertexCount - 1; leftIndex < rightIndex;
+         ++leftIndex, --rightIndex) {
+      int64_t swapValue = vertexXs[leftIndex];
+      vertexXs[leftIndex] = vertexXs[rightIndex];
+      vertexXs[rightIndex] = swapValue;
+      swapValue = vertexYs[leftIndex];
+      vertexYs[leftIndex] = vertexYs[rightIndex];
+      vertexYs[rightIndex] = swapValue;
+    }
+  }
+```
+
+One counterclockwise order lets every angle test share a single sign convention. The flip is an array swap, so it costs one pass.
+
+Each legal pair is tested once, then both tables start from the sentinel.
+
+```cpp
+  bool isStrictlyConvex = true;
+  for (int vertexIndex = 0; vertexIndex < vertexCount; ++vertexIndex) {
+    int nextVertex = vertexIndex + 1;
+    if (nextVertex == vertexCount) nextVertex = 0;
+    int followingVertex = nextVertex + 1;
+    if (followingVertex == vertexCount) followingVertex = 0;
+    if (orientationValue(vertexXs[vertexIndex], vertexYs[vertexIndex],
+                         vertexXs[nextVertex], vertexYs[nextVertex],
+                         vertexXs[followingVertex], vertexYs[followingVertex]) <= 0)
+      isStrictlyConvex = false;
+    edgeMinXs[vertexIndex] = vertexXs[vertexIndex] < vertexXs[nextVertex]
+                                 ? vertexXs[vertexIndex] : vertexXs[nextVertex];
+    edgeMaxXs[vertexIndex] = vertexXs[vertexIndex] > vertexXs[nextVertex]
+                                 ? vertexXs[vertexIndex] : vertexXs[nextVertex];
+    edgeMinYs[vertexIndex] = vertexYs[vertexIndex] < vertexYs[nextVertex]
+                                 ? vertexYs[vertexIndex] : vertexYs[nextVertex];
+    edgeMaxYs[vertexIndex] = vertexYs[vertexIndex] > vertexYs[nextVertex]
+                                 ? vertexYs[vertexIndex] : vertexYs[nextVertex];
+  }
+  for (int firstVertex = 0; firstVertex < vertexCount; ++firstVertex) {
+    for (int secondVertex = firstVertex + 1; secondVertex < vertexCount; ++secondVertex) {
+      chordIsLegal[firstVertex][secondVertex] = isStrictlyConvex
+          ? true
+          : chordIsLegalTest(vertexCount, firstVertex, secondVertex);
+    }
+  }
+  for (int firstVertex = 0; firstVertex < vertexCount; ++firstVertex) {
+    for (int secondVertex = firstVertex + 1; secondVertex < vertexCount; ++secondVertex) {
+      bestMaxAreas[firstVertex][secondVertex] = unreachableArea;
+    }
+  }
+  for (int leftVertex = 0; leftVertex + 1 < vertexCount; ++leftVertex) {
+    bestMaxAreas[leftVertex][leftVertex + 1] = 0;
+  }
+```
+
+A strictly convex polygon makes every pair a legal cut, so the cut table fills in one pass. The boxes `edgeMinXs`, `edgeMaxXs`, `edgeMinYs` and `edgeMaxYs` skip border edges that cannot reach the cut.
+
+Chains grow by span, and each split tries the two shorter chains.
+
+```cpp
+  for (int spanLength = 2; spanLength < vertexCount; ++spanLength) {
+    for (int leftVertex = 0; leftVertex + spanLength < vertexCount; ++leftVertex) {
+      int rightVertex = leftVertex + spanLength;
+      if (!chordIsLegal[leftVertex][rightVertex]) continue;
+      int64_t smallestMaximum = unreachableArea;
+      for (int splitVertex = leftVertex + 1; splitVertex < rightVertex; ++splitVertex) {
+        if (!chordIsLegal[leftVertex][splitVertex]) continue;
+        if (!chordIsLegal[splitVertex][rightVertex]) continue;
+        int64_t candidate = doubledTriangleArea(leftVertex, splitVertex, rightVertex);
+        if (bestMaxAreas[leftVertex][splitVertex] > candidate)
+          candidate = bestMaxAreas[leftVertex][splitVertex];
+        if (bestMaxAreas[splitVertex][rightVertex] > candidate)
+          candidate = bestMaxAreas[splitVertex][rightVertex];
+        if (candidate < smallestMaximum) smallestMaximum = candidate;
+      }
+      bestMaxAreas[leftVertex][rightVertex] = smallestMaximum;
+    }
+  }
+  appendLine(bestMaxAreas[0][vertexCount - 1]);
+}
+```
+
+Shorter chains are ready before longer chains ask for them. The final entry covers the whole polygon, and `appendLine` writes it.
 
 ## Complexity
 
-The cut table runs first, then the DP fills one entry per legal chain and tries every split for it.
+Per scenario the work splits into cut tests and table fills.
 
 | phase | time | space |
 |---|---|---|
-| input read | one pass over m vertices | two coordinate arrays |
-| cut checks | m squared pairs times m border tests | one table of m squared flags |
-| interval DP | O(m cubed) split trials | one table of m squared areas |
-| output | one line per scenario | block buffer |
+| input read | one pass over the bytes | one doubling buffer |
+| cut table | m squared pairs times m border tests | one m squared flag table |
+| interval table | O(m^3) split trials | one m squared area table |
+| output | one line per scenario | one 128 KiB block |
 
-The table shows that the cut checks and the split loop share the cubic bound.
+The cut tests and the split loop both stay inside the cubic bound.
 
 | measure | Big O |
 |---|---|
-| time per scenario | O(m cubed) |
-| space per scenario | O(m squared) |
+| time per scenario | O(m^3) |
+| space per scenario | O(m^2) |
+| time for the whole input | O(scenarios times m cubed) |
 
-At m = 49 the cut table tests 1176 vertex pairs and the DP tries 18424 split triples. Enumerating all triangulations would produce Catalan-sized work and time out.
+At m = 49 the cut table tests 1176 corner pairs and the interval table tries 18424 split triples. Enumerating every slicing instead grows with the Catalan number of m, which is far larger. A cross product over coordinates up to 10000 peaks near 2 times 10^8, so a 64-bit integer holds every intermediate value.

@@ -12,8 +12,12 @@ for candidate in (REPO_ROOT / "skills" / "spoj" / "tools", REPO_ROOT / "bin"):
         break
 from spoj_hardcases import Suite
 
+MAX_ROWS = 32
+LONG_DIGITS = 2000
 MAX_COLUMNS = 10 ** 2000
 MAX_ODD_COLUMNS = MAX_COLUMNS - 1
+MAX_INPUT_BYTES = 4_008_005
+MAX_OUTPUT_BYTES = 12_000
 
 
 def can_tile(rows, columns, hole_row, hole_column):
@@ -70,7 +74,7 @@ def construction_possible(rows, columns, hole_row, hole_column):
 
 
 def board_is_tileable(rows, columns, hole_row, hole_column):
-    if rows * columns <= 200 and min(rows, columns) <= 10:
+    if rows * columns <= 400 and min(rows, columns) <= 10:
         return brute_tileable(rows, columns, hole_row, hole_column)
     return construction_possible(rows, columns, hole_row, hole_column)
 
@@ -97,8 +101,16 @@ def case_block(cases):
         for rows, columns, hole_row, hole_column in cases)
 
 
-def huge_number(rng, digits):
-    return rng.randrange(10 ** (digits - 1), 10 ** digits)
+def long_number(rng):
+    return rng.randrange(10 ** (LONG_DIGITS - 1), 10 ** LONG_DIGITS)
+
+
+def sorted_pair(rng):
+    first = long_number(rng)
+    second = long_number(rng)
+    if second > first:
+        first, second = second, first
+    return first, second
 
 
 assert oracle("2\n3 3 2 2\n3 3 1 2\n") == "Possible.\nImpossible.\n"
@@ -112,8 +124,16 @@ for rows in range(1, 9):
                 assert brute_tileable(
                     rows, columns, hole_row, hole_column) == construction_possible(
                         rows, columns, hole_row, hole_column)
+for rows in (9, 10):
+    for hole_row in range(1, rows + 1):
+        for hole_column in range(1, rows + 1):
+            assert brute_tileable(
+                rows, rows, hole_row, hole_column) == construction_possible(
+                    rows, rows, hole_row, hole_column)
 
-suite = Suite("DOJO", oracle, ROOT)
+suite = Suite("DOJO", oracle, ROOT, level=2,
+              max_input_bytes=MAX_INPUT_BYTES,
+              max_output_bytes=MAX_OUTPUT_BYTES)
 suite.sample("2\n3 3 2 2\n3 3 1 2\n")
 
 suite.add_many("02_tiny", [
@@ -162,7 +182,7 @@ suite.add_many("04_structured", [
 adversarial_rng = random.Random(20261203)
 adversarial_cases = []
 for _ in range(500):
-    columns = huge_number(adversarial_rng, 2000)
+    columns = long_number(adversarial_rng)
     adversarial_cases.append((31, columns, 31, columns))
 suite.add_many("05_adversarial", [
     case_block([(3, MAX_COLUMNS, 2, 2)]),
@@ -178,19 +198,19 @@ suite.add_many("05_adversarial", [
 def random_block(rng, count):
     cases = []
     for _ in range(count):
-        rows = rng.randint(1, 32)
-        digits = rng.choice([1, 1, 2, 3, 5, 10, 50, 500, 1000, 1999, 2000])
+        rows = rng.randint(1, MAX_ROWS)
+        digits = rng.choice([1, 1, 1, 2, 3, 5, 10, 50, 500, 1000, 1999, 2000])
         if digits == 1:
             columns = rng.randint(1, 9)
         else:
-            columns = huge_number(rng, digits)
+            columns = rng.randrange(10 ** (digits - 1), 10 ** digits)
         hole_row = rng.randint(1, rows)
-        hole_column = rng.randint(1, columns)
+        hole_column = rng.randrange(1, columns + 1)
         cases.append((rows, columns, hole_row, hole_column))
     return case_block(cases)
 
 
-suite.random_cases(random_block, seeds=16, per_seed=60)
+suite.random_cases(random_block, seeds=32, per_seed=200)
 
 exhaustive_cases = [(rows, columns, hole_row, hole_column)
                     for rows in range(1, 9)
@@ -205,9 +225,8 @@ max_input_rng = random.Random(20261204)
 max_input_cases = []
 for _ in range(1000):
     rows = max_input_rng.choice([31, 32])
-    columns = 10 ** 1999 + max_input_rng.randrange(0, 10 ** 1999)
+    columns, hole_column = sorted_pair(max_input_rng)
     hole_row = max_input_rng.randint(1, rows)
-    hole_column = max_input_rng.randrange(1, columns + 1)
     max_input_cases.append((rows, columns, hole_row, hole_column))
 suite.add("08_max_input", "full", case_block(max_input_cases))
 
@@ -239,6 +258,35 @@ suite.add_many("12_numeric", [
                 (1, MAX_ODD_COLUMNS, 1, MAX_ODD_COLUMNS - 1)]),
 ])
 
+long_run_cases = [(31, MAX_ODD_COLUMNS, 31, MAX_ODD_COLUMNS)] * 1000
+suite.add("13_long_run", "full", case_block(long_run_cases))
+
+extreme_cases = []
+for index in range(1000):
+    rows = MAX_ROWS
+    hole_row = MAX_ROWS - (index & 1)
+    extreme_cases.append((rows, MAX_ODD_COLUMNS, hole_row, MAX_ODD_COLUMNS - (index & 1)))
+suite.add("14_extreme", "full", case_block(extreme_cases))
+
+envelope_rng = random.Random(20261205)
+envelope_columns, envelope_hole = sorted_pair(envelope_rng)
+envelope_text = (
+    "3\r\n00032\t" + str(envelope_columns) + "\t00032\t" + str(envelope_hole) + "\r\n"
+    " 1 1 1 1 \n"
+    "\t\t1\t\t1\t\t1\t\t1")
+suite.add("15_envelope", "mixed", envelope_text)
+
+suite.skip("16_recursion",
+           "The statement caps the row count at 32 and the program walks a byte buffer, so no recursion exists.")
+suite.skip("17_memory",
+           "The program holds one 64 KiB read block and one 128 KiB write block, so no large table is allocated.")
+suite.skip("18_precision",
+           "Every value reduces to an integer parity test and the output is fixed text, so no floating point appears.")
+suite.skip("19_collision",
+           "The program scans bytes in order and uses no hash container, so no key set can collide.")
+suite.skip("20_heuristic_trap",
+           "The answer is a closed parity formula rather than a greedy or approximate choice, so no heuristic trap exists.")
+
 report = suite.write()
 print(f"{report['case_count']} cases across "
-      f"{len(set(case['class'] for case in report['cases']))} classes")
+      f"{len(set(entry['class'] for entry in report['cases']))} classes")

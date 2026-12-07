@@ -4,21 +4,23 @@
 
 ## Problem
 
-A round trip goes from town `1` to town `n` and back, paying each town's visa fee only on its first visit. Roads used on the outward leg never descend, and roads used on the return leg never ascend. Report the least total road and fee cost, or `-1` when no trip exists.
+A trip starts at town `1`, reaches town `n`, and comes back to town `1`. Roads on the outward leg never descend in altitude. Roads on the return leg never ascend. Every town charges a visa fee on its first visit, and towns `1` and `n` charge nothing. Report the least road cost plus fee cost, or `-1` when no trip exists.
 
-Input holds several datasets. Each starts with `n` and `m`, then `n-2` fee and altitude pairs for towns `2` through `n-1`, then `m` directed roads with costs. The line `0 0` ends the input. Output one answer per dataset.
+The same problem in one line: reverse the return leg, then pick two paths from `1` to `n` whose altitude never drops, and pay each used town's fee once.
+
+Input holds many datasets. Each dataset starts with `n` and `m`, continues with `n-2` lines of `fee altitude` for towns `2` through `n-1`, and ends with `m` lines of `from to cost`. The line `0 0` stops the input. Print one answer per dataset.
 
 | item | bound |
 |---|---|
 | towns `n` | 2 to 50 |
 | roads `m` | 0 to `n(n-1)` |
-| fee `d_i` | 1 to 1000 |
-| altitude `e_i` | 1 to 999 |
+| fee | 1 to 1000 |
+| altitude | 1 to 999 |
 | towns per altitude | at most 10 |
-| road cost `c_j` | 1 to 1000 |
+| road cost | 1 to 1000 |
 | judge limit | 100 ms, 1536 MB |
 
-Town `1` has altitude `0`, town `n` has altitude `1000`, and neither charges a fee. Math spans `d_i`, `e_i`, and `c_j` index towns and roads, and `2^n` denotes two to the n.
+Town `1` sits at altitude `0`. Town `n` sits at altitude `1000`.
 
 Sample input:
 
@@ -63,369 +65,424 @@ Sample output:
 
 ## Idea
 
-Reverse the return leg so both legs climb uphill, then walk them together like two hikers who take turns moving forward. The lower hiker always moves first, so only towns at one altitude can still be paid twice. A ten-bit mask records which towns at that altitude already paid their fee, and A* finds the cheapest combined state.
+One dataset costs `O(n² + n·m + Σ k²·2^k)` time and `O(n² + k²·2^k)` space, where `k` is the size of one altitude group. The cap of ten towns per altitude bounds the largest group search at 100 x 1024 states.
 
-A shortest path on towns alone loses information, because the second visit to a town is free. Keeping both hiker positions and the small mask preserves the fee state without storing all visited towns. A lower bound on the remaining cost lets A* discard states that cannot beat the best trip.
+Reverse the return leg, so both legs climb from town `1` to town `n`. Sort the distinct altitudes and handle the groups from the lowest to the highest.
 
-The mask stays small because one altitude holds at most ten towns.
+The state is a pair of towns: the last town the outward leg reached and the last town the return leg reached. Every fee at a lower altitude is settled already, so the state needs no other history.
+
+Inside one altitude group both legs make short walks. A leg stays in the group until it leaves for a higher altitude. A group holds at most ten towns, so a ten-bit mask records which towns of the group paid their fee. A town used by both legs then costs one fee.
+
+For each group the code runs a small shortest search over a town pair plus the `mask`. Entries come from roads that climb into the group. Three cases cover the moves: only the outward leg enters, only the return leg enters, or both enter.
+
+Script totals for the sample:
+
+| case | outward leg | outward roads | return leg | return roads | fees | total |
+|---|---|---|---|---|---|---|
+| 1 | `1-2-3` | 2 | `3-2-1` | 2 | 3 | 7 |
+| 2 | `1-3` | 4 | `3-1` | 4 | 0 | 8 |
+| 3 | `1-2-3-4` | 15 | `4-2-3-1` | 15 | 6 | 36 |
+
+The fourth case has no road back into town `1`, so it prints `-1`.
 
 ## Why It Works
 
 1. Reversing the return leg turns both legs into paths with nondecreasing altitude.
-2. Moving only the lower hiker keeps both hikers within one altitude group at a time.
-3. Once a hiker leaves an altitude, no later move can return to that group.
-4. The mask marks towns in the current group whose fee was paid already.
-5. A move to a new town adds its fee unless its mask bit is set.
-6. When both hikers stand on town `n`, the accumulated cost is the answer.
-7. A* explores states in order of paid cost plus a lower bound, so the first goal state is optimal.
-
-| term | meaning |
-|---|---|
-| `goSame`, `goUp` | forward roads split by equal or higher arrival altitude |
-| `returnSame`, `returnUp` | reversed roads split the same way |
-| `levelOf`, `townBits` | compressed altitude group and its mask bit |
-| `paidMask` | ten-bit fee record for the current group |
-| `lowerBound` | cheapest remaining edge cost plus cheapest fees above both towns |
-
-A script added the road and fee costs for the sample datasets.
-
-| case | outward leg | outward roads | return leg | return roads | fees | total |
-|---|---|---|---|---|---|---|
-| 1 | 1-2-3 | 2 | 3-2-1 | 2 | 3 | 7 |
-| 2 | 1-3 | 4 | 3-1 | 4 | 0 | 8 |
-| 3 | 1-2-3-4 | 15 | 4-2-3-1 | 15 | 6 | 36 |
-
-The fourth case has no return road into town `1`, so it yields `-1`.
+2. A path with nondecreasing altitude visits each altitude group in one block, so a group is entered and left once.
+3. The state pair keeps the two positions while every group below the pair is finished.
+4. A higher group cannot change a lower group, so the split is safe.
+5. A town used by both legs sits in the mask of its group, and the mask pays its fee on the first visit.
+6. The group search seeds every pair of entering roads with the two entry fees paid.
+7. States leave the heap in nondecreasing cost order, so the first state for a town pair carries the cheapest fee combination for that pair.
+8. The search stops once every reachable town pair holds a settled value, and later states cannot improve the table.
+9. The answer is the table entry where both legs stand on town `n`.
 
 ## Code
 
-**Input and scanning.** The reader loads all datasets and scans integers by hand.
+**Reading.** One 64 KiB chunk feeds a hand scanner.
 
-```nim
-var inputData = ""
-var inputLine = ""
-while readLine(stdin, inputLine):
-  inputData.add inputLine
-  inputData.add '\n'
+```cpp
+char inputChunk[1 << 16];
+int inputChunkLength = 0;
+int inputChunkPosition = 0;
 
-var scanPos = 0
+int readCharacter() {
+  if (inputChunkPosition >= inputChunkLength) {
+    inputChunkLength = static_cast<int>(fread(inputChunk, 1, sizeof(inputChunk), stdin));
+    inputChunkPosition = 0;
+    if (inputChunkLength <= 0) return -1;
+  }
+  return static_cast<unsigned char>(inputChunk[inputChunkPosition++]);
+}
 
-proc nextInt(data: string, pos: var int): int =
-  while pos < data.len and (data[pos] < '0' or data[pos] > '9'):
-    pos += 1
-  var value = 0
-  while pos < data.len and data[pos] >= '0' and data[pos] <= '9':
-    value = value * 10 + int(data[pos]) - 48
-    pos += 1
-  return value
+int readInteger() {
+  int character = readCharacter();
+  while (character >= 0 && (character < '0' || character > '9')) character = readCharacter();
+  if (character < 0) return -1;
+  int value = 0;
+  while (character >= '0' && character <= '9') {
+    value = value * 10 + (character - '0');
+    character = readCharacter();
+  }
+  return value;
+}
 ```
 
-The scanner ignores line breaks and spaces.
-The whole stream arrives in one buffer.
-No token allocation happens.
+The scanner skips every non-digit byte, so spaces, tabs, carriage returns and blank lines cost nothing extra.
 
-**Output buffering.** One buffer collects the dataset answers.
+**Writing.** Answers collect in a 128 KiB block.
 
-```nim
-var outputBuffer = ""
+```cpp
+char outputChunk[1 << 17];
+int outputChunkLength = 0;
 
-proc appendOutput(text: string) =
-  outputBuffer.add text
-  if outputBuffer.len >= flushBlockBytes:
-    stdout.write outputBuffer
-    outputBuffer.setLen 0
+void flushOutput() {
+  if (outputChunkLength > 0) {
+    fwrite(outputChunk, 1, static_cast<size_t>(outputChunkLength), stdout);
+    outputChunkLength = 0;
+  }
+}
+
+void writeInteger(int value) {
+  if (outputChunkLength + 16 > static_cast<int>(sizeof(outputChunk))) flushOutput();
+  if (value < 0) {
+    outputChunk[outputChunkLength++] = '-';
+    value = -value;
+  }
+  char digits[12];
+  int digitCount = 0;
+  do {
+    digits[digitCount++] = static_cast<char>('0' + value % 10);
+    value /= 10;
+  } while (value > 0);
+  while (digitCount > 0) outputChunk[outputChunkLength++] = digits[--digitCount];
+  outputChunk[outputChunkLength++] = '\n';
+}
 ```
 
-Each answer is a single line.
-The buffer flushes in 128 KiB blocks.
-A final flush closes the stream.
+Each answer is a decimal number and a newline.
 
-**Edge lists.** Four flat lists split same-level and uphill moves for each hiker.
+**Dataset driver.** The loop clears the road table, reads fees and altitudes, reads roads, then solves.
 
-```nim
-proc buildEdges(townCount: int, roads: seq[tuple[first: int, second: int, cost: int]], altitudes: seq[int], wantGo: bool, sameLevel: bool): EdgeList =
-  result.startIndex = newSeq[int32](townCount + 1)
-  var counts = newSeq[int32](townCount)
-  for road in roads:
-    let sourceTown = if wantGo: road.first else: road.second
-    let usable = if wantGo: altitudes[road.first] <= altitudes[road.second] else: altitudes[road.first] >= altitudes[road.second]
-    if usable and ((altitudes[road.first] == altitudes[road.second]) == sameLevel):
-      counts[sourceTown] += 1
-  var running = 0'i32
-  for townIndex in 0 .. townCount - 1:
-    result.startIndex[townIndex] = running
-    running += counts[townIndex]
-  result.startIndex[townCount] = running
-  result.packedEdge = newSeq[int32](running)
-  var fillIndex = newSeq[int32](townCount)
-  for road in roads:
-    let sourceTown = if wantGo: road.first else: road.second
-    let targetTown = if wantGo: road.second else: road.first
-    let usable = if wantGo: altitudes[road.first] <= altitudes[road.second] else: altitudes[road.first] >= altitudes[road.second]
-    if usable and ((altitudes[road.first] == altitudes[road.second]) == sameLevel):
-      result.packedEdge[result.startIndex[sourceTown] + fillIndex[sourceTown]] = int32(targetTown) or (int32(road.cost) shl 6)
-      fillIndex[sourceTown] += 1
+```cpp
+int main() {
+  for (int state = 0; state < maxMaskStates; ++state) maskDistance[state] = infinityValue;
+  while (true) {
+    int towns = readInteger();
+    int roads = readInteger();
+    if (towns <= 0 || roads < 0) break;
+    townCount = towns;
+    roadAmount = 0;
+    for (int first = 0; first < townCount; ++first) {
+      visaFee[first] = 0;
+      townAltitude[first] = 0;
+      for (int second = 0; second < townCount; ++second) roadLeastCost[first][second] = infinityValue;
+    }
+    townAltitude[townCount - 1] = 1000;
+    for (int town = 1; town < townCount - 1; ++town) {
+      visaFee[town] = readInteger();
+      townAltitude[town] = readInteger();
+    }
+    for (int road = 0; road < roads; ++road) {
+      int first = readInteger() - 1;
+      int second = readInteger() - 1;
+      int cost = readInteger();
+      if (first == second) continue;
+      roadFirst[roadAmount] = first;
+      roadSecond[roadAmount] = second;
+      ++roadAmount;
+      if (cost < roadLeastCost[first][second]) roadLeastCost[first][second] = cost;
+    }
+    writeInteger(solveDataset());
+  }
+  flushOutput();
+  return 0;
+}
 ```
 
-The target fits in six bits beside the cost.
-Same-level moves keep the paid mask.
-Uphill moves reset it.
+**Queue.** The group search uses a binary heap with a stored position per state, so an improved state moves without a duplicate entry.
 
-**Priority queue.** A binary heap orders states by cost plus the lower bound.
+```cpp
+void heapSwap(int firstPosition, int secondPosition) {
+  int firstKey = heapKeys[firstPosition];
+  int firstState = heapStates[firstPosition];
+  heapKeys[firstPosition] = heapKeys[secondPosition];
+  heapStates[firstPosition] = heapStates[secondPosition];
+  heapKeys[secondPosition] = firstKey;
+  heapStates[secondPosition] = firstState;
+  heapPosition[heapStates[firstPosition]] = firstPosition;
+  heapPosition[heapStates[secondPosition]] = secondPosition;
+}
 
-```nim
-proc heapPush(key: int64) =
-  heapKeys.add key
-  var childIndex = heapKeys.len - 1
-  while childIndex > 0:
-    let parentIndex = (childIndex - 1) shr 1
-    if heapKeys[parentIndex] <= heapKeys[childIndex]:
-      break
-    swap heapKeys[parentIndex], heapKeys[childIndex]
-    childIndex = parentIndex
+void heapSiftUp(int position) {
+  while (position > 1) {
+    int parent = position >> 1;
+    if (heapKeys[parent] <= heapKeys[position]) break;
+    heapSwap(parent, position);
+    position = parent;
+  }
+}
 
-proc heapPop(): int64 =
-  result = heapKeys[0]
-  let lastIndex = heapKeys.len - 1
-  heapKeys[0] = heapKeys[lastIndex]
-  heapKeys.setLen lastIndex
-  var parentIndex = 0
-  while true:
-    let leftIndex = parentIndex * 2 + 1
-    if leftIndex >= heapKeys.len:
-      break
-    let rightIndex = leftIndex + 1
-    var smallerIndex = leftIndex
-    if rightIndex < heapKeys.len and heapKeys[rightIndex] < heapKeys[leftIndex]:
-      smallerIndex = rightIndex
-    if heapKeys[parentIndex] <= heapKeys[smallerIndex]:
-      break
-    swap heapKeys[parentIndex], heapKeys[smallerIndex]
-    parentIndex = smallerIndex
+void heapSiftDown(int position) {
+  while (true) {
+    int left = position << 1;
+    if (left > heapLength) break;
+    int right = left + 1;
+    int smaller = left;
+    if (right <= heapLength && heapKeys[right] < heapKeys[left]) smaller = right;
+    if (heapKeys[position] <= heapKeys[smaller]) break;
+    heapSwap(position, smaller);
+    position = smaller;
+  }
+}
+
+void heapInsert(int stateIndex, int keyValue) {
+  int position = ++heapLength;
+  heapKeys[position] = keyValue;
+  heapStates[position] = stateIndex;
+  heapPosition[stateIndex] = position;
+  heapSiftUp(position);
+}
+
+void heapDecrease(int stateIndex, int keyValue) {
+  int position = heapPosition[stateIndex];
+  heapKeys[position] = keyValue;
+  heapSiftUp(position);
+}
+
+int heapRemoveTop() {
+  int topState = heapStates[1];
+  heapPosition[topState] = 0;
+  if (heapLength > 1) {
+    heapKeys[1] = heapKeys[heapLength];
+    heapStates[1] = heapStates[heapLength];
+    heapPosition[heapStates[1]] = 1;
+  }
+  --heapLength;
+  if (heapLength > 0) heapSiftDown(1);
+  return topState;
+}
+
+void resetMaskSearch() {
+  for (int index = 0; index < touchedStateCount; ++index) {
+    maskDistance[touchedStates[index]] = infinityValue;
+    heapPosition[touchedStates[index]] = 0;
+  }
+  touchedStateCount = 0;
+  heapLength = 0;
+}
+
+void relaxMaskState(int stateIndex, int keyValue) {
+  if (keyValue < maskDistance[stateIndex]) {
+    if (maskDistance[stateIndex] >= infinityValue) touchedStates[touchedStateCount++] = stateIndex;
+    maskDistance[stateIndex] = keyValue;
+    if (heapPosition[stateIndex] > 0) heapDecrease(stateIndex, keyValue);
+    else heapInsert(stateIndex, keyValue);
+  }
+}
+
+void markReachableFrom(int startSlot, int levelSize, int moveTable[maxTownCount][maxTownCount], bool destination[maxTownCount]) {
+  for (int i = 0; i < levelSize; ++i) destination[i] = false;
+  int head = 0;
+  int tail = 0;
+  destination[startSlot] = true;
+  searchQueue[tail++] = startSlot;
+  while (head < tail) {
+    int i = searchQueue[head++];
+    for (int j = 0; j < levelSize; ++j)
+      if (!destination[j] && moveTable[i][j] < infinityValue) {
+        destination[j] = true;
+        searchQueue[tail++] = j;
+      }
 ```
 
-The key packs the estimate and the state index.
-A push sifts up; a pop sifts down.
-The smallest estimate leaves first.
+`heapInsert` places a fresh state, `heapDecrease` lifts an improved one, and `heapRemoveTop` returns the cheapest state.
 
-**Fee bound.** The estimate counts only fees that cannot be paid yet.
+**Group tables.** The towns of one altitude group get local slots, fees and move costs.
 
-```nim
-  for townIndex in 0 .. townCount - 1:
-    goFeeBound[townIndex] = reachInfinity
-    returnFeeBound[townIndex] = reachInfinity
-  goFeeBound[destinationTown] = 0
-  returnFeeBound[destinationTown] = 0
-  for _ in 0 .. townCount - 1:
-    for road in roads:
-      if altitudes[road.first] <= altitudes[road.second]:
-        var edgeFee = 0'i32
-        if levelOf[road.second] > levelOf[road.first]:
-          edgeFee = int32(visaFees[road.second])
-        if goFeeBound[road.second] < reachInfinity:
-          let candidate = edgeFee + goFeeBound[road.second]
-          if candidate < goFeeBound[road.first]:
-            goFeeBound[road.first] = candidate
-      if altitudes[road.first] >= altitudes[road.second]:
-        var edgeFee = 0'i32
-        if levelOf[road.first] > levelOf[road.second]:
-          edgeFee = int32(visaFees[road.first])
-        if returnFeeBound[road.first] < reachInfinity:
-          let candidate = edgeFee + returnFeeBound[road.first]
-          if candidate < returnFeeBound[road.second]:
-            returnFeeBound[road.second] = candidate
-  for levelIndex in 0 .. levelCount - 1:
-    minFeeAbove[levelIndex] = reachInfinity
-  for townIndex in 0 .. townCount - 1:
-    let levelIndex = int(levelOf[townIndex])
-    var townBound = goFeeBound[townIndex]
-    if returnFeeBound[townIndex] < townBound:
-      townBound = returnFeeBound[townIndex]
-    if townBound < minFeeAbove[levelIndex]:
-      minFeeAbove[levelIndex] = townBound
+```cpp
+  for (int levelIndex = 0; levelIndex < levelValueCount; ++levelIndex) {
+    int levelValue = levelValues[levelIndex];
+    int levelSize = 0;
+    for (int town = 0; town < townCount; ++town) levelSlot[town] = -1;
+    for (int town = 0; town < townCount; ++town)
+      if (townAltitude[town] == levelValue) {
+        levelSlot[town] = levelSize;
+        levelTowns[levelSize++] = town;
+      }
+    memcpy(nextTable, currentTable, sizeof(distanceTable[0]));
+
+    for (int i = 0; i < levelSize; ++i) {
+      levelFee[i] = visaFee[levelTowns[i]];
+      for (int j = 0; j < levelSize; ++j) {
+        levelMoveOut[i][j] = roadLeastCost[levelTowns[i]][levelTowns[j]];
+        levelMoveBack[i][j] = roadLeastCost[levelTowns[j]][levelTowns[i]];
+      }
+    }
+    for (int second = 0; second < townCount; ++second)
+      for (int i = 0; i < levelSize; ++i) entryFromBelowFirst[second][i] = infinityValue;
+    for (int first = 0; first < townCount; ++first)
+      for (int i = 0; i < levelSize; ++i) entryFromBelowSecond[first][i] = infinityValue;
 ```
 
-Towns above the higher hiker are certainly unpaid.
-The bound never exceeds the true remaining cost.
-The masks inside one altitude still handle the shared fees.
+`levelMoveOut` holds distances for the outward leg and `levelMoveBack` holds the reversed return distances.
 
-**Lower bound.** Edge distances and the fee bound add into one estimate.
+**Entry lists.** One pass over the roads fills the two entry tables.
 
-```nim
-  for pairIndex in 0 .. townCount * townCount - 1:
-    let first = int(pairFirst[pairIndex])
-    let second = int(pairSecond[pairIndex])
-    let firstLevel = int(levelOf[first])
-    let secondLevel = int(levelOf[second])
-    let higherLevel = if firstLevel > secondLevel: firstLevel else: secondLevel
-    lowerBound[pairIndex] = goToDestination[first] + returnToDestination[second] + minFeeAbove[higherLevel]
+```cpp
+    for (int road = 0; road < roadAmount; ++road) {
+      int source = roadFirst[road];
+      int target = roadSecond[road];
+      if (townAltitude[source] < levelValue && townAltitude[target] == levelValue) {
+        int slot = levelSlot[target];
+        int cost = roadLeastCost[source][target];
+        for (int second = 0; second < townCount; ++second) {
+          int base = currentTable[source][second];
+          if (base >= infinityValue) continue;
+          int candidate = base + cost;
+          if (candidate < entryFromBelowFirst[second][slot]) entryFromBelowFirst[second][slot] = candidate;
+        }
+      } else if (townAltitude[source] == levelValue && townAltitude[target] < levelValue) {
+        int slot = levelSlot[source];
+        int cost = roadLeastCost[source][target];
+        for (int first = 0; first < townCount; ++first) {
+          int base = currentTable[first][target];
+          if (base >= infinityValue) continue;
+          int candidate = base + cost;
+          if (candidate < entryFromBelowSecond[first][slot]) entryFromBelowSecond[first][slot] = candidate;
+        }
+      }
+    }
 ```
 
-The estimate depends only on the two town positions.
-A* can order states by that estimate.
-A stale entry is skipped after a better path arrives.
+A road that climbs into the group seeds the outward table. A road that leaves the group downward seeds the return table.
 
-**Two-hiker search.** The heap pops the cheapest state and moves the lower hiker.
+**One leg alone.** When only one leg enters the group, one small shortest search per position of the other leg settles the group.
 
-```nim
-  while heapKeys.len > 0:
-    let packedKey = heapPop()
-    let stateIndex = int(packedKey and 0xFFFFFFFF'i64)
-    let paidMask = stateIndex and (maskCount - 1)
-    let pairIndex = stateIndex shr 10
-    let currentCost = int32(packedKey shr 32) - lowerBound[pairIndex]
-    let currentStored = distances[stateIndex]
-    if (currentStored shr 24) != distanceGeneration or (currentStored and 0xFFFFFF) != currentCost + 1:
-      continue
-    let firstTown = int(pairFirst[pairIndex])
-    let secondTown = int(pairSecond[pairIndex])
-    if firstTown == destinationTown and secondTown == destinationTown:
-      return currentCost
-    let sameLevel = levelOf[firstTown] == levelOf[secondTown]
-    var expandUp = sameLevel
-    if currentCost < pairBest[pairIndex]:
-      pairBest[pairIndex] = currentCost
-      expandUp = true
+```cpp
+    for (int second = 0; second < townCount; ++second) {
+      bool reachable = false;
+      for (int i = 0; i < levelSize; ++i) {
+        levelDone[i] = false;
+        if (entryFromBelowFirst[second][i] >= infinityValue) {
+          levelDistance[i] = infinityValue;
+          continue;
+        }
+        levelDistance[i] = entryFromBelowFirst[second][i] + levelFee[i];
+        reachable = true;
+      }
+      if (!reachable) continue;
+      for (int step = 0; step < levelSize; ++step) {
+        int best = -1;
+        for (int i = 0; i < levelSize; ++i)
+          if (!levelDone[i] && (best < 0 || levelDistance[i] < levelDistance[best])) best = i;
+        if (best < 0 || levelDistance[best] >= infinityValue) break;
+        levelDone[best] = true;
+        for (int j = 0; j < levelSize; ++j) {
+          int cost = levelMoveOut[best][j];
+          if (cost >= infinityValue) continue;
+          int candidate = levelDistance[best] + cost + levelFee[j];
+          if (candidate < levelDistance[j]) levelDistance[j] = candidate;
+        }
+      }
+      for (int i = 0; i < levelSize; ++i) {
+        int town = levelTowns[i];
+        if (levelDistance[i] < nextTable[town][second]) nextTable[town][second] = levelDistance[i];
+      }
+    }
 ```
 
-A state is valid only when its stored cost matches the key.
-Uphill moves repeat when a pair improves.
-The same-level moves always run.
+The next loop is the return leg version of the same search, with `levelMoveBack` and `entryFromBelowSecond`.
 
-```nim
-    if levelOf[firstTown] < levelOf[secondTown]:
-      var edgeIndex = int(goSame.startIndex[firstTown])
-      let edgeEnd = int(goSame.startIndex[firstTown + 1])
-      while edgeIndex < edgeEnd:
-        let packedEdgeValue = goSame.packedEdge[edgeIndex]
-        edgeIndex += 1
-        let nextTown = int(packedEdgeValue and targetMask)
-        let townFee = int32(visaFees[nextTown])
-        var addedCost = int32(packedEdgeValue shr 6)
-        if (paidMask and townBits[nextTown]) != 0:
-          addedCost -= townFee
-        let nextMask = paidMask or townBits[nextTown]
-        let nextCost = currentCost + addedCost + townFee
-        let nextIndex = int(pairBase[nextTown * townCount + secondTown]) + nextMask
-        relaxState(int32(nextIndex), nextCost)
-      if expandUp:
-        edgeIndex = int(goUp.startIndex[firstTown])
-        let upEnd = int(goUp.startIndex[firstTown + 1])
-        while edgeIndex < upEnd:
-          let packedEdgeValue = goUp.packedEdge[edgeIndex]
-          edgeIndex += 1
-          let nextTown = int(packedEdgeValue and targetMask)
-          let townFee = int32(visaFees[nextTown])
-          var addedCost = int32(packedEdgeValue shr 6) + townFee
-          var nextMask = 0
-          if levelOf[nextTown] >= levelOf[secondTown]:
-            nextMask = townBits[secondTown]
-            if levelOf[nextTown] == levelOf[secondTown]:
-              nextMask = nextMask or townBits[nextTown]
-            if nextTown == secondTown:
-              addedCost -= townFee
-          else:
-            nextMask = townBits[nextTown]
-          let nextCost = currentCost + addedCost
-          let nextIndex = int(pairBase[nextTown * townCount + secondTown]) + nextMask
-          relaxState(int32(nextIndex), nextCost)
+**Shared group.** When both legs enter, the code counts the town pairs that the two legs can reach, then runs the mask search.
+
+```cpp
+    if (offsetValue < infinityValue) {
+      for (int i = 0; i < levelSize; ++i) {
+        for (int j = 0; j < levelSize; ++j) {
+          entryReachFirst[i][j] = false;
+          entryReachBack[i][j] = false;
+        }
+        if (entryUsedFirst[i]) markReachableFrom(i, levelSize, levelMoveOut, entryReachFirst[i]);
+        if (entryUsedSecond[i]) markReachableFrom(i, levelSize, levelMoveBack, entryReachBack[i]);
+      }
+      for (int index = 0; index < levelSize * levelSize; ++index) reachPair[index] = false;
+      for (int i = 0; i < levelSize; ++i)
+        for (int j = 0; j < levelSize; ++j) {
+          if (jointEntryCost[i][j] >= infinityValue) continue;
+          for (int firstTarget = 0; firstTarget < levelSize; ++firstTarget) {
+            if (!entryReachFirst[i][firstTarget]) continue;
+            for (int secondTarget = 0; secondTarget < levelSize; ++secondTarget)
+              if (entryReachBack[j][secondTarget])
+                reachPair[firstTarget * levelSize + secondTarget] = true;
+          }
+        }
+      int targetPairCount = 0;
+      for (int index = 0; index < levelSize * levelSize; ++index) {
+        pairSettled[index] = false;
+        if (reachPair[index]) ++targetPairCount;
+      }
+      resetMaskSearch();
+      for (int i = 0; i < levelSize; ++i)
+        for (int j = 0; j < levelSize; ++j) {
+          if (jointEntryCost[i][j] >= infinityValue) continue;
+          int state = (i * levelSize + j) * maskCount + ((1 << i) | (1 << j));
+          relaxMaskState(state, jointEntryCost[i][j] - offsetValue);
+        }
 ```
 
-The lower hiker moves along a forward road.
-Leaving the altitude group resets the fee mask.
-A return to the same town skips its fee.
+The heap pops the cheapest state. A settled town pair records its value and counts once.
 
-```nim
-    else:
-      var edgeIndex = int(returnSame.startIndex[secondTown])
-      let edgeEnd = int(returnSame.startIndex[secondTown + 1])
-      while edgeIndex < edgeEnd:
-        let packedEdgeValue = returnSame.packedEdge[edgeIndex]
-        edgeIndex += 1
-        let nextTown = int(packedEdgeValue and targetMask)
-        let townFee = int32(visaFees[nextTown])
-        var addedCost = int32(packedEdgeValue shr 6) + townFee
-        if (paidMask and townBits[nextTown]) != 0:
-          addedCost -= townFee
-        let nextMask = paidMask or townBits[nextTown]
-        let nextCost = currentCost + addedCost
-        let nextIndex = int(pairBase[firstTown * townCount + nextTown]) + nextMask
-        relaxState(int32(nextIndex), nextCost)
-      if expandUp:
-        edgeIndex = int(returnUp.startIndex[secondTown])
-        let upEnd = int(returnUp.startIndex[secondTown + 1])
-        while edgeIndex < upEnd:
-          let packedEdgeValue = returnUp.packedEdge[edgeIndex]
-          edgeIndex += 1
-          let nextTown = int(packedEdgeValue and targetMask)
-          let townFee = int32(visaFees[nextTown])
-          var addedCost = int32(packedEdgeValue shr 6) + townFee
-          var nextMask = if sameLevel: paidMask else: 0
-          if levelOf[nextTown] >= levelOf[firstTown]:
-            nextMask = nextMask or townBits[firstTown]
-            if levelOf[nextTown] == levelOf[firstTown]:
-              nextMask = nextMask or townBits[nextTown]
-            if nextTown == firstTown:
-              addedCost -= townFee
-          else:
-            nextMask = nextMask or townBits[nextTown]
-          let nextCost = currentCost + addedCost
-          let nextIndex = int(pairBase[firstTown * townCount + nextTown]) + nextMask
-          relaxState(int32(nextIndex), nextCost)
+```cpp
+      int settledPairCount = 0;
+      while (heapLength > 0) {
+        int state = heapRemoveTop();
+        int mask = state % maskCount;
+        int pairIndex = state / maskCount;
+        int firstSlot = pairIndex / levelSize;
+        int secondSlot = pairIndex % levelSize;
+        int cost = maskDistance[state] + offsetValue;
+        int firstTown = levelTowns[firstSlot];
+        int secondTown = levelTowns[secondSlot];
+        if (!pairSettled[pairIndex]) {
+          pairSettled[pairIndex] = true;
+          ++settledPairCount;
+        }
+        if (cost < nextTable[firstTown][secondTown]) nextTable[firstTown][secondTown] = cost;
+        if (settledPairCount >= targetPairCount) break;
+        for (int target = 0; target < levelSize; ++target) {
+          int step = levelMoveOut[firstSlot][target];
+          if (step < infinityValue) {
+            int extra = step + (((mask >> target) & 1) ? 0 : levelFee[target]);
+            int nextMask = mask | (1 << target);
+            int nextState = (target * levelSize + secondSlot) * maskCount + nextMask;
+            relaxMaskState(nextState, maskDistance[state] + extra);
+          }
+          step = levelMoveBack[secondSlot][target];
+          if (step < infinityValue) {
+            int extra = step + (((mask >> target) & 1) ? 0 : levelFee[target]);
+            int nextMask = mask | (1 << target);
+            int nextState = (firstSlot * levelSize + target) * maskCount + nextMask;
+            relaxMaskState(nextState, maskDistance[state] + extra);
+          }
+        }
+      }
 ```
 
-The second hiker moves along a reversed road.
-The same mask rules apply in this branch.
-An empty queue with no goal yields `-1`.
-
-**Dataset driver.** The loop parses one dataset and prints its answer.
-
-```nim
-while true:
-  let townCount = nextInt(inputData, scanPos)
-  let roadCount = nextInt(inputData, scanPos)
-  if townCount == 0 and roadCount == 0:
-    break
-  var visaFees = newSeq[int](townCount)
-  var altitudes = newSeq[int](townCount)
-  altitudes[0] = 0
-  altitudes[townCount - 1] = 1000
-  for townIndex in 1 .. townCount - 2:
-    visaFees[townIndex] = nextInt(inputData, scanPos)
-    altitudes[townIndex] = nextInt(inputData, scanPos)
-  var roads = newSeq[tuple[first: int, second: int, cost: int]]()
-  for roadIndex in 0 .. roadCount - 1:
-    let startingTown = nextInt(inputData, scanPos) - 1
-    let endingTown = nextInt(inputData, scanPos) - 1
-    let travelCost = nextInt(inputData, scanPos)
-    roads.add (startingTown, endingTown, travelCost)
-  let bestCost = solveDataset(townCount, visaFees, altitudes, roads)
-  appendOutput($bestCost)
-  appendOutput("\n")
-stdout.write outputBuffer
-outputBuffer.setLen 0
-```
-
-The sentinel ends the loop.
-Town numbers shift to zero-based indexes.
-Each dataset writes one line.
+The search stops as soon as every reachable town pair holds a value, because the heap is ordered by cost.
 
 ## Complexity
 
-Each state stores two town positions and one ten-bit mask.
-
 | phase | time | space |
 |---|---|---|
-| edge build | one pass over `m` roads | four flat edge lists |
-| lower bound | `O(n³ + n·m)` | distance matrices and fee tables |
-| search | one pop per settled state | distance table and heap |
-| output | one line per dataset | block buffer |
+| input scan | one pass over the bytes | 64 KiB chunk |
+| road table | `O(m)` | `n x n` costs |
+| group pass | `O(n·m + Σ(n·k + k²·2^k))` | pair table and mask search |
+| output | one line per dataset | 128 KiB block |
 
-| measure | Big O |
+| measure | Big-O |
 |---|---|
-| time | `O(n² × 1024 × log states)` worst case |
-| space | `O(n² × 1024)` |
+| time | `O(n² + n·m + Σ k²·2^k)` per dataset |
+| space | `O(n² + k²·2^k)` |
 
-Searching over every subset of visited towns would need `2^n` states and would not fit even for fifty towns.
-The altitude limit reduces that set to ten bits per altitude group.
-The lower bound skips states on typical inputs, and it is exact when both hikers stand on town `n`.
+The largest answer stays under 200000, so 32-bit integers hold every cost. The ten-town altitude cap keeps the mask at ten bits and the search table under 102400 states.
