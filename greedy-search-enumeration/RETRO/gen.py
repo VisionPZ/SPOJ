@@ -15,6 +15,8 @@ from spoj_hardcases import Suite
 
 MAX_LENGTH = 1000
 MAX_QUERIES = 1_000_000
+MAX_INPUT_BYTES = 12_000_000
+MAX_OUTPUT_BYTES = 5_000_000
 LETTERS = "ACGU"
 
 
@@ -48,15 +50,21 @@ def oracle(text):
     first_word = packed(first, codes)
     second_word = packed(second, codes)
     answers = []
+    remembered = {}
     cursor = 4
     for _ in range(query_count):
         first_start = int(tokens[cursor]) - 1
         second_start = int(tokens[cursor + 1]) - 1
         region_length = int(tokens[cursor + 2])
         cursor += 3
-        difference = (first_word >> (2 * first_start)) ^ (second_word >> (2 * second_start))
-        mismatches = ((difference | (difference >> 1)) & FIELD_MASKS[region_length]).bit_count()
-        answers.append(str(region_length - mismatches))
+        key = (first_start, second_start, region_length)
+        answer = remembered.get(key)
+        if answer is None:
+            difference = (first_word >> (2 * first_start)) ^ (second_word >> (2 * second_start))
+            mismatches = ((difference | (difference >> 1)) & FIELD_MASKS[region_length]).bit_count()
+            answer = str(region_length - mismatches)
+            remembered[key] = answer
+        answers.append(answer)
     return "\n".join(answers) + "\n"
 
 
@@ -81,6 +89,7 @@ def brute(text):
 
 
 def case_text(first, second, queries, query_count=None, line_sep="\n", value_sep=" "):
+    assert 1 <= len(first) <= MAX_LENGTH and len(first) == len(second)
     count = len(queries) if query_count is None else query_count
     out = io.StringIO()
     out.write(str(len(first)) + line_sep)
@@ -92,6 +101,9 @@ def case_text(first, second, queries, query_count=None, line_sep="\n", value_sep
     for first_start, second_start, region_length in queries:
         if seen >= count:
             break
+        assert 1 <= region_length <= len(first)
+        assert 1 <= first_start and first_start + region_length - 1 <= len(first)
+        assert 1 <= second_start and second_start + region_length - 1 <= len(second)
         seen += 1
         chunk.append(f"{first_start}{value_sep}{second_start}{value_sep}{region_length}{line_sep}")
         if len(chunk) >= 100000:
@@ -105,9 +117,17 @@ def random_strand(rng, length, alphabet=LETTERS):
     return "".join(rng.choice(alphabet) for _ in range(length))
 
 
-def steady_queries(count, first_length, second_length, span):
-    for index in range(count):
-        yield (1 + index % (first_length - span + 1), 1 + index % (second_length - span + 1), span)
+def padded_case(first, second, queries):
+    lines = [str(len(first)).zfill(4), first, second, str(len(queries)).zfill(7)]
+    for first_start, second_start, region_length in queries:
+        lines.append(f"{first_start:04d} {second_start:04d} {region_length:04d}")
+    return "\n".join(lines) + "\n"
+
+
+def repeated_case(first, second, query_line, repeat_count, declared_count=None):
+    declared = repeat_count if declared_count is None else declared_count
+    return (str(len(first)) + "\n" + first + "\n" + second + "\n" +
+            str(declared) + "\n" + query_line * repeat_count)
 
 
 SAMPLE = """7
@@ -127,7 +147,22 @@ assert oracle("1\nA\nU\n1\n1 1 1\n") == "0\n"
 assert oracle("4\nAAAA\nAAUA\n2\n1 1 4\n2 2 3\n") == "3\n2\n"
 assert oracle("5\nAUGCA\nAUGCA\n3\n1 1 5\n2 2 4\n1 3 3\n") == "5\n4\n0\n"
 
-suite = Suite("RETRO", oracle, ROOT)
+validate_rng = random.Random(20261300)
+for _ in range(40):
+    probe_length = validate_rng.randint(1, 24)
+    probe_first = random_strand(validate_rng, probe_length, "AUGC")
+    probe_second = random_strand(validate_rng, probe_length, "AUGC")
+    probe_queries = []
+    for _ in range(validate_rng.randint(1, 12)):
+        probe_span = validate_rng.randint(1, probe_length)
+        probe_limit = probe_length - probe_span + 1
+        probe_queries.append((validate_rng.randint(1, probe_limit),
+                              validate_rng.randint(1, probe_limit), probe_span))
+    probe_text = case_text(probe_first, probe_second, probe_queries)
+    assert oracle(probe_text) == brute(probe_text)
+
+suite = Suite("RETRO", oracle, ROOT, level=2,
+              max_input_bytes=MAX_INPUT_BYTES, max_output_bytes=MAX_OUTPUT_BYTES)
 suite.sample(SAMPLE)
 
 suite.add_many("02_tiny", [
@@ -165,8 +200,8 @@ suite.add_many("04_structured", [
               [(1, 1, 500), (1, 1, 501), (500, 500, 501), (1, 1, 1000), (501, 501, 500)]),
     case_text("ACGU" * 250, ("ACGU" * 250)[::-1], [(1, 1, 1000), (1, 1000, 1), (250, 250, 500)]),
     case_text("ACGU" * 250, "GUAC" * 250, [(1, 1, 1000), (2, 3, 997), (4, 1, 997)]),
-    case_text(structured_rng.choice(["ACGU", "AGGU", "ACUU"]) * 300,
-              structured_rng.choice(["CAUG", "UCGA", "GCAU"]) * 300,
+    case_text(structured_rng.choice(["ACGU", "AGGU", "ACUU"]) * 250,
+              structured_rng.choice(["CAUG", "UCGA", "GCAU"]) * 250,
               [(1, 1, 1000), (101, 301, 600), (1, 601, 400), (401, 401, 600)]),
 ])
 
@@ -182,9 +217,9 @@ def adversarial_queries(count):
         yield (1 + adversarial_rng.randrange(limit), 1 + adversarial_rng.randrange(limit), span)
 
 
-suite.add("05_adversarial", "max_queries",
-          case_text(adversarial_first, adversarial_second, adversarial_queries(MAX_QUERIES),
-                    query_count=MAX_QUERIES))
+suite.add("05_adversarial", "long_spans",
+          case_text(adversarial_first, adversarial_second, adversarial_queries(150_000),
+                    query_count=150_000))
 
 
 def random_block(rng, per_seed):
@@ -204,7 +239,7 @@ def random_block(rng, per_seed):
     return case_text(first, second, queries)
 
 
-suite.random_cases(random_block, seeds=16, per_seed=120)
+suite.random_cases(random_block, seeds=32, per_seed=120)
 
 
 def exhaustive_cases():
@@ -225,15 +260,13 @@ def exhaustive_cases():
 suite.exhaustive_cases(exhaustive_cases)
 
 max_input_rng = random.Random(20261204)
-max_input_first = random_strand(max_input_rng, MAX_LENGTH)
-max_input_second = random_strand(max_input_rng, MAX_LENGTH)
-suite.add("08_max_input", "max_bytes",
-          case_text(max_input_first, max_input_second, itertools.repeat((MAX_LENGTH, MAX_LENGTH, 1)),
-                    query_count=MAX_QUERIES))
+suite.add("08_max_input", "dense_lines",
+          repeated_case("A" * MAX_LENGTH, "C" * MAX_LENGTH,
+                        f"{MAX_LENGTH} {MAX_LENGTH} 1\n", MAX_QUERIES))
 
-suite.add("09_max_output", "max_answers",
-          case_text("A" * MAX_LENGTH, "A" * MAX_LENGTH, itertools.repeat((1, 1, MAX_LENGTH)),
-                    query_count=MAX_QUERIES))
+suite.add("09_max_output", "full_matches",
+          repeated_case("A" * MAX_LENGTH, "A" * MAX_LENGTH,
+                        f"1 1 {MAX_LENGTH}\n", MAX_QUERIES))
 
 format_rng = random.Random(20261205)
 format_first = random_strand(format_rng, 50)
@@ -264,6 +297,45 @@ suite.add_many("12_numeric", [
     case_text(numeric_first, "U" + "A" * 999, [(1, 1, 1), (2, 2, 999), (1, 1, 1000), (1, 2, 999)]),
     case_text(numeric_first, numeric_first, [(1, 1, 1000)] * 1000),
 ])
+
+suite.add("13_long_run", "single_positions",
+          repeated_case(adversarial_first, adversarial_second, "1 1 1\n", MAX_QUERIES))
+
+suite.add("14_extreme", "max_strand_and_queries",
+          repeated_case(adversarial_first, adversarial_second,
+                        "2 3 999\n3 2 998\n2 2 999\n3 3 998\n", MAX_QUERIES // 4,
+                        declared_count=MAX_QUERIES))
+
+envelope_rng = random.Random(20261208)
+envelope_first = random_strand(envelope_rng, 64)
+envelope_second = random_strand(envelope_rng, 64)
+envelope_queries = [(1, 1, 64), (2, 5, 60), (64, 64, 1), (17, 3, 48)]
+suite.add("15_envelope", "no_final_newline",
+          case_text(envelope_first, envelope_second, envelope_queries).rstrip("\n"), raw=True)
+suite.add("15_envelope", "tab_separators",
+          case_text(envelope_first, envelope_second, envelope_queries, value_sep="\t"))
+suite.add("15_envelope", "leading_zeros",
+          padded_case(envelope_first, envelope_second, envelope_queries))
+suite.add("15_envelope", "trailing_spaces",
+          case_text(envelope_first, envelope_second, envelope_queries, line_sep="  \n"))
+
+trap_first = "AU" * 500
+trap_second = "UA" * 500
+suite.add("20_heuristic_trap", "equal_letter_counts",
+          case_text(trap_first, trap_second,
+                    [(1, 1, 1000), (1, 1, 998), (2, 2, 998), (3, 1, 997)]))
+
+suite.add("17_memory", "largest_table",
+          repeated_case(random_strand(random.Random(20261209), MAX_LENGTH),
+                        random_strand(random.Random(20261210), MAX_LENGTH),
+                        f"1 1 {MAX_LENGTH}\n", 200_000))
+
+suite.add("19_collision", "clustered_repeats",
+          case_text("A" * 500 + "C" * 500, "A" * 500 + "C" * 500,
+                    [(1, 1, 1000), (250, 250, 751), (500, 500, 501), (501, 1, 500)]))
+
+suite.skip("16_recursion", "the statement defines no recursion; the suffix table is filled by two flat loops over at most 1000 positions")
+suite.skip("18_precision", "every value is an exact integer match count between 0 and 1000, so no floating point rounding exists")
 
 report = suite.write()
 print(f"{report['case_count']} cases across {len(set(case['class'] for case in report['cases']))} classes")

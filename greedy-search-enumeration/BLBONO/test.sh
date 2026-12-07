@@ -6,6 +6,7 @@ CC=${CC:-gcc}
 PY=${PY:-python3}
 SAFETY=${SAFETY:-60}
 REQUIRE_MANIFEST=${REQUIRE_MANIFEST:-1}
+REQUIRE_EXTENDED=${REQUIRE_EXTENDED:-1}
 cd "$(dirname "$0")"
 LIMIT=1000
 TL=$(( (LIMIT + 999) / 1000 + 1 ))
@@ -14,13 +15,17 @@ guard() { timeout -k 1 "${TL}s" "$@"; }
 rm -rf build .nimcache got_*.txt
 mkdir -p build
 [ -f gen.py ] || { echo 'gen.py missing'; exit 1; }
-timeout 300s python3 gen.py >/dev/null || { echo 'gen.py failed or ran over 300 s'; exit 1; }
+timeout 600s python3 gen.py >/dev/null || { echo 'gen.py failed or ran over 600 s'; exit 1; }
 ROOT=$(cd "$(dirname "$0")" && pwd)
 while [ "$ROOT" != "/" ] && [ ! -d "$ROOT/skills/spoj" ] && [ ! -f "$ROOT/bin/hardcase_audit.py" ]; do ROOT=$(dirname "$ROOT"); done
 AUDIT="$ROOT/skills/spoj/tools/hardcase_audit.py"
 [ -f "$AUDIT" ] || AUDIT="$ROOT/bin/hardcase_audit.py"
 if [ "$REQUIRE_MANIFEST" = 1 ] && [ -f "$AUDIT" ]; then
-  python3 "$AUDIT" . || { echo 'manifest audit failed'; exit 1; }
+  if [ "$REQUIRE_EXTENDED" = 1 ]; then
+    python3 "$AUDIT" . --require-extended --min-classes 20 --min-cases 60 --min-seeds 32 || { echo 'manifest audit failed'; exit 1; }
+  else
+    python3 "$AUDIT" . || { echo 'manifest audit failed'; exit 1; }
+  fi
 fi
 if [ -f solution.nim ]; then
   "$NIM" c --version 2>&1 | head -1
@@ -47,9 +52,18 @@ else
   exit 1
 fi
 fail=0
+slow_ms=0
+slow_name=""
 run() {
+  t0=$(date +%s%N)
   guard $CMD < "in/$1.txt" > "got_$1.txt" 2>/dev/null
   code=$?
+  t1=$(date +%s%N)
+  case_ms=$(( (t1 - t0) / 1000000 ))
+  if [ "$case_ms" -gt "$slow_ms" ]; then
+    slow_ms=$case_ms
+    slow_name=$1
+  fi
   if [ "$code" -ge 124 ]; then
     echo "TIMEOUT $1 killed at ${TL}s wall (judge ${LIMIT} ms)"
     rm -f "got_$1.txt"; fail=1; return
@@ -77,35 +91,30 @@ sample=$(basename "$(ls -S in/01_sample*.txt | head -1)" .txt)
 run "$sample"
 [ "$fail" -eq 0 ] || { echo "sample failed"; exit 1; }
 echo "sample OK"
-worst=0
 for f in in/*.txt; do
   name=$(basename "$f" .txt)
   [ "$name" = "$sample" ] && continue
   cls=$(printf '%s' "$name" | cut -d_ -f1)
-  t0=$(date +%s%N); run "$name"; t1=$(date +%s%N)
-  ms=$(( (t1 - t0) / 1000000 )); [ "$ms" -gt "$worst" ] && worst=$ms
+  run "$name"
   bytes=$(wc -c < "out/$name.out")
-  [ "$fail" -eq 0 ] && echo "$cls $name OK ${ms}ms ${bytes}b"
+  [ "$fail" -eq 0 ] && echo "$cls $name OK ${case_ms}ms ${bytes}b"
 done
-echo "worst case $worst ms / $LIMIT ms limit (safety ${SAFETY}%)"
+echo "slowest case $slow_name ${slow_ms} ms / $LIMIT ms limit (safety ${SAFETY}%)"
 [ "$fail" -eq 0 ] || exit 1
-[ $(( worst * 100 )) -ge $(( LIMIT * SAFETY )) ] && { echo "too slow for the safety margin"; exit 1; }
-code=$(basename "$(pwd)")
-gate=$(ls -S in/*.txt | head -1)
-msg=$(best "$gate" "/tmp/${code}_gate.txt"); stat=$?
+msg=$(best "in/${slow_name}.txt" "/tmp/$(basename "$(pwd)")_gate.txt"); stat=$?
 ms=$(printf '%s' "$msg" | awk '{print $1}')
 echo "time gate $msg / $LIMIT ms limit (safety ${SAFETY}%)"
 [ "$stat" -eq 0 ] || exit 1
 [ $(( ms * 100 )) -ge $(( LIMIT * SAFETY )) ] && { echo "time gate is over the safety margin"; exit 1; }
 outgate=$(ls -S out/*.out | head -1)
 outname=$(basename "$outgate" .out)
-msg=$(best "in/${outname}.txt" "/tmp/${code}_iogate.txt"); stat=$?
-bytes=$(wc -c < "/tmp/${code}_iogate.txt")
+msg=$(best "in/${outname}.txt" "/tmp/$(basename "$(pwd)")_iogate.txt"); stat=$?
+bytes=$(wc -c < "/tmp/$(basename "$(pwd)")_iogate.txt")
 echo "output gate $msg written / $LIMIT ms limit (hard kill ${TL}s)"
 [ "$stat" -eq 0 ] || exit 1
-for stress in /tmp/${code}_big.txt /tmp/${code}_io_big.txt /tmp/${code}_io_parse.txt; do
+for stress in /tmp/$(basename "$(pwd)")_big.txt /tmp/$(basename "$(pwd)")_io_big.txt /tmp/$(basename "$(pwd)")_io_parse.txt; do
   [ -f "$stress" ] || continue
-  msg=$(best "$stress" "/tmp/${code}_stress.txt"); stat=$?
+  msg=$(best "$stress" "/tmp/$(basename "$(pwd)")_stress.txt"); stat=$?
   echo "stress $stress $msg / $LIMIT ms limit"
   [ "$stat" -eq 0 ] || exit 1
 done

@@ -4,7 +4,9 @@
 
 ## Problem
 
-A tree has one arrow on every edge. Add the fewest special paths so that every node can reach every other node. A special path walks tree edges against their arrows and never repeats a node or an edge inside one path; different special paths can share nodes and edges.
+A tree carries one arrow on each edge. Add the fewest special paths so that every node can reach every other node. A special path walks tree edges against their arrows and never repeats a node or an edge inside one path. Different special paths may share nodes and edges.
+
+Restated: reverse every arrow. A special path becomes a directed path of the reversed tree, and each tree edge must lie on at least one such path. The task is the smallest number of directed paths that covers every edge.
 
 Input starts with the number of test cases. Each case gives the node count, then one directed edge per line as `u v`. Nodes are numbered from 0 to N-1. Output `Case i: answer`, one line per case.
 
@@ -45,7 +47,7 @@ The cheapest set of return routes is not the number of streets with more arrival
 
 The right measure is a closed set of nodes. Give each node the weight (arrivals minus departures). A set is closed when every arrow that leaves a member ends inside the set. The answer is the largest total weight of a closed set. A two-state tree DP finds it in one pass: `dpIncluded` joins a node to the set and forces its out-neighbors in, while `dpExcluded` leaves it out and frees them.
 
-The DP costs constant work per node and edge. The degree count also scans every edge, but it assumes each surplus arrival needs a private departure. Shared departures break that assumption. The best closed set is the true route count.
+The cost line is one linear pass per case. Each node and each arc is visited a constant number of times, so the running time is O(N) and the working memory is O(N) for a case with N nodes.
 
 ## Why It Works
 
@@ -58,7 +60,7 @@ The DP costs constant work per node and edge. The degree count also scans every 
 
 | term | meaning |
 |---|---|
-| `weight` | arrivals minus departures at a node |
+| `edgeWeight` | arrivals minus departures at a node |
 | closed set | every arrow leaving a member ends in the set |
 | `dpIncluded` | best subtree weight when the subtree root joins the set |
 | `dpExcluded` | best subtree weight when the subtree root stays out |
@@ -75,140 +77,178 @@ The fan example has edges `2->0`, `3->0`, `0->1`, `1->4`, `1->5`. Its weights ar
 | 1 | 2 | 1 |
 | 0 | 2 | 2 |
 
-The answer is 2. Two special paths cover all five reversed edges: `4->1->0->2` and `5->1->0->3`. They share the middle edge `1->0`, which is exactly the saving the degree count misses.
+The answer is 2. Two special paths cover all five reversed edges: `4->1->0->2` and `5->1->0->3`. They share the middle edge `1->0`, which is the saving that the degree count misses.
 
 ## Code
 
-**Input buffer.** The whole stream is read once, and `scanPos` walks it.
+**Input buffer.** The whole stream is read once with `fread`, and `scanPosition` walks the bytes.
 
-```nim
-const flushBlockBytes = 1 shl 17
-
-var inputData = ""
-var inputLine = ""
-while readLine(stdin, inputLine):
-  inputData.add inputLine
-  inputData.add '\n'
-
-var scanPos = 0
+```cpp
+int main() {
+  std::size_t total = 0;
+  while (total < static_cast<std::size_t>(kInputCapacity)) {
+    std::size_t got = std::fread(inputBytes + total, 1,
+                                 static_cast<std::size_t>(kInputCapacity) - total,
+                                 stdin);
+    if (got == 0) {
+      break;
+    }
+    total += got;
+  }
+  inputLength = static_cast<int>(total);
+  scanPosition = 0;
+  outputLength = 0;
+  int caseCount = nextInteger();
 ```
 
-`nextInt` skips separators and builds each value from its digits.
+`nextInteger` skips separators and builds each value from its digits.
 
-```nim
-proc nextInt(data: string, pos: var int): int =
-  while pos < data.len and (data[pos] < '0' or data[pos] > '9'):
-    pos += 1
-  var value = 0
-  while pos < data.len and data[pos] >= '0' and data[pos] <= '9':
-    value = value * 10 + int(data[pos]) - 48
-    pos += 1
-  return value
+```cpp
+int nextInteger() {
+  while (scanPosition < inputLength) {
+    char symbol = inputBytes[scanPosition];
+    if (symbol >= '0' && symbol <= '9') {
+      break;
+    }
+    ++scanPosition;
+  }
+  int value = 0;
+  while (scanPosition < inputLength) {
+    char symbol = inputBytes[scanPosition];
+    if (symbol < '0' || symbol > '9') {
+      break;
+    }
+    value = value * 10 + (symbol - '0');
+    ++scanPosition;
+  }
+  return value;
+}
 ```
 
-`appendOutput` flushes one large block at a time.
+**Output buffer.** `appendCharacter` flushes one large block at a time, and `appendInteger` writes digits without string allocation.
 
-```nim
-var outputBuffer = ""
+```cpp
+void flushOutput() {
+  if (outputLength > 0) {
+    std::fwrite(outputBytes, 1, static_cast<size_t>(outputLength), stdout);
+    outputLength = 0;
+  }
+}
 
-proc appendOutput(text: string) =
-  outputBuffer.add text
-  if outputBuffer.len >= flushBlockBytes:
-    stdout.write outputBuffer
-    outputBuffer.setLen 0
+void appendCharacter(char symbol) {
+  if (outputLength == kOutputCapacity) {
+    flushOutput();
+  }
+  outputBytes[outputLength] = symbol;
+  ++outputLength;
+}
+
+void appendInteger(int value) {
+  char digits[12];
+  int digitCount = 0;
+  if (value == 0) {
+    digits[digitCount] = '0';
+    ++digitCount;
+  }
+  while (value > 0) {
+    digits[digitCount] = static_cast<char>('0' + value % 10);
+    ++digitCount;
+    value /= 10;
+  }
+  while (digitCount > 0) {
+    --digitCount;
+    appendCharacter(digits[digitCount]);
+  }
+}
 ```
 
 **Adjacency and weights.** Each input edge adds a down entry and an up entry. The weight is arrivals minus departures.
 
-```nim
-let caseCount = nextInt(inputData, scanPos)
-for caseIndex in 1 .. caseCount:
-  let nodeCount = nextInt(inputData, scanPos)
-  let edgeCount = nodeCount - 1
-  var weight = newSeq[int](nodeCount)
-  var head = newSeq[int](nodeCount)
-  for nodeIndex in 0 .. nodeCount - 1:
-    head[nodeIndex] = -1
-  var edgeTo = newSeq[int](2 * edgeCount)
-  var edgeNext = newSeq[int](2 * edgeCount)
-  var edgeDown = newSeq[int](2 * edgeCount)
-  var edgeCursor = 0
-  for edgeIndex in 0 .. edgeCount - 1:
-    let fromNode = nextInt(inputData, scanPos)
-    let toNode = nextInt(inputData, scanPos)
-    weight[fromNode] -= 1
-    weight[toNode] += 1
-    edgeTo[edgeCursor] = toNode
-    edgeDown[edgeCursor] = 1
-    edgeNext[edgeCursor] = head[fromNode]
-    head[fromNode] = edgeCursor
-    edgeCursor += 1
-    edgeTo[edgeCursor] = fromNode
-    edgeDown[edgeCursor] = 0
-    edgeNext[edgeCursor] = head[toNode]
-    head[toNode] = edgeCursor
-    edgeCursor += 1
+```cpp
+    int nodeCount = nextInteger();
+    int edgeCount = nodeCount - 1;
+    for (int node = 0; node < nodeCount; ++node) {
+      edgeWeight[node] = 0;
+      headEdge[node] = -1;
+      parentNode[node] = -1;
+    }
+    int arcCount = 0;
+    for (int edge = 0; edge < edgeCount; ++edge) {
+      int fromNode = nextInteger();
+      int toNode = nextInteger();
+      --edgeWeight[fromNode];
+      ++edgeWeight[toNode];
+      edgeTarget[arcCount] = toNode;
+      edgeDownward[arcCount] = 1;
+      edgeLink[arcCount] = headEdge[fromNode];
+      headEdge[fromNode] = arcCount;
+      ++arcCount;
+      edgeTarget[arcCount] = fromNode;
+      edgeDownward[arcCount] = 0;
+      edgeLink[arcCount] = headEdge[toNode];
+      headEdge[toNode] = arcCount;
+      ++arcCount;
+    }
 ```
 
-**Rooted order.** An iterative walk avoids recursion depth. `parentDown` records whether the parent arrow points down to the child.
+**Rooted order.** An iterative walk avoids recursion depth. `parentDownward` records whether the parent arrow points down to the child.
 
-```nim
-  var parent = newSeq[int](nodeCount)
-  var parentDown = newSeq[int](nodeCount)
-  var order = newSeq[int](nodeCount)
-  for nodeIndex in 0 .. nodeCount - 1:
-    parent[nodeIndex] = -1
-  parent[0] = 0
-  order[0] = 0
-  var orderCount = 1
-  var scanIndex = 0
-  while scanIndex < orderCount:
-    let node = order[scanIndex]
-    scanIndex += 1
-    var edgeIndex = head[node]
-    while edgeIndex >= 0:
-      let other = edgeTo[edgeIndex]
-      if parent[other] < 0:
-        parent[other] = node
-        parentDown[other] = edgeDown[edgeIndex]
-        order[orderCount] = other
-        orderCount += 1
-      edgeIndex = edgeNext[edgeIndex]
+```cpp
+    parentNode[0] = 0;
+    visitOrder[0] = 0;
+    int orderCount = 1;
+    for (int scan = 0; scan < orderCount; ++scan) {
+      int node = visitOrder[scan];
+      for (int arc = headEdge[node]; arc >= 0; arc = edgeLink[arc]) {
+        int other = edgeTarget[arc];
+        if (parentNode[other] < 0) {
+          parentNode[other] = node;
+          parentDownward[other] = edgeDownward[arc];
+          visitOrder[orderCount] = other;
+          ++orderCount;
+        }
+      }
+    }
 ```
 
 **Closure DP.** A down arrow forces the child in when the parent is in. An up arrow forces the child out when the parent is out.
 
-```nim
-  var dpExcluded = newSeq[int](nodeCount)
-  var dpIncluded = newSeq[int](nodeCount)
-  for position in countdown(orderCount - 1, 0):
-    let node = order[position]
-    var excluded = 0
-    var included = weight[node]
-    var edgeIndex = head[node]
-    while edgeIndex >= 0:
-      let other = edgeTo[edgeIndex]
-      if parent[other] == node:
-        if edgeDown[edgeIndex] == 1:
-          excluded += max(dpExcluded[other], dpIncluded[other])
-          included += dpIncluded[other]
-        else:
-          excluded += dpExcluded[other]
-          included += max(dpExcluded[other], dpIncluded[other])
-      edgeIndex = edgeNext[edgeIndex]
-    dpExcluded[node] = excluded
-    dpIncluded[node] = included
+```cpp
+    for (int position = orderCount - 1; position >= 0; --position) {
+      int node = visitOrder[position];
+      int excluded = 0;
+      int included = edgeWeight[node];
+      for (int arc = headEdge[node]; arc >= 0; arc = edgeLink[arc]) {
+        int other = edgeTarget[arc];
+        if (parentNode[other] != node) {
+          continue;
+        }
+        if (edgeDownward[arc]) {
+          excluded += better(dpExcluded[other], dpIncluded[other]);
+          included += dpIncluded[other];
+        } else {
+          excluded += dpExcluded[other];
+          included += better(dpExcluded[other], dpIncluded[other]);
+        }
+      }
+      dpExcluded[node] = excluded;
+      dpIncluded[node] = included;
+    }
 ```
 
-**Answer.** The root answer is the better of its two states, and the final write empties the buffer.
+**Answer.** The root answer is the better of its two states, and the final `flushOutput` empties the buffer.
 
-```nim
-  let answer = max(dpExcluded[0], dpIncluded[0])
-  appendOutput("Case " & $caseIndex & ": " & $answer)
-  outputBuffer.add '\n'
-
-stdout.write outputBuffer
-outputBuffer.setLen 0
+```cpp
+    int answer = better(dpExcluded[0], dpIncluded[0]);
+    appendText("Case ");
+    appendInteger(caseIndex);
+    appendText(": ");
+    appendInteger(answer);
+    appendCharacter('\n');
+  }
+  flushOutput();
+  return 0;
+}
 ```
 
 ## Complexity
@@ -217,8 +257,8 @@ Each phase touches every node and edge a constant number of times.
 
 | phase | time | space |
 |---|---|---|
-| input read | one pass over all bytes | input string |
-| adjacency build | one update per edge | four edge arrays |
+| input read | one pass over all bytes | input buffer |
+| adjacency build | one update per edge | two edge arrays |
 | rooted order | one visit per node and edge | parent and order arrays |
 | closure DP | one visit per node and edge | two DP arrays |
 

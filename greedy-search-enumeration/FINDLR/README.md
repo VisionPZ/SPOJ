@@ -4,21 +4,21 @@
 
 ## Problem
 
-Given the first 2K terms of a sequence that follows an order-K integer recurrence, report term 2K modulo M. The modulus may be composite.
+The input holds T cases. A case gives the order K, the modulus M, and the first 2K terms of an integer sequence that obeys an order-K linear recurrence modulo M. Report term number 2K of that sequence modulo M. The modulus can be composite.
 
-Input starts with T, the number of cases. Each case has a line `K M`, followed by a line of 2K integers a0 through a(2K-1), all reduced modulo M.
+Read it as: from 2K consecutive values, rebuild the unknown rule modulo a modulus that need not be prime, then move one step ahead.
 
-Output holds one line per case: a(2K) modulo M.
+Cost line for an expert: each case factors M, solves modulo each prime power of M, and glues the residues with the Chinese remainder theorem. A prime modulus costs O(K^2) through Berlekamp-Massey. A prime power with exponent above one costs O(K^3).
 
 | item | bound |
 |---|---|
 | test cases T | 1 to 4000 |
 | order K | 1 to 50 |
 | modulus M | 1 to 2147483647 |
-| known terms | 2K integers from 0 to M-1 |
-| judge limit | 5000 ms (page range 5 s to 15 s), 1536 MB |
+| known terms | 2K values from 0 to M-1 |
+| judge limit | 5000 ms, 1536 MB |
 
-Every input value fits in a signed 32-bit integer, but intermediate products need 64 bits.
+Each input value fits in a signed 32-bit integer. A product of two residues can reach about 2^62, so the program multiplies in 64 bits.
 
 Sample input:
 
@@ -38,8 +38,6 @@ Sample input:
 13 21 34 56
 ```
 
-The sample has six cases with prime and composite moduli.
-
 Sample output:
 
 ```
@@ -51,392 +49,402 @@ Sample output:
 40
 ```
 
-Each output line is the next sequence term for the matching case.
+The sample mixes prime and composite moduli.
 
 ## Idea
 
-A linear recurrence is a rule that says how to build the next term from the last K terms. The program finds that rule modulo each prime power of M, then recombines the answers.
+Split M into its prime powers. Solve the problem modulo each prime power, then rebuild the answer modulo M.
 
-Think of splitting a bill into several currencies. A prime currency has small change for every amount. A prime-power currency sometimes has no small change, so the program uses a different payment routine there.
+For a prime p, each nonzero residue has an inverse. Berlekamp-Massey reads the 2K terms and finds the shortest rule that fits them, in O(K^2) operations. Applying that rule once gives the next term.
 
-Modulo a prime, every nonzero value has an inverse. Berlekamp-Massey reads the 2K terms and finds the shortest fitting rule in O(K^2) steps.
+For a prime power p^e with e above one, a pivot can share the factor p with the modulus, so an inverse may not exist. The program writes the K equations that the unknown coefficients must satisfy and reduces them with a Smith-style elimination. At each step it finds the entry with the fewest factors p, swaps it into the pivot cell, and clears its row and its column. A pivot that holds p^d still works: divide p^d out of the pivot and out of the right side, then invert the remaining unit modulo p^(e-d).
 
-Modulo a prime power, division can fail. Gaussian elimination picks a pivot by how many copies of the prime it holds. Dividing that prime power out of the row leaves a pivot with an inverse.
+The next term is the same for each coefficient vector that fits the given terms. The program exploits that freedom. It never builds the full change-of-variable matrix of the elimination; it keeps one vector, `predictionVector`, that maps a solved variable straight to the final term.
 
-The Chinese remainder theorem glues the per-prime-power answers into one residue modulo M.
+A small example for a general reader: K is 1, M is 10, and the terms are 4 and 8. The rule a(n) = c·a(n-1) needs 4c = 8 modulo 10, so c is 2 or 7. Both choices give a(2) = c·8 = 6 modulo 10. The rule is not unique, and the answer is.
 
-A prime modulus costs O(K^2), and only prime-power moduli pay O(K^3).
-
-Find the rule where division is safe, then recombine.
+A worked composite case from the sample: K is 2, M is 64, and the terms are 13, 21, 34, 55. The two equations are 21·c1 + 13·c2 = 34 and 34·c1 + 21·c2 = 55. Their determinant is -1, so c1 = c2 = 1. The next term is 55 + 34 = 89, and 89 modulo 64 is 25.
 
 ## Why It Works
 
-1. The sequence satisfies an order-K recurrence, so the first 2K terms determine a(2K) uniquely.
-2. Modulo a prime p, the terms form a field, and Berlekamp-Massey finds the shortest recurrence of order at most K.
-3. Applying that recurrence once gives a(2K) modulo p.
-4. Modulo p^e, the K equations have K unknown coefficients.
-5. A pivot with valuation d is divisible by p^d; dividing the row by p^d leaves a pivot coprime to p.
-6. Choosing the smallest valuation keeps every elimination step valid.
-7. A zero column is free; the solver sets that coefficient to zero.
-8. Any coefficient vector that fits the 2K terms predicts the same next term.
-9. The difference between two fitting vectors satisfies the true recurrence and starts with K zeros, so it stays zero.
-10. The Chinese remainder theorem combines the residues because the prime powers are coprime.
+1. The sequence obeys an order-K recurrence, so the 2K given terms fix the next term once any fitting rule is known.
+2. Two rules that both fit the 2K terms differ by a vector whose generated sequence is zero on K consecutive positions. That sequence obeys the same recurrence, so it stays zero and the two rules predict the same next term.
+3. Modulo a prime p, each nonzero value is invertible, so Berlekamp-Massey returns the shortest fitting rule and the prediction in O(K^2).
+4. Modulo p^e, a pivot with valuation d equals p^d times a unit. The unit is invertible modulo p^e, so the row and the column can still be cleared.
+5. Picking the entry with the smallest valuation makes each entry in its row and column divisible by p^d, so each division by p^d is exact.
+6. A column that is all zeros becomes a free variable, and the program sets it to zero. The prediction does not depend on that choice.
+7. Column swaps and column updates change the variables, so they update `predictionVector` in step. The final prediction is the dot product of that vector with the solved variables.
+8. The prime powers of M are coprime, so the Chinese remainder theorem rebuilds the answer modulo M.
 
-| term | meaning |
+| name | meaning |
 |---|---|
-| `primeValuation` | count of prime factors dividing an entry |
-| `connection` | current recurrence rule inside Berlekamp-Massey |
-| `discrepancy` | mismatch between the rule and the next known term |
-| `pivotColumns` | column holding the pivot of each elimination row |
-| `coefficients` | recurrence coefficients found inside one prime-power ring |
-| `combined` | result rebuilt by Chinese remaindering |
-
-The prime-field solver returns one residue for each prime factor. The ring solver returns one residue for each prime power.
-
-For prime M = 1000000007 and terms 0, 1, 1, 2, the equations give c1 = 1 and c1 + c2 = 2. So c2 = 1 and the next term is 3. Berlekamp-Massey finds the pair in one pass.
-
-For case `2 64` with terms 13, 21, 34, 56, the two equations are:
-
-| equation | left side | right side |
-|---|---|---|
-| n = 2 | 21 c1 + 13 c2 | 34 |
-| n = 3 | 34 c1 + 21 c2 | 56 |
-
-The determinant is -1, so the coefficients are c1 = 14 and c2 = 44 modulo 64. The predicted term is 14 times 56 plus 44 times 34, which is 2280, and 2280 modulo 64 is 40.
-
-The generator checked small composite cases by enumerating every coefficient tuple. It checked large generated cases by running the chosen recurrence forward.
-
-A zero entry gets a large valuation so it never becomes a pivot. A right side that is not divisible by the pivot power signals inconsistent data, which the input excludes.
+| `ReadInteger` | skips separators and reads one decimal value |
+| `MultiplyModulo` | multiplies two residues with a precomputed reciprocal |
+| `InverseModulo` | extended Euclid inverse for coprime values |
+| `Factorize` | trial division into prime powers |
+| `BerlekampMassey` | shortest recurrence modulo a prime |
+| `SolvePrimePrediction` | next term modulo a prime |
+| `SolvePrimePowerPrediction` | next term modulo a prime power |
+| `skeletonMatrix` | the K equations of one prime power |
+| `predictionVector` | maps a solved variable to the final term |
+| `bestValuation` | smallest count of factors p in the remaining block |
+| `bestPower` | p raised to `bestValuation` |
+| `combinedModulus` | running product inside the Chinese remainder step |
 
 ## Code
 
-**Input and scanning.** The reader loads the whole input and the prime sieve is built once.
+**Input and output.** The reader loads the whole input once and never calls a per-line reader. The scanner skips any separator, so spaces, tabs, CRLF and blank lines need no special case. Answers go through a fixed byte buffer.
 
-```nim
-const flushBlockBytes = 1 shl 17
-const maxFactorBase = 46341
+```cpp
+void LoadInput() {
+  std::size_t total = 0;
+  while (total < static_cast<std::size_t>(inputCapacity)) {
+    std::size_t chunk = std::fread(inputStorage + total, 1,
+                                   static_cast<std::size_t>(inputCapacity) - total, stdin);
+    if (chunk == 0) break;
+    total += chunk;
+  }
+  inputLength = static_cast<int>(total);
+  inputCursor = 0;
+}
 
-var inputData = ""
-var inputLine = ""
-while readLine(stdin, inputLine):
-  inputData.add inputLine
-  inputData.add '\n'
-
-var scanPos = 0
-
-proc nextInt(data: string, pos: var int): int =
-  while pos < data.len and (data[pos] < '0' or data[pos] > '9'):
-    pos += 1
-  var value = 0
-  while pos < data.len and data[pos] >= '0' and data[pos] <= '9':
-    value = value * 10 + int(data[pos]) - 48
-    pos += 1
-  return value
+long long ReadInteger() {
+  while (inputCursor < inputLength) {
+    unsigned char symbol = inputStorage[inputCursor];
+    if ((symbol >= '0' && symbol <= '9') || symbol == '-') break;
+    ++inputCursor;
+  }
+  bool negative = false;
+  if (inputCursor < inputLength && inputStorage[inputCursor] == '-') {
+    negative = true;
+    ++inputCursor;
+  }
+  long long value = 0;
+  while (inputCursor < inputLength) {
+    unsigned char symbol = inputStorage[inputCursor];
+    if (symbol < '0' || symbol > '9') break;
+    value = value * 10 + static_cast<long long>(symbol - '0');
+    ++inputCursor;
+  }
+  return negative ? -value : value;
+}
 ```
 
-The sieve bound covers the square root of the largest possible modulus.
+**Field arithmetic.** A `Field` carries the modulus and a reciprocal. `MultiplyModulo` uses one 64-bit product and one multiply-shift, so the hot loops avoid hardware division. The conditional subtraction keeps the result below the modulus.
 
-The scanner skips whitespace between all tokens.
+```cpp
+Field MakeField(std::uint32_t modulus) {
+  Field field;
+  field.modulus = modulus;
+  field.powerOfTwo = (modulus & (modulus - 1)) == 0;
+  field.mask = modulus - 1;
+  field.reciprocal = static_cast<std::uint64_t>(
+      (static_cast<unsigned __int128>(1) << 64) / modulus);
+  return field;
+}
 
-Values are non-negative, so the sign branch is omitted.
+__attribute__((always_inline)) inline std::uint32_t AddModulo(std::uint32_t left, std::uint32_t right, std::uint32_t modulus) {
+  std::uint32_t sum = left + right;
+  return sum >= modulus ? sum - modulus : sum;
+}
 
-**Output and number theory helpers.** Buffered output, powers, and prime valuations support both solvers.
+__attribute__((always_inline)) inline std::uint32_t SubtractModulo(std::uint32_t left, std::uint32_t right,
+                                    std::uint32_t modulus) {
+  return left >= right ? left - right : left + modulus - right;
+}
 
-```nim
-var outputBuffer = ""
+__attribute__((always_inline)) inline std::uint32_t MultiplyModulo(const Field &field, std::uint32_t left,
+                                    std::uint32_t right) {
+  std::uint64_t product = static_cast<std::uint64_t>(left) * right;
+  std::uint64_t quotient = static_cast<std::uint64_t>(
+      (static_cast<unsigned __int128>(product) * field.reciprocal) >> 64);
+  std::uint32_t remainder = static_cast<std::uint32_t>(product - quotient * field.modulus);
+  return remainder >= field.modulus ? remainder - field.modulus : remainder;
+}
 
-proc appendOutput(text: string) =
-  outputBuffer.add text
-  if outputBuffer.len >= flushBlockBytes:
-    stdout.write outputBuffer
-    outputBuffer.setLen 0
-
-proc powerInt(base: int64, exponent: int): int64 =
-  result = 1
-  for stepIndex in 1 .. exponent:
-    result = result * base
-
-proc primeValuation(value: int64, prime: int64): int =
-  if value == 0:
-    return 1000000000
-  var current = value
-  while current mod prime == 0:
-    current = current div prime
-    result += 1
+__attribute__((always_inline)) inline std::uint32_t RemainderModulo(const Field &field, std::uint32_t value) {
+  std::uint64_t quotient = static_cast<std::uint64_t>(
+      (static_cast<unsigned __int128>(value) * field.reciprocal) >> 64);
+  std::uint32_t remainder = static_cast<std::uint32_t>(value - quotient * field.modulus);
+  if (remainder >= field.modulus) remainder -= field.modulus;
+  return remainder;
+}
 ```
 
-The inverse uses the extended Euclidean algorithm on coprime values.
+**Inverse and factorization.** `InverseModulo` runs the extended Euclidean algorithm. `BuildFactorPrimes` fills a list of primes up to 46341 once, and `Factorize` splits a modulus into prime powers.
 
-Zero entries report a valuation too large to win pivot selection.
+```cpp
+std::uint32_t InverseModulo(std::uint32_t value, std::uint32_t modulus) {
+  std::int64_t previousCoefficient = 1;
+  std::int64_t coefficient = 0;
+  std::int64_t previousRemainder = value;
+  std::int64_t remainder = modulus;
+  while (remainder != 0) {
+    std::int64_t quotient = previousRemainder / remainder;
+    std::int64_t temporary = previousRemainder - quotient * remainder;
+    previousRemainder = remainder;
+    remainder = temporary;
+    temporary = previousCoefficient - quotient * coefficient;
+    previousCoefficient = coefficient;
+    coefficient = temporary;
+  }
+  previousCoefficient %= static_cast<std::int64_t>(modulus);
+  if (previousCoefficient < 0) previousCoefficient += modulus;
+  return static_cast<std::uint32_t>(previousCoefficient);
+}
 
-**Inverse, tables, and factorization.** Trial division produces the coprime ring moduli.
+void BuildFactorPrimes() {
+  static bool composite[sieveLimit + 1];
+  for (int value = 2; value <= sieveLimit; ++value) {
+    if (composite[value]) continue;
+    factorPrimes[factorPrimeCount++] = static_cast<std::uint32_t>(value);
+    for (long long multiple = static_cast<long long>(value) * value;
+         multiple <= sieveLimit; multiple += value)
+      composite[multiple] = true;
+  }
+}
 
-```nim
-proc extendedGcd(firstValue: int64, secondValue: int64, firstCoeff: var int64, secondCoeff: var int64): int64 =
-  if secondValue == 0:
-    firstCoeff = 1
-    secondCoeff = 0
-    return firstValue
-  var previousCoeff: int64 = 0
-  var otherCoeff: int64 = 0
-  let divisor = extendedGcd(secondValue, firstValue mod secondValue, previousCoeff, otherCoeff)
-  firstCoeff = otherCoeff
-  secondCoeff = previousCoeff - (firstValue div secondValue) * otherCoeff
-  return divisor
-
-proc inverseMod(value: int64, modulus: int64): int64 =
-  var firstCoeff: int64 = 0
-  var secondCoeff: int64 = 0
-  discard extendedGcd(value, modulus, firstCoeff, secondCoeff)
-  result = firstCoeff mod modulus
-  if result < 0:
-    result += modulus
+int Factorize(std::uint32_t modulus, std::uint32_t *primes, int *exponents,
+              std::uint32_t *powers) {
+  int count = 0;
+  std::uint32_t remaining = modulus;
+  for (int index = 0; index < factorPrimeCount; ++index) {
+    std::uint32_t candidate = factorPrimes[index];
+    if (static_cast<std::uint64_t>(candidate) * candidate > remaining) break;
+    if (remaining % candidate != 0) continue;
+    int exponent = 0;
+    std::uint32_t power = 1;
+    while (remaining % candidate == 0) {
+      remaining /= candidate;
+      ++exponent;
+      power *= candidate;
+    }
+    primes[count] = candidate;
+    exponents[count] = exponent;
+    powers[count] = power;
+    ++count;
+  }
+  if (remaining > 1) {
+    primes[count] = remaining;
+    exponents[count] = 1;
+    powers[count] = remaining;
+    ++count;
+  }
+  return count;
+}
 ```
 
-Trial division stops once the prime square exceeds the remaining value.
+**Prime solve.** `BerlekampMassey` keeps a connection polynomial and a discrepancy. A zero discrepancy advances the shift; a nonzero one updates the polynomial and records the length of the shortest rule.
 
-The remaining value is prime when the loop ends.
-
-Small rings get lookup tables for multiplication and valuations.
-
-```nim
-proc buildValuationTable(prime: int64, primePower: int64): seq[int8] =
-  result = newSeq[int8](int(primePower))
-  for value in 1 .. int(primePower) - 1:
-    var current = value
-    var valuation = 0
-    while current mod int(prime) == 0:
-      current = current div int(prime)
-      valuation += 1
-    result[value] = int8(valuation)
-
-proc buildMultiplyTable(primePower: int64): seq[int32] =
-  let tableSize = int(primePower)
-  result = newSeq[int32](tableSize * tableSize)
-  for left in 0 .. tableSize - 1:
-    for right in 0 .. tableSize - 1:
-      result[left * tableSize + right] = int32(left * right mod tableSize)
+```cpp
+int BerlekampMassey(const std::uint32_t *terms, int order, const Field &field,
+                    std::uint32_t *connection) {
+  int termCount = 2 * order;
+  std::uint32_t sequence[maximumTermCount];
+  std::uint32_t previous[maximumTermCount + 2];
+  std::uint32_t saved[maximumTermCount + 2];
+  for (int i = 0; i < termCount; ++i) sequence[i] = RemainderModulo(field, terms[i]);
+  for (int i = 0; i <= termCount; ++i) {
+    connection[i] = 0;
+    previous[i] = 0;
+  }
+  connection[0] = 1;
+  previous[0] = 1;
+  int length = 0;
+  int shift = 1;
+  std::uint32_t lastDiscrepancy = 1;
+  for (int position = 0; position < termCount; ++position) {
+    unsigned __int128 accumulator = 0;
+    for (int i = 1; i <= length; ++i)
+      accumulator += static_cast<unsigned __int128>(connection[i]) * sequence[position - i];
+    std::uint32_t discrepancy = sequence[position];
+    if (length > 0)
+      discrepancy = AddModulo(discrepancy,
+                              static_cast<std::uint32_t>(accumulator % field.modulus),
+                              field.modulus);
+    if (discrepancy == 0) {
+      ++shift;
+      continue;
+    }
+    std::uint32_t scale = MultiplyModulo(
+        field, discrepancy, InverseModulo(lastDiscrepancy, field.modulus));
+    for (int i = 0; i <= termCount; ++i) saved[i] = connection[i];
+    int limit = termCount - shift;
+    for (int i = 0; i <= limit; ++i)
+      connection[i + shift] = SubtractModulo(
+          connection[i + shift], MultiplyModulo(field, scale, previous[i]), field.modulus);
+    if (2 * length <= position) {
+      length = position + 1 - length;
+      for (int i = 0; i <= termCount; ++i) previous[i] = saved[i];
+      lastDiscrepancy = discrepancy;
+      shift = 1;
+    } else {
+      ++shift;
+    }
+  }
+  return length;
+}
 ```
 
-The multiplication table replaces a division in the busy loop.
+`SolvePrimePrediction` applies the shortest rule once to the last terms of the case.
 
-The valuation table turns pivot selection into one lookup.
-
-**Prime-field solver.** Berlekamp-Massey finds the shortest recurrence modulo a prime.
-
-```nim
-proc berlekampMasseyResidue(reducedTerms: seq[int64], order: int, prime: int64, multiplyTable: seq[int32]): int64 =
-  let termCount = 2 * order
-  var connection = newSeq[int64](termCount + 1)
-  var previous = newSeq[int64](termCount + 1)
-  var saved = newSeq[int64](termCount + 1)
-  connection[0] = 1
-  previous[0] = 1
-  var currentLength = 0
-  var shift = 1
-  var lastDiscrepancy: int64 = 1
-  for position in 0 .. termCount - 1:
-    var discrepancy = reducedTerms[position]
-    if multiplyTable.len > 0:
-      let primeInt = int(prime)
-      for offset in 1 .. currentLength:
-        discrepancy += int64(multiplyTable[int(connection[offset]) * primeInt + int(reducedTerms[position - offset])])
-        if discrepancy >= prime:
-          discrepancy -= prime
-    else:
-      for offset in 1 .. currentLength:
-        discrepancy = (discrepancy + connection[offset] * reducedTerms[position - offset]) mod prime
-    if discrepancy == 0:
-      shift += 1
-      continue
-    let scale = discrepancy * inverseMod(lastDiscrepancy, prime) mod prime
-    for index in 0 .. termCount:
-      saved[index] = connection[index]
-    if multiplyTable.len > 0:
-      let primeInt = int(prime)
-      let scaleBase = int(scale) * primeInt
-      for index in 0 .. termCount - shift:
-        var updated = connection[index + shift] - int64(multiplyTable[scaleBase + int(previous[index])])
-        if updated < 0:
-          updated += prime
-        connection[index + shift] = updated
-    else:
-      for index in 0 .. termCount - shift:
-        var updated = (connection[index + shift] - scale * previous[index]) mod prime
-        if updated < 0:
-          updated += prime
-        connection[index + shift] = updated
-    if 2 * currentLength <= position:
-      currentLength = position + 1 - currentLength
-      for index in 0 .. termCount:
-        previous[index] = saved[index]
-      lastDiscrepancy = discrepancy
-      shift = 1
-    else:
-      shift += 1
-  if currentLength > order:
-    return -1
-  var resultValue: int64 = 0
-  for index in 0 .. currentLength - 1:
-    let coefficient = (prime - connection[index + 1]) mod prime
-    resultValue = (resultValue + coefficient * reducedTerms[2 * order - 1 - index]) mod prime
-  resultValue
+```cpp
+std::uint32_t SolvePrimePrediction(const std::uint32_t *terms, int order,
+                                   std::uint32_t prime) {
+  Field field = MakeField(prime);
+  std::uint32_t connection[maximumTermCount + 2];
+  int length = BerlekampMassey(terms, order, field, connection);
+  std::uint32_t prediction = 0;
+  for (int i = 1; i <= length; ++i) {
+    std::uint32_t coefficient = connection[i] == 0 ? 0 : prime - connection[i];
+    prediction = AddModulo(
+        prediction,
+        MultiplyModulo(field, coefficient, RemainderModulo(field, terms[2 * order - i])),
+        prime);
+  }
+  return prediction;
+}
 ```
 
-One discrepancy pass costs O(K), and the total is O(K^2).
+**Prime-power solve.** `SolvePrimePowerPrediction` loads the K equations into `skeletonMatrix` and the prediction coefficients into `predictionVector`. The pivot search looks for the entry with the smallest number of factors p, and the factor p is peeled off with a residue table when the modulus is small.
 
-A zero discrepancy leaves the current rule unchanged.
-
-The final rule is applied once to the last K terms.
-
-**Prime-power solver.** Pivots with the smallest prime valuation keep elimination valid.
-
-```nim
-    if exponent == 1:
-      for rowIndex in pivotRow .. order - 1:
-        if equations[rowIndex * width + columnIndex] != ElementType(0):
-          bestRow = rowIndex
-          bestValuation = 0
-          break
-    elif valuationTable.len > 0:
-      for rowIndex in pivotRow .. order - 1:
-        let entry = int(equations[rowIndex * width + columnIndex])
-        let valuation = if entry == 0: 1000000000 else: int(valuationTable[entry])
-        if valuation < bestValuation:
-          bestValuation = valuation
-          bestRow = rowIndex
-          if valuation == 0:
-            break
+```cpp
+std::uint32_t SolvePrimePowerPrediction(const std::uint32_t *terms, int order,
+                                       std::uint32_t prime, std::uint32_t primePower) {
+  Field field = MakeField(primePower);
+  Field primeField = MakeField(prime);
+  const std::uint8_t *residue = nullptr;
+  if (primePower <= tableLimit) {
+    for (std::uint32_t value = 0; value < primePower; ++value)
+      residueTable[value] = static_cast<std::uint8_t>(value % prime);
+    residue = residueTable;
+  }
+  for (int row = 0; row < order; ++row) {
+    for (int column = 0; column < order; ++column)
+      skeletonMatrix[row][column] =
+          terms[order + row - 1 - column] % primePower;
+    skeletonRightSide[row] = terms[order + row] % primePower;
+    predictionVector[row] = terms[2 * order - 1 - row] % primePower;
+  }
+  for (int step = 0; step < order; ++step) {
+    int bestRow = -1;
+    int bestColumn = -1;
+    int bestValuation = 0x7fffffff;
+    std::uint32_t bestPower = 1;
+    for (int row = step; row < order; ++row)
+      for (int column = step; column < order; ++column) {
+        std::uint32_t value = skeletonMatrix[row][column];
+        if (value == 0) continue;
+        int valuation;
+        std::uint32_t power;
+        if (prime == 2) {
+          valuation = __builtin_ctz(value);
+          power = static_cast<std::uint32_t>(1) << valuation;
+        } else {
+          valuation = 0;
+          power = 1;
+          std::uint32_t current = value;
+          for (;;) {
+            std::uint32_t remainder =
+                residue != nullptr ? residue[current] : RemainderModulo(primeField, current);
+            if (remainder != 0) break;
+            current /= prime;
+            ++valuation;
+            power *= prime;
+          }
+        }
+        if (valuation < bestValuation) {
+          bestValuation = valuation;
+          bestPower = power;
+          bestRow = row;
+          bestColumn = column;
+          if (valuation == 0) goto pivotFound;
+        }
+      }
+  pivotFound:
+    if (bestRow < 0) break;
 ```
 
-A prime factor takes the first nonzero pivot.
+After the elimination the matrix is diagonal. Each diagonal entry p^d·u is inverted modulo p^(e-d), and the solved variable is folded into the prediction.
 
-A prime power takes the entry with the fewest prime factors.
-
-```nim
-      if multiplyTable.len > 0:
-        let tableBase = int(fullFactor) * int(primePower)
-        for updateColumn in columnIndex + 1 .. order:
-          var updated = int(equations[rowBase + updateColumn]) - int(multiplyTable[tableBase + int(equations[pivotBase + updateColumn])])
-          if updated < 0:
-            updated += int(primePower)
-          equations[rowBase + updateColumn] = ElementType(updated)
-      else:
-        for updateColumn in columnIndex + 1 .. order:
-          var updated = (equations[rowBase + updateColumn] - fullFactor * equations[pivotBase + updateColumn]) mod modulusValue
-          if updated < ElementType(0):
-            updated += modulusValue
-          equations[rowBase + updateColumn] = updated
+```cpp
+  std::uint32_t prediction = 0;
+  for (int step = 0; step < order; ++step) {
+    std::uint32_t diagonal = skeletonMatrix[step][step];
+    if (diagonal == 0) continue;
+    int valuation = 0;
+    std::uint32_t power = 1;
+    std::uint32_t reduced = diagonal;
+    if (prime == 2) {
+      valuation = __builtin_ctz(diagonal);
+      power = static_cast<std::uint32_t>(1) << valuation;
+    } else {
+      for (;;) {
+        std::uint32_t remainder =
+            residue != nullptr ? residue[reduced] : RemainderModulo(primeField, reduced);
+        if (remainder != 0) break;
+        reduced /= prime;
+        ++valuation;
+        power *= prime;
+      }
+    }
+    std::uint32_t reducedModulus = primePower / power;
+    std::uint32_t digit =
+        (skeletonRightSide[step] / power) % reducedModulus;
+    std::uint32_t inverse = InverseModulo((diagonal / power) % reducedModulus, reducedModulus);
+    std::uint32_t value =
+        static_cast<std::uint32_t>(static_cast<std::uint64_t>(digit) * inverse % reducedModulus);
+    prediction = AddModulo(
+        prediction, MultiplyModulo(field, predictionVector[step], value), primePower);
+  }
+  return prediction;
+}
 ```
 
-The pivot column becomes zero by construction.
+**Case driver and recombination.** A prime factor goes through the Berlekamp-Massey path. A higher prime power goes through `SolvePrimePowerPrediction`. The last loop applies the Chinese remainder theorem with `combinedModulus`.
 
-The table path replaces each multiplication and modulo with one load.
-
-```nim
-    let valuation = primeValuation(int64(equations[rowBase + columnIndex]), prime)
-    let divisor = powerInt(prime, valuation)
-    let reducedModulus = primePower div divisor
-    var rightSide = int64(equations[rowBase + order])
-    for laterColumn in columnIndex + 1 .. order - 1:
-      rightSide = (rightSide - int64(equations[rowBase + laterColumn]) * coefficients[laterColumn]) mod primePower
-      if rightSide < 0:
-        rightSide += primePower
-    let reducedRightSide = (rightSide div divisor) mod reducedModulus
-    let reducedPivot = (int64(equations[rowBase + columnIndex]) div divisor) mod reducedModulus
-    coefficients[columnIndex] = reducedRightSide * inverseMod(reducedPivot, reducedModulus) mod reducedModulus
+```cpp
+    int factorCount = Factorize(modulus, primes, exponents, powers);
+    std::uint32_t answer = 0;
+    std::uint64_t combinedModulus = 1;
+    for (int index = 0; index < factorCount; ++index) {
+      std::uint32_t residue;
+      if (exponents[index] == 1) {
+        residue = SolvePrimePrediction(terms, order, primes[index]);
+      } else {
+        residue = SolvePrimePowerPrediction(terms, order, primes[index], powers[index]);
+      }
+      std::uint32_t power = powers[index];
+      std::uint64_t previousModulus = combinedModulus;
+      combinedModulus *= power;
+      Field powerField = MakeField(power);
+      std::uint32_t inverse =
+          InverseModulo(static_cast<std::uint32_t>(previousModulus % power), power);
+      std::uint32_t difference =
+          SubtractModulo(residue, static_cast<std::uint32_t>(answer % power), power);
+      std::uint32_t correction = MultiplyModulo(powerField, difference, inverse);
+      std::uint64_t total = static_cast<std::uint64_t>(answer) + previousModulus * correction;
+      answer = static_cast<std::uint32_t>(total % combinedModulus);
+    }
+    WriteAnswer(answer);
 ```
-
-Back substitution treats non-pivot columns as zero.
-
-After dividing the pivot power out, the reduced pivot is invertible.
-
-**Dispatch and case driver.** Prime factors take the fast solver; prime powers take the ring solver.
-
-```nim
-proc solveForPrimePower(terms: seq[int64], order: int, prime: int64, exponent: int): int64 =
-  let primePower = powerInt(prime, exponent)
-  var reducedTerms = newSeq[int64](terms.len)
-  for termIndex in 0 .. terms.len - 1:
-    reducedTerms[termIndex] = terms[termIndex] mod primePower
-  if exponent == 1:
-    let multiplyTable = if primePower <= 64: buildMultiplyTable(primePower) else: newSeq[int32](0)
-    let primeResidue = berlekampMasseyResidue(reducedTerms, order, prime, multiplyTable)
-    if primeResidue >= 0:
-      return primeResidue
-  let valuations = if exponent > 1 and primePower <= 4096: buildValuationTable(prime, primePower) else: newSeq[int8](0)
-  if primePower <= 64:
-    let tables = buildMultiplyTable(primePower)
-    solveRingCore(int32, reducedTerms, order, prime, exponent, primePower, tables, valuations)
-  elif primePower <= 46340:
-    solveRingCore(int32, reducedTerms, order, prime, exponent, primePower, newSeq[int32](0), valuations)
-  else:
-    solveRingCore(int64, reducedTerms, order, prime, exponent, primePower, newSeq[int32](0), valuations)
-```
-
-An exponent of one means a prime ring, where Berlekamp-Massey applies.
-
-Larger elements use 64-bit arithmetic; smaller ones stay in 32 bits.
-
-The Chinese remainder step uses an inverse because the ring moduli are coprime.
-
-```nim
-let testCount = nextInt(inputData, scanPos)
-for caseIndex in 0 .. testCount - 1:
-  let order = nextInt(inputData, scanPos)
-  let modulus = int64(nextInt(inputData, scanPos))
-  var terms = newSeq[int64](2 * order)
-  for termIndex in 0 .. 2 * order - 1:
-    terms[termIndex] = int64(nextInt(inputData, scanPos)) mod modulus
-  var factors = newSeq[int64](0)
-  var exponents = newSeq[int](0)
-  factorModulus(modulus, factors, exponents)
-  var combined: int64 = 0
-  var currentModulus: int64 = 1
-  for factorIndex in 0 .. factors.len - 1:
-    let primePower = powerInt(factors[factorIndex], exponents[factorIndex])
-    let residue = solveForPrimePower(terms, order, factors[factorIndex], exponents[factorIndex])
-    let inverse = inverseMod(currentModulus mod primePower, primePower)
-    var difference = (residue - combined) mod primePower
-    if difference < 0:
-      difference += primePower
-    let adjustment = difference * inverse mod primePower
-    combined = (combined + currentModulus * adjustment) mod (currentModulus * primePower)
-    currentModulus = currentModulus * primePower
-  appendOutput($combined)
-  outputBuffer.add '\n'
-
-stdout.write outputBuffer
-outputBuffer.setLen 0
-```
-
-The final residue is printed through the shared output buffer.
-
-A modulus of one has no factors, so its answer is zero.
 
 ## Complexity
 
-Factorization runs once per case. The prime-field solver runs once per distinct prime factor. The ring solver runs once per distinct prime power.
-
 | phase | time | space |
 |---|---|---|
-| sieve | one pass up to 46341 | flag array |
-| factorization | trial division up to square root of M | factor lists |
-| prime-field solving | O(K^2) per prime factor | O(K) |
-| prime-power solving | O(K^3) per prime power | K by K matrix |
+| sieve | one pass to 46341 | flag array |
+| factorization | trial division to the square root of M | two short lists |
+| prime solve | O(K^2) per prime factor | O(K) |
+| prime-power solve | O(K^3) per prime power | K by K matrix |
 | recombination | one inverse per prime power | output buffer |
-
-A squarefree modulus with nine small primes is the common worst case, and all nine rings take the O(K^2) path.
 
 | measure | Big O |
 |---|---|
-| factorization | O(sqrt M) worst case |
-| prime-field solving | O(K^2) per prime factor |
-| prime-power solving | O(K^3) per prime power |
-| space | O(K^2) |
+| per case, prime modulus | O(K^2) |
+| per case, prime power | O(K^3) |
+| factorization | O(pi(sqrt M)) |
+| working space | O(K^2) |
+| input handling | O(total bytes) |
 
-At K equal to 50 the matrices stay small, so all cases finish quickly.
-
-Solving the system directly modulo a composite M without splitting would need a harder normal form.
-
-Splitting the modulus keeps the arithmetic ordinary and the implementation short.
+A squarefree modulus with nine small primes is the common heavy shape, and all nine parts use the O(K^2) path. A modulus with six prime powers of exponent two is the heaviest shape, and the six parts use the O(K^3) path. At K equal to 50 the matrix holds 2500 cells, so each part stays small.

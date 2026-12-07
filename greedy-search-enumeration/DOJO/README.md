@@ -15,9 +15,9 @@ Each test case gives four integers: `n`, `m`, `i`, `j`. They are the row count, 
 | columns m | 1 to 10^2000 |
 | pit row i | 1 to n |
 | pit column j | 1 to m |
-| judge limit | 1000 ms, 1536 MB |
+| judge limit | 150 ms, 1536 MB |
 
-The column count and pit column can reach 10^2000, so the program reads only their parity.
+The column count and pit column can reach 2000 digits, so the program reads only their last digit.
 
 Sample input:
 
@@ -36,21 +36,23 @@ Impossible.
 
 ## Idea
 
-Color the floor like a chessboard, and notice that every mat covers one tile of each shade, like pairing black and white socks. A covering is possible exactly when the pit removes the extra black tile of an odd-by-odd floor.
+Color the floor like a chessboard. Every mat covers one black tile and one white tile, like pairing two socks of opposite color.
 
-The whole decision is three parity tests. Read the parity of the row count, the parity of the column count, and the parity of the pit row plus the pit column. Answer `Possible.` when both dimensions are odd and the pit sits on a black tile.
+An odd-by-odd floor has one spare tile of the color that holds all four corners. A covering exists exactly when the pit removes a tile of that color. So the whole answer is three parity checks.
 
-The column count and pit column reach 2000 digits, so the scanner keeps only the last digit of each and never builds a machine integer. A tiling search tries many placements per case, and an `int` conversion overflows on 2000 digits.
+Per case the program reads four numbers and does four remainders by two. That is constant work per case, plus one digit scan over each token.
+
+A tiling search would try many mat placements per case, and converting a 2000-digit column to `long long` overflows.
 
 ## Why It Works
 
 1. Every mat covers two adjacent tiles, one black and one white.
 2. A complete covering needs equal counts of both shades.
-3. An even-area floor leaves an odd number of tiles after the pit, so no covering exists.
-4. On an odd-by-odd floor one shade has one extra tile, so the pit must remove that shade.
+3. A floor with an even area leaves an odd number of tiles after the pit, so no covering exists.
+4. An odd-by-odd floor has one extra tile of the corner shade, so the pit must remove that shade.
 5. With row 1 and column 1 black, tile (`i`, `j`) is black exactly when `i + j` is even.
-6. When both dimensions are odd and the pit is black, a covering always exists. An odd pit row splits the pit column into two even segments, and both side rectangles have even width. An even pit row leaves a 3 by 3 ring around the pit, and the four remaining rectangles each have an even side.
-7. Only parities enter the decision, so the last digit is enough.
+6. When both sides are odd and the pit is black, the floor always tiles. An odd pit row splits the board into rectangles with even sides, and an even pit row leaves a 3 by 3 ring with even strips around it.
+7. Only parities enter the decision, so the last decimal digit is enough.
 
 | term | meaning |
 |---|---|
@@ -59,107 +61,140 @@ The column count and pit column reach 2000 digits, so the scanner keeps only the
 | `pitRowParity` | parity of the pit row i |
 | `pitColumnParity` | parity of the pit column j |
 
-The term table lists every value used by the decision.
+The term table lists every value the decision uses.
 
-A script-traced example for the first sample case:
+A script-generated example, confirmed by the compiled program:
 
-| step | value |
-|---|---|
-| dimensions | 3 rows, 3 columns, both odd |
-| pit | row 2, column 2 |
-| parity sum | 2 + 2 = 4, even, so the pit is black |
-| verdict | `Possible.` |
+| rows | columns | pit row | pit column | reason | verdict |
+|---|---|---|---|---|---|
+| 3 | 3 | 2 | 2 | both odd, pit sum 4 even | `Possible.` |
+| 5 | 7 | 3 | 4 | both odd, pit sum 7 odd | `Impossible.` |
+| 1 | 9 | 1 | 5 | both odd, pit sum 6 even | `Possible.` |
+| 4 | 6 | 2 | 3 | row count even | `Impossible.` |
+| 3 | 2000 digits | 2 | 2 | both odd, pit sum 4 even | `Possible.` |
 
-The same trace with a 2000-digit column count works digit by digit. The last digit of 10^2000 − 1 is 9, so the column parity is odd, and `Possible.` is printed without any big-integer arithmetic.
+The 2000-digit row is the number 10^2000 − 1. Its last digit is 9, so the column parity is odd, and the program prints `Possible.` without any big-integer arithmetic.
 
 ## Code
 
-**Input and output helpers.** The reader consumes stdin once, and the writer flushes in large blocks.
+**Scanner and parity reader.** The reader pulls stdin in 64 KiB blocks and never builds a machine integer for a long token.
 
-```nim
-const flushBlockBytes = 1 shl 17
+```cpp
+constexpr int readBlockBytes = 1 << 16;
+constexpr int writeBlockBytes = 1 << 17;
+constexpr int possibleLineBytes = 10;
+constexpr int impossibleLineBytes = 12;
 
-var inputData = ""
-var inputLine = ""
-while readLine(stdin, inputLine):
-  inputData.add inputLine
-  inputData.add '\n'
+char readBlock[readBlockBytes];
+int readLength = 0;
+int readPos = 0;
 
-var scanPos = 0
+inline int takeChar() {
+  if (readPos == readLength) {
+    readLength = static_cast<int>(fread(readBlock, 1, readBlockBytes, stdin));
+    readPos = 0;
+    if (readLength <= 0) return -1;
+  }
+  return static_cast<unsigned char>(readBlock[readPos++]);
+}
 
-proc nextInt(data: string, pos: var int): int =
-  while pos < data.len and (data[pos] < '0' or data[pos] > '9'):
-    pos += 1
-  var value = 0
-  while pos < data.len and data[pos] >= '0' and data[pos] <= '9':
-    value = value * 10 + int(data[pos]) - 48
-    pos += 1
-  return value
+inline void skipSeparators(int &ch) {
+  while (ch != -1 && (ch < '0' || ch > '9')) ch = takeChar();
+}
 
-var outputBuffer = ""
+long long readInteger() {
+  int ch = takeChar();
+  skipSeparators(ch);
+  long long value = 0;
+  while (ch >= '0' && ch <= '9') {
+    value = value * 10 + (ch - '0');
+    ch = takeChar();
+  }
+  return value;
+}
 
-proc appendOutput(text: string) =
-  outputBuffer.add text
-  if outputBuffer.len >= flushBlockBytes:
-    stdout.write outputBuffer
-    outputBuffer.setLen 0
+int readParity() {
+  int ch = takeChar();
+  skipSeparators(ch);
+  int lastDigit = 0;
+  while (ch >= '0' && ch <= '9') {
+    lastDigit = ch - '0';
+    ch = takeChar();
+  }
+  return lastDigit & 1;
+}
 ```
 
-`nextInt` reads the small test count.
-`appendOutput` flushes at `flushBlockBytes` and keeps the rest buffered.
-The input is read once into `inputData`.
+`takeChar` refills `readBlock` only when the buffer runs dry, so the cost is one pass over stdin.
+`skipSeparators` treats any non-digit as a separator, which covers spaces, tabs, `CR`, and blank lines.
+`readParity` overwrites `lastDigit` on every digit, so a token of any length costs one pass and one `int`.
 
-**Parity scanner.** A long decimal number is reduced to its last digit while the digits are scanned.
+**Block writer.** Answers collect in a 128 KiB block and leave in a small number of writes.
 
-```nim
-proc nextParity(data: string, pos: var int): int =
-  while pos < data.len and (data[pos] < '0' or data[pos] > '9'):
-    pos += 1
-  var lastDigit = 0
-  while pos < data.len and data[pos] >= '0' and data[pos] <= '9':
-    lastDigit = int(data[pos]) - 48
-    pos += 1
-  return lastDigit and 1
+```cpp
+char writeBlock[writeBlockBytes];
+int writeLength = 0;
+
+void flushOutput() {
+  if (writeLength > 0) {
+    fwrite(writeBlock, 1, static_cast<size_t>(writeLength), stdout);
+    writeLength = 0;
+  }
+}
+
+inline void appendText(const char *text, int length) {
+  if (writeLength + length > writeBlockBytes) flushOutput();
+  memcpy(writeBlock + writeLength, text, static_cast<size_t>(length));
+  writeLength += length;
+}
 ```
 
-The first loop skips separators.
-The second loop walks every digit but stores only `lastDigit`.
-The return value is 0 or 1, so 2000-digit input cannot overflow.
+`appendText` copies a fixed line and flushes only when the block would overflow.
+`flushOutput` writes the remaining bytes once at the end.
+The fixed line lengths are the constants `possibleLineBytes` and `impossibleLineBytes`.
 
-**Case loop.** Each case reduces to three modulo-2 tests.
+**Case loop.** Each case reduces to three parity tests.
 
-```nim
-let caseCount = nextInt(inputData, scanPos)
-for caseIndex in 0 .. caseCount - 1:
-  let rowParity = nextParity(inputData, scanPos)
-  let columnParity = nextParity(inputData, scanPos)
-  let pitRowParity = nextParity(inputData, scanPos)
-  let pitColumnParity = nextParity(inputData, scanPos)
-  if rowParity == 1 and columnParity == 1 and (pitRowParity + pitColumnParity) mod 2 == 0:
-    appendOutput("Possible.\n")
-  else:
-    appendOutput("Impossible.\n")
+```cpp
+int main() {
+  const long long caseCount = readInteger();
+  static const char possibleLine[] = "Possible.\n";
+  static const char impossibleLine[] = "Impossible.\n";
+  for (long long caseIndex = 0; caseIndex < caseCount; ++caseIndex) {
+    const int rowParity = readParity();
+    const int columnParity = readParity();
+    const int pitRowParity = readParity();
+    const int pitColumnParity = readParity();
+    if (rowParity == 1 && columnParity == 1 && pitRowParity == pitColumnParity) {
+      appendText(possibleLine, possibleLineBytes);
+    } else {
+      appendText(impossibleLine, impossibleLineBytes);
+    }
+  }
+  flushOutput();
+  return 0;
+}
 ```
 
-The loop reads exactly four numbers per case.
-All four go through `nextParity`, so no input length matters.
-One line is appended per case and the final flush happens after the loop.
+The loop reads exactly four tokens per case, so state cannot leak between cases.
+The test `pitRowParity == pitColumnParity` is the same as `i + j` being even.
+The final `flushOutput` sends the last partial block.
 
 ## Complexity
 
-Each case reads four numbers and performs a fixed number of parity checks.
-
 | phase | time | space |
 |---|---|---|
-| input read | one pass over stdin bytes | one input string |
-| parity tests | one digit scan per input number | two integers |
-| output | one buffered write per block | one output string |
+| input read | one pass over stdin bytes | 64 KiB read block |
+| parity tests | one digit scan per token | four `int` values |
+| output | one copy per line, block flush | 128 KiB write block |
 
-The phase table shows that only the digit count of the input affects the runtime.
+The phase table shows that only the total digit count of the input affects the runtime.
 
 | measure | Big O |
 |---|---|
 | time | O(total input bytes) |
-| space | O(total input bytes) |
+| space | O(1) beyond the two fixed blocks |
 
-A mat-placement search would explore exponentially many layouts, and a 64-bit conversion of a 2000-digit column would overflow.
+The space bound is constant because no token is stored.
+
+A mat-placement search explores exponentially many layouts, and a 64-bit parse of a 2000-digit column overflows.

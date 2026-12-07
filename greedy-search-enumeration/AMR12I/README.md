@@ -4,19 +4,19 @@
 
 ## Problem
 
-The input gives the wanted color of `N` soldiers in a row. One pass paints exactly `K` neighboring soldiers with a single chosen color, and a later pass may overwrite an earlier one. Find the fewest passes that leave every soldier in its wanted color, or report impossibility.
+A row of N soldiers has a wanted color at each position. One pass repaints exactly K side-by-side soldiers with one color, and a later pass covers an earlier one. Find the fewest passes that produce the wanted row, or `-1` when the row cannot be produced.
 
-Input starts with `T`, the test count. Each case gives `N` and `K`, then a string of `N` lowercase color letters. Print one integer per case: the minimum stroke count, or `-1` when the target cannot be produced.
+Input starts with T, the number of cases. Each case gives N and K on one line, then a string of N lowercase color letters. Print one integer per case: the minimum pass count, or `-1`.
 
 | item | bound |
 |---|---|
-| test cases `T` | 1 to 50 |
-| soldiers `N` | 1 to 20000 |
-| stroke width `K` | 1 to `N` |
+| test cases T | 1 to 50 |
+| soldiers N | 1 to 20000 |
+| pass width K | 1 to N |
 | colors | lowercase `a` to `z` |
 | judge limit | 2000 ms, 1536 MB |
 
-A stroke must fit inside the row, so its start index cannot exceed `N - K`.
+A pass must fit inside the row, so its start index is between 0 and N-K.
 
 Sample input:
 
@@ -37,103 +37,145 @@ Sample output:
 
 ## Idea
 
-Work backward from the last stroke, like peeling a painted fence one layer at a time. That last stroke must paint exactly `K` soldiers that all want the same color. Remove it and its `K` soldiers stop mattering. Repeat.
+Think of peeling the last coat of paint off a fence. The final pass covers K neighbors, and nothing repaints them later, so those K soldiers must all want one color.
 
-A maximal run of `L` equal colors needs `ceil(L / K)` removals, because one stroke settles at most `K` soldiers of that run. If every run is shorter than `K`, no stroke can be removed first, so the answer is `-1`. Otherwise the answer is the sum of `ceil(L / K)` over all runs.
+That rule gives the whole answer. Split the row into maximal runs, which are blocks of one repeated color. A run of L soldiers needs `ceil(L / K)` passes, because one pass settles at most K of them. If every run is shorter than K, no pass can be last, so the answer is `-1`. Otherwise the answer is the sum of `ceil(L / K)` over all runs.
 
-The scan charges each soldier once, so it costs O(N) per case and O(1) extra memory. The start-by-start DP costs O(N × K) per case.
+The scan reads each soldier once, so a case costs O(N). A start-by-start search over pass orders costs O(N × K) or worse.
+
+Takeaway: one run length per block, one ceiling per run.
 
 ## Why It Works
 
-1. Take the last stroke of any valid sequence. Nothing repaints its `K` soldiers afterward, so all `K` must want one color.
-2. Removing that stroke frees its `K` soldiers. An earlier stroke may paint them any color.
-3. Repeat the removal. A stroke can go when every soldier it still controls in its `K`-window wants the same color.
-4. A run of `L` equal soldiers needs at least `ceil(L / K)` removals. Each removal clears at most `K` soldiers of that run.
-5. A stroke that spans two runs of one color must cross a run of another color. Those crossing soldiers must be removed first, so the spanning stroke saves nothing.
-6. If the longest run is shorter than `K`, no stroke can be the last one, so the answer is `-1`.
-7. A matching sequence exists. Pick a run of at least `K` and paint a `K`-block there last. Cut every run into `K`-chunks and sweep from both ends toward that block. Each chunk is one stroke, so the total is the sum of the ceilings.
+1. Take the last pass of any valid sequence. Nothing repaints its K soldiers afterward, so all K want one color.
+2. Removing that pass frees its K soldiers. An earlier pass may paint them any color.
+3. Repeat the removal. A pass can go when every soldier it still controls in its window wants one color.
+4. A run of L equal soldiers needs at least `ceil(L / K)` passes. One removal clears at most K soldiers of that run.
+5. A pass that spans two runs of one color must cross a run of another color. Those crossing soldiers must be removed first, so the spanning pass saves nothing.
+6. If the longest run is shorter than K, no pass can be last, so the answer is `-1`.
+7. A matching sequence exists. Pick a run of at least K and paint a K-block there last. Cut every run into K-chunks and sweep from both ends toward that block. Each chunk is one pass, so the total is the sum of the ceilings.
 
 | term | meaning |
 |---|---|
-| `L` | length of one maximal run of equal colors |
-| `K` | soldiers painted by one stroke |
-| `ceil(L / K)` | strokes charged to that run |
-| longest run `< K` | no first removal, answer `-1` |
+| L | length of one maximal run of equal colors |
+| K | soldiers painted by one pass |
+| `ceil(L / K)` | passes charged to that run |
+| longest run below K | no last pass, answer `-1` |
 | total | sum of `ceil(L / K)` over all runs |
 
 The table reduces the target string to its run lengths.
 
 A script trace of four targets follows, with the runs and their charges.
 
-| case | runs | strokes per run | total | verdict |
+| case | runs | passes per run | total | verdict |
 |---|---|---|---|---|
-| `rgggr`, K = 3 | r:1, g:3, r:1 | ceil(1/3) = 1, ceil(3/3) = 1, ceil(1/3) = 1 | 3 | `3` |
-| `aaab`, K = 2 | a:3, b:1 | ceil(3/2) = 2, ceil(1/2) = 1 | 3 | `3` |
-| `abab`, K = 2 | a:1, b:1, a:1, b:1 | ceil(1/2) = 1, ceil(1/2) = 1, ceil(1/2) = 1, ceil(1/2) = 1 | - | `-1` |
-| `aaabbbbaaa`, K = 4 | a:3, b:4, a:3 | ceil(3/4) = 1, ceil(4/4) = 1, ceil(3/4) = 1 | 3 | `3` |
+| `rgggr`, K = 3 | r:1, g:3, r:1 | 1, 1, 1 | 3 | `3` |
+| `aaab`, K = 2 | a:3, b:1 | 2, 1 | 3 | `3` |
+| `abab`, K = 2 | a:1, b:1, a:1, b:1 | 1 each, no run reaches K | - | `-1` |
+| `aaabbbbaaa`, K = 4 | a:3, b:4, a:3 | 1, 1, 1 | 3 | `3` |
 
-When the longest run is below `K` the total is impossible, as the `abab` row shows.
+When the longest run is below K the total is impossible, as the `abab` row shows.
+
+The program bounds the scan with `colorLength`, the smaller of `soldierCount` and the color string length. A malformed case then cannot read past the string. A `strokeWidth` above the row length gives `-1` because no run reaches K.
 
 ## Code
 
-**Input and input helpers.** All input is read once, then each case header and color string are taken from it.
+**Input buffer.** The program reads all of stdin once and doubles the buffer when it fills.
 
 ```nim
 const flushBlockBytes = 1 shl 17
+const startingInputBytes = 1 shl 16
 
-var inputData = ""
-var inputLine = ""
-while readLine(stdin, inputLine):
-  inputData.add inputLine
-  inputData.add '\n'
-
-var scanPos = 0
-
-proc nextInt(data: string, pos: var int): int =
-  while pos < data.len and (data[pos] < '0' or data[pos] > '9'):
-    pos += 1
-  var value = 0
-  while pos < data.len and data[pos] >= '0' and data[pos] <= '9':
-    value = value * 10 + int(data[pos]) - 48
-    pos += 1
-  return value
-
-proc nextWord(data: string, pos: var int): string =
-  while pos < data.len and (data[pos] == ' ' or data[pos] == '\n' or data[pos] == '\r' or data[pos] == '\t'):
-    pos += 1
-  var word = ""
-  while pos < data.len and data[pos] != ' ' and data[pos] != '\n' and data[pos] != '\r' and data[pos] != '\t':
-    word.add data[pos]
-    pos += 1
-  return word
+proc readAllInput(): string =
+  var capacity = startingInputBytes
+  var buffer = newString(capacity)
+  var used = 0
+  while true:
+    if used == capacity:
+      capacity = capacity * 2
+      buffer.setLen(capacity)
+    let bytesRead = readBuffer(stdin, addr buffer[used], capacity - used)
+    if bytesRead <= 0:
+      break
+    used += bytesRead
+  buffer.setLen(used)
+  return buffer
 ```
 
-`nextInt` skips whitespace, then reads the digits.
-`nextWord` returns the color string.
-Both walk one shared input buffer.
+`startingInputBytes` is the first capacity. `readBuffer` returns zero at end of file. `capacity` doubles, so the total copy work stays linear.
 
-**Run scan and buffered output.** Each maximal run is charged `ceil(L / K)` strokes.
+**Scanners.** One position walks the shared input buffer, and one integer or one color word comes out per call.
 
 ```nim
-var outputBuffer = ""
+let inputData = readAllInput()
+let inputLength = inputData.len
+let colorCharacters = cast[ptr UncheckedArray[char]](cstring(inputData))
+var scanPos = 0
 
-proc appendOutput(text: string) =
-  outputBuffer.add text
-  if outputBuffer.len >= flushBlockBytes:
-    stdout.write outputBuffer
-    outputBuffer.setLen 0
+proc nextInteger(): int =
+  while scanPos < inputLength and (colorCharacters[scanPos] < '0' or colorCharacters[scanPos] > '9'):
+    scanPos += 1
+  var parsedValue = 0
+  while scanPos < inputLength and colorCharacters[scanPos] >= '0' and colorCharacters[scanPos] <= '9':
+    parsedValue = parsedValue * 10 + int(colorCharacters[scanPos]) - 48
+    scanPos += 1
+  return parsedValue
 
-let testCount = nextInt(inputData, scanPos)
+proc nextColor(): string =
+  while scanPos < inputLength and (colorCharacters[scanPos] == ' ' or colorCharacters[scanPos] == '\n' or colorCharacters[scanPos] == '\r' or colorCharacters[scanPos] == '\t'):
+    scanPos += 1
+  let colorStart = scanPos
+  while scanPos < inputLength and colorCharacters[scanPos] != ' ' and colorCharacters[scanPos] != '\n' and colorCharacters[scanPos] != '\r' and colorCharacters[scanPos] != '\t':
+    scanPos += 1
+  return inputData[colorStart ..< scanPos]
+```
+
+`scanPos` advances once per byte. `colorCharacters` gives direct character access with no copy. `nextInteger` skips non-digits, so spaces and line breaks cost nothing extra. `nextColor` returns one color word.
+
+**Output buffer.** Answers go into one block buffer, and the digits are written by hand.
+
+```nim
+var outputBuffer = newString(flushBlockBytes)
+var outputLength = 0
+
+proc flushOutput() =
+  if outputLength > 0:
+    discard stdout.writeBuffer(addr outputBuffer[0], outputLength)
+    outputLength = 0
+
+proc writeByte(writtenByte: char) =
+  if outputLength == flushBlockBytes:
+    flushOutput()
+  outputBuffer[outputLength] = writtenByte
+  outputLength += 1
+
+proc writeInteger(writtenValue: int) =
+  if writtenValue < 0:
+    writeByte('-')
+    writeInteger(-writtenValue)
+    return
+  if writtenValue >= 10:
+    writeInteger(writtenValue div 10)
+  writeByte(char(48 + writtenValue mod 10))
+```
+
+`outputBuffer` holds `flushBlockBytes` bytes. `writeByte` flushes a full block before it stores the next byte. `writeInteger` emits decimal digits without building a string. `flushOutput` sends the tail once at the end.
+
+**Run scan.** Each maximal run is charged `ceil(L / K)` passes.
+
+```nim
+let testCount = nextInteger()
 for testIndex in 0 .. testCount - 1:
-  let soldierCount = nextInt(inputData, scanPos)
-  let strokeWidth = nextInt(inputData, scanPos)
-  let colorText = nextWord(inputData, scanPos)
-  var strokeCount = 0
+  let soldierCount = nextInteger()
+  let strokeWidth = nextInteger()
+  let colorText = nextColor()
+  let colorLength = min(soldierCount, colorText.len)
   var longestRun = 0
+  var strokeCount = 0
   var runStart = 0
-  while runStart < soldierCount:
+  while runStart < colorLength:
     var runEnd = runStart + 1
-    while runEnd < soldierCount and colorText[runEnd] == colorText[runStart]:
+    while runEnd < colorLength and colorText[runEnd] == colorText[runStart]:
       runEnd += 1
     let runLength = runEnd - runStart
     if runLength > longestRun:
@@ -141,27 +183,24 @@ for testIndex in 0 .. testCount - 1:
     strokeCount += (runLength + strokeWidth - 1) div strokeWidth
     runStart = runEnd
   if longestRun < strokeWidth:
-    appendOutput("-1\n")
+    writeInteger(-1)
   else:
-    appendOutput($strokeCount)
-    outputBuffer.add '\n'
-stdout.write outputBuffer
-outputBuffer.setLen 0
+    writeInteger(strokeCount)
+  writeByte('\n')
+flushOutput()
 ```
 
-`runEnd` finds the end of the current run.
-`longestRun < strokeWidth` reports the impossible case.
-`appendOutput` flushes once per 128 KiB block.
+`runEnd` finds the end of the current run. `runLength` feeds one ceiling charge into `strokeCount`. `longestRun` records the widest block. `longestRun < strokeWidth` prints `-1`.
 
 ## Complexity
 
-Each soldier enters exactly one run, so the scan is linear.
+Each soldier enters one run, so the scan is linear in the row length.
 
 | phase | time | space |
 |---|---|---|
-| input read | O(total input bytes) | one input string |
+| input read | O(total input bytes) | one input buffer |
 | run scan | O(N) per case | O(1) extra |
-| output | one line per case | block buffer |
+| output | one line per case | one 128 KiB block |
 
 | measure | Big O |
 |---|---|
@@ -169,4 +208,4 @@ Each soldier enters exactly one run, so the scan is linear.
 | time for all cases | O(sum of N) |
 | extra space | O(1) |
 
-Scanning every legal start at every soldier costs O(N × K) per case. The run scan touches each soldier once.
+A search over pass orders costs O(N × K) per case. The run scan touches each soldier once.

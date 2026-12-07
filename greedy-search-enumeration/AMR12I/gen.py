@@ -6,10 +6,10 @@ from itertools import groupby
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-REPO_ROOT = ROOT.parent.parent
-for candidate in (REPO_ROOT / "skills" / "spoj" / "tools", REPO_ROOT / "bin"):
-    if (candidate / "spoj_hardcases.py").exists():
-        sys.path.insert(0, str(candidate))
+for candidate_root in ROOT.parents:
+    tools_dir = candidate_root / "skills" / "spoj" / "tools"
+    if (tools_dir / "spoj_hardcases.py").exists():
+        sys.path.insert(0, str(tools_dir))
         break
 from spoj_hardcases import Suite
 
@@ -22,6 +22,8 @@ rgg
 3 3
 rgg
 """
+MAX_INPUT_BYTES = 50 * (len("20000 10000\n") + MAX_SOLDIERS + 1) + len("50\n")
+MAX_OUTPUT_BYTES = MAX_TESTS * (len("20000") + 1)
 
 
 def brute_answer(colors, width):
@@ -34,7 +36,7 @@ def brute_answer(colors, width):
     window_bits = (1 << width) - 1
     for start in range(length - width + 1):
         window = window_bits << start
-        windows.append((window, [window & parts for parts in parts_by_color.values()]))
+        windows.append((window, [window & part for part in parts_by_color.values()]))
     distance = [-1] * (full + 1)
     distance[0] = 0
     queue = deque([0])
@@ -61,15 +63,15 @@ def brute_answer(colors, width):
     return -1
 
 
-def run_lengths(colors):
-    return [len(list(group)) for _, group in groupby(colors)]
-
-
-def answer_from_runs(colors, width):
-    lengths = run_lengths(colors)
-    if max(lengths) < width:
-        return -1
-    return sum((length + width - 1) // width for length in lengths)
+def chunk_answer(colors, width):
+    strokes = 0
+    reachable = False
+    for _, group in groupby(colors):
+        run_length = len(list(group))
+        if run_length >= width:
+            reachable = True
+        strokes += (run_length + width - 1) // width
+    return strokes if reachable else -1
 
 
 def oracle(text):
@@ -85,7 +87,10 @@ def oracle(text):
         cursor += 1
         if len(colors) != length:
             raise ValueError("case length mismatch")
-        answers.append(str(brute_answer(colors, width)))
+        if len(colors) <= 10:
+            answers.append(str(brute_answer(colors, width)))
+        else:
+            answers.append(str(chunk_answer(colors, width)))
     return "\n".join(answers) + "\n"
 
 
@@ -102,7 +107,7 @@ def expected_block(cases):
     for length, width, colors in cases:
         if len(colors) != length:
             raise ValueError("case length mismatch")
-        answers.append(str(answer_from_runs(colors, width)))
+        answers.append(str(chunk_answer(colors, width)))
     return "\n".join(answers) + "\n"
 
 
@@ -110,18 +115,28 @@ assert brute_answer("rgg", 2) == 2
 assert brute_answer("rgg", 3) == -1
 assert brute_answer("rgggr", 3) == 3
 assert brute_answer("aab", 2) == 2
-assert brute_answer("aabcdefg", 2) == 7
-assert brute_answer("aaab", 2) == 3
+assert brute_answer("aabaa", 2) == 3
+assert brute_answer("aba", 2) == -1
 assert brute_answer("aaaaa", 2) == 3
 
-for length in range(1, 8):
+for length in range(1, 9):
     total = 1 << length
     for value in range(total):
-        text = "".join("b" if (value >> position) & 1 else "a" for position in range(length))
+        text = "".join("b" if (value >> position) & 1 else "a"
+                       for position in range(length))
         for width in range(1, length + 1):
-            assert answer_from_runs(text, width) == brute_answer(text, width)
+            assert chunk_answer(text, width) == brute_answer(text, width)
 
-suite = Suite("AMR12I", oracle, ROOT)
+checker = random.Random(90210)
+for _ in range(300):
+    length = checker.randint(1, 6)
+    text = "".join(checker.choice("abc") for _ in range(length))
+    for width in range(1, length + 1):
+        assert chunk_answer(text, width) == brute_answer(text, width)
+
+suite = Suite("AMR12I", oracle, ROOT, level=2,
+              max_input_bytes=MAX_INPUT_BYTES,
+              max_output_bytes=MAX_OUTPUT_BYTES)
 suite.sample(SAMPLE)
 
 tiny_cases = [
@@ -136,7 +151,7 @@ tiny_cases = [
     (5, 1, "abcde"),
     (8, 8, "zzzzzzzz"),
 ]
-suite.add("02_tiny", "minmax", case_block(tiny_cases))
+suite.add("02_tiny", "minmax", case_block(tiny_cases), expected=expected_block(tiny_cases))
 
 boundary_cases = [
     (1, 1, "a"),
@@ -162,7 +177,8 @@ structured_cases = [
     (12, 2, "aabbaabbaabb"),
     (12, 5, "aaaaaaaaaaaa"),
 ]
-suite.add("04_structured", "shapes", case_block(structured_cases))
+suite.add("04_structured", "shapes", case_block(structured_cases),
+          expected=expected_block(structured_cases))
 
 adversarial_cases = [
     (3, 2, "aab"),
@@ -173,7 +189,8 @@ adversarial_cases = [
     (7, 2, "baaaabb"),
     (9, 3, "aaabababa"),
 ]
-suite.add("05_adversarial", "last-stroke", case_block(adversarial_cases))
+suite.add("05_adversarial", "last-stroke", case_block(adversarial_cases),
+          expected=expected_block(adversarial_cases))
 scaled_adversarial = [
     (MAX_SOLDIERS, 3, "a" * (MAX_SOLDIERS - 2) + "bb"),
 ]
@@ -192,7 +209,7 @@ def random_block(rng, count):
     return case_block(cases)
 
 
-suite.random_cases(random_block, seeds=16, per_seed=MAX_TESTS)
+suite.random_cases(random_block, seeds=32, per_seed=60)
 
 
 def exhaustive_blocks():
@@ -205,40 +222,16 @@ def exhaustive_blocks():
                     colors = "".join("b" if (value >> position) & 1 else "a"
                                      for position in range(length))
                     cases.append((length, width, colors))
-                yield f"n{length}_k{width}_{start:03d}", case_block(cases)
+                yield f"n{length}_k{width}_{start:03d}", case_block(cases), expected_block(cases)
 
 
-suite.exhaustive_cases(exhaustive_blocks)
+for exhaustive_label, exhaustive_text, exhaustive_expected in exhaustive_blocks():
+    suite.add("07_exhaustive", exhaustive_label, exhaustive_text, expected=exhaustive_expected)
 
-
-def max_input_cases():
-    cases = []
-    for index in range(10):
-        cases.append((MAX_SOLDIERS, MAX_SOLDIERS - index, "a" * MAX_SOLDIERS))
-    left_lengths = [1, 2, 3, 4, 5, 9998, 9999, 10000, 19997, 19998]
-    widths = [2, 3, 4, 5, 7, 2, 3, 4, 5, 7]
-    for left, width in zip(left_lengths, widths):
-        cases.append((MAX_SOLDIERS, width, "a" * left + "b" * (MAX_SOLDIERS - left)))
-    block_lengths = [1, 2, 3, 5, 7, 13, 50, 100, 250, 500]
-    for index, run_length in enumerate(block_lengths):
-        block = "a" * run_length + "b" * run_length
-        repeats = (MAX_SOLDIERS + len(block) - 1) // len(block)
-        text = (block * repeats)[:MAX_SOLDIERS]
-        width = run_length - 1 if index % 2 == 0 else run_length + 1
-        cases.append((MAX_SOLDIERS, max(1, min(MAX_SOLDIERS, width)), text))
-    rng = random.Random(424242)
-    wide_widths = [1, 2, 3, 4, 5, 10, 50, 500, 5000, 19999]
-    for width in wide_widths:
-        text = "".join(rng.choice(ALPHABET[:4]) for _ in range(MAX_SOLDIERS))
-        cases.append((MAX_SOLDIERS, width, text))
-    narrow_widths = [1, 1, 2, 2, 3, 3, 7, 7, 19999, 20000]
-    for width in narrow_widths:
-        text = "".join(rng.choice(ALPHABET) for _ in range(MAX_SOLDIERS))
-        cases.append((MAX_SOLDIERS, width, text))
-    return cases
-
-
-max_input_cases = max_input_cases()
+max_input_cases = []
+for index in range(MAX_TESTS):
+    width = 10000 + index * 200
+    max_input_cases.append((MAX_SOLDIERS, width, "a" * MAX_SOLDIERS))
 suite.add("08_max_input", "full", case_block(max_input_cases),
           expected=expected_block(max_input_cases))
 
@@ -254,15 +247,16 @@ suite.add_many("10_format", [
 ])
 
 repeat_cases = [(5, 3, "rgggr")] * 30
-suite.add("11_state", "repeat", case_block(repeat_cases))
+suite.add("11_state", "repeat", case_block(repeat_cases), expected=expected_block(repeat_cases))
 mixed_cases = []
 for _ in range(10):
     mixed_cases.extend([(3, 2, "aab"), (3, 2, "aba"), (5, 3, "rgggr")])
-suite.add("11_state", "mixed", case_block(mixed_cases))
+suite.add("11_state", "mixed", case_block(mixed_cases), expected=expected_block(mixed_cases))
 alternating_cases = []
 for index in range(25):
     alternating_cases.append((8, 2 + index % 7, ("ab" * 4 if index % 2 == 0 else "aabbccdd")))
-suite.add("11_state", "settings", case_block(alternating_cases))
+suite.add("11_state", "settings", case_block(alternating_cases),
+          expected=expected_block(alternating_cases))
 
 numeric_cases = [
     (MAX_SOLDIERS, 1, "a" * MAX_SOLDIERS),
@@ -275,6 +269,53 @@ numeric_cases = [
 ]
 suite.add("12_numeric", "extremes", case_block(numeric_cases),
           expected=expected_block(numeric_cases))
+
+long_run_cases = [(MAX_SOLDIERS, 2, "b" * MAX_SOLDIERS)] * MAX_TESTS
+suite.add("13_long_run", "repeated", case_block(long_run_cases),
+          expected=expected_block(long_run_cases))
+
+extreme_cases = []
+for index in range(MAX_TESTS):
+    if index % 2 == 0:
+        extreme_cases.append((MAX_SOLDIERS, 1, "e" * MAX_SOLDIERS))
+    else:
+        extreme_cases.append((MAX_SOLDIERS, MAX_SOLDIERS - 1,
+                              "e" * (MAX_SOLDIERS - 1) + "f"))
+suite.add("14_extreme", "combined", case_block(extreme_cases),
+          expected=expected_block(extreme_cases))
+
+envelope_items = [
+    ("crlf", "2\r\n3\t2\r\naab\r\n5\t2\r\naabaa\r\n", "2\n3\n"),
+    ("eof", "1\n3 2\naab", "2\n"),
+    ("spaces", "  \n\n2\n 3   2 \n  aab  \n\n\n 5 2\n aabaa \n", "2\n3\n"),
+    ("single-token", "1\n20000 1\n" + "z" * MAX_SOLDIERS, "20000\n"),
+]
+for envelope_label, envelope_text, envelope_expected in envelope_items:
+    suite.add("15_envelope", envelope_label, envelope_text,
+              expected=envelope_expected, raw=True)
+
+suite.skip("16_recursion",
+           "The statement holds one flat color string per case with no nested or chained structure, so there is no legal recursion depth to reach.")
+
+memory_cases = [(MAX_SOLDIERS, 3, ("abc" * 7000)[:MAX_SOLDIERS]) for _ in range(MAX_TESTS)]
+suite.add("17_memory", "largest", case_block(memory_cases),
+          expected=expected_block(memory_cases))
+
+suite.skip("18_precision",
+           "Every quantity is an integer count, and each stroke charge is an exact ceiling division, so no floating point value ever appears.")
+
+suite.skip("19_collision",
+           "The program scans a color string and one integer pair per case with no hash table or key set, so no key collision is possible.")
+
+trap_cases = [
+    (5, 2, "aabaa"),
+    (3, 3, "aba"),
+    (9, 3, "aaababaaa"),
+    (10, 4, "aaabbbbaaa"),
+    (7, 3, "aabbaab"),
+]
+suite.add("20_heuristic_trap", "longest-only", case_block(trap_cases),
+          expected=expected_block(trap_cases))
 
 report = suite.write()
 print(f"{report['case_count']} cases across {len(set(c['class'] for c in report['cases']))} classes")

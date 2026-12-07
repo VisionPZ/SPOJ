@@ -4,7 +4,7 @@
 
 ## Problem
 
-Ross writes a list of N non-negative integers. The first K values are given. Every later value is the smallest non-negative integer that does not appear among the K values before it. The task is the N-th value of the list.
+A list starts with K given non-negative integers. Each later value is the smallest non-negative integer absent from the K values before it. The question is the N-th value of the list.
 
 Input starts with T, the number of cases. Each case has a line with N and K, then a line with the K known values. Output prints one integer per case.
 
@@ -16,7 +16,7 @@ Input starts with T, the number of cases. Each case has a line with N and K, the
 | Known value | 0 to 100000000 |
 | Judge limit | 2000 ms, 1536 MB |
 
-A known value can be far above K, but the answer is always at most K. A value above K can never be the smallest missing number, so the program ignores it.
+A known value can exceed K, but every answer is at most K. Such a large value can never be the smallest missing number, so the program ignores it in its counters.
 
 The sample case:
 
@@ -35,39 +35,39 @@ The sample case:
 
 ## Idea
 
-Think of the K most recent values as a set of numbered tickets. The next number is the lowest number missing from the set, so the missing ticket number gets written next.
+Picture the K most recent values as numbered tickets in a tray. The next number is the lowest ticket number missing from the tray, so that number is written and then joins the tray.
 
-A window of K values can hide at most K numbers, so the missing value is at most K. Write the next value, drop the oldest one, and repeat. After at most 2K+1 steps the window holds K different numbers, which is every number from 0 to K except one. From that point the window rotates: the number that left is the next one missing, so the sequence repeats every K+1 steps.
+A tray of K tickets can hide at most K numbers, so the missing number is at most K. Generate the next K values. Each new value cannot repeat any value inside its own window, so those K values are all different. With the following value they are exactly the K+1 numbers 0 to K. From index K on, the list repeats every K+1 values.
 
-The program stores 3K+3 values, remembers where the period starts, and maps a large N into the stored period with one modulo. A tree over the value range answers "smallest missing value" in O(log K) per step. A plain rescan from zero costs up to K per step, which becomes K squared per case at K=100000 and is too slow.
+The program generates K+1 values from index K to index 2K, then maps a large N into that stored block with one modulo. A tree of 64-bit words answers "smallest missing value" in O(log K) per step. A plain rescan from zero costs up to K per step, which is K squared per case at K=100000 and too slow.
 
 ## Why It Works
 
-1. The window holds K values, so at most K numbers are present and the smallest missing value is at most K.
-2. The window for position t holds positions t-K through t-1, so one update drops the oldest value and adds the new one.
-3. When the K window values are all different, they are K of the K+1 numbers 0..K, so exactly one number is missing.
-4. The value that leaves the window becomes the next missing number, so the windows rotate with period K+1.
-5. Every known value has left by index 2K+1, and the window is all different by then, so the period runs from index 2K+1.
-6. A target index at or after 2K+1 maps to the stored value at 2K+1 plus (targetIndex - 2K - 1) mod (K+1).
+1. The window holds K values, so at most K numbers appear and the mex is at most K.
+2. The window for position t holds positions t-K through t-1. One update drops the oldest value and adds the new one.
+3. For K <= i < j <= 2K-1, value i sits inside the window of value j, so value j differs from value i.
+4. Values K through 2K-1 are therefore K different numbers from 0 to K. Exactly one number of 0..K is left, and it becomes value 2K.
+5. The next window drops value K and adds that missing number, so its mex is value K again. Shifting one step at a time gives value 2K+1 = value K.
+6. A target index at or after K maps to stored value K plus (targetIndex - K) mod (K+1).
 
 | Term | Meaning |
 |---|---|
-| K | window size, the number of previous values that decide the next one |
-| periodStart | index 2K+1, where the repeating part begins |
+| K | window size, the number of earlier values that decide the next one |
+| periodStart | index K, where the repeating part begins |
 | periodLength | K+1, the number of values in one full rotation |
 | targetIndex | N-1, the zero-based position asked for |
 | withinPeriod | offset inside one rotation, targetIndex minus periodStart mod periodLength |
 
-A script generated the sequence for K=4 and the known values 0 4 3 2:
+A script generated the list for K=4 and the known values 0 4 3 2:
 
 ```
 index   0  1  2  3  4  5  6  7  8  9 10 11 12 13 14
 value   0  4  3  2  1  0  4  3  2  1  0  4  3  2  1
-                                      ^
-                                      period starts at 9, length 5
+                     ^
+                     period starts at 4, length 5
 ```
 
-N=7 is index 6, before the period, so the answer is 4. N=100000000 is index 99999999, and (99999999 - 9) mod 5 = 0, so the answer is the value at index 9, which is 1.
+N=7 is index 6, so the answer is 4. N=100000000 is index 99999999, and (99999999 - 4) mod 5 = 0, so the answer is the value at index 4, which is 1.
 
 ## Code
 
@@ -98,7 +98,7 @@ proc nextInt(data: string, pos: var int): int =
   return value
 ```
 
-The read loop copies every line into one buffer, so the parser never touches the stream again. The scanner skips every non-digit, which covers spaces, tabs and line breaks. The construction cost is one pass over the input bytes.
+The read loop copies every line into one buffer, so the parser never touches the stream again. The scanner skips every non-digit, which covers spaces, tabs and line breaks. The cost is one pass over the input bytes.
 
 **Output buffer.** Answers collect in one buffer and leave in 128 KiB blocks.
 
@@ -141,15 +141,15 @@ proc firstAbsentValue(presentBits: seq[uint64], blockTree: seq[int32], blockBase
 
 A tree leaf is 1 when its word has a zero bit, so the descent lands on the leftmost word with a missing value. `countTrailingZeroBits` then picks the first zero bit inside that word, which is the smallest missing value. `storeWordState` runs only when a word becomes full or stops being full, so a normal update changes one bit.
 
-**Simulation and lookup.** Each case builds the window, generates up to the end of one full period, then answers in constant time.
+**Simulation and lookup.** Each case builds the window, generates values up to index 2K, then answers in constant time.
 
 ```nim
 let testCount = nextInt(inputData, scanPos)
 for caseIndex in 0 .. testCount - 1:
   let targetPosition = nextInt(inputData, scanPos)
   let windowSize = nextInt(inputData, scanPos)
-  let periodStart = 2 * windowSize + 1
-  let simulationEnd = periodStart + windowSize + 1
+  let periodStart = windowSize
+  let simulationEnd = 2 * windowSize
   let valueCount = windowSize + 2
   let wordCount = (valueCount + wordBits - 1) div wordBits
   var sequence = newSeq[int](simulationEnd + 1)
@@ -216,13 +216,13 @@ The frequency array covers values 0 to K only, because no answer can be larger. 
 |---|---|---|
 | Read input | one pass over all bytes | one input string |
 | Build window and tree | O(K) | K+2 counters, one bit per value, a tree over K/64 words |
-| Generate 2K+3 values | O(K log K) | 3K+3 stored values |
+| Generate K+1 values | O(K log K) | 2K+1 stored values |
 | Answer lookup | O(1) | none extra |
 
 | Measure | Value |
 |---|---|
 | Time per case | O(K log K) |
 | Space per case | O(K) |
-| Time in N | none, N only enters the modulo |
+| Time in N | none, N enters only the modulo |
 
 The tree descent costs at most log2(K) steps per generated value, and the bit update is constant time. A rescan from zero would cost up to K per step and O(K squared) per case. Simulating all the way to N would cost O(N) per case and fail at N=100000000.

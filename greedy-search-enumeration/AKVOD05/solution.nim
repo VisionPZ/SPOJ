@@ -57,8 +57,8 @@ let testCount = nextInt(inputData, scanPos)
 for caseIndex in 0 .. testCount - 1:
   let targetPosition = nextInt(inputData, scanPos)
   let windowSize = nextInt(inputData, scanPos)
-  let periodStart = 2 * windowSize + 1
-  let simulationEnd = periodStart + windowSize + 1
+  let periodStart = windowSize
+  let simulationEnd = 2 * windowSize
   let valueCount = windowSize + 2
   let wordCount = (valueCount + wordBits - 1) div wordBits
   var sequence = newSeq[int](simulationEnd + 1)

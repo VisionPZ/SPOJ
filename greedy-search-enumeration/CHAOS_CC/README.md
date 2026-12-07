@@ -4,17 +4,15 @@
 
 ## Problem
 
-Two villains alternate opening cells in a row. The first player who makes three opened cells consecutive wins, and Joker moves first. Report the winner for each row length.
+Two players take turns opening cells in a row of N cells. The first player to make three opened cells consecutive wins, and Joker moves first. Print Bane if Bane wins, else Joker.
 
-The first input value is the test count. Each following value is one row length. Print Bane if Bane wins, else Joker.
+The first input value is the test count T. Each following value is one row length N. Print one winner name per row.
 
 | item | bound |
 |---|---|
 | test count T | 1 to 3333 |
-| row length N | 3 to 3333 (the judge data also contains N = 2) |
+| row length N | 0 to 3333 (the judge data includes 0, 1 and 2) |
 | judge limit | 1000 ms, 1536 MB |
-
-A length of one or two cannot contain a crime hole. The output rule names Bane only when he wins, so those lengths print Joker.
 
 Sample input:
 
@@ -33,29 +31,34 @@ Joker
 Bane
 ```
 
+A row of one or two cells cannot hold three consecutive cells. Nobody can win, so the output rule prints Joker for those lengths.
+
 ## Idea
 
-Treat a fresh strip like a heap in a take-and-break game: one move blocks a small window and leaves two shorter independent strips. This is a Treblecross variant, an impartial game solved by Grundy numbers.
+Picture each opened cell as a small fence that blocks two cells on either side; the free cells split into two shorter rows. This is an impartial game, so a Grundy number describes each row.
 
-Each candidate opening costs three operations, so a strip of length n costs O(n) to evaluate. Searching the move tree would cost exponential time. Precompute every Grundy value once, then answer each test with one lookup.
+An opening at position p is one move. It leaves free stretches of p-3 cells on the left and N-p-2 on the right. The Grundy number of a row is the smallest non-negative value absent from all its openings.
+
+Precompute the Grundy numbers once for every length up to the largest requested N. Then answer each test with one comparison. Searching the move tree would cost exponential time; the table costs O(N) work per length.
 
 ## Why It Works
 
-1. An opening at position p blocks positions p-2 through p+2 for the opponent.
-2. The two remaining free stretches have lengths p-3 and n-p-2.
-3. Their combined Grundy value is the bitwise xor of the two stretch values.
-4. The Grundy value of length n is the smallest value absent from all openings.
-5. A zero Grundy value means the player to move loses. Lengths one and two cannot contain a crime hole; the table gives them value one, so the lookup prints Joker.
+1. A move at position p blocks positions p-2 through p+2.
+2. A player who moves inside that window hands the opponent a winning reply, so both players stay outside it.
+3. The free cells form two independent rows of p-3 and N-p-2 cells, clamped at zero.
+4. The combined Grundy number of the position is the xor of the two row values.
+5. The Grundy number of a length is the mex of the combined values over all openings.
+6. A zero Grundy number means the player to move loses, so Joker loses and Bane wins.
 
 | term | meaning |
 |---|---|
-| `grundyValues` | Grundy number for each strip length |
-| `seenValues` | marks values already produced by candidate openings |
-| `forbiddenEachSide` | cells blocked on each side of the chosen opening |
+| `grundyValues` | Grundy number for each row length |
+| `seenValues` | marks values produced by the candidate openings |
+| `forbiddenEachSide` | cells blocked on each side of a chosen opening |
 
-Script-generated trace for length six:
+A script generated this trace for length six:
 
-| opening | left stretch | right stretch | xor value |
+| opening | left row | right row | xor value |
 |---|---|---|---|
 | 1 | 0 | 3 | 1 |
 | 2 | 0 | 2 | 1 |
@@ -64,21 +67,28 @@ Script-generated trace for length six:
 | 5 | 2 | 0 | 1 |
 | 6 | 3 | 0 | 1 |
 
-Every opening leaves value 1, so the mex is 0, and Bane wins length six.
+Every opening leaves value 1, so the mex is 0 and Bane wins length six.
+
+Rows of zero, one or two cells never reach three consecutive cells, so the game is a draw and the rule prints Joker. The program checks `cellCount >= 3` before it reports Bane.
 
 ## Code
 
-**Input and output setup.** One read loop fills the buffer and a hand scanner extracts lengths.
+**Input and output setup.** One bulk read fills the buffer, a hand scanner pulls out lengths, and output is collected in blocks.
 
 ```nim
 const flushBlockBytes = 1 shl 17
 const forbiddenEachSide = 2
 
-var inputData = ""
-var inputLine = ""
-while readLine(stdin, inputLine):
-  inputData.add inputLine
-  inputData.add '\n'
+var inputData = newString(1 shl 16)
+var inputLength = 0
+while true:
+  if inputLength == inputData.len:
+    inputData.setLen(inputData.len * 2)
+  let readCount = stdin.readBuffer(addr inputData[inputLength], inputData.len - inputLength)
+  if readCount <= 0:
+    break
+  inputLength += readCount
+inputData.setLen(inputLength)
 
 var scanPos = 0
 
@@ -100,11 +110,9 @@ proc appendOutput(text: string) =
     outputBuffer.setLen 0
 ```
 
-The scan skips spaces and line breaks.
-Output is buffered and written once.
-Both loops cost one pass over their data.
+The scanner skips spaces and line breaks. A buffer block is written only when it is full.
 
-**Grundy table and answers.** Each length takes one sweep over its openings.
+**Grundy table and answers.** Each length costs one sweep over its openings.
 
 ```nim
 let caseCount = nextInt(inputData, scanPos)
@@ -142,7 +150,7 @@ for cellCount in 1 .. largestCellCount:
 
 for caseIndex in 0 .. caseCount - 1:
   let cellCount = cellCounts[caseIndex]
-  if grundyValues[cellCount] == 0:
+  if cellCount >= 3 and grundyValues[cellCount] == 0:
     appendOutput("Bane\n")
   else:
     appendOutput("Joker\n")
@@ -150,25 +158,23 @@ stdout.write outputBuffer
 outputBuffer.setLen 0
 ```
 
-Out-of-board stretches contribute zero.
-The flag array is cleared before each length.
-The final flush writes every winner line.
+Out-of-row stretches contribute zero. The flag array is cleared before each length. The last flush writes every winner line.
 
 ## Complexity
 
-The table is built up to the largest requested length.
+The table covers every length up to the largest one in the input.
 
 | phase | time | space |
 |---|---|---|
-| input scan | one pass over T lengths | one input string |
-| Grundy table | O(N) work per length | two arrays of N entries |
-| answer scan | one comparison per test | buffered output |
+| input read | one pass over T lengths | one input buffer |
+| Grundy table | n openings for each length n up to N | two arrays of N entries |
+| answer pass | one comparison per test | buffered output |
 
 | measure | Big O |
 |---|---|
 | time | O(T + N^2) |
 | space | O(N) |
 
-A full game-tree search would branch on every opening instead of reusing two shorter results.
+A game-tree search would branch on every opening; the table reuses two shorter row values instead.
 
-The precomputed table answers all tests after one sweep.
+The table is built once, then every test is one lookup.
