@@ -5,11 +5,14 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-REPO_ROOT = ROOT.parent.parent
-for candidate in (REPO_ROOT / "skills" / "spoj" / "tools", REPO_ROOT / "bin"):
-    if (candidate / "spoj_hardcases.py").exists():
-        sys.path.insert(0, str(candidate))
-        break
+for ancestor in ROOT.parents:
+    for candidate in (ancestor / "skills" / "spoj" / "tools", ancestor / "bin"):
+        if (candidate / "spoj_hardcases.py").exists():
+            sys.path.insert(0, str(candidate))
+            break
+    else:
+        continue
+    break
 from spoj_hardcases import Suite
 
 TIME_LIMIT = 10 ** 9
