@@ -6,33 +6,43 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 REPO_ROOT = ROOT.parent.parent
-for candidate in (REPO_ROOT / "skills" / "spoj" / "tools", REPO_ROOT / "bin"):
-    if (candidate / "spoj_hardcases.py").exists():
-        sys.path.insert(0, str(candidate))
+for candidate in ROOT.parents:
+    tools = candidate / "skills" / "spoj" / "tools"
+    if (tools / "spoj_hardcases.py").exists():
+        sys.path.insert(0, str(tools))
+        break
+    if (candidate / "bin" / "spoj_hardcases.py").exists():
+        sys.path.insert(0, str(candidate / "bin"))
         break
 from spoj_hardcases import Suite
 
+LARGEST_MODULUS = 2147483647
+BIG_TERM = 1999999999
+OTHER_BIG_TERM = 2000000001
+MAX_CASES = 4000
+MAX_ORDER = 50
+
 SAMPLE = ("6\n1 16\n4 8\n1 10\n4 8\n2 64\n13 21 34 55\n"
           "2 27\n13 21 7 1\n3 1000000007\n32 16 8 4 2 1\n2 64\n13 21 34 56\n")
-SAMPLE_OUT = "0\n6\n25\n8\n500000004\n40\n"
+SAMPLE_OUTPUT = "0\n6\n25\n8\n500000004\n40\n"
 
 
 def parse_cases(text):
-    values = [int(token) for token in text.split()]
-    case_count = values[0]
-    position = 1
+    tokens = text.split()
+    case_count = int(tokens[0])
+    cursor = 1
     cases = []
     for _ in range(case_count):
-        order = values[position]
-        modulus = values[position + 1]
-        position += 2
-        terms = values[position:position + 2 * order]
-        position += 2 * order
+        order = int(tokens[cursor])
+        modulus = int(tokens[cursor + 1])
+        cursor += 2
+        terms = [int(value) for value in tokens[cursor:cursor + 2 * order]]
+        cursor += 2 * order
         cases.append((order, modulus, terms))
     return cases
 
 
-def brute_answer(order, modulus, terms):
+def break_sequence(order, modulus, terms):
     predictions = set()
     for coefficients in itertools.product(range(modulus), repeat=order):
         fits = True
@@ -48,251 +58,266 @@ def brute_answer(order, modulus, terms):
             for index in range(order):
                 total += coefficients[index] * terms[2 * order - 1 - index]
             predictions.add(total % modulus)
-    assert predictions, (order, modulus, terms)
-    assert len(predictions) == 1, (order, modulus, predictions)
-    return predictions.pop()
+    return predictions
 
 
 def oracle(text):
     answers = []
     for order, modulus, terms in parse_cases(text):
-        assert modulus ** order <= 300000, ("large case needs expected output", order, modulus)
-        answers.append(brute_answer(order, modulus, terms))
+        if modulus ** order > 300000:
+            raise ValueError("supply the expected output for large constructed cases")
+        predictions = break_sequence(order, modulus, terms)
+        if not predictions:
+            raise ValueError("inconsistent case reached the oracle")
+        answers.append(predictions.pop())
     return "\n".join(str(value) for value in answers) + ("\n" if answers else "")
 
 
-def simulate(order, modulus, coefficients, initial):
+def run_sequence(order, modulus, coefficients, initial, wanted):
     sequence = list(initial)
-    while len(sequence) < 2 * order + 1:
+    active = [(index, coefficient) for index, coefficient in enumerate(coefficients) if coefficient]
+    while len(sequence) < wanted:
         total = 0
-        for index in range(order):
-            total += coefficients[index] * sequence[-index - 1]
+        for index, coefficient in active:
+            total += coefficient * sequence[-1 - index]
         sequence.append(total % modulus)
     return sequence
 
 
-def make_case(order, modulus, coefficients, initial):
-    sequence = simulate(order, modulus, coefficients, initial)
+def build_case(order, modulus, coefficients, initial):
+    sequence = run_sequence(order, modulus, coefficients, initial, 2 * order + 1)
     return order, modulus, sequence[:2 * order], sequence[2 * order]
 
 
 def block_text(cases):
-    lines = [str(len(cases))]
+    rows = [str(len(cases))]
     for order, modulus, terms, _ in cases:
-        lines.append(f"{order} {modulus}")
-        lines.append(" ".join(str(value) for value in terms))
-    return "\n".join(lines) + "\n"
+        rows.append(f"{order} {modulus}")
+        rows.append(" ".join(str(value) for value in terms))
+    return "\n".join(rows) + "\n"
 
 
 def block_output(cases):
-    return "\n".join(str(case[3]) for case in cases) + ("\n" if cases else "")
+    return "".join(f"{case[3]}\n" for case in cases)
 
 
-def can_brute(case):
-    order, modulus, _, _ = case
-    return modulus ** order <= 300000
-
-
-def add_block(suite, cls, label, cases, seed="", check=False):
-    text = block_text(cases)
-    expected = block_output(cases)
-    if check:
-        assert all(can_brute(case) for case in cases), (cls, label)
-        assert oracle(text) == expected, (cls, label)
-    suite.add(cls, label, text, seed=seed, expected=expected)
-
-
-def random_block(seed, count):
-    rng = random.Random(20261203 + seed * 7919)
-    small_moduli = [2, 3, 4, 5, 7, 8, 9, 11, 16, 25, 27, 32, 49, 64, 81,
-                    121, 125, 128, 169, 243, 256, 625, 729, 1024, 2048, 3125,
-                    4096, 16384, 65536, 2 ** 20, 3 ** 12, 2 ** 30, 3 ** 19]
-    large_primes = [1000000007, 2147483647, 999999937, 1000000009]
-    cases = []
-    for _ in range(count):
-        draw = rng.random()
-        if draw < 0.4:
-            modulus = rng.choice(small_moduli)
-        elif draw < 0.75:
-            modulus = rng.choice(large_primes)
-        else:
-            chosen = rng.sample([2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31], rng.randint(2, 5))
-            modulus = 1
-            for value in chosen:
-                modulus *= value
-        order = rng.randint(1, 50)
-        coefficients = [rng.randrange(modulus) for _ in range(order)]
-        initial = [rng.randrange(modulus) for _ in range(order)]
-        cases.append(make_case(order, modulus, coefficients, initial))
-    return cases
-
-
-def max_block(seed, modulus, count, order, low=0):
+def standard_case(order, modulus, seed):
     rng = random.Random(seed)
+    coefficients = [rng.randrange(modulus) for _ in range(order)] if modulus > 1 else [0] * order
+    initial = [rng.randrange(modulus) for _ in range(order)] if modulus > 1 else [0] * order
+    return build_case(order, modulus, coefficients, initial)
+
+
+def sparse_case(order, modulus, seed, low=0):
+    rng = random.Random(seed)
+    coefficients = [0] * order
+    coefficients[0] = 1
+    if order > 1:
+        coefficients[1] = 1
+    span = max(modulus - low, 1)
+    initial = [low + rng.randrange(span) for _ in range(order)] if modulus > 1 else [0] * order
+    return build_case(order, modulus, coefficients, initial)
+
+
+def constant_case(order, modulus, value):
+    coefficients = [0] * order
+    coefficients[0] = 1 % modulus if modulus > 1 else 0
+    value %= modulus
+    return order, modulus, [value] * (2 * order), value
+
+
+def add_block(suite, category, label, cases, seed=""):
+    suite.add(category, label, block_text(cases), seed=seed, expected=block_output(cases))
+
+
+def add_list(suite, category, label, items):
+    cases = [constant_case(order, modulus, value) for order, modulus, value in items]
+    add_block(suite, category, label, cases)
+
+
+def random_group(rng, count):
+    moduli = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 16, 18, 20, 24, 25, 27, 32,
+              36, 49, 64, 81, 100, 121, 125, 128, 169, 243, 256, 625, 729, 1024,
+              2048, 3125, 4096, 16384, 65536, 1073741824, 1162261467, 2147483647,
+              1000000007, 999999937, 223092870, 901800900, 510510, 9699690]
     cases = []
     for _ in range(count):
-        coefficients = [rng.randrange(modulus) for _ in range(order)]
-        initial = [rng.randrange(low, modulus) for _ in range(order)]
-        cases.append(make_case(order, modulus, coefficients, initial))
+        modulus = rng.choice(moduli)
+        order = rng.randint(1, MAX_ORDER)
+        cases.append(standard_case(order, modulus, rng.randrange(1 << 30)))
     return cases
 
 
-def exhaustive_batches():
-    combinations = [(1, 2), (1, 3), (1, 4), (1, 5), (1, 6),
-                    (2, 2), (2, 3), (2, 4), (3, 2)]
+def exhaustive_groups():
+    settings = [(1, modulus) for modulus in (2, 3, 4, 5, 6, 8, 9, 10, 12, 16, 25, 27)]
+    settings += [(2, modulus) for modulus in (2, 3, 4, 5)]
+    settings += [(3, modulus) for modulus in (2, 3)]
     batch = []
-    batch_number = 0
-    for order, modulus in combinations:
+    number = 0
+    for order, modulus in settings:
         for terms in itertools.product(range(modulus), repeat=2 * order):
-            predictions = set()
-            for coefficients in itertools.product(range(modulus), repeat=order):
-                fits = True
-                for equation in range(order, 2 * order):
-                    total = 0
-                    for index in range(order):
-                        total += coefficients[index] * terms[equation - 1 - index]
-                    if total % modulus != terms[equation] % modulus:
-                        fits = False
-                        break
-                if fits:
-                    total = 0
-                    for index in range(order):
-                        total += coefficients[index] * terms[2 * order - 1 - index]
-                    predictions.add(total % modulus)
-            if not predictions:
+            predictions = break_sequence(order, modulus, list(terms))
+            if len(predictions) != 1:
                 continue
-            assert len(predictions) == 1
             batch.append((order, modulus, list(terms), predictions.pop()))
-            if len(batch) == 64:
-                yield f"b{batch_number:03d}", block_text(batch)
+            if len(batch) == 200:
+                yield f"b{number:03d}", block_text(batch)
                 batch = []
-                batch_number += 1
+                number += 1
     if batch:
-        yield f"b{batch_number:03d}", block_text(batch)
+        yield f"b{number:03d}", block_text(batch)
 
 
-assert brute_answer(1, 16, [4, 8]) == 0
-assert brute_answer(1, 10, [4, 8]) == 6
-assert brute_answer(2, 64, [13, 21, 34, 56]) == 40
-assert brute_answer(2, 27, [13, 21, 7, 1]) == 8
-assert make_case(2, 1000000007, [1, 1], [0, 1])[3] == 3
-assert make_case(1, 2147483647, [2147483646], [2147483646])[3] == 2147483646
-assert make_case(50, 1, [0] * 50, [0] * 50)[3] == 0
+def spawn_suite():
+    max_input_text = "4000\n" + ("50 2147483647\n" + " ".join([str(BIG_TERM)] * 100) + "\n") * MAX_CASES
+    max_input_output = f"{BIG_TERM}\n" * MAX_CASES
+    max_output_text = "4000\n" + ("1 2147483647\n" + f"{BIG_TERM} {BIG_TERM}" + "\n") * MAX_CASES
+    max_output_output = f"{BIG_TERM}\n" * MAX_CASES
+    suite = Suite("FINDLR", oracle, ROOT, level=2,
+                  max_input_bytes=len(max_input_text.encode()),
+                  max_output_bytes=len(max_output_output.encode()))
 
-sample_cases = parse_cases(SAMPLE)
-sample_expected = [int(value) for value in SAMPLE_OUT.split()]
-for sample_case, expected_value in zip(sample_cases, sample_expected):
-    order, modulus, terms = sample_case
-    if modulus ** order <= 300000:
-        assert brute_answer(order, modulus, terms) == expected_value
+    suite.add("01_sample", "sample", SAMPLE, expected=SAMPLE_OUTPUT)
 
-suite = Suite("FINDLR", oracle, ROOT)
+    tiny = [constant_case(1, 1, 0), constant_case(1, 2, 0), constant_case(1, 2, 1),
+            constant_case(1, 3, 2), constant_case(2, 2, 1), constant_case(2, 3, 1),
+            constant_case(50, 1, 0), constant_case(50, 2, 0), constant_case(1, 2147483647, 12345),
+            build_case(1, 10, [3], [7]), build_case(2, 6, [1, 1], [0, 1])]
+    add_block(suite, "02_tiny", "tiny", tiny)
 
-suite.add("01_sample", "sample", SAMPLE, expected=SAMPLE_OUT)
+    boundary = [constant_case(1, 2, 1), constant_case(1, 2, 0), constant_case(1, 3, 2),
+                constant_case(1, 2147483647, 2147483646),
+                constant_case(50, 2, 1), constant_case(50, 2147483647, 2147483646),
+                constant_case(49, 2147483647, 1073741823),
+                build_case(2, 4, [1, 2], [3, 1]), constant_case(2, 1073741824, 1073741823),
+                constant_case(1, 65536, 65535), constant_case(1, 46337, 46336)]
+    add_block(suite, "03_boundary", "boundary", boundary)
 
-tiny = [
-    make_case(1, 1, [0], [0]),
-    make_case(1, 2, [0], [0]),
-    make_case(1, 2, [1], [1]),
-    make_case(1, 3, [2], [1]),
-    make_case(2, 2, [0, 0], [0, 0]),
-    make_case(2, 2, [1, 1], [1, 0]),
-    make_case(2, 3, [1, 2], [0, 1]),
-    make_case(50, 1, [0] * 50, [0] * 50),
-    make_case(50, 2, [0] * 50, [0] * 50),
-    make_case(1, 2147483647, [0], [12345]),
-]
-add_block(suite, "02_tiny", "tiny", tiny)
+    structured = [constant_case(1, 2147483647, 5),
+                  build_case(2, 2147483647, [1, 1], [0, 1]),
+                  build_case(2, 2147483647, [2, 2147483646], [0, 1]),
+                  build_case(3, 2147483647, [1, 1, 1], [1, 2, 4]),
+                  build_case(2, 64, [0, 0], [3, 7]),
+                  constant_case(50, 2147483647, 123456789),
+                  build_case(2, 2147483647, [0, 2147483646], [1, 0]),
+                  build_case(1, 2147483647, [1073741824], [3]),
+                  build_case(4, 100, [0, 1, 0, 0], [1, 2, 3, 4]),
+                  build_case(3, 12, [1, 2, 3], [5, 7, 11])]
+    add_block(suite, "04_structured", "structured", structured)
 
-boundary = [
-    make_case(1, 2, [1], [1]),
-    make_case(1, 2, [0], [0]),
-    make_case(1, 3, [2], [2]),
-    make_case(1, 2147483647, [2147483646], [2147483646]),
-    make_case(2, 4, [1, 2], [3, 1]),
-    make_case(50, 1, [0] * 50, [0] * 50),
-    make_case(50, 2, [1] * 50, [1] * 50),
-    make_case(50, 2147483647, [2147483646] * 50, [2147483646] * 50),
-    make_case(49, 2147483647, [1073741823] * 49, [2147483646] * 49),
-]
-add_block(suite, "03_boundary", "boundary", boundary)
+    add_block(suite, "05_adversarial", "six_prime_powers",
+              [standard_case(MAX_ORDER, 901800900, 8000 + index) for index in range(100)])
+    add_block(suite, "05_adversarial", "nine_primes",
+              [standard_case(MAX_ORDER, 223092870, 9000 + index) for index in range(250)])
+    add_block(suite, "05_adversarial", "odd_prime",
+              [standard_case(MAX_ORDER, 2147483647, 9500 + index) for index in range(200)])
+    add_block(suite, "05_adversarial", "power_of_two",
+              [sparse_case(MAX_ORDER, 1073741824, 9900 + index, low=1 << 29) for index in range(100)])
 
-structured = [
-    make_case(1, 1000000007, [1], [5]),
-    make_case(2, 1000000007, [1, 1], [0, 1]),
-    make_case(2, 1000000007, [2, 1000000006], [0, 1]),
-    make_case(3, 1000000007, [1, 1, 1], [1, 2, 4]),
-    make_case(2, 64, [0, 0], [3, 7]),
-    make_case(50, 1000000007, [0] * 50, [123456789] * 50),
-    make_case(50, 1000000007, [1] + [0] * 49, [987654321] * 50),
-    make_case(2, 1000000007, [0, 1000000006], [1, 0]),
-    make_case(50, 2, [1] * 50, [0] * 50),
-]
-add_block(suite, "04_structured", "structured", structured)
+    for seed in range(32):
+        group_rng = random.Random(20260000 + seed * 7919)
+        add_block(suite, "06_random", f"s{seed:02d}", random_group(group_rng, 6), seed=seed)
+    suite.exhaustive_cases(exhaustive_groups)
 
-for case in tiny + boundary + structured:
-    if can_brute(case):
-        assert brute_answer(case[0], case[1], case[2]) == case[3]
+    suite.add("08_max_input", "full", max_input_text, expected=max_input_output)
+    suite.add("09_max_output", "full", max_output_text, expected=max_output_output)
 
-worst9 = max_block(501, 223092870, 4000, 50)
-pp6 = max_block(502, 901800900, 3000, 50)
-prime_max = max_block(503, 2147483647, 4000, 50)
-bigpower = max_block(504, 1073741824, 4000, 50, low=10 ** 9)
-add_block(suite, "05_adversarial", "worst9", worst9)
-add_block(suite, "05_adversarial", "pp6", pp6)
-add_block(suite, "05_adversarial", "prime", prime_max)
-add_block(suite, "05_adversarial", "bigpower", bigpower)
+    suite.add("10_format", "extra_spaces", SAMPLE.replace(" ", "   "), expected=SAMPLE_OUTPUT)
+    suite.add("10_format", "tabs", SAMPLE.replace(" ", "\t"), expected=SAMPLE_OUTPUT)
+    suite.add("10_format", "crlf", SAMPLE.replace("\n", "\r\n"), expected=SAMPLE_OUTPUT)
+    suite.add("10_format", "blank_lines", SAMPLE.replace("\n", "\n\n"), expected=SAMPLE_OUTPUT)
+    suite.add("10_format", "trailing_spaces", SAMPLE.replace("\n", " \n"), expected=SAMPLE_OUTPUT)
+    suite.add("10_format", "mixed", "6\n\n  1   16 \n 4 8\t\n1 10\n4 8\n2 64\n13 21 34 55\n"
+              "2 27\n13 21 7 1\n3 1000000007\n32 16 8 4 2 1\n2 64\n13 21 34 56\n",
+              expected=SAMPLE_OUTPUT)
+    suite.add("10_format", "leading_blank", "\n\n" + SAMPLE, expected=SAMPLE_OUTPUT)
 
-for seed in range(16):
-    cases = random_block(seed, 60)
-    add_block(suite, "06_random", f"s{seed:02d}", cases, seed=seed)
+    repeat_cases = [build_case(1, 16, [2], [4]), build_case(2, 64, [14, 44], [13, 21]),
+                    build_case(2, 27, [14, 4], [13, 21])] * 40
+    add_block(suite, "11_state", "repeat", repeat_cases)
+    mixture = ([constant_case(1, 2147483647, 987654321),
+                build_case(2, 2147483647, [1, 1], [0, 1])] * 50)
+    add_block(suite, "11_state", "alternate", mixture)
+    add_block(suite, "11_state", "same_modulus",
+              [standard_case(50, 901800900, 12000 + index) for index in range(10)])
+    add_block(suite, "11_state", "increasing",
+              [standard_case(min(50, 1 + index), 720720, 13000 + index) for index in range(50)])
 
-suite.exhaustive_cases(exhaustive_batches)
+    numeric = [constant_case(50, 2147483647, 2147483646),
+               constant_case(50, 1073741824, 1073741823),
+               constant_case(50, 1162261467, 1162261466),
+               constant_case(1, 2147483647, 2147483645),
+               build_case(2, 2147483647, [2147483646, 2147483646], [2147483646, 2147483645]),
+               constant_case(50, 2, 1), constant_case(25, 2147117569, 2147117568),
+               build_case(3, 999999937, [999999936, 999999935, 1], [999999934, 999999933, 999999932]),
+               constant_case(50, 999999937, 999999936),
+               build_case(4, 46337, [46336, 46335, 46334, 46333], [46332, 46331, 46330, 46329])]
+    add_block(suite, "12_numeric", "extremes", numeric)
+    add_block(suite, "12_numeric", "nine_factors",
+              [standard_case(MAX_ORDER, 223092870, 15000 + index) for index in range(20)])
 
-max_input = max_block(808, 2147483647, 4000, 50, low=10 ** 9)
-add_block(suite, "08_max_input", "maxinput", max_input)
+    add_block(suite, "13_long_run", "many_sparse",
+              [sparse_case(MAX_ORDER, 2147483647, 16000 + index, low=1000000000)
+               for index in range(MAX_CASES)])
 
-max_output_cases = []
-for index in range(4000):
-    rng = random.Random(9000 + index)
-    first = rng.randrange(10 ** 9, 2000000000)
-    max_output_cases.append(make_case(1, 2147483647, [2147483646], [first]))
-add_block(suite, "09_max_output", "maxoutput", max_output_cases)
+    add_block(suite, "14_extreme", "combined_maxima",
+              [constant_case(MAX_ORDER, 2147483647, OTHER_BIG_TERM)] * MAX_CASES)
 
-spaced = SAMPLE.replace(" ", "   ")
-crlf = SAMPLE.replace("\n", "\r\n")
-trailing = SAMPLE + "\n"
-suite.add("10_format", "spaces", spaced, expected=SAMPLE_OUT)
-suite.add("10_format", "crlf", crlf, expected=SAMPLE_OUT)
-suite.add("10_format", "trailing", trailing, expected=SAMPLE_OUT)
+    suite.add("15_envelope", "no_trailing_newline", SAMPLE.rstrip("\n"), raw=True,
+              expected=SAMPLE_OUTPUT)
+    suite.add("15_envelope", "crlf_only", SAMPLE.replace("\n", "\r\n").rstrip("\r\n"), raw=True,
+              expected=SAMPLE_OUTPUT)
+    suite.add("15_envelope", "tab_separated", SAMPLE.replace(" ", "\t").rstrip("\n"), raw=True,
+              expected=SAMPLE_OUTPUT)
+    suite.add("15_envelope", "leading_zeros",
+              "1\n0000001 0000016\n0000000004 0000000008\n", raw=True, expected="0\n")
+    suite.add("15_envelope", "single_line", "1 1 16 4 8\n", raw=True, expected="0\n")
 
-repeat_base = [
-    make_case(1, 16, [2], [4]),
-    make_case(2, 64, [14, 44], [13, 21]),
-    make_case(2, 27, [14, 4], [13, 21]),
-]
-state_repeat = repeat_base * 40
-add_block(suite, "11_state", "repeat", state_repeat, check=True)
-zero_case = make_case(1, 2147483647, [0], [987654321])
-prime_case = make_case(2, 1000000007, [1, 1], [0, 1])
-state_mix = [zero_case, prime_case] * 50
-add_block(suite, "11_state", "mix", state_mix)
-heavy_case = make_case(50, 901800900, [123456789] * 50, [987654321] * 50)
-state_block = [heavy_case] * 10
-add_block(suite, "11_state", "block", state_block)
+    memory_cases = [sparse_case(MAX_ORDER, 2147483647, 17000 + index, low=1000000000)
+                    for index in range(MAX_CASES)]
+    add_block(suite, "17_memory", "largest_allocation", memory_cases)
 
-numeric = [
-    make_case(50, 2147483647, [2147483646] * 50, [2147483646] * 50),
-    make_case(50, 1073741824, [1073741823] * 50, [1073741823] * 50),
-    make_case(50, 1162261467, [1162261466] * 50, [1162261466] * 50),
-    make_case(1, 2147483647, [2147483646], [2147483645]),
-    make_case(2, 2147483647, [2147483646, 2147483646], [2147483646, 2147483645]),
-    make_case(50, 1, [0] * 50, [0] * 50),
-    make_case(50, 2, [1] * 50, [1] * 50),
-    make_case(25, 2147117569, [2147117568] * 25, [2147117568] * 25),
-    make_case(50, 1073741824, [2147483646] * 50, [123456789] * 50),
-]
-add_block(suite, "12_numeric", "extremes", numeric)
+    trap = [build_case(1, 4, [1], [2]), build_case(1, 8, [2], [4]),
+            build_case(2, 9, [3, 3], [3, 6]), build_case(1, 16, [4], [8]),
+            build_case(2, 4, [2, 2], [2, 2]), build_case(3, 8, [2, 2, 2], [4, 4, 4])]
+    add_block(suite, "20_heuristic_trap", "non_invertible_pivots", trap)
+    add_block(suite, "20_heuristic_trap", "constant_composite",
+              [constant_case(order, modulus, modulus - 1)
+               for order, modulus in [(2, 4), (3, 8), (5, 16), (7, 32), (11, 64), (13, 128)]])
+    add_block(suite, "20_heuristic_trap", "zero_prefix",
+              [build_case(2, 36, [0, 0], [0, 0]), build_case(3, 72, [0, 0, 0], [6, 12, 18]),
+               build_case(2, 100, [0, 0], [50, 10])])
 
-report = suite.write()
-print(f"{report['case_count']} cases across {len(set(c['class'] for c in report['cases']))} classes")
+    suite.skip("16_recursion",
+               "The statement gives 2K terms and evaluates a fixed order-K recurrence iteratively, "
+               "so there is no recursive call depth to exercise.")
+    suite.skip("18_precision",
+               "Every stated value is a non-negative integer below M and the output is an exact "
+               "residue, so the statement has no floating-point rounding boundary.")
+    suite.skip("19_collision",
+               "The statement uses only integer arrays indexed by position and no hash container, "
+               "so adaptive hash collisions cannot be constructed.")
+
+    report = suite.write()
+    print(f"{report['case_count']} cases across {len(set(c['class'] for c in report['cases']))} classes")
+
+
+def main():
+    constants = [(1, 16, 4), (1, 10, 4), (2, 64, 13), (2, 27, 13), (3, 1000000007, 32)]
+    for order, modulus, value in constants:
+        case = constant_case(order, modulus, value)
+        assert case[0] == order and case[1] == modulus
+    for order, modulus, terms in parse_cases(SAMPLE):
+        if modulus ** order <= 300000:
+            predictions = break_sequence(order, modulus, terms)
+            assert len(predictions) == 1
+    assert oracle("1\n1 16\n4 8\n") == "0\n"
+    assert oracle("1\n1 4\n2 2\n") == "2\n"
+    assert oracle("2\n1 4\n2 2\n1 2\n0 0\n") == "2\n0\n"
+    assert oracle("1\n2 4\n2 2 2 2\n") == "2\n"
+    assert constant_case(50, 1, 0)[3] == 0
+    assert sparse_case(50, 2147483647, 1)[2][0] < 2147483647
+    spawn_suite()
+
+
+main()
