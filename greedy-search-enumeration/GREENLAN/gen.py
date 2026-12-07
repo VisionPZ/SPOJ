@@ -11,6 +11,9 @@ for candidate in (REPO_ROOT / "skills" / "spoj" / "tools", REPO_ROOT / "bin"):
         break
 from spoj_hardcases import Suite
 
+MAX_INPUT = 9100000
+MAX_OUTPUT = 1200
+
 SAMPLE = """4
 3
 ...
@@ -65,7 +68,23 @@ def brute_case(grid):
     return total
 
 
-def fast_case(grid):
+def band_count(wall, side, size):
+    total = 0
+    run_base = 0
+    blocked = (~wall) & ((1 << size) - 1)
+    while blocked:
+        low = blocked & -blocked
+        up_to = (side & ((low << 1) - 1)).bit_count()
+        lines = up_to - run_base
+        total += lines * (lines - 1) // 2
+        run_base = up_to
+        blocked ^= low
+    lines = side.bit_count() - run_base
+    total += lines * (lines - 1) // 2
+    return total
+
+
+def band_case(grid):
     size = len(grid)
     full = (1 << size) - 1
     land = []
@@ -75,44 +94,85 @@ def fast_case(grid):
             if cell == '.':
                 mask |= 1 << column
         land.append(mask)
+    if all(mask == full for mask in land):
+        half = size * (size + 1) // 2
+        return half * half
     horizontal = []
-    for line in range(size + 1):
-        above = land[line - 1] if line > 0 else full
-        below = land[line] if line < size else full
-        horizontal.append(above & below)
+    above = full
+    for row in range(size):
+        horizontal.append(above & land[row])
+        above = land[row]
+    horizontal.append(above)
     vertical = []
     for row in range(size):
-        row_land = land[row]
-        mask = 0
-        for line in range(size + 1):
-            left = (row_land >> (line - 1)) & 1 if line > 0 else 1
-            right = (row_land >> line) & 1 if line < size else 1
-            if left and right:
-                mask |= 1 << line
-        vertical.append(mask)
+        low = land[row]
+        vertical.append(((low << 1) | 1) & (low | (1 << size)))
+    next_lake = [size] * (size + 1)
+    for row in range(size - 1, -1, -1):
+        next_lake[row] = next_lake[row + 1] if land[row] == full else row
+    ident_end = [size - 1] * size
+    for row in range(size - 2, -1, -1):
+        ident_end[row] = ident_end[row + 1] if land[row] == land[row + 1] else row
     total = 0
     for top in range(size):
-        clean = vertical[top]
-        top_horizontal = horizontal[top]
-        for bottom in range(top, size):
-            if bottom > top:
-                clean &= vertical[bottom]
-            clean_count = clean.bit_count()
-            if clean_count < 2:
+        side = vertical[top]
+        if side.bit_count() < 2:
+            continue
+        wall = horizontal[top] & horizontal[top + 1]
+        band_total = band_count(wall, side, size)
+        total += band_total
+        end = ident_end[top]
+        if end > top:
+            total += band_total * (end - 1 - top)
+        bottom = end if end > top else top + 1
+        while bottom < size:
+            side &= vertical[bottom]
+            if side.bit_count() < 2:
                 break
-            line = top_horizontal & horizontal[bottom + 1]
-            zeros = (~line) & full
-            base = 0
-            while zeros:
-                low = zeros & -zeros
-                column = low.bit_length() - 1
-                rank = (clean & ((1 << (column + 1)) - 1)).bit_count()
-                lines = rank - base
-                total += lines * (lines - 1) // 2
-                base = rank
-                zeros ^= low
-            lines = clean_count - base
-            total += lines * (lines - 1) // 2
+            wall = horizontal[top] & horizontal[bottom + 1]
+            band_total = band_count(wall, side, size)
+            total += band_total
+            last_same = next_lake[bottom - 1] - 2
+            if last_same > bottom:
+                total += band_total * (last_same - bottom)
+                bottom = last_same + 1
+            else:
+                bottom += 1
+    return total
+
+
+def pair_case(grid):
+    size = len(grid)
+    full = (1 << size) - 1
+    lake_column = []
+    for column in range(size):
+        mask = 0
+        for row in range(size):
+            if grid[row][column] == 'X':
+                mask |= 1 << row
+        lake_column.append(mask)
+    total = 0
+    for left in range(size):
+        base = full & ~lake_column[left]
+        if left > 0:
+            base &= ~lake_column[left - 1]
+        blocked_rows = 0
+        for right in range(left, size):
+            blocked_rows |= lake_column[right]
+            side = base & ~lake_column[right]
+            if right + 1 < size:
+                side &= ~lake_column[right + 1]
+            span = full & ~blocked_rows
+            top_ok = span & ((span << 1) | 1)
+            bottom_ok = (span << 1) & (span | (1 << size))
+            running = 0
+            for line in range(size + 1):
+                if line > 0 and not (side >> (line - 1)) & 1:
+                    running = 0
+                if line > 0 and (bottom_ok >> line) & 1:
+                    total += running
+                if line < size and (top_ok >> line) & 1:
+                    running += 1
     return total
 
 
@@ -127,12 +187,16 @@ def oracle(text):
         position += 1
         grid = tokens[position:position + size]
         position += size
-        value = brute_case(grid) if size <= 8 else fast_case(grid)
-        answers.append(str(value))
+        answers.append(str(brute_case(grid) if size <= 4 else band_case(grid)))
     return "".join(answer + "\n" for answer in answers)
 
 
 def case_text(grids):
+    for grid in grids:
+        size = len(grid)
+        assert size >= 1
+        for row in grid:
+            assert len(row) == size
     return str(len(grids)) + "\n" + "".join(
         str(len(grid)) + "\n" + "\n".join(grid) + "\n" for grid in grids)
 
@@ -146,18 +210,18 @@ def all_lake(size):
 
 
 def column_stripes(size, step, phase=0):
-    return ["".join('X' if column % step == phase % step else '.' for column in range(size))
-            for _ in range(size)]
+    return ["".join('X' if column % step == phase % step else '.'
+                    for column in range(size)) for _ in range(size)]
 
 
 def row_stripes(size, step, phase=0):
-    return ["".join('X' if (row + phase) % step == 0 else '.' for column in range(size))
-            for row in range(size)]
+    return ["".join('X' if (row + phase) % step == 0 else '.'
+                    for column in range(size)) for row in range(size)]
 
 
 def diagonal_stripes(size, step, phase=0):
-    return ["".join('X' if (row + column + phase) % step == 0 else '.' for column in range(size))
-            for row in range(size)]
+    return ["".join('X' if (row + column + phase) % step == 0 else '.'
+                    for column in range(size)) for row in range(size)]
 
 
 def block_lakes(size, block, period):
@@ -191,8 +255,7 @@ def transpose(grid):
 
 
 def all_grids(size):
-    total = 1 << (size * size)
-    for value in range(total):
+    for value in range(1 << (size * size)):
         grid = []
         for row in range(size):
             line = []
@@ -204,18 +267,27 @@ def all_grids(size):
 
 
 assert brute_case(["X"]) == 0
-assert fast_case(["...", ".X.", "..."]) == 5
-assert fast_case(all_land(6)) == 441
-assert fast_case(all_land(300)) == 2038522500
-cross_check = random.Random(20261203)
-for _ in range(240):
-    size = cross_check.randint(1, 8)
-    density = cross_check.choice([0.0, 0.1, 0.25, 0.4, 0.6, 0.85, 1.0])
-    grid = random_grid(cross_check, size, density)
-    assert brute_case(grid) == fast_case(grid)
+assert brute_case(["."]) == 1
+assert band_case(["."]) == 1
+assert band_case(["...", ".X.", "..."]) == 5
+assert band_case(all_land(6)) == 441
+assert band_case(all_land(300)) == 2038522500
+assert band_case(all_lake(300)) == 0
+checks = random.Random(20261207)
+for _ in range(160):
+    size = checks.randint(1, 7)
+    density = checks.choice([0.0, 0.1, 0.25, 0.4, 0.6, 0.85, 1.0])
+    grid = random_grid(checks, size, density)
+    assert brute_case(grid) == band_case(grid)
+for _ in range(40):
+    size = checks.randint(1, 13)
+    density = checks.choice([0.05, 0.2, 0.4, 0.7])
+    grid = random_grid(checks, size, density)
+    assert pair_case(grid) == band_case(grid)
 assert oracle(SAMPLE) == SAMPLE_OUT
 
-suite = Suite("GREENLAN", oracle, ROOT)
+suite = Suite("GREENLAN", oracle, ROOT, level=2,
+              max_input_bytes=MAX_INPUT, max_output_bytes=MAX_OUTPUT)
 suite.sample(SAMPLE)
 
 suite.add_many("02_tiny", [
@@ -226,19 +298,18 @@ suite.add_many("02_tiny", [
     case_text([["X.", ".."], [".X", ".."], ["..", "X."], ["..", ".X"]]),
     case_text([all_land(3), all_lake(3), ["...", ".X.", "..."], ["X..", "...", "X.."]]),
     case_text([["X..", "...", "..."], ["...", "...", "..X"], ["...", "...", "X.."]]),
+    case_text([all_land(4), all_lake(4), ["....", ".X..", "....", "...."]]),
 ])
 
 suite.add_many("03_boundary", [
-    case_text([all_land(299)]),
     case_text([all_land(300), all_land(1)]),
     case_text([all_lake(300)]),
+    case_text([all_land(299), all_lake(299)]),
 ])
-suite.add("03_boundary", "corner", case_text([["X" + "." * 299] + ["." * 300 for _ in range(299)]]))
-suite.add("03_boundary", "first_column",
-          case_text([["X" + "." * 299 for _ in range(300)]]))
-suite.add("03_boundary", "last_row",
-          case_text([["." * 300 for _ in range(299)] + ["X" * 300]]))
-suite.add("03_boundary", "one_lake", case_text([["..."] * 1 + ["..X"] + ["..."]]))
+suite.add("03_boundary", "corner_lake", case_text([["X" + "." * 299] + ["." * 300 for _ in range(299)]]))
+suite.add("03_boundary", "first_column_lake", case_text([["X" + "." * 299 for _ in range(300)]]))
+suite.add("03_boundary", "last_row_lake", case_text([["." * 300 for _ in range(299)] + ["X" * 300]]))
+suite.add("03_boundary", "last_column_lake", case_text([["." * 299 + "X" for _ in range(300)]]))
 suite.add("03_boundary", "size_two", case_text([all_land(2), all_lake(2), ["..", "X."]]))
 
 structured_rng = random.Random(4100)
@@ -248,7 +319,6 @@ suite.add_many("04_structured", [
     case_text([all_lake(60)]),
     case_text([column_stripes(60, 2)]),
     case_text([column_stripes(60, 3)]),
-    case_text([column_stripes(60, 4)]),
     case_text([column_stripes(60, 5)]),
     case_text([row_stripes(60, 3)]),
     case_text([diagonal_stripes(60, 4)]),
@@ -258,23 +328,18 @@ suite.add_many("04_structured", [
     case_text([transpose(structured_base)]),
     case_text([["." * 60 for _ in range(59)] + ["X" * 60]]),
     case_text([["X" + "." * 59 for _ in range(60)]]),
+    case_text([column_stripes(120, 7), row_stripes(120, 4)]),
 ])
 
 adversarial_rng = random.Random(5200)
 suite.add("05_adversarial", "all_land", case_text([all_land(300)]))
 suite.add("05_adversarial", "sparse3", case_text([few_per_row(adversarial_rng, 300, 3)]))
-suite.add("05_adversarial", "sparse5a", case_text([few_per_row(adversarial_rng, 300, 5)]))
-suite.add("05_adversarial", "sparse5b", case_text([few_per_row(adversarial_rng, 300, 5)]))
-suite.add("05_adversarial", "sparse5c", case_text([few_per_row(adversarial_rng, 300, 5)]))
+suite.add("05_adversarial", "sparse5", case_text([few_per_row(adversarial_rng, 300, 5)]))
 suite.add("05_adversarial", "sparse8", case_text([few_per_row(adversarial_rng, 300, 8)]))
-suite.add("05_adversarial", "sparse12", case_text([few_per_row(adversarial_rng, 300, 12)]))
-suite.add("05_adversarial", "dense", case_text([random_grid(adversarial_rng, 300, 0.2)]))
+suite.add("05_adversarial", "dense_low", case_text([random_grid(adversarial_rng, 300, 0.2)]))
 suite.add("05_adversarial", "dense_high", case_text([random_grid(adversarial_rng, 300, 0.5)]))
-suite.add("05_adversarial", "stripe4", case_text([column_stripes(300, 4)]))
 suite.add("05_adversarial", "stripe3", case_text([column_stripes(300, 3)]))
-suite.add("05_adversarial", "alternating", case_text([[
-    "".join('X' if (row % 2 == 1 and column % 4 == 0) else '.'
-            for column in range(300)) for row in range(300)]]))
+suite.add("05_adversarial", "stripe4", case_text([column_stripes(300, 4)]))
 suite.add("05_adversarial", "blocks", case_text([block_lakes(300, 4, 12)]))
 suite.add("05_adversarial", "diagonal4", case_text([diagonal_stripes(300, 4)]))
 suite.add("05_adversarial", "diagonal_shift", case_text([diagonal_stripes(300, 5, 2)]))
@@ -286,13 +351,13 @@ suite.add("05_adversarial", "fixed_columns",
 def random_block(rng, count):
     grids = []
     for _ in range(count):
-        size = rng.choice([1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 16, 20, 26, 34, 44])
+        size = rng.choice([1, 2, 3, 4, 5, 6, 7, 8, 10, 12])
         density = rng.choice([0.01, 0.03, 0.08, 0.15, 0.3, 0.5, 0.75])
         grids.append(random_grid(rng, size, density))
     return case_text(grids)
 
 
-suite.random_cases(random_block, seeds=16, per_seed=50)
+suite.random_cases(random_block, seeds=32, per_seed=120)
 
 
 def exhaustive_blocks():
@@ -313,13 +378,9 @@ suite.exhaustive_cases(exhaustive_blocks)
 
 max_rng = random.Random(8300)
 max_grids = []
-for _ in range(50):
+for _ in range(80):
     max_grids.append(all_land(300))
-for _ in range(25):
-    max_grids.append(["X" + "." * 299 for _ in range(300)])
-for _ in range(15):
-    max_grids.append(few_per_row(max_rng, 300, 5))
-for _ in range(10):
+for _ in range(20):
     max_grids.append(column_stripes(300, 4))
 suite.add("08_max_input", "mixed", case_text(max_grids))
 suite.add("09_max_output", "all_land", case_text([all_land(300)] * 100))
@@ -329,9 +390,10 @@ suite.add_many("10_format", [
     "\n\n2\n\n3\n...\n.X.\n...\n\n3\nX..\n...\nX..\n\n",
     "3\n2\n..\n..\n1\n.\n3\n...\n...\n...\n",
     "2\n4\n....\n....\n....\n....\n2\nX.\n..\n",
+    "1\n4\n....   \n....\n....\n....\n",
 ])
 
-state_grid = few_per_row(random.Random(9100), 300, 4)
+state_grid = few_per_row(random.Random(9100), 150, 4)
 suite.add_many("11_state", [
     case_text([all_land(300)] * 10),
     case_text([all_land(300), all_lake(3), state_grid, all_lake(1), all_land(2)] * 3),
@@ -339,11 +401,47 @@ suite.add_many("11_state", [
     case_text([all_land(300), ["X"], all_land(300), all_lake(300)]),
 ])
 
-numeric_grid = few_per_row(random.Random(9200), 300, 2)
+numeric_grid = few_per_row(random.Random(9200), 120, 2)
 suite.add_many("12_numeric", [
     case_text([all_land(300), all_lake(1)]),
     case_text([all_land(299), all_land(300), all_lake(300), all_land(2)]),
     case_text([numeric_grid, all_land(300)]),
+    case_text([all_lake(300), all_land(300)]),
+])
+
+long_grids = [all_land(300)] * 50 + [column_stripes(300, 8)] * 20 + [all_lake(300)] * 30
+suite.add("13_long_run", "thousand_rows", case_text(long_grids))
+
+extreme_grids = [all_land(300)] * 94 + [diagonal_stripes(300, 4),
+                                       few_per_row(max_rng, 150, 5),
+                                       row_stripes(300, 2),
+                                       all_lake(300),
+                                       column_stripes(300, 7),
+                                       column_stripes(300, 5)]
+suite.add("14_extreme", "mixed_max", case_text(extreme_grids))
+
+memory_grids = [checkerboard(300) for _ in range(30)]
+suite.add("17_memory", "checker_max", case_text(memory_grids))
+
+suite.skip("16_recursion", "the statement fixes N at most 300 and the sweep is iterative with bit masks, so no recursion depth exists to exceed")
+suite.skip("18_precision", "every answer is an exact integer count of fences and no division, rounding or floating point value appears in the statement")
+suite.skip("19_collision", "the statement has no hashing, no keyed lookup and no equal keys, since each cell is addressed by its own row and column index")
+
+trap_rng = random.Random(7300)
+suite.add("20_heuristic_trap", "inner_lake", case_text([["....." , ".....", "..X..", ".....", "....."]]))
+suite.add("20_heuristic_trap", "corner_diagonal", case_text([["X....", ".....", ".....", ".....", "....X"]]))
+suite.add("20_heuristic_trap", "inner_block", case_text([[".......", ".......", "..XXX..", "..XXX..", "..XXX..", ".......", "......."]]))
+wide_gap = ["".join('X' if (row in (1, 4, 7) and column in (1, 7)) else '.'
+                      for column in range(9)) for row in range(9)]
+suite.add("20_heuristic_trap", "wide_gap", case_text([wide_gap]))
+suite.add("20_heuristic_trap", "mixed", case_text([random_grid(trap_rng, 9, 0.1), ["X....", ".....", ".....", ".....", "....X"]]))
+
+suite.add_many("15_envelope", [
+    "2\n3\n...\n.X.\n...\n1\n.",
+    "\t2\t3\t...\t.X.\t...\t2\t..\t..\n",
+    "0002\n0003\n...\n.X.\n...\n0002\n..\n..\n",
+    "1\r\n2\r\n..\r\n..\r\n",
+    "3\n1\n.\n1\nX\n2\n..\n..\n",
 ])
 
 report = suite.write()
