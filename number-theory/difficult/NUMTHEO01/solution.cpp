@@ -123,11 +123,8 @@ static uint64_t twoPowerRemainder(uint64_t limitIndex, uint64_t powerOfTwo) {
 }
 
 static uint64_t factorialRemainder(int64_t factorialIndex, int64_t modulusValue) {
-  if (modulusValue <= 0) {
+  if (modulusValue <= 0 || factorialIndex <= 0) {
     return 0ULL;
-  }
-  if (factorialIndex <= 0) {
-    return 1ULL;
   }
   uint64_t limitIndex = static_cast<uint64_t>(factorialIndex);
   uint64_t divisor = static_cast<uint64_t>(modulusValue);
