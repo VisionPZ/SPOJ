@@ -6,18 +6,18 @@
 
 List every non-negative integer up to `n` whose adjacent decimal digits differ by exact value `1`, sorted in ascending order. Follow each printed integer with a space, then print `AilafyuU` on a new line.
 
-All single-digit integers from `0` to `9` satisfy this jumping-number property trivially because they have no adjacent digit pairs.
+All single-digit integers from `0` to `9` satisfy this jumping-number property because they have no adjacent digit pairs.
 
 Constraints and limits for the task:
 
 | item | bound |
 |---|---|
-| upper bound `n` | no finite bound in the statement; stored as unsigned 128-bit (`u128`) |
+| upper bound `n` | no finite bound in the statement; kept as an exact decimal digit string |
 | output format | space-terminated numbers, then `AilafyuU` on the same line |
 | judge languages | C++, PyPy 3, C#, Julia (no Nim) |
 | judge limit | 1000 ms, 1536 MB |
 
-Scanning every integer from `0` to `n` spends almost all work rejecting non-jumping numbers when `n` reaches billions or larger.
+Scanning every integer from `0` to `n` spends almost all work rejecting non-jumping numbers when `n` reaches billions or larger, and a fixed-width integer type can overflow on a long bound.
 
 Sample input and output:
 
@@ -34,105 +34,129 @@ Up to `15`, single digits `0 .. 9` come first, then `10` and `12`, while `11`, `
 
 ## Idea
 
-Generate only valid numbers directly from shorter prefixes using breadth-first search (`queue`), like growing branches of a digit tree one level at a time. Because every pop yields the smallest unexpanded prefix, appending `lastDigit - 1` before `lastDigit + 1` emits answers already sorted.
+Keep the bound as text in `limitText`, strip its leading zeros, and grow valid numbers as digit strings. Seed `levelPrefixes` with the single digits `1 .. 9` that do not exceed the bound. Pop each prefix in turn, emit it, then append `lastDigit - 1` and `lastDigit + 1` when those digits stay inside `0 .. 9` and the child stays at or below the bound. The next level collects the children, so the walk is breadth-first and needs no sort.
 
-If `K` valid jumping numbers are at most `n`, generating them takes `O(K)` work instead of checking all `n` integers. Using unsigned 128-bit `u128` handles bounds past 64 bits cleanly, and a single trailing space after every number keeps `AilafyuU` on the same line.
+`withinLimit` compares a child with the bound by length first and then by lexicographic order, which is numeric order for equal-length decimal strings without leading zeros. No multiplication, subtraction, or parse of the full bound happens, so a bound of any length is safe and `n = 0` needs no special branch beyond the empty seed.
 
-Expanding by digit length with buffered writes (`flushBlockBytes`) skips sorting completely and keeps output overhead minimal.
+Each emitted number followed by one space goes into `outputBuffer`, which flushes at `flushBlockBytes`. The final `AilafyuU` keeps its place on the same line.
 
 ## Why It Works
 
-1. When `isNegative` is true, the input is outside the statement, so only the marker line is written (`\nAilafyuU\n`).
-2. Otherwise `0 ` is emitted first because `0` cannot prepend positive digits without creating leading zeros.
-3. `queue` starts with `1 .. min(9, limitVal)` in increasing order, covering all positive single-digit jumping numbers.
-4. Popping `cur` guarantees all shorter jumping numbers and all same-length prefixes smaller than `cur` have already been processed, letting `lastDigit = cur % 10` extend by `lastDigit - 1` when positive and `lastDigit + 1` when below `9`.
-5. `childFits` compares a prefix with `limitVal / 10` and the appended digit with `limitVal % 10`, so the bound test is exact and no unsigned subtraction can underflow.
+1. `0` is printed first because it has no adjacent digit pair and cannot take a positive digit without a leading zero.
+2. `levelPrefixes` holds exactly the positive single digits `1 .. 9` that are at most the bound.
+3. Every prefix keeps the jumping property because a child appends only `lastDigit - 1` or `lastDigit + 1`.
+4. `withinLimit` rejects a child whose digit count is larger than the bound and otherwise compares the two strings, so an out-of-range child never enters the next level.
+5. Prefixes of one length are expanded in ascending order, and every child of a smaller prefix is smaller than every child of a larger prefix, so each level is ascending and every level follows the previous one.
 
 Key identifiers in the program:
 
 | term | meaning |
 |---|---|
-| `limitVal` | parsed upper limit `n` as `u128` |
-| `queue` | FIFO list storing valid jumping numbers |
-| `head` | index of the next prefix to print and expand |
-| `lastDigit` | ones digit `cur % 10` controlling valid suffixes |
-| `childPrefixLimit` | `limitVal / 10`, the largest prefix that can take another digit |
-| `lastPlaceDigit` | `limitVal % 10`, the largest allowed final digit at that prefix |
-| `flushBlockBytes` | 128 KiB output buffer threshold |
+| `limitText` | bound `n` as a decimal string with leading zeros removed |
+| `isNegative` | flag for a negative input, which lies outside the statement |
+| `levelPrefixes` | prefixes at the current digit length, already ascending |
+| `childPrefixes` | prefixes built for the next digit length |
+| `prefix` | current prefix whose children are generated |
+| `lastDigit` | final character of `prefix`, which controls valid children |
+| `candidate` | child string tested with `withinLimit` |
+| `withinLimit` | length-then-lexicographic bound test |
+| `outputBuffer` | byte buffer flushed at `flushBlockBytes` |
 
-Worked trace on sample `n = 15`: queue pops `1` (`lastDigit = 1`), pushes `10` and `12`. Next pops `2 .. 9` fail child bounds above `15`, emitting `0 1 2 3 4 5 6 7 8 9 10 12 ` and then the marker line `AilafyuU`.
+Worked trace on sample `n = 15`: the seed holds `1 .. 9`, all at most `15`. Emitting the first level writes `0 1 2 3 4 5 6 7 8 9` and builds children `10`, `12`, `21`, `23`, ...; the next level keeps only `10` and `12`, so the line closes with `10 12 AilafyuU`.
 
 ## Code
 
-**Buffered integer writer.** `appendU128` formats each `u128` followed by `' '` directly into `outBuf` and flushes once `flushBlockBytes` is reached.
+**Bound as text.** `readLimitText` skips leading whitespace, records a minus sign, and copies the significant digits into `limitText`, using `"0"` when every digit is a zero.
 
 ```cpp
-static void appendU128(std::string &outBuf, u128 value) {
-  char digits[48];
-  int len = 0;
-  if (value == 0) {
-    digits[len++] = '0';
-  } else {
-    while (value > 0) {
-      digits[len++] = static_cast<char>('0' + static_cast<int>(value % 10));
-      value /= 10;
-    }
+static bool readLimitText(const std::string &data, std::string &limitText, bool &isNegative) {
+  size_t pos = 0;
+  while (pos < data.size() && data[pos] != '-' && (data[pos] < '0' || data[pos] > '9')) {
+    pos++;
   }
-  while (len > 0) {
-    outBuf.push_back(digits[--len]);
-  }
-  outBuf.push_back(' ');
-  if (static_cast<int>(outBuf.size()) >= flushBlockBytes) {
-    std::fwrite(outBuf.data(), 1, outBuf.size(), stdout);
-    outBuf.clear();
-  }
-}
-```
-
-**Child bound test.** `childFits` keeps every appended digit at or below the limit without subtracting a larger digit from `limitVal`.
-
-```cpp
-static bool childFits(u128 prefix, u128 prefixLimit, u128 digit, u128 lastPlaceDigit) {
-  if (prefix < prefixLimit) {
-    return true;
-  }
-  if (prefix > prefixLimit) {
+  if (pos >= data.size()) {
     return false;
   }
-  return digit <= lastPlaceDigit;
+  isNegative = data[pos] == '-';
+  if (isNegative) {
+    pos++;
+  }
+  size_t start = pos;
+  while (pos < data.size() && data[pos] >= '0' && data[pos] <= '9') {
+    pos++;
+  }
+  size_t firstSignificant = start;
+  while (firstSignificant < pos && data[firstSignificant] == '0') {
+    firstSignificant++;
+  }
+  if (firstSignificant == pos) {
+    limitText = "0";
+  } else {
+    limitText.assign(data, firstSignificant, pos - firstSignificant);
+  }
+  return true;
 }
 ```
 
-**Breadth-first jumping generator.** `main` seeds single digits and emits children in ascending order without sorting.
+**Overflow-free bound test.** `withinLimit` accepts a shorter child, rejects a longer one, and compares equal lengths as text.
 
 ```cpp
-      u128 childPrefixLimit = limitVal / 10;
-      u128 lastPlaceDigit = limitVal % 10;
-      size_t head = 0;
-      while (head < queue.size()) {
-        u128 cur = queue[head++];
-        appendU128(outBuf, cur);
-        u128 lastDigit = cur % 10;
-        if (lastDigit > 0) {
-          u128 lowDigit = lastDigit - 1;
-          if (childFits(cur, childPrefixLimit, lowDigit, lastPlaceDigit)) {
-            queue.push_back(cur * 10 + lowDigit);
+static bool withinLimit(const std::string &candidate, const std::string &limitText) {
+  if (candidate.size() != limitText.size()) {
+    return candidate.size() < limitText.size();
+  }
+  return candidate <= limitText;
+}
+```
+
+**Buffered writer.** `emitNumber` appends one number and one space, then `flushIfFull` drains `outputBuffer` once it reaches `flushBlockBytes`.
+
+```cpp
+static void flushIfFull(std::string &outputBuffer) {
+  if (outputBuffer.size() >= flushBlockBytes) {
+    std::fwrite(outputBuffer.data(), 1, outputBuffer.size(), stdout);
+    outputBuffer.clear();
+  }
+}
+
+static void emitNumber(std::string &outputBuffer, const std::string &numberText) {
+  outputBuffer.append(numberText);
+  outputBuffer.push_back(' ');
+  flushIfFull(outputBuffer);
+}
+```
+
+**Breadth-first jumping generator.** The loop emits the current level in order and builds the next level from both legal digit steps.
+
+```cpp
+      childPrefixes.clear();
+      for (size_t index = 0; index < levelPrefixes.size(); index++) {
+        const std::string &prefix = levelPrefixes[index];
+        emitNumber(outputBuffer, prefix);
+        char lastDigit = prefix.back();
+        if (lastDigit > '0') {
+          std::string candidate = prefix;
+          candidate.push_back(static_cast<char>(lastDigit - 1));
+          if (withinLimit(candidate, limitText)) {
+            childPrefixes.push_back(candidate);
           }
         }
-        if (lastDigit < 9) {
-          u128 highDigit = lastDigit + 1;
-          if (childFits(cur, childPrefixLimit, highDigit, lastPlaceDigit)) {
-            queue.push_back(cur * 10 + highDigit);
+        if (lastDigit < '9') {
+          std::string candidate = prefix;
+          candidate.push_back(static_cast<char>(lastDigit + 1));
+          if (withinLimit(candidate, limitText)) {
+            childPrefixes.push_back(candidate);
           }
         }
       }
+      levelPrefixes.swap(childPrefixes);
 ```
 
 ## Complexity
 
 | metric | cost |
 |---|---|
-| time | O(K) |
-| space | O(K) |
+| time | O(K * D) |
+| space | O(W * D) |
 
-Here `K` is the total count of jumping numbers at most `n`.
+Here `K` is the count of jumping numbers at most `n`, `D` is the digit length of the bound, and `W` is the widest level in `levelPrefixes`. Time is also O(S) in the output size `S` because each number is written once.
