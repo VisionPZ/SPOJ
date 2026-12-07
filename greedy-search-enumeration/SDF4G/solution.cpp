@@ -107,7 +107,7 @@ int main() {
     }
   }
 
-  outputBuffer.append("AilafyuU\n");
+  outputBuffer.append("\nAilafyuU\n");
   if (!outputBuffer.empty()) {
     std::fwrite(outputBuffer.data(), 1, outputBuffer.size(), stdout);
   }
