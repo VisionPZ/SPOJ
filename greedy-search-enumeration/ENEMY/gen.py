@@ -15,6 +15,8 @@ MODULO = 1000000007
 BRUTE_LIMIT = 12
 MAX_ROWS = 100
 MAX_COLUMNS = 7
+MAX_INPUT_BYTES = 40304
+MAX_OUTPUT_BYTES = 450
 
 
 def parse(text):
@@ -233,6 +235,12 @@ def random_grid(rng, row_count, column_count, density):
             for _ in range(row_count)]
 
 
+def period_grid(period):
+    return ["".join('.' if (row_index + column_index) % period else '*'
+                     for column_index in range(MAX_COLUMNS))
+            for row_index in range(MAX_ROWS)]
+
+
 SAMPLE = encode([
     ["...", ".*.", "..."],
     ["...*...", ".*.*.*.", "......."],
@@ -257,7 +265,8 @@ for _ in range(240):
         continue
     assert brute_count(probe) == reference_count(probe), probe
 
-suite = Suite("ENEMY", oracle, ROOT)
+suite = Suite("ENEMY", oracle, ROOT, level=2,
+              max_input_bytes=MAX_INPUT_BYTES, max_output_bytes=MAX_OUTPUT_BYTES)
 suite.sample(SAMPLE)
 
 suite.add_many("02_tiny", [
@@ -296,9 +305,14 @@ suite.add_many("04_structured", [
 
 HEAVY = solid(MAX_ROWS, MAX_COLUMNS, '.')
 HEAVY_CORNER = ["*" + "." * (MAX_COLUMNS - 1)] + ["." * MAX_COLUMNS] * (MAX_ROWS - 1)
+CHECKER = period_grid(2)
+THREE = period_grid(3)
+LAST_HOLE = ["." * MAX_COLUMNS] * (MAX_ROWS - 1) + ["*" + "*" + "." * (MAX_COLUMNS - 2)]
 suite.add_many("05_adversarial", [
     encode([HEAVY]),
     encode([HEAVY_CORNER]),
+    encode([solid(2, MAX_COLUMNS, '*') + solid(MAX_ROWS - 2, MAX_COLUMNS, '.')]),
+    encode(["." * MAX_COLUMNS if row_index % 2 == 0 else ".*.*.*." for row_index in range(MAX_ROWS)]),
 ])
 
 
@@ -311,7 +325,7 @@ def random_block(rng, count):
     return encode(grids)
 
 
-suite.random_cases(random_block, seeds=16, per_seed=60)
+suite.random_cases(random_block, seeds=32, per_seed=60)
 
 
 def pattern_blocks(prefix, row_count, column_count):
@@ -354,27 +368,11 @@ def max_input_block(rng, count):
 
 suite.add("08_max_input", "full", max_input_block(random.Random(8101), 50))
 
-
-def output_block(rng, count):
-    grids = []
-    for row_index in range(5):
-        for column_index in range(MAX_COLUMNS):
-            grid = [["."] * MAX_COLUMNS for _ in range(5)]
-            grid[row_index][column_index] = '*'
-            grids.append(["".join(row) for row in grid])
-    extras = [[(0, 0), (4, 6)], [(0, 6), (4, 0)], [(2, 3), (0, 1)], [(3, 2), (1, 5)],
-              [(1, 1), (3, 4)], [(0, 3), (4, 3)], [(2, 0), (3, 6)], [(1, 4), (3, 1)],
-              [(0, 2), (4, 4)], [(2, 1), (2, 5)], [(1, 0), (3, 3)], [(0, 4), (4, 2)],
-              [(2, 2), (2, 6)], [(1, 2), (3, 5)], [(0, 5), (4, 1)]]
-    for first, second in extras:
-        grid = [["."] * MAX_COLUMNS for _ in range(5)]
-        grid[first[0]][first[1]] = '*'
-        grid[second[0]][second[1]] = '*'
-        grids.append(["".join(row) for row in grid])
-    return encode(grids[:count])
-
-
-suite.add("09_max_output", "full", output_block(random.Random(9101), 50))
+max_output_grids = [solid(8, MAX_COLUMNS, '.') for _ in range(45)]
+suite.add("09_max_output", "full", encode(max_output_grids))
+suite.add("09_max_output", "mixed", encode([
+    solid(7, MAX_COLUMNS, '.') for _ in range(20)] + [
+    solid(9, MAX_COLUMNS, '.') for _ in range(10)]))
 
 suite.add_many("10_format", [
     SAMPLE.replace("\n", "\r\n"),
@@ -397,6 +395,48 @@ suite.add_many("12_numeric", [
     encode([solid(11, 7, '.')]),
     encode([solid(12, 7, '.')]),
 ])
+
+LONG_PATTERNS = [
+    period_grid(3),
+    ["." * MAX_COLUMNS if row_index % 2 == 0 else ".*.*.*." for row_index in range(MAX_ROWS)],
+    ["..*..*." if row_index % 3 else "......." for row_index in range(MAX_ROWS)],
+    ["".join('.' if column_index % 3 else '*' for column_index in range(MAX_COLUMNS))
+     for row_index in range(MAX_ROWS)],
+]
+suite.add("13_long_run", "repeated_max", encode([LONG_PATTERNS[index % 4] for index in range(50)]))
+
+suite.add("14_extreme", "combined", encode([HEAVY, CHECKER, THREE, LAST_HOLE]))
+
+envelope_block = encode([LONG_PATTERNS[index % 4] for index in range(20)])
+suite.add("15_envelope", "crlf", envelope_block.replace("\n", "\r\n"), raw=True)
+suite.add("15_envelope", "no_final_newline", envelope_block.rstrip("\n"), raw=True)
+suite.add("15_envelope", "padded_rows", "\n".join(
+    line + "   " if index % 2 else "  " + line
+    for index, line in enumerate(envelope_block.split("\n")[:-1])) + "\n", raw=True)
+suite.add("15_envelope", "blank_lines", "\n\n".join(
+    line for line in envelope_block.split("\n")[:-1]) + "\n\n", raw=True)
+
+suite.add("17_memory", "dense_pair", encode([
+    ["...*..." if row_index == 50 else "." * MAX_COLUMNS for row_index in range(MAX_ROWS)],
+    ["." * MAX_COLUMNS if row_index not in (25, 75) else ".**...." for row_index in range(MAX_ROWS)],
+]))
+
+suite.add("19_collision", "dense_states", encode([
+    CHECKER, THREE,
+    ["." * MAX_COLUMNS if row_index % 5 else ".*.*.*." for row_index in range(MAX_ROWS)],
+    [".....*." if row_index % 4 == 0 else "." * 7 for row_index in range(MAX_ROWS)],
+    ["." * 7 if row_index % 7 else "....*.." for row_index in range(MAX_ROWS)],
+]))
+
+suite.add("20_heuristic_trap", "many_routes", encode([
+    solid(7, 7, '.'),
+    ["...*...", ".......", ".......", ".......", ".......", ".......", "...*..."],
+    [".......", ".......", "..*.*..", ".......", "......."],
+    ["...", ".*.", "..."],
+]))
+
+suite.skip("16_recursion", "The sweep visits cells in a fixed loop with no recursion, so the statement has no call depth to stress.")
+suite.skip("18_precision", "Every answer is an integer reduced modulo 1000000007, and the statement has no fractional values.")
 
 report = suite.write()
 print(f"{report['case_count']} cases across {len(set(case['class'] for case in report['cases']))} classes")
