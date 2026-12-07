@@ -2,13 +2,21 @@
 {.passC: "-O3".}
 
 const flushBlockBytes = 1 shl 17
-const unreachableCost = 1000000000
+const maximumGridSize = 20
+const unreachableCost = 1 shl 60
 
-var inputData = ""
-var inputLine = ""
-while readLine(stdin, inputLine):
-  inputData.add inputLine
-  inputData.add '\n'
+var inputData = newString(1 shl 12)
+var inputLength = 0
+var inputCapacity = inputData.len
+while true:
+  if inputLength == inputCapacity:
+    inputCapacity = inputCapacity * 2
+    inputData.setLen(inputCapacity)
+  let readCount = stdin.readBuffer(addr inputData[inputLength], inputCapacity - inputLength)
+  if readCount <= 0:
+    break
+  inputLength += readCount
+inputData.setLen(inputLength)
 
 var scanPos = 0
 
@@ -21,87 +29,133 @@ proc nextInt(data: string, pos: var int): int =
     pos += 1
   return value
 
-var outputBuffer = ""
+var outputBuffer = newStringOfCap(flushBlockBytes + 32)
 
-proc appendOutput(text: string) =
-  outputBuffer.add text
-  if outputBuffer.len >= flushBlockBytes:
+proc flushOutput() =
+  if outputBuffer.len > 0:
     stdout.write outputBuffer
     outputBuffer.setLen 0
 
-let caseCount = nextInt(inputData, scanPos)
-for caseIndex in 0 .. caseCount - 1:
-  let gridSize = nextInt(inputData, scanPos)
-  let timeBudget = nextInt(inputData, scanPos)
-  var buildingHeights = newSeq[seq[int]](gridSize)
+proc appendCharacter(character: char) =
+  if outputBuffer.len >= flushBlockBytes:
+    flushOutput()
+  outputBuffer.add character
+
+proc appendNumber(number: int) =
+  if number == 0:
+    appendCharacter('0')
+    return
+  var digits: array[12, char]
+  var digitCount = 0
+  var value = number
+  while value > 0:
+    digits[digitCount] = char(48 + value mod 10)
+    digitCount += 1
+    value = value div 10
+  while digitCount > 0:
+    digitCount -= 1
+    appendCharacter(digits[digitCount])
+
+var buildingHeights: array[maximumGridSize, array[maximumGridSize, int]]
+var shortestTimes: array[maximumGridSize, array[maximumGridSize, int]]
+var climbCandidates: array[maximumGridSize * maximumGridSize * 2 + 1, int]
+
+proc minimumTime(climbLimit: int, gridSize: int): int =
+  if climbLimit < buildingHeights[0][0]:
+    return unreachableCost
   for rowIndex in 0 .. gridSize - 1:
-    buildingHeights[rowIndex] = newSeq[int](gridSize)
-    for colIndex in 0 .. gridSize - 1:
-      buildingHeights[rowIndex][colIndex] = nextInt(inputData, scanPos)
-  var climbLimits = newSeq[seq[int]](gridSize)
-  for rowIndex in 0 .. gridSize - 1:
-    climbLimits[rowIndex] = newSeq[int](gridSize)
-  for rowIndex in 0 .. gridSize - 1:
-    for colIndex in 0 .. gridSize - 1:
-      if rowIndex == 0 and colIndex == 0:
-        climbLimits[rowIndex][colIndex] = 0
-      else:
-        var bestClimb = unreachableCost
-        if rowIndex > 0:
-          var stepSize = buildingHeights[rowIndex][colIndex] - buildingHeights[rowIndex - 1][colIndex]
-          if stepSize < 0:
-            stepSize = -stepSize
-          var candidate = climbLimits[rowIndex - 1][colIndex]
-          if stepSize > candidate:
-            candidate = stepSize
-          if candidate < bestClimb:
-            bestClimb = candidate
-        if colIndex > 0:
-          var stepSize = buildingHeights[rowIndex][colIndex] - buildingHeights[rowIndex][colIndex - 1]
-          if stepSize < 0:
-            stepSize = -stepSize
-          var candidate = climbLimits[rowIndex][colIndex - 1]
-          if stepSize > candidate:
-            candidate = stepSize
-          if candidate < bestClimb:
-            bestClimb = candidate
-        climbLimits[rowIndex][colIndex] = bestClimb
-  var worstClimb = climbLimits[gridSize - 1][gridSize - 1]
-  if buildingHeights[0][0] > worstClimb:
-    worstClimb = buildingHeights[0][0]
-  var shortestTimes = newSeq[seq[int]](gridSize)
-  for rowIndex in 0 .. gridSize - 1:
-    shortestTimes[rowIndex] = newSeq[int](gridSize)
     for colIndex in 0 .. gridSize - 1:
       shortestTimes[rowIndex][colIndex] = unreachableCost
-  shortestTimes[0][0] = 0
+  shortestTimes[0][0] = buildingHeights[0][0]
   for rowIndex in 0 .. gridSize - 1:
     for colIndex in 0 .. gridSize - 1:
       let spentTime = shortestTimes[rowIndex][colIndex]
       if spentTime == unreachableCost:
         continue
-      for successor in 0 .. 1:
-        var nextRow = rowIndex
-        var nextCol = colIndex
-        if successor == 0:
-          nextRow += 1
-        else:
-          nextCol += 1
-        if nextRow >= gridSize or nextCol >= gridSize:
-          continue
-        var stepSize = buildingHeights[nextRow][nextCol] - buildingHeights[rowIndex][colIndex]
-        if stepSize < 0:
-          stepSize = -stepSize
-        if stepSize > worstClimb:
-          continue
-        let candidate = spentTime + stepSize
-        if candidate < shortestTimes[nextRow][nextCol]:
-          shortestTimes[nextRow][nextCol] = candidate
-  let travelTime = buildingHeights[0][0] + shortestTimes[gridSize - 1][gridSize - 1]
-  if travelTime >= timeBudget:
-    appendOutput("NO")
+      if rowIndex + 1 < gridSize:
+        let rise = buildingHeights[rowIndex + 1][colIndex] - buildingHeights[rowIndex][colIndex]
+        if rise <= climbLimit:
+          var stepCost = rise
+          if stepCost < 0:
+            stepCost = -stepCost
+          let arrival = spentTime + stepCost
+          if arrival < shortestTimes[rowIndex + 1][colIndex]:
+            shortestTimes[rowIndex + 1][colIndex] = arrival
+      if colIndex + 1 < gridSize:
+        let rise = buildingHeights[rowIndex][colIndex + 1] - buildingHeights[rowIndex][colIndex]
+        if rise <= climbLimit:
+          var stepCost = rise
+          if stepCost < 0:
+            stepCost = -stepCost
+          let arrival = spentTime + stepCost
+          if arrival < shortestTimes[rowIndex][colIndex + 1]:
+            shortestTimes[rowIndex][colIndex + 1] = arrival
+  return shortestTimes[gridSize - 1][gridSize - 1]
+
+let caseCount = nextInt(inputData, scanPos)
+for caseIndex in 0 .. caseCount - 1:
+  let gridSize = nextInt(inputData, scanPos)
+  let timeBudget = nextInt(inputData, scanPos)
+  for rowIndex in 0 .. gridSize - 1:
+    for colIndex in 0 .. gridSize - 1:
+      buildingHeights[rowIndex][colIndex] = nextInt(inputData, scanPos)
+  if buildingHeights[0][0] >= timeBudget:
+    appendCharacter('N')
+    appendCharacter('O')
   else:
-    appendOutput("YES : " & $worstClimb & " " & $(timeBudget - travelTime))
-  outputBuffer.add '\n'
-stdout.write outputBuffer
-outputBuffer.setLen 0
+    var candidateCount = 0
+    climbCandidates[0] = buildingHeights[0][0]
+    candidateCount = 1
+    for rowIndex in 0 .. gridSize - 1:
+      for colIndex in 0 .. gridSize - 1:
+        if rowIndex > 0:
+          let rise = buildingHeights[rowIndex][colIndex] - buildingHeights[rowIndex - 1][colIndex]
+          if rise > 0:
+            climbCandidates[candidateCount] = rise
+            candidateCount += 1
+        if colIndex > 0:
+          let rise = buildingHeights[rowIndex][colIndex] - buildingHeights[rowIndex][colIndex - 1]
+          if rise > 0:
+            climbCandidates[candidateCount] = rise
+            candidateCount += 1
+    for index in 1 .. candidateCount - 1:
+      let pendingValue = climbCandidates[index]
+      var scanIndex = index - 1
+      while scanIndex >= 0 and climbCandidates[scanIndex] > pendingValue:
+        climbCandidates[scanIndex + 1] = climbCandidates[scanIndex]
+        scanIndex -= 1
+      climbCandidates[scanIndex + 1] = pendingValue
+    var uniqueCount = 0
+    for index in 0 .. candidateCount - 1:
+      if uniqueCount == 0 or climbCandidates[index] != climbCandidates[uniqueCount - 1]:
+        climbCandidates[uniqueCount] = climbCandidates[index]
+        uniqueCount += 1
+    var lowIndex = 0
+    var highIndex = uniqueCount - 1
+    var bestClimb = -1
+    var bestTime = unreachableCost
+    while lowIndex <= highIndex:
+      let middleIndex = (lowIndex + highIndex) div 2
+      let arrivalTime = minimumTime(climbCandidates[middleIndex], gridSize)
+      if arrivalTime < timeBudget:
+        bestClimb = climbCandidates[middleIndex]
+        bestTime = arrivalTime
+        highIndex = middleIndex - 1
+      else:
+        lowIndex = middleIndex + 1
+    if bestClimb < 0:
+      appendCharacter('N')
+      appendCharacter('O')
+    else:
+      appendCharacter('Y')
+      appendCharacter('E')
+      appendCharacter('S')
+      appendCharacter(' ')
+      appendCharacter(':')
+      appendCharacter(' ')
+      appendNumber(bestClimb)
+      appendCharacter(' ')
+      appendNumber(timeBudget - bestTime)
+  appendCharacter('\n')
+
+flushOutput()
