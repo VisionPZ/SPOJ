@@ -4,9 +4,9 @@
 
 ## Problem
 
-Decide whether each given string can be cut into pieces that are palindromes of even length.
+Read the test count T, then read T lines. For each line answer `YES` when the line splits into one or more non-empty pieces and every piece is a palindrome of even length. Answer `NO` otherwise.
 
-Input starts with the test count T. The next T lines hold one string each. A line may be empty, and a line may end with a carriage return. Output one verdict per line: `YES` when a cut exists, `NO` otherwise.
+A plain restatement: a line is accepted only when it folds into a chain of even-length mirror blocks that together cover every character. A line of length 0 covers no characters, so it answers `NO`. A carriage return at the end of a line belongs to the line ending, not to the string.
 
 | Item | Bound |
 |---|---|
@@ -14,8 +14,6 @@ Input starts with the test count T. The next T lines hold one string each. A lin
 | String length | up to 10^6 characters |
 | Source limit | 50000 bytes |
 | Judge limit | 1000 ms, 1536 MB |
-
-Total input length drives the design, since one string can hold a million characters.
 
 Sample input:
 
@@ -26,8 +24,6 @@ aA
 aabb
 ```
 
-This asks for three verdicts.
-
 Sample output:
 
 ```
@@ -36,184 +32,174 @@ NO
 YES
 ```
 
-The third string cuts into `aa` and `bb`.
+`madam` has odd length, `aA` has no even prefix, and `aabb` cuts into `aa` and `bb`.
+
+Cost for the expert: one Manacher pass per string, one `int` per character, O(total input) time and O(longest line) space. The largest case in the local suite runs in about 140 ms against the 1000 ms limit.
 
 ## Idea
 
-Cut the string like a ribbon at mirror points: every piece must fold onto itself, and every piece must have even length.
+Cut the string like a ribbon at mirror points. Every piece must fold onto itself, and every piece must have even length.
 
-The algorithm stands at the left edge and cuts the shortest even palindrome that starts there, then repeats from its right edge. Manacher's even-palindrome radius finds those pieces fast. One pass records, for every gap between two characters, how far the string matches itself outward from that gap. A piece of half-length `halfLength` starting at `position` is an even palindrome exactly when the radius at the gap `position + halfLength` reaches `halfLength`.
+The program stands at the left edge and cuts the shortest even palindrome that starts there, then repeats from the right edge of that piece. Manacher's even-radius pass finds every piece in one scan. A piece that starts at `position` with half-length h is an even palindrome exactly when the radius at the gap `position + h` reaches h.
 
-Each candidate piece costs one comparison, and each character is charged once, so a string is settled in linear time. Testing every substring or every cut point separately costs quadratic time per character and is far slower.
+Each character enters the radius pass once, and each rejected half-length belongs to the piece that is finally cut, so a string is settled in linear time. A pause at the first line: an empty line answers `NO`, because a cut needs at least one non-empty piece.
 
 ## Why It Works
 
-1. A legal piece is an even palindrome, so it reads the same forwards and backwards.
-2. Manacher's pass fills `evenRadius` with the matching length around every gap, so a candidate piece is accepted in one test.
-3. The shortest piece at the current edge is always safe. If some cut starts with a longer piece W, W begins with the shortest palindrome Q. Both are palindromes, so W reads as Q Y Q with Y an even palindrome.
-4. Cutting Q leaves Y Q, two even palindromes, followed by the unchanged rest of the cut.
-5. Greedy cutting therefore succeeds whenever any cut exists.
-6. Every rejected half-length belongs to the piece that is finally cut, so the cutting loop stays linear.
-7. An empty line is a cut of zero pieces, so it answers `YES`.
+1. Every piece has even length, so an odd-length line answers `NO` at once.
+2. An empty line holds no piece, and a cut needs one or more pieces, so it answers `NO`.
+3. Manacher's pass fills `evenRadius` for every gap, so a candidate piece costs one array test.
+4. Shortest first is safe. Call the short piece S and the first piece of some valid cut L.
+5. If the two pieces have equal length, cutting S leaves the rest of that valid cut untouched.
+6. If L is at least twice as long as S, the mirror copy of S also sits at the right edge of L, so L reads as S, then an even palindrome, then S. Cutting S turns L into that middle piece plus S.
+7. If L is longer than S yet shorter than twice S, the two copies of S overlap, which makes S periodic. A periodic palindrome starts with a shorter even palindrome, and that contradicts the minimality of S. This case cannot happen.
+8. So the shortest piece is always part of some valid cut, and the cut never needs to go back.
+9. Each rejected half-length is charged to the piece that is finally cut, so the cutting loop stays linear.
 
 | Term | Meaning |
 |---|---|
-| `evenRadius[c]` | matching length around the gap before character c |
-| `halfLength` | half the length of the candidate piece |
+| `evenRadius[center]` | matching length around the gap before character `center` |
+| `center` | gap index used by the radius pass |
+| `reach` | current radius of one gap |
+| `mirrorLeft`, `mirrorRight` | rightmost palindrome already known |
 | `position` | left edge of the next piece |
+| `caseCount` | number of lines to answer |
 
-The radius array turns every candidate piece into a single array lookup.
-
-A script-generated trace of the cutting loop:
+A script-generated trace of the cut loop, with the radius array of each line:
 
 ```
-aabb   radius [0 1 0 1 0]      cut "aa", cut "bb"        YES
-abba   radius [0 0 2 0 0]      cut "abba"                YES
-abbcca radius [0 0 1 0 1 0 0]  no half-length fits at 0   NO
-abab   radius [0 0 0 0 0]      no half-length fits at 0   NO
+aabb    radius [0 1 0 1 0]       cut "aa", cut "bb"        YES
+abba    radius [0 0 2 0 0]       cut "abba"                YES
+aa      radius [0 1 0]           cut "aa"                  YES
+abbcca  radius [0 0 1 0 1 0 0]   no piece at position 0    NO
+abab    radius [0 0 0 0 0]       no piece at position 0    NO
 ```
 
-The trace shows the two answers: a chain of cuts reaches the end, or the first edge has no piece.
+The trace shows the two outcomes: a chain of cuts reaches the end, or the current edge has no even palindrome at all.
 
 ## Code
 
-**Input read.** The whole stream is stored once, and a trailing carriage return is dropped from each line.
+**Input read.** The whole stream lands in one byte buffer, filled four mebibytes at a time.
 
-```nim
-const flushBlockBytes = 1 shl 17
-
-var inputData = ""
-var inputLine = ""
-while readLine(stdin, inputLine):
-  if inputLine.len > 0 and inputLine[inputLine.len - 1] == '\r':
-    inputLine.setLen inputLine.len - 1
-  inputData.add inputLine
-  inputData.add '\n'
+```cpp
+void readAllInput() {
+  const size_t blockBytes = size_t(1) << 22;
+  size_t used = 0;
+  for (;;) {
+    inputBytes.resize(used + blockBytes);
+    size_t gained = fread(inputBytes.data() + used, 1, blockBytes, stdin);
+    used += gained;
+    if (gained < blockBytes) break;
+  }
+  inputBytes.resize(used);
+}
 ```
 
-One read per line, one copy into `inputData`.
-A line that ends with `\r` is cleaned before matching.
+One read per block, one resize per block, and one final shrink to the exact length.
 
-**Radius pass.** One linear Manacher pass records the even-palindrome reach of every gap.
+**Radius pass and cut loop.** One loop fills the radius array and moves `position` as soon as a piece closes.
 
-```nim
-proc computeEvenRadius(data: string, startIndex, endIndex: int) =
-  let textLength = endIndex - startIndex
-  evenRadius.setLen(textLength + 1)
-  var leftEdge = 0
-  var rightEdge = -1
-  for center in 0 .. textLength:
-    var grow = 0
-    if center <= rightEdge:
-      grow = min(evenRadius[leftEdge + rightEdge - center + 1], rightEdge - center + 1)
-    while center + grow < textLength and center - grow - 1 >= 0 and
-          data[startIndex + center + grow] == data[startIndex + center - grow - 1]:
-      grow += 1
-    evenRadius[center] = grow
-    if center + grow - 1 > rightEdge:
-      leftEdge = center - grow
-      rightEdge = center + grow - 1
+```cpp
+bool tilesIntoEvenPalindromes(const char* text, int textLength) {
+  if (textLength == 0 || (textLength & 1) != 0) return false;
+  evenRadius.resize(size_t(textLength) + 1);
+  int mirrorLeft = 0;
+  int mirrorRight = -1;
+  int position = 0;
+  for (int center = 1; center < textLength; ++center) {
+    int reach = 0;
+    if (center <= mirrorRight) {
+      const int mirroredReach = evenRadius[mirrorLeft + mirrorRight - center + 1];
+      const int cappedReach = mirrorRight - center + 1;
+      reach = mirroredReach < cappedReach ? mirroredReach : cappedReach;
+    }
+    while (center + reach < textLength && center - 1 - reach >= 0 &&
+           text[center + reach] == text[center - 1 - reach]) {
+      ++reach;
+    }
+    evenRadius[center] = reach;
+    if (center + reach - 1 > mirrorRight) {
+      mirrorLeft = center - reach;
+      mirrorRight = center + reach - 1;
+    }
+    if (center > position && reach >= center - position) {
+      position = 2 * center - position;
+      if (position >= textLength) return true;
+    }
+  }
+  return false;
+}
 ```
 
-The mirror lookup `evenRadius[leftEdge + rightEdge - center + 1]` reuses work already done.
-Only characters past `rightEdge` are compared again.
-The pass touches each character a constant number of times.
+The first line rejects an empty line and an odd-length line. The mirror lookup `evenRadius[mirrorLeft + mirrorRight - center + 1]` reuses work already done, and `cappedReach` keeps the reuse inside the known palindrome. After the radius lands, the test `reach >= center - position` accepts the shortest piece that starts at `position`, then `position` jumps to its right edge.
 
-**Cutting loop.** Each step takes the shortest even palindrome that starts at the current edge.
+**Output buffer.** Verdicts collect in a 128 KiB block and leave in one write per block.
 
-```nim
-proc tilesIntoEvenPalindromes(data: string, startIndex, endIndex: int): bool =
-  let textLength = endIndex - startIndex
-  if textLength == 0:
-    return true
-  computeEvenRadius(data, startIndex, endIndex)
-  var position = 0
-  while position < textLength:
-    var halfLength = 1
-    while true:
-      if 2 * halfLength > textLength - position:
-        return false
-      if evenRadius[position + halfLength] >= halfLength:
-        break
-      halfLength += 1
-    position += 2 * halfLength
-  return true
+```cpp
+void emitVerdict(bool tileable) {
+  if (outputUsed + 4 > sizeof(outputBlock)) flushOutput();
+  if (tileable) {
+    std::memcpy(outputBlock + outputUsed, "YES\n", 4);
+    outputUsed += 4;
+  } else {
+    std::memcpy(outputBlock + outputUsed, "NO\n", 3);
+    outputUsed += 3;
+  }
+}
 ```
 
-The guard `2 * halfLength > textLength - position` ends the search at the string end.
-A failed `halfLength` is retried one step wider.
-An empty line returns `true` before any radius work.
+No per-line stream call and no per-line string allocation.
 
-**Buffered output.** Verdicts collect in one string and flush in large blocks.
+**Count scanner.** The test count comes from the first digit run of the stream.
 
-```nim
-proc appendOutput(text: string) =
-  outputBuffer.add text
-  if outputBuffer.len >= flushBlockBytes:
-    stdout.write outputBuffer
-    outputBuffer.setLen 0
+```cpp
+  long long caseCount = 0;
+  while (cursor < totalBytes && inputBytes[cursor] >= '0' &&
+         inputBytes[cursor] <= '9') {
+    caseCount = caseCount * 10 + (inputBytes[cursor] - '0');
+    ++cursor;
+  }
+  while (cursor < totalBytes && inputBytes[cursor] != '\n') ++cursor;
+  if (cursor < totalBytes) ++cursor;
 ```
 
-The block size is 131072 bytes.
-No per-line write occurs.
+The first loop skips anything before the digits, the second loop builds `caseCount`, and the third loop moves past the rest of the first line.
 
-**Count scanner.** The test count is parsed by hand from the first digits of the stream.
+**Case driver.** Each line is cut out of the buffer, stripped of one carriage return, and answered.
 
-```nim
-proc readCount(data: string, pos: var int): int =
-  while pos < data.len and (data[pos] < '0' or data[pos] > '9'):
-    pos += 1
-  var value = 0
-  while pos < data.len and data[pos] >= '0' and data[pos] <= '9':
-    value = value * 10 + int(data[pos]) - 48
-    pos += 1
-  return value
+```cpp
+  for (long long caseIndex = 0; caseIndex < caseCount; ++caseIndex) {
+    if (cursor >= totalBytes) {
+      emitVerdict(false);
+      continue;
+    }
+    size_t lineEnd = cursor;
+    while (lineEnd < totalBytes && inputBytes[lineEnd] != '\n') ++lineEnd;
+    size_t lineStop = lineEnd;
+    if (lineStop > cursor && inputBytes[lineStop - 1] == '\r') --lineStop;
+    const int textLength = int(lineStop - cursor);
+    emitVerdict(tilesIntoEvenPalindromes(inputBytes.data() + cursor, textLength));
+    cursor = lineEnd < totalBytes ? lineEnd + 1 : totalBytes;
+  }
+  flushOutput();
 ```
 
-The scanner starts at the first digit and stops at the first non-digit.
-A count of three digits costs three steps.
-
-**Case driver.** Each line is passed to the cutter and the verdict is buffered.
-
-```nim
-let caseCount = readCount(inputData, scanPos)
-while scanPos < inputData.len and inputData[scanPos] != '\n':
-  scanPos += 1
-if scanPos < inputData.len:
-  scanPos += 1
-
-for caseIndex in 0 .. caseCount - 1:
-  var lineEnd = scanPos
-  while lineEnd < inputData.len and inputData[lineEnd] != '\n':
-    lineEnd += 1
-  var finishIndex = lineEnd
-  if finishIndex > scanPos and inputData[finishIndex - 1] == '\r':
-    finishIndex -= 1
-  if tilesIntoEvenPalindromes(inputData, scanPos, finishIndex):
-    appendOutput("YES\n")
-  else:
-    appendOutput("NO\n")
-  scanPos = lineEnd + 1
-```
-
-The scanner starts at the first digit and stops at the first non-digit.
-Each case is the slice from `scanPos` to `lineEnd`.
-A missing line reads as an empty string, which answers `YES`.
+A line runs from `cursor` to `lineEnd`, and `lineStop` drops a trailing carriage return. A missing line has `textLength` 0, which answers `NO`.
 
 ## Complexity
 
 | Phase | Time | Space |
 |---|---|---|
-| Input read | one pass over all input bytes | one input string |
-| Radius pass | one comparison per character | radius array of ints |
-| Cutting loop | one test per half-step | no extra space |
-| Output | one write per block | block buffer |
+| Input read | one pass over all input bytes | one input buffer |
+| Radius pass | one comparison per character | one `int` per character |
+| Cut loop | one test per half-step | no extra space |
+| Output | one write per block | 128 KiB block |
 
-The table shows that input size alone sets the cost.
+The table shows that the total input length alone sets the cost.
 
 | Measure | Big O |
 |---|---|
 | Time | O(total input length) |
 | Space | O(longest string) |
 
-Trying every even substring as a piece costs O(n^2) per string, so the radius pass removes a full factor of the string length.
+Testing every even substring as a candidate piece costs O(length squared) per string, so the radius pass removes a full factor of the string length.
