@@ -1,86 +1,98 @@
 #!/usr/bin/env python3
-import io
 import random
 import sys
-from bisect import bisect_left
 from itertools import combinations
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-REPO_ROOT = ROOT.parent.parent
-for candidate in (REPO_ROOT / "skills" / "spoj" / "tools", REPO_ROOT / "bin"):
-    if (candidate / "spoj_hardcases.py").exists():
-        sys.path.insert(0, str(candidate))
-        break
+
+
+def find_tools_directory():
+    for parent in ROOT.parents:
+        for relative in (Path("skills") / "spoj" / "tools", Path("bin")):
+            candidate = parent / relative
+            if (candidate / "spoj_hardcases.py").exists():
+                return candidate
+    raise SystemExit("spoj_hardcases.py not found above the problem directory")
+
+
+sys.path.insert(0, str(find_tools_directory()))
 from spoj_hardcases import Suite
 
 MAX_COORD = 10 ** 9
 MAX_SOLDIERS = 10 ** 6
-SMALL_LIMIT = 400
+BRUTE_LIMIT = 400
+MAX_INPUT_BYTES = 21000009
+MAX_OUTPUT_BYTES = 8
+
+
+def point_block(points):
+    return "%d\n" % len(points) + "".join(
+        "%d %d\n" % point for point in points)
+
+
+def sequence_block(count, make_point):
+    return "%d\n" % count + "".join(
+        "%d %d\n" % make_point(index) for index in range(count))
 
 
 def parse_points(text):
-    values = [int(token) for token in text.split()]
-    count = values[0]
-    return [(values[1 + 2 * index], values[2 + 2 * index])
+    values = text.split()
+    count = int(values[0])
+    return [(int(values[1 + 2 * index]), int(values[2 + 2 * index]))
             for index in range(count)]
 
 
 def brute_frontline(points):
     frontline = 0
     for point_index, (coord_x, coord_y) in enumerate(points):
-        dominated = False
+        covered = False
         for other_index, (other_x, other_y) in enumerate(points):
-            if other_index == point_index:
-                continue
-            if other_x >= coord_x and other_y >= coord_y:
-                dominated = True
+            if other_index != point_index and other_x >= coord_x and other_y >= coord_y:
+                covered = True
                 break
-        if not dominated:
+        if not covered:
             frontline += 1
     return frontline
 
 
-def query_frontline(points):
-    group_x = sorted({coord_x for coord_x, _ in points})
-    group_height = {}
+def sweep_by_height(points):
+    tallest_x = {}
     for coord_x, coord_y in points:
-        if coord_y > group_height.get(coord_x, -1):
-            group_height[coord_x] = coord_y
-    suffix_height = [-1] * (len(group_x) + 1)
-    for index in range(len(group_x) - 1, -1, -1):
-        suffix_height[index] = max(suffix_height[index + 1],
-                                   group_height[group_x[index]])
+        previous = tallest_x.get(coord_y)
+        if previous is None or coord_x > previous:
+            tallest_x[coord_y] = coord_x
     frontline = 0
-    for coord_x, coord_y in points:
-        if group_height[coord_x] > coord_y:
-            continue
-        if suffix_height[bisect_left(group_x, coord_x) + 1] >= coord_y:
-            continue
-        frontline += 1
+    best_right_x = None
+    for height in sorted(tallest_x, reverse=True):
+        group_max_x = tallest_x[height]
+        if best_right_x is None or group_max_x > best_right_x:
+            frontline += 1
+            best_right_x = group_max_x
     return frontline
 
 
 def oracle(text):
-    points = parse_points(text)
-    if len(points) <= SMALL_LIMIT:
-        return str(brute_frontline(points)) + "\n"
-    return str(query_frontline(points)) + "\n"
-
-
-def point_block(points):
-    return str(len(points)) + "\n" + "".join(
-        "%d %d\n" % point for point in points)
-
-
-def sequence_block(count, make_point):
-    text = io.StringIO()
-    text.write(str(count))
-    text.write("\n")
+    values = text.split()
+    count = int(values[0])
+    if count <= BRUTE_LIMIT:
+        return str(brute_frontline(parse_points(text))) + "\n"
+    numbers = list(map(int, values))
+    tallest_x = {}
     for index in range(count):
-        coord_x, coord_y = make_point(index)
-        text.write("%d %d\n" % (coord_x, coord_y))
-    return text.getvalue()
+        coord_x = numbers[1 + 2 * index]
+        coord_y = numbers[2 + 2 * index]
+        previous = tallest_x.get(coord_y)
+        if previous is None or coord_x > previous:
+            tallest_x[coord_y] = coord_x
+    frontline = 0
+    best_right_x = None
+    for height in sorted(tallest_x, reverse=True):
+        group_max_x = tallest_x[height]
+        if best_right_x is None or group_max_x > best_right_x:
+            frontline += 1
+            best_right_x = group_max_x
+    return "%d\n" % frontline
 
 
 SAMPLE = """6
@@ -93,23 +105,25 @@ SAMPLE = """6
 """
 
 assert oracle(SAMPLE) == "3\n"
-assert oracle(SAMPLE) == str(brute_frontline(parse_points(SAMPLE))) + "\n"
+assert brute_frontline(parse_points(SAMPLE)) == 3
 assert oracle("1\n7 9\n") == "1\n"
 assert oracle("3\n5 1\n5 4\n5 2\n") == "1\n"
 assert oracle("4\n0 4\n1 3\n2 2\n3 1\n") == "4\n"
 assert oracle("2\n0 0\n1000000000 0\n") == "1\n"
 assert oracle("3\n0 0\n0 5\n1000000000 9\n") == "1\n"
+assert oracle("3\n0 5\n1 4\n2 6\n") == "1\n"
+assert oracle("2\n0 5\n1 5\n") == "1\n"
 
-for check_seed in range(24):
-    check_rng = random.Random(9000 + check_seed)
+for check_seed in range(40):
+    check_rng = random.Random(7000 + check_seed)
+    check_span = 2 + check_seed % 5
     check_points = set()
-    check_span = 4 + check_seed % 3
-    check_target = min(40, check_span * check_span)
+    check_target = min(60, (check_span + 1) * (check_span + 1))
     while len(check_points) < check_target:
-        check_points.add((check_rng.randrange(check_span),
-                          check_rng.randrange(check_span)))
+        check_points.add((check_rng.randrange(check_span + 1),
+                          check_rng.randrange(check_span + 1)))
     check_points = sorted(check_points)
-    assert brute_frontline(check_points) == query_frontline(check_points)
+    assert brute_frontline(check_points) == sweep_by_height(check_points)
 
 
 def random_block(rng, count):
@@ -130,21 +144,37 @@ def exhaustive_blocks():
             yield "g%03d" % label_index, point_block(sorted(selection))
 
 
-worst_rng = random.Random(20261203)
-worst_points = sequence_block(
-    MAX_SOLDIERS, lambda index: (index, worst_rng.randrange(MAX_COORD + 1)))
+adversarial_rng = random.Random(20261207)
 max_input_points = sequence_block(
-    MAX_SOLDIERS, lambda index: (index, MAX_COORD - index))
+    MAX_SOLDIERS, lambda index: (MAX_COORD - MAX_SOLDIERS + 1 + index, MAX_COORD))
+assert len(max_input_points) == MAX_INPUT_BYTES
 max_output_points = sequence_block(
     MAX_SOLDIERS, lambda index: (index, MAX_SOLDIERS - 1 - index))
+max_output_answer = oracle(max_output_points)
+assert max_output_answer == "%d\n" % MAX_SOLDIERS
+assert len(max_output_answer) == MAX_OUTPUT_BYTES
+scattered_points = sequence_block(
+    250000, lambda index: (index, adversarial_rng.randrange(MAX_COORD + 1)))
+reversed_points = sequence_block(
+    100000, lambda index: (100000 - index, adversarial_rng.randrange(MAX_COORD + 1)))
+paired_points = sequence_block(
+    120000, lambda index: (index // 2, (index * 7919) % MAX_COORD))
+alternating_points = sequence_block(
+    100000, lambda index: (index, 500000 + (index % 2) * 499999))
+long_run_points = sequence_block(
+    400000, lambda index: (index, (index * 37) % 1000))
+extreme_points = sequence_block(
+    300000, lambda index: (index * 3000, (index % 2) * MAX_COORD))
+clustered_points = sequence_block(
+    100000, lambda index: (index // 10000, (index * 104729) % MAX_COORD))
+trap_points = point_block(sorted(
+    [(index, 5 if index % 2 == 0 else 1) for index in range(100000)]
+    + [(100000, 100)]))
 state_points = [(index, (index * 37) % 101) for index in range(120)]
-pipe_count = 400000
-pipe_x = (list(range(pipe_count // 2))
-          + list(range(pipe_count - pipe_count // 2 - 1, -1, -1)))
-pipe_points = point_block([(coord_x, index)
-                           for index, coord_x in enumerate(pipe_x)])
 
-suite = Suite("FRONT", oracle, ROOT)
+suite = Suite("FRONT", oracle, ROOT, level=2,
+              max_input_bytes=MAX_INPUT_BYTES,
+              max_output_bytes=MAX_OUTPUT_BYTES)
 suite.sample(SAMPLE)
 suite.add_many("02_tiny", [
     point_block([(3, 7)]),
@@ -171,23 +201,22 @@ suite.add_many("04_structured", [
     point_block([(index, 2000 - index) for index in range(2000)]),
     point_block([(index, 500) for index in range(2000)]),
     point_block([(7, 2000 - index) for index in range(2000)]),
-    point_block([(index, 1000 if index % 2 == 0 else 0)
-                 for index in range(2000)]),
+    point_block([(index, 1000 if index % 2 == 0 else 0) for index in range(2000)]),
     point_block([(index // 10, (index * 13) % 1000) for index in range(2000)]),
     point_block([(index, 1000 - (index * 7) % 1000) for index in range(2000)]),
     point_block([(index, (index * 999983) % 1000000) for index in range(2000)]),
 ])
 suite.add_many("05_adversarial", [
-    worst_points,
-    pipe_points,
-    sequence_block(100000, lambda index: (index // 4,
-                                          (index * 7919) % MAX_COORD)),
-    sequence_block(100000, lambda index: (index, 500000 + (index % 2) * 499999)),
+    scattered_points,
+    reversed_points,
+    paired_points,
+    alternating_points,
 ])
-suite.random_cases(random_block, seeds=20, per_seed=500)
+suite.random_cases(random_block, seeds=32, per_seed=200)
 suite.exhaustive_cases(exhaustive_blocks)
-suite.add("08_max_input", "ascending_x", max_input_points)
-suite.add("09_max_output", "all_frontline", max_output_points)
+suite.add("08_max_input", "ascending_heights", max_input_points)
+suite.add("09_max_output", "all_frontline", max_output_points,
+          expected=max_output_answer)
 suite.add_many("10_format", [
     SAMPLE.replace("\n", "\r\n"),
     "\n".join(["6", "", "0 1", "", "1 5", "3 5", "3 2", "4 4", "5 1", ""]),
@@ -201,8 +230,7 @@ suite.add_many("11_state", [
     point_block(state_points + [(300 + index, coord_y)
                                 for index, coord_y in state_points]
                 + [(600 + index, coord_y) for index, coord_y in state_points]),
-    point_block([(index, 100 if index % 60 == 59 else 10)
-                 for index in range(600)]),
+    point_block([(index, 100 if index % 60 == 59 else 10) for index in range(600)]),
 ])
 suite.add_many("12_numeric", [
     point_block([(index, 0) for index in range(20000)]),
@@ -211,6 +239,17 @@ suite.add_many("12_numeric", [
     point_block([(index, MAX_COORD - index) for index in range(20000)]),
     point_block([(index, MAX_COORD - 2 * index) for index in range(20000)]),
 ])
+suite.add("13_long_run", "repeated_heights", long_run_points)
+suite.add("14_extreme", "max_coordinate_rows", extreme_points)
+suite.add("15_envelope", "no_trailing_newline", "4\n0 0\n1 1\n2 0\n3 3")
+suite.add("15_envelope", "leading_zeros", "5\n0 1\n1 5\n3 5\n3 2\n5 000000001")
+suite.add("15_envelope", "crlf_and_tabs",
+          SAMPLE.replace("\n", "\r\n").replace(" ", "\t"))
+suite.skip("16_recursion", "The statement gives one flat coordinate list with no recursive structure to deepen.")
+suite.skip("17_memory", "One flat array holds every soldier, so the largest allocation is the 08_max_input case.")
+suite.skip("18_precision", "The answer is an integer count with no rounding step, so precision limits cannot apply.")
+suite.add("19_collision", "clustered_x_values", clustered_points)
+suite.add("20_heuristic_trap", "local_maximum_chain", trap_points)
 
 report = suite.write()
 print("%d cases across %d classes" % (
