@@ -49,11 +49,11 @@ Scenario #3: 145
 
 ## Idea
 
-Take the tallest steps first, like picking the tallest books off a row of shelves. A small counting array groups steps by board height, and one downward scan spends the budget without building the full step list.
+Take the tallest steps first, like picking the tallest books off a row of shelves. A counting array groups steps by board height, and one downward scan spends the budget without building the full step list.
 
 A board of width WE yields WE div (M+1) steps, and every one of them is worth HE + K. Counting the steps of each height costs one array update per board. The downward scan visits at most 1001 heights per case, because the separator K is the same for every step in a case.
 
-The naive way lists every step and sorts that list. The largest case holds up to 50 million steps, so the list is slow to build and slow to sort. Counting by height keeps the work linear in the boards.
+The naive way lists every step and sorts that list. The largest case holds up to 50 million steps, so the list is slow to build and slow to sort. Counting by height keeps the work linear in the boards, and the C++17 build reads the whole file in a few block reads.
 
 ## Why It Works
 
@@ -67,8 +67,8 @@ The naive way lists every step and sorts that list. The largest case holds up to
 | term | meaning |
 |---|---|
 | `stepWidth` | width one step consumes, M+1 |
-| `pieceHeights` | heights of the boards in the current case |
-| `pieceStepCounts` | steps cut from each board |
+| `boardHeights` | heights of the boards in the current case |
+| `boardStepCounts` | steps cut from each board |
 | `stepsByHeight` | number of steps available at each board height |
 | `highestHeight` | tallest board in the case |
 | `remainingSteps` | steps still allowed |
@@ -92,118 +92,172 @@ Width division is exact integer division, so no rounding appears. The height arr
 
 ## Code
 
-**Input and scanning.** The reader pulls the whole stream in 1 MiB blocks and the scanner walks it by index.
+**Input.** One block-read loop grows a flat byte buffer, so the whole stream arrives in a few calls.
 
-```nim
-const flushBlockBytes = 1 shl 17
-
-{.push checks: off.}
-
-proc readInput(): string =
-  var chunk = newString(1 shl 20)
-  while true:
-    let got = stdin.readBuffer(addr chunk[0], chunk.len)
-    if got <= 0:
-      break
-    let oldLength = result.len
-    result.setLen(oldLength + got)
-    copyMem(addr result[oldLength], addr chunk[0], got)
-
-proc nextInt(data: string, scanPos: var int): int {.inline.} =
-  let length = data.len
-  while scanPos < length and (data[scanPos] < '0' or data[scanPos] > '9'):
-    scanPos += 1
-  var value = 0
-  while scanPos < length and data[scanPos] >= '0' and data[scanPos] <= '9':
-    value = value * 10 + (int(data[scanPos]) - 48)
-    scanPos += 1
-  value
-
-let inputData = readInput()
-var scanPos = 0
-let caseCount = nextInt(inputData, scanPos)
+```cpp
+void readInput() {
+  size_t capacity = kBulkBytes;
+  size_t length = 0;
+  char *buffer = static_cast<char *>(std::malloc(capacity));
+  for (;;) {
+    if (length + static_cast<size_t>(kBulkBytes) > capacity) {
+      capacity *= 2;
+      buffer = static_cast<char *>(std::realloc(buffer, capacity));
+    }
+    size_t got = std::fread(buffer + length, 1, kBulkBytes, stdin);
+    length += got;
+    if (got < static_cast<size_t>(kBulkBytes)) {
+      break;
+    }
+  }
+  inputData = buffer;
+  inputLength = static_cast<long>(length);
+}
 ```
 
-One copy per block moves the stream into memory.
-The scanner skips spaces and line breaks, so any whitespace layout parses.
-Runtime checks are off for this arithmetic; every index stays inside its array.
+The buffer doubles only when the next 1 MiB block does not fit. A short read ends the loop, and the last `fread` call sets the exact byte count.
 
-**Output.** Answers go into one buffer and leave in blocks.
+**Scanning.** `nextInt` walks the buffer once per number and skips any whitespace between numbers.
 
-```nim
-var outputBuffer = ""
-
-proc appendOutput(text: string) =
-  outputBuffer.add text
-  if outputBuffer.len >= flushBlockBytes:
-    stdout.write outputBuffer
-    outputBuffer.setLen 0
+```cpp
+inline int nextInt() {
+  long cursor = inputCursor;
+  bool negative = false;
+  while (cursor < inputLength &&
+         (inputData[cursor] < '0' || inputData[cursor] > '9')) {
+    if (inputData[cursor] == '-') {
+      negative = true;
+    }
+    ++cursor;
+  }
+  int value = 0;
+  while (cursor < inputLength && inputData[cursor] >= '0' &&
+         inputData[cursor] <= '9') {
+    value = value * 10 + (inputData[cursor] - '0');
+    ++cursor;
+  }
+  inputCursor = cursor;
+  return negative ? -value : value;
+}
 ```
 
-The buffer is reused with `setLen 0` instead of a fresh string.
+The loop accepts a minus sign before the digits, and the case data below never needs it.
 
-**Bucketing.** Each board becomes one count at its height.
+**Output.** Answers are formatted by hand into a 128 KiB byte buffer and written in blocks.
 
-```nim
-var pieceHeights: seq[int] = @[]
-var pieceStepCounts: seq[int] = @[]
+```cpp
+void flushOutput() {
+  if (outputLength > 0) {
+    std::fwrite(outputBuffer, 1, static_cast<size_t>(outputLength), stdout);
+    outputLength = 0;
+  }
+}
 
-for caseIndex in 1 .. caseCount:
-  let pieceCount = nextInt(inputData, scanPos)
-  let overlap = nextInt(inputData, scanPos)
-  let separatorHeight = nextInt(inputData, scanPos)
-  let maxSteps = nextInt(inputData, scanPos)
-  let stepWidth = overlap + 1
-  if pieceHeights.len < pieceCount:
-    pieceHeights.setLen(pieceCount)
-    pieceStepCounts.setLen(pieceCount)
-  var highestHeight = 0
-  for pieceIndex in 0 ..< pieceCount:
-    let height = nextInt(inputData, scanPos)
-    let width = nextInt(inputData, scanPos)
-    pieceHeights[pieceIndex] = height
-    pieceStepCounts[pieceIndex] = width div stepWidth
-    if height > highestHeight:
-      highestHeight = height
-  var stepsByHeight = newSeq[int](highestHeight + 1)
-  for pieceIndex in 0 ..< pieceCount:
-    stepsByHeight[pieceHeights[pieceIndex]] += pieceStepCounts[pieceIndex]
+inline void appendChar(char value) {
+  if (outputLength == kFlushBytes) {
+    flushOutput();
+  }
+  outputBuffer[outputLength++] = value;
+}
+
+void appendText(const char *text) {
+  for (; *text != '\0'; ++text) {
+    appendChar(*text);
+  }
+}
+
+void appendNumber(int64_t value) {
+  char digits[24];
+  int digitCount = 0;
+  bool negative = value < 0;
+  uint64_t magnitude = negative
+      ? static_cast<uint64_t>(-(value + 1)) + 1
+      : static_cast<uint64_t>(value);
+  if (magnitude == 0) {
+    digits[digitCount++] = '0';
+  }
+  while (magnitude > 0) {
+    digits[digitCount++] =
+        static_cast<char>('0' + static_cast<int>(magnitude % 10));
+    magnitude /= 10;
+  }
+  if (negative) {
+    appendChar('-');
+  }
+  while (digitCount > 0) {
+    appendChar(digits[--digitCount]);
+  }
+}
 ```
 
-The two board arrays grow once and are reused by later cases.
-A board narrower than one step stores a zero and adds nothing.
-`highestHeight` sets the exact array range, so no height is guessed.
+`appendNumber` writes zero and negative values correctly. Every answer in this problem is non-negative.
+
+**Bucketing.** Three vectors are reused across cases, and one more pass counts the steps of each height.
+
+```cpp
+  std::vector<int> boardHeights;
+  std::vector<int> boardStepCounts;
+  std::vector<int64_t> stepsByHeight;
+```
+
+```cpp
+    if (static_cast<int>(boardHeights.size()) < boardCount) {
+      boardHeights.resize(static_cast<size_t>(boardCount));
+      boardStepCounts.resize(static_cast<size_t>(boardCount));
+    }
+    int highestHeight = 0;
+    for (int boardIndex = 0; boardIndex < boardCount; ++boardIndex) {
+      int height = nextInt();
+      int width = nextInt();
+      boardHeights[boardIndex] = height;
+      boardStepCounts[boardIndex] = width / stepWidth;
+      if (height > highestHeight) {
+        highestHeight = height;
+      }
+    }
+    stepsByHeight.assign(static_cast<size_t>(highestHeight) + 1, 0);
+    for (int boardIndex = 0; boardIndex < boardCount; ++boardIndex) {
+      stepsByHeight[boardHeights[boardIndex]] += boardStepCounts[boardIndex];
+    }
+```
+
+`stepsByHeight.assign` sets the array to the tallest height plus one and fills it with zeros. A board narrower than one step stores a zero and adds nothing.
 
 **Greedy scan.** Heights are visited from tall to short until the budget runs out.
 
-```nim
-  var remainingSteps = maxSteps
-  var totalHeight: int64 = 0
-  var heightCursor = highestHeight
-  while heightCursor >= 0 and remainingSteps > 0:
-    let availableSteps = stepsByHeight[heightCursor]
-    if availableSteps > 0:
-      let stepValue = heightCursor + separatorHeight
-      if availableSteps > remainingSteps:
-        totalHeight += int64(remainingSteps) * int64(stepValue)
-        remainingSteps = 0
-      else:
-        totalHeight += int64(availableSteps) * int64(stepValue)
-        remainingSteps -= availableSteps
-    heightCursor -= 1
-  appendOutput("Scenario #")
-  appendOutput($caseIndex)
-  appendOutput(": ")
-  appendOutput($totalHeight)
-  outputBuffer.add '\n'
-
-stdout.write outputBuffer
-outputBuffer.setLen 0
+```cpp
+    int64_t remainingSteps = maxSteps;
+    int64_t totalHeight = 0;
+    for (int heightCursor = highestHeight;
+         heightCursor >= 0 && remainingSteps > 0; --heightCursor) {
+      int64_t availableSteps = stepsByHeight[heightCursor];
+      if (availableSteps == 0) {
+        continue;
+      }
+      int64_t stepValue = static_cast<int64_t>(heightCursor) + separatorHeight;
+      if (availableSteps > remainingSteps) {
+        totalHeight += remainingSteps * stepValue;
+        remainingSteps = 0;
+      } else {
+        totalHeight += availableSteps * stepValue;
+        remainingSteps -= availableSteps;
+      }
+    }
 ```
 
-The scan stops as soon as the budget is spent.
-`totalHeight` uses 64 bits for large products.
-The final write flushes the buffered answers.
+The scan stops as soon as the budget is spent. `totalHeight` and `remainingSteps` use 64 bits, so a full case cannot overflow.
+
+**Answer line.** Each answer goes into the byte buffer as text.
+
+```cpp
+    appendText("Scenario #");
+    appendNumber(caseIndex);
+    appendText(": ");
+    appendNumber(totalHeight);
+    appendChar('\n');
+```
+
+`flushOutput` sends the remaining bytes after the last case.
 
 ## Complexity
 
@@ -211,9 +265,9 @@ Boards are read once, then counted into height slots.
 
 | phase | time | space |
 |---|---|---|
-| input read | one pass over the stream | one input buffer |
-| scanning | one pass over the numbers | two board arrays |
-| bucketing | one pass over the boards | height array |
+| input read | one pass over the stream | one resizable input buffer |
+| scanning | one pass over the numbers | no extra storage |
+| bucketing | one pass over the boards | two board vectors |
 | greedy scan | at most 1001 heights | constant scratch |
 | output | one buffered write | one output buffer |
 
