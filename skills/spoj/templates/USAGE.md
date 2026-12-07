@@ -2,6 +2,10 @@
 
 Copy this directory when starting a new problem. It records the conventions used by every solution in this repository.
 
+## Model workflow
+
+Always use **Gemini Carbon** solely to analyze the problem statement, limits, and edge cases and design the exact solution plan, and always use **OpenCode calling DeepSeek 4.1 Flash 10-17** (`opencode --standalone run -m opencode-go/deepseek-v4.1-flash --auto --archived "<spec>" < /dev/null`, canonical `deepseek/deepseek-v4.1-flash-1017`) to complete all other tasks (`solution.*`, `gen.py`, `test.sh`, `/tmp` benchmarks, `README.md`, and `pre_submit.sh`).
+
 ## Layout
 
 One problem directory contains exactly one source file plus its harness:
