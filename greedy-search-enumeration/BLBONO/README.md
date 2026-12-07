@@ -4,9 +4,9 @@
 
 ## Problem
 
-Several independent three-by-three boards start with some cells filled. Players take turns filling one empty cell, and any board with a full row, column, or diagonal disappears. The player with no legal move loses; decide who wins with best play.
+Several three-by-three boards sit side by side. Some cells are already filled. Players take turns filling one empty cell, and any board that gains a full row, column, or diagonal is removed. A player with no move loses, so we must name the winner under best play.
 
-Input begins with `T` games. Each game gives `N`, then `N` nine-character binary strings. A `1` marks a filled cell, and cell `(r, c)` is character `(r-1)×3+c`. Output one name per game: `Kang` for the first player or `Kung` for the second.
+Input starts with `T`, the number of games. Each game gives `N`, then `N` nine-character binary strings. A `1` marks a filled cell, and cell `(r, c)` is character `(r-1)×3+c`. Output `Kang` when the first player wins and `Kung` when the second player wins, one line per game.
 
 | Item | Bound |
 |---|---|
@@ -17,7 +17,7 @@ Input begins with `T` games. Each game gives `N`, then `N` nine-character binary
 | Input size at that maximum | about 10 MB |
 | Judge limit | 1000 ms, 1536 MB |
 
-Each board has only 512 possible states.
+Each board has only 512 possible states, so the whole game tree is tiny.
 
 The sample has one empty board, two empty boards, and two partly filled boards:
 
@@ -45,24 +45,25 @@ Two equal boards cancel, so the second and third games go to the second player.
 
 ## Idea
 
-Treat each board like a pile in Nim: the piles add by XOR, so equal piles cancel. Compute a Grundy number for every one of the 512 board states once, at compile time, then XOR the numbers of the boards in each game. A nonzero result means the first player wins.
+Treat each board as a pile in the game of Nim: piles combine by XOR, so two equal piles cancel. Give every one of the 512 board states a Grundy number (the smallest non-negative integer no move can reach), then XOR the numbers of the boards in a game. A nonzero result means the first player wins.
 
-The board table is fixed, so the program pays for it once. Each board then costs one nine-character read and one table lookup. Replaying every possible game tree would grow exponentially, so Grundy numbers replace search.
+The numbers never change, so the program builds the full 512-entry table while it compiles. Each board at run time costs one nine-character read and one array lookup. A search over game trees would branch on every empty cell in every board, so the table replaces exponential work with one XOR per board.
 
 ## Why It Works
 
 1. A board with a completed line has no legal move, so its Grundy number is zero.
-2. Every other move adds one cell, so successors have a larger bit mask.
-3. Scanning masks from 511 down to 0 leaves every successor value ready, and the compiler runs that scan while building the program.
-4. The Mexican permutation of successor values gives the board's Grundy number.
-5. Disjoint games add by XOR, and zero means the previous player wins.
+2. Every other move fills one cell, so each successor mask is larger than the current mask.
+3. Walking masks from 511 down to 0 means every successor value is already known.
+4. A bit set records each reachable successor value, and the lowest clear bit is the Grundy number.
+5. Disjoint boards combine by XOR, and a zero total means the player to move loses.
+6. The compiler evaluates the whole table, so the binary carries the finished values.
 
 | Term | Meaning |
 |---|---|
 | `boardMask` | nine bits describing filled cells |
 | `winningLines` | the eight rows, columns, and diagonals |
-| `grundyValues` | Grundy number for each mask, fixed at compile time |
-| `combinedValue` | XOR of all boards in one game |
+| `grundyTable` | one Grundy number for each of the 512 masks |
+| `combinedValue` | XOR of all board values in one game |
 
 The table lists every value the program needs.
 
@@ -72,146 +73,181 @@ Grundy values for a few masks:
 000000000  -> 1
 100010000  -> 2
 101000000  -> 2
-111111111  -> 0 (already destroyed)
+111111111  -> 0
 ```
 
-The two equal values give XOR zero, which matches the third sample game.
+The two equal values in the third sample game give XOR zero, so the second player wins.
 
 ## Code
 
-**Compile-time Grundy table.** A completed line ends a board. The table builder walks masks downward so every successor is ready.
+**Constants and line test.** Eight masks cover every row, column, and diagonal.
 
-```nim
-const boardCellCount = 9
-const stateCount = 1 shl boardCellCount
-const firstDigitValue = 48
-const flushBlockBytes = 1 shl 17
-const readBlockBytes = 1 shl 16
-const winningLines = [7, 56, 448, 73, 146, 292, 273, 84]
-
-proc hasWinningLine(boardMask: int): bool =
-  for lineMask in winningLines:
-    if (boardMask and lineMask) == lineMask:
-      return true
-  return false
-
-proc buildGrundyValues(): array[stateCount, int] =
-  for boardMask in countdown(stateCount - 1, 0):
-    if hasWinningLine(boardMask):
-      result[boardMask] = 0
-    else:
-      var seenValues = 0
-      for cellIndex in 0 .. boardCellCount - 1:
-        if (boardMask and (1 shl cellIndex)) == 0:
-          let nextMask = boardMask or (1 shl cellIndex)
-          var nextValue = 0
-          if not hasWinningLine(nextMask):
-            nextValue = result[nextMask]
-          seenValues = seenValues or (1 shl nextValue)
-      var mexValue = 0
-      while (seenValues and (1 shl mexValue)) != 0:
-        mexValue += 1
-      result[boardMask] = mexValue
-
-const grundyValues = buildGrundyValues()
+```cpp
+constexpr int boardCellCount = 9;
+constexpr int stateCount = 1 << boardCellCount;
+constexpr int winningLines[8] = {7, 56, 448, 73, 146, 292, 273, 84};
+constexpr std::size_t outputBlockBytes = 1u << 17;
+constexpr std::size_t initialReadBytes = 1u << 20;
 ```
 
-The loop visits 512 masks once.
-A bit set marks each reachable Grundy value.
-The lowest clear bit is the mex.
-`const` moves the whole table into the binary, so startup does no work.
+**Winning-line test.** A mask is dead when it contains a whole line.
+
+```cpp
+constexpr bool hasWinningLine(int boardMask) {
+  for (int lineIndex = 0; lineIndex < 8; ++lineIndex) {
+    int lineMask = winningLines[lineIndex];
+    if ((boardMask & lineMask) == lineMask) return true;
+  }
+  return false;
+}
+```
+
+**Compile-time table.** The constructor walks masks downward, so successors are ready.
+
+```cpp
+struct GrundyTable {
+  int values[stateCount];
+  constexpr GrundyTable() : values{} {
+    for (int boardMask = stateCount - 1; boardMask >= 0; --boardMask) {
+      if (hasWinningLine(boardMask)) {
+        values[boardMask] = 0;
+        continue;
+      }
+      unsigned seenValues = 0;
+      for (int cellIndex = 0; cellIndex < boardCellCount; ++cellIndex) {
+        int cellBit = 1 << cellIndex;
+        if (boardMask & cellBit) continue;
+        seenValues |= 1u << static_cast<unsigned>(values[boardMask | cellBit]);
+      }
+      int mexValue = 0;
+      while (seenValues & (1u << static_cast<unsigned>(mexValue))) ++mexValue;
+      values[boardMask] = mexValue;
+    }
+  }
+};
+
+constexpr GrundyTable grundyTable{};
+```
+
+The loop visits 512 masks once. A bit set marks each reachable value, and the lowest clear bit becomes the stored number. `constexpr` moves the finished table into the binary, so startup does no work.
 
 **Bulk input.** One buffer grows by doubling and reads the whole stream in large blocks.
 
-```nim
-proc readAllInput(): string =
-  result = newString(readBlockBytes)
-  var filled = 0
-  while true:
-    if filled == result.len:
-      result.setLen(result.len * 2)
-    let bytesRead = readBuffer(stdin, addr result[filled], result.len - filled)
-    if bytesRead <= 0:
-      break
-    inc filled, bytesRead
-  result.setLen(filled)
+```cpp
+std::size_t readAllInput(char **inputData) {
+  std::size_t capacity = initialReadBytes;
+  char *buffer = static_cast<char *>(std::malloc(capacity));
+  std::size_t length = 0;
+  while (true) {
+    if (length == capacity) {
+      capacity *= 2;
+      buffer = static_cast<char *>(std::realloc(buffer, capacity));
+    }
+    std::size_t bytesRead = std::fread(buffer + length, 1, capacity - length, stdin);
+    length += bytesRead;
+    if (bytesRead == 0) break;
+  }
+  *inputData = buffer;
+  return length;
+}
 ```
 
-`readBuffer` fills a large block per call instead of one line.
-Doubling the buffer keeps total copying linear.
-The final `setLen` releases the unused tail.
+`fread` fills a large block per call instead of one line, and doubling keeps total copying linear. The whole file lands in one buffer before any parsing starts.
 
-**Scanner.** Two readers walk the buffer by pointer, so no bounds check runs per byte.
+**Scanner.** Two readers walk the buffer by pointer with no per-byte allocation.
 
-```nim
-  proc nextInt(): int =
-    while scanPos < inputLength and (data[scanPos] < '0' or data[scanPos] > '9'):
-      inc scanPos
-    var value = 0
-    while scanPos < inputLength and data[scanPos] >= '0' and data[scanPos] <= '9':
-      value = value * 10 + (int(data[scanPos]) - firstDigitValue)
-      inc scanPos
-    return value
+```cpp
+  auto nextInteger = [&]() -> int {
+    int value = 0;
+    while (scanPos < inputEnd && (*scanPos < '0' || *scanPos > '9')) ++scanPos;
+    while (scanPos < inputEnd && *scanPos >= '0' && *scanPos <= '9') {
+      value = value * 10 + (*scanPos - '0');
+      ++scanPos;
+    }
+    return value;
+  };
 
-  proc nextBoardMask(): int =
-    while scanPos < inputLength and data[scanPos] != '0' and data[scanPos] != '1':
-      inc scanPos
-    var maskValue = 0
-    if scanPos + boardCellCount <= inputLength:
-      for _ in 0 .. boardCellCount - 1:
-        maskValue = (maskValue shl 1) or (int(data[scanPos]) - firstDigitValue)
-        inc scanPos
-    else:
-      while scanPos < inputLength and data[scanPos] >= '0' and data[scanPos] <= '1':
-        maskValue = (maskValue shl 1) or (int(data[scanPos]) - firstDigitValue)
-        inc scanPos
-    return maskValue
+  auto nextBoardMask = [&]() -> int {
+    while (scanPos < inputEnd && *scanPos != '0' && *scanPos != '1') ++scanPos;
+    int maskValue = 0;
+    if (inputEnd - scanPos >= boardCellCount) {
+      for (int cellIndex = 0; cellIndex < boardCellCount; ++cellIndex) {
+        maskValue = (maskValue << 1) | (*scanPos - '0');
+        ++scanPos;
+      }
+    } else {
+      while (scanPos < inputEnd && (*scanPos == '0' || *scanPos == '1')) {
+        maskValue = (maskValue << 1) | (*scanPos - '0');
+        ++scanPos;
+      }
+    }
+    return maskValue;
+  };
 ```
 
-The board reader consumes exactly nine bits.
-A line has nine digits, so the common path copies them without a per-digit test.
-It does not lose leading zeros as an integer parser would.
-The tail path stops at end of input.
+`nextInteger` reads a decimal count. `nextBoardMask` consumes nine bits on the common path, so leading zeros survive. The tail path stops at end of input and tolerates a final line without a newline.
 
-**Game resolution.** XOR across boards decides the winner, and names collect in a block buffer.
+**Game resolution.** Board values XOR inside each game, and names collect in a block buffer.
 
-```nim
-  let gameCount = nextInt()
-  for gameIndex in 0 .. gameCount - 1:
-    let boardCount = nextInt()
-    var combinedValue = 0
-    for boardIndex in 0 .. boardCount - 1:
-      combinedValue = combinedValue xor grundyValues[nextBoardMask()]
-    if combinedValue != 0:
-      outputBuffer.add "Kang"
-    else:
-      outputBuffer.add "Kung"
-    outputBuffer.add '\n'
-    if outputBuffer.len >= flushBlockBytes:
-      flushOutput()
-  flushOutput()
+```cpp
+  char outputBuffer[outputBlockBytes];
+  std::size_t outputLength = 0;
+
+  auto flushOutput = [&]() {
+    if (outputLength > 0) {
+      std::fwrite(outputBuffer, 1, outputLength, stdout);
+      outputLength = 0;
+    }
+  };
+
+  auto appendName = [&](const char *name, std::size_t nameLength) {
+    if (outputLength + nameLength + 1 > outputBlockBytes) flushOutput();
+    std::memcpy(outputBuffer + outputLength, name, nameLength);
+    outputLength += nameLength;
+    outputBuffer[outputLength++] = '\n';
+  };
 ```
 
-Each game reads exactly `boardCount` boards.
-A zero XOR hands the win to the second player.
-One final flush writes all game results.
+The buffer holds 128 KiB, so 1000 result lines cost one write. A flush happens only when the next name would overflow the block.
+
+**Main loop.** Each game reads exactly N boards and turns the XOR into a name.
+
+```cpp
+  int gameCount = nextInteger();
+  for (int gameIndex = 0; gameIndex < gameCount; ++gameIndex) {
+    int boardCount = nextInteger();
+    int combinedValue = 0;
+    for (int boardIndex = 0; boardIndex < boardCount; ++boardIndex) {
+      combinedValue ^= grundyTable.values[nextBoardMask()];
+    }
+    if (combinedValue != 0) {
+      appendName("Kang", 4);
+    } else {
+      appendName("Kung", 4);
+    }
+  }
+  flushOutput();
+  std::free(inputData);
+  return 0;
+}
+```
+
+A zero XOR hands the win to the second player. One final flush writes the remaining names.
 
 ## Complexity
 
-Precomputation is fixed at 512 states and runs at compile time, so only the input pass costs at run time.
+The table is fixed at 512 states and runs at compile time, so only the input pass costs anything at run time.
 
 | Phase | Time | Space |
 |---|---|---|
-| Grundy table | 512 masks times nine cells, at compile time | 512 integers |
+| Grundy table | 512 masks times 9 cells, at compile time | 512 integers |
 | Read input | one pass over all bytes | one input buffer |
 | Scan and XOR | one pass over all board strings | one integer per game |
-| Output | one line per game | block buffer |
-
-No phase depends on the product of games and boards beyond the input size.
+| Output | one line per game | one 128 KiB block |
 
 | Measure | Big O |
 |---|---|
 | Time | O(512 × 9 + B + T), with B total boards |
 | Space | O(B + T) |
 
-The table lets each of up to one million boards cost one lookup, while a game-tree search would explode.
+The table lets each of up to one million boards cost one lookup, while a game-tree search would grow exponentially.
