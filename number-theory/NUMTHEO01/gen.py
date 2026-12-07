@@ -34,21 +34,31 @@ SMOOTH_MODULI = [
     582622237229761,
     116490258898219,
     952809757913927,
-    109418989131512,
-    292118499509981,
-    787662783788549,
-    617673396283947,
-    562949953421312,
-    232630513987207,
+    420707233300201,
+    819628286980801,
+    129961739795077,
+    327381934393961,
+    502592611936843,
+    23811286661761,
 ]
 
 
+REMAINDER_CACHE = {}
+
+
 def factorial_remainder(factorial_index, modulus_value):
+    cache_key = (factorial_index, modulus_value)
+    if cache_key in REMAINDER_CACHE:
+        return REMAINDER_CACHE[cache_key]
     if modulus_value <= 1:
+        REMAINDER_CACHE[cache_key] = 0
         return 0
     if factorial_index == 0:
-        return 1 % modulus_value
+        answer = 1 % modulus_value
+        REMAINDER_CACHE[cache_key] = answer
+        return answer
     if factorial_index >= modulus_value:
+        REMAINDER_CACHE[cache_key] = 0
         return 0
     product_value = 1
     low_factor = 2
@@ -57,8 +67,10 @@ def factorial_remainder(factorial_index, modulus_value):
         block_product = math.prod(range(low_factor, high_factor + 1))
         product_value = product_value * (block_product % modulus_value) % modulus_value
         if product_value == 0:
+            REMAINDER_CACHE[cache_key] = 0
             return 0
         low_factor = high_factor + 1
+    REMAINDER_CACHE[cache_key] = product_value
     return product_value
 
 
