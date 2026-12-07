@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
+import itertools
 import random
 import sys
 from fractions import Fraction
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-REPO_ROOT = ROOT.parent.parent
-for candidate in (REPO_ROOT / "skills" / "spoj" / "tools", REPO_ROOT / "bin"):
+for parent in ROOT.parents:
+    candidate = parent / "skills" / "spoj" / "tools"
     if (candidate / "spoj_hardcases.py").exists():
         sys.path.insert(0, str(candidate))
         break
@@ -19,46 +20,101 @@ tetraiodophenolphthalein
 0
 """
 
+alphabetSize = 26
+pairVertexCount = alphabetSize * alphabetSize
+MAX_INPUT_TARGET = 16 * 1024 * 1024
+MAX_OUTPUT_TARGET = 2 * 1024 * 1024
+
 
 def pair_code(text):
-    return (ord(text[0]) - 97) * 26 + (ord(text[1]) - 97)
+    return (ord(text[0]) - 97) * alphabetSize + (ord(text[1]) - 97)
 
 
-def compact_graph(words):
-    edges = []
-    index = {}
+def make_input(blocks):
+    parts = []
+    for words in blocks:
+        parts.append(str(len(words)) + "\n")
+        for word in words:
+            parts.append(word + "\n")
+    parts.append("0\n")
+    return "".join(parts)
+
+
+def compact_block(words):
+    best = {}
     for word in words:
         if len(word) < 2:
             continue
-        source = pair_code(word[:2])
-        target = pair_code(word[-2:])
-        if source not in index:
-            index[source] = len(index)
-        if target not in index:
-            index[target] = len(index)
-        edges.append((index[source], index[target], len(word)))
-    return edges, len(index)
+        key = pair_code(word[:2]) * pairVertexCount + pair_code(word[-2:])
+        length = len(word)
+        if best.get(key, 0) < length:
+            best[key] = length
+    if not best:
+        return None
+    codes = set()
+    for key in best:
+        codes.add(key // pairVertexCount)
+        codes.add(key % pairVertexCount)
+    ordered = sorted(codes)
+    position = {code: index for index, code in enumerate(ordered)}
+    adjacency = [[] for _ in ordered]
+    max_length = 0
+    for key, length in best.items():
+        source = position[key // pairVertexCount]
+        target = position[key % pairVertexCount]
+        adjacency[source].append((target, length))
+        if length > max_length:
+            max_length = length
+    return adjacency, len(ordered), max_length
 
 
-def positive_cycle(edges, vertex_count, shift):
-    if not edges:
-        return False
+def has_positive_cycle(adjacency, vertex_count, mean):
     distance = [0.0] * vertex_count
-    for _ in range(vertex_count):
-        changed = False
-        for source, target, length in edges:
-            candidate = distance[source] + length - shift
-            if candidate > distance[target] + 1e-9:
-                distance[target] = candidate
-                changed = True
-        if not changed:
-            return False
-    return True
+    on_stack = [False] * vertex_count
+    for start in range(vertex_count):
+        if on_stack[start]:
+            continue
+        on_stack[start] = True
+        stack = [(start, 0)]
+        while stack:
+            source, index = stack[-1]
+            if index < len(adjacency[source]):
+                stack[-1] = (source, index + 1)
+                target, weight = adjacency[source][index]
+                candidate = distance[source] + weight - mean
+                if candidate > distance[target] + 1e-12:
+                    distance[target] = candidate
+                    if on_stack[target]:
+                        return True
+                    on_stack[target] = True
+                    stack.append((target, 0))
+            else:
+                on_stack[source] = False
+                stack.pop()
+    return False
 
 
-def format_average(value):
-    scaled = int(value * 100.0 + 1e-4)
+def format_truncated(value):
+    scaled = int(value * 100.0 + 1e-6)
     return f"{scaled // 100}.{scaled % 100:02d}"
+
+
+def solve_block(words):
+    compact = compact_block(words)
+    if compact is None:
+        return "No solution."
+    adjacency, vertex_count, max_length = compact
+    if not has_positive_cycle(adjacency, vertex_count, 0.0):
+        return "No solution."
+    low = 0.0
+    high = float(max_length)
+    for _ in range(50):
+        middle = (low + high) / 2.0
+        if has_positive_cycle(adjacency, vertex_count, middle):
+            low = middle
+        else:
+            high = middle
+    return format_truncated(low)
 
 
 def parse(text):
@@ -76,60 +132,34 @@ def parse(text):
 
 
 def oracle(text):
-    lines = []
-    for words in parse(text):
-        edges, vertex_count = compact_graph(words)
-        if not positive_cycle(edges, vertex_count, 0.0):
-            lines.append("No solution.")
-            continue
-        low, high = 0.0, float(max(length for _, _, length in edges))
-        for _ in range(50):
-            middle = (low + high) / 2.0
-            if positive_cycle(edges, vertex_count, middle):
-                low = middle
-            else:
-                high = middle
-        lines.append(format_average(low))
-    return "".join(line + "\n" for line in lines)
+    return "".join(solve_block(words) + "\n" for words in parse(text))
 
 
 def brute(words):
-    edges, vertex_count = compact_graph(words)
-    if vertex_count == 0:
+    compact = compact_block(words)
+    if compact is None:
         return "No solution."
-    adjacent = [[] for _ in range(vertex_count)]
-    for source, target, length in edges:
-        adjacent[source].append((target, length))
+    adjacency, vertex_count, _ = compact
     best = None
 
-    def walk(start, current, visited, total, count):
+    def walk(start, current, total, count, visited):
         nonlocal best
-        for target, length in adjacent[current]:
+        for target, length in adjacency[current]:
             if target == start:
                 average = Fraction(total + length, count)
                 if best is None or average > best:
                     best = average
             elif target not in visited and target > start:
                 visited.add(target)
-                walk(start, target, visited, total + length, count + 1)
+                walk(start, target, total + length, count + 1, visited)
                 visited.remove(target)
 
     for start in range(vertex_count):
-        walk(start, start, {start}, 0, 1)
+        walk(start, start, 0, 1, {start})
     if best is None:
         return "No solution."
     scaled = (best.numerator * 100) // best.denominator
     return f"{scaled // 100}.{scaled % 100:02d}"
-
-
-def make_input(blocks):
-    parts = []
-    for words in blocks:
-        parts.append(str(len(words)) + "\n")
-        for word in words:
-            parts.append(word + "\n")
-    parts.append("0\n")
-    return "".join(parts)
 
 
 def repeat_blocks(block_sequence):
@@ -283,6 +313,17 @@ def self_loop(pair, length):
     return pair + "c" * (length - 4) + pair
 
 
+def self_loop_word(pair_index, length):
+    first = chr(97 + pair_index // alphabetSize)
+    second = chr(97 + pair_index % alphabetSize)
+    pair = first + second
+    if length == 2:
+        return pair
+    if length == 3:
+        return first * 3
+    return pair + "a" * (length - 4) + pair
+
+
 two_cycle = ["ab" + "c" * 996 + "ba", "ba" + "c" * 996 + "ab"]
 three_cycle = ["abc", "bca", "cab"]
 four_cycle = ["aab", "abb", "bba", "baa"]
@@ -307,19 +348,19 @@ assert oracle(make_input([["a" * 1000]])) == "1000.00\n"
 assert oracle(make_input([["ab" + "c" * 996 + "ba", "ba" + "c" * 996 + "ab"]])) == "1000.00\n"
 assert oracle(make_input([cycle_words(301, 100)])) == "3.01\n"
 assert oracle(make_input([cycle_words(2167, 100)])) == "21.67\n"
+assert oracle(make_input([cycle_words(601, 200)])) == "3.00\n"
+assert oracle(make_input([cycle_words(1351, 200)])) == "6.75\n"
 assert oracle(make_input([[self_loop("ab", length) if length != 3 else "aaa" for length in range(2, 60)]])) == "59.00\n"
 assert oracle(make_input([["ab", "bc", "ca"]])) == "2.00\n"
 assert oracle(make_input([path_words])) == "No solution.\n"
 assert brute(["abc", "bcab"]) == "3.50"
 assert brute(["a"]) == "No solution."
+assert brute(["aa"]) == "2.00"
 assert brute(["aba", "bab"]) == "3.00"
 assert brute(["abc", "bca", "cab"]) == "3.00"
 
-assert format_average(Fraction(2029, 676)) == "3.00"
-assert format_average(Fraction(1000, 1)) == "1000.00"
-
 rng_check = random.Random(7)
-for _ in range(40):
+for _ in range(250):
     check_words = []
     for _ in range(rng_check.randint(1, 6)):
         length = rng_check.randint(1, 6)
@@ -328,7 +369,9 @@ for _ in range(40):
     if oracle(check_input) != brute(check_words) + "\n":
         raise RuntimeError(f"oracle mismatch on {check_words}")
 
-suite = Suite("WORDRING", oracle, ROOT)
+suite = Suite("WORDRING", oracle, ROOT, level=2,
+              max_input_bytes=MAX_INPUT_TARGET,
+              max_output_bytes=MAX_OUTPUT_TARGET)
 suite.sample(SAMPLE)
 
 suite.add_many("02_tiny", [
@@ -391,13 +434,12 @@ suite.add_many("05_adversarial", [
     make_input([["ab" + "d" * 994 + "ba", "ba" + "d" * 995 + "ab"]]),
 ])
 
-suite.random_cases(random_blocks, seeds=16, per_seed=50)
+suite.random_cases(random_blocks, seeds=32, per_seed=64)
 
 exhaustive_pool = ["c", "d", "cc", "cd", "dc", "dd", "ccd", "cdd", "ddc", "dcc"]
 
 
 def exhaustive_blocks():
-    import itertools
     subset_blocks = []
     for size in range(1, 5):
         for combination in itertools.combinations(exhaustive_pool, size):
@@ -409,18 +451,19 @@ def exhaustive_blocks():
 
 suite.exhaustive_cases(exhaustive_blocks)
 
-max_words = []
-for index in range(100000):
-    code = index % 676
-    pair = chr(97 + code // 26) + chr(97 + code % 26)
-    max_words.append(pair + "a" * 6 + pair)
-assert oracle(make_input([max_words[:10]])) == "10.00\n"
-suite.add("08_max_input", "max_edges", make_input([max_words]), expected="10.00\n")
+max_word_length = 160
+max_words = [self_loop_word(index % pairVertexCount, max_word_length) for index in range(100000)]
+max_input_text = make_input([max_words])
+assert len(max_input_text.encode("utf-8")) * 10 >= MAX_INPUT_TARGET * 9
+suite.add("08_max_input", "max_words", max_input_text,
+          expected=f"{max_word_length}.00\n")
 
-many_blocks = [["abc"] for _ in range(40000)]
-assert oracle(make_input([["abc"]] * 3)) == "No solution.\n" * 3
-suite.add("09_max_output", "many_blocks", make_input(many_blocks),
-          expected="No solution.\n" * 40000)
+no_solution_block = "1\nabc\n"
+max_output_blocks = 150000
+max_output_text = no_solution_block * max_output_blocks + "0\n"
+max_output_expected = "No solution.\n" * max_output_blocks
+assert len(max_output_expected.encode("utf-8")) * 10 >= MAX_OUTPUT_TARGET * 9
+suite.add("09_max_output", "many_blocks", max_output_text, expected=max_output_expected)
 
 crlf_sample = SAMPLE.replace("\n", "\r\n")
 suite.add_many("10_format", [
@@ -428,7 +471,7 @@ suite.add_many("10_format", [
     "3\nintercommunicational\nalkylbenzenesulfonate\ntetraiodophenolphthalein\n\n2\nabc\nbcab\n\n0\n",
     "\n\n" + SAMPLE + "\n\n",
     "003\nintercommunicational\nalkylbenzenesulfonate\ntetraiodophenolphthalein\n0\n",
-    "3\r\nintercommunicational\r\nalkylbenzenesulfonate\r\ntetraiodophenolphthalein\r\n\r\n2\r\nabc\r\nbcab\r\n\r\n0\r\n",
+    "3\nintercommunicational  alkylbenzenesulfonate\ntetraiodophenolphthalein\n0\n",
 ])
 
 suite.add_many("11_state", [
@@ -453,6 +496,44 @@ suite.add_many("12_numeric", [
     make_input([[self_loop("ab", length) if length != 3 else "aaa"
                  for length in range(2, 1001)]]),
 ])
+
+long_run_words = [self_loop_word(index % pairVertexCount, 30) for index in range(100000)]
+suite.add("13_long_run", "two_max_blocks", make_input([long_run_words, long_run_words]),
+          expected="30.00\n30.00\n")
+
+extreme_words = [self_loop_word(index % pairVertexCount, 1000) for index in range(5000)]
+suite.add("14_extreme", "max_length", make_input([extreme_words]), expected="1000.00\n")
+
+suite.add("15_envelope", "no_final_newline",
+          SAMPLE[:-1], expected="21.66\n", raw=True)
+suite.add_many("15_envelope", [
+    "3\nintercommunicational\talkylbenzenesulfonate\ntetraiodophenolphthalein\n0\n",
+    "3\nintercommunicational  \nalkylbenzenesulfonate\t\ntetraiodophenolphthalein\t\n0\n",
+    "\t\r\n3\r\nintercommunicational\r\nalkylbenzenesulfonate\r\ntetraiodophenolphthalein\r\n0\r\n",
+])
+
+chain_words = de_bruijn_words(3)[:-1]
+suite.add("16_recursion", "long_chain", make_input([chain_words]))
+
+memory_words = [self_loop_word(index % pairVertexCount, 20) for index in range(100000)]
+suite.add("17_memory", "largest_block", make_input([memory_words]), expected="20.00\n")
+
+suite.add_many("18_precision", [
+    make_input([cycle_words(401, 100)]),
+    make_input([cycle_words(997, 100)]),
+    make_input([cycle_words(601, 200)]),
+    make_input([cycle_words(1351, 200)]),
+    make_input([cycle_words(1203, 200)]),
+    make_input([[self_loop_word(code, 101) for code in range(pairVertexCount)]]),
+])
+
+suite.add_many("19_collision", [
+    make_input([[self_loop_word(code, 7) for code in range(pairVertexCount)]]),
+    make_input([["aa"] + [chr(97 + index // 26) + chr(97 + index % 26) + "b" for index in range(300)]]),
+])
+
+suite.add("20_heuristic_trap", "long_dead_end",
+          make_input([["xy" + "z" * 996 + "ab", "abc", "bcab"]]))
 
 report = suite.write()
 print(f"{report['case_count']} cases across {len(set(c['class'] for c in report['cases']))} classes")

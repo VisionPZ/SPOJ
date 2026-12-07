@@ -4,7 +4,7 @@
 
 ## Problem
 
-Count Pythagorean triples whose three sides all lie between N and M inclusive. A triple is a set, so order does not matter, and each query needs one count. The input holds up to 99 queries, and the product T times M stays below 1.21e8.
+Count the Pythagorean triples whose three sides all lie between N and M inclusive. Each query asks for one count, and a triple is a set, so the order of the sides never matters.
 
 | item | bound |
 |---|---|
@@ -13,7 +13,7 @@ Count Pythagorean triples whose three sides all lie between N and M inclusive. A
 | combined bound | T * M < 1.21e8 |
 | judge limit | 1000 ms, 1536 MB |
 
-Every integer solution of a² + b² = c² is a positive multiple of one primitive triple, and Euclid's formula builds each primitive triple from two integers of opposite parity and coprime value. Scaling a primitive triple covers all its multiples.
+Every integer solution of a² + b² = c² is a positive multiple of one primitive triple. Euclid's formula builds each primitive triple from two integers of opposite parity and coprime value, and scaling that primitive covers all of its multiples.
 
 Sample input:
 
@@ -34,209 +34,252 @@ Sample output:
 
 ## Idea
 
-List each primitive shape once, and count its legal scales for every query while you still hold it. This is like checking one master key against every lock in a single pass, instead of fetching the key again for each door.
+List each primitive triangle once, then count the scales that fit a query while the triangle is still in hand. This is like cutting one set of master keys and trying each key in every lock during a single walk down the hallway.
 
-Euclid's formula is the key. Two integers m > n with gcd(m, n) = 1 and opposite parity give a primitive triple with legs m²−n² and 2mn and hypotenuse m²+n². Scaling that triple by a positive integer k gives every other triple with the same shape, and every triple arises this way exactly once.
+Euclid's formula is the key. Two integers with `legParameter` > `otherParameter` ≥ 1, coprime and of opposite parity, give a primitive triangle with legs m²−n² and 2mn and hypotenuse m²+n². Scaling that triangle by a positive integer k gives every other triangle of the same shape, and every triangle arises this way exactly once.
 
-For one query, the scale k must satisfy k times smallLeg at least N and k times hypotenuse at most M. Two divisions give the first and last legal scale, so the contribution is one subtraction. The program generates each primitive triple exactly once and adds its contribution to every query that can hold it.
+For one query the scale k must satisfy k times the smallest side at least N and k times the hypotenuse at most M. Two integer divisions give the first and last legal scale, and the count is their difference plus one. The walk visits each parameter pair once and adds its contribution to every query that can still hold the triangle.
 
-A brute force tests pairs of legs for each query and repeats the same square checks T times. Here the parameter space is walked once, and each primitive costs one division per active query.
+The naive scan tests every leg pair against every query, which costs about T·M²/2 checks. The walk costs one pass over the parameter pairs plus one or two divisions per primitive per active query.
 
 ## Why It Works
 
-1. Every primitive triple is m²−n², 2mn, m²+n² with m > n, gcd(m, n) = 1 and m−n odd.
-2. Every triple is one primitive triple times a positive integer k.
-3. The smallest leg fixes the first scale: firstMultiple = floor((N−1) / smallLeg) + 1, which equals ceil(N / smallLeg).
-4. The hypotenuse fixes the last scale: lastMultiple = floor(M / hypotenuse).
-5. The number of valid scales is the larger of 0 and lastMultiple − firstMultiple + 1.
-6. If 2N² > M², no triple can fit, because both legs are at least N and the hypotenuse is then longer than M.
+1. Euclid's formula gives every primitive triple once from m > n, gcd(m, n) = 1 and m − n odd.
+2. Every non-primitive triple is one primitive triple times a positive integer k.
+3. The smallest primitive side is the smaller of the two legs, so k·smallLeg ≥ N lifts every side to at least N.
+4. The hypotenuse is the largest side, so k·hypotenuse ≤ M keeps every side at most M.
+5. The first legal scale is floor((N−1) / smallLeg) + 1 and the last is floor(M / hypotenuse).
+6. The number of legal scales is last − first + 1 when that value is positive, and zero otherwise.
+7. If 2N² > M², no triple fits, because two sides of at least N already force a hypotenuse above M.
 
 | term | meaning |
 |---|---|
-| `legParameter`, `otherParameter` | Euclid parameters m and n for one primitive triple |
-| `smallLeg` | smaller of the two primitive legs |
+| `legParameter`, `otherParameter` | Euclid parameters m and n for one primitive triangle |
+| `smallLeg` | smaller leg of the primitive triangle |
 | `firstMultiple` | first scale that keeps every side at least N |
 | `lastMultiple` | last scale that keeps every side at most M |
 
-For the query 4 10, the primitive triple 3 4 5 has smallLeg 3. The first multiple is floor(3 / 3) + 1 = 2 and the last is floor(10 / 5) = 2, so one triple qualifies: 6 8 10.
+Coprimality is the expensive test, so the program factors m once and marks every multiple of each odd prime factor of m. A stamp counter makes the marks free to clear: a value stays blocked for the current m only while its stamp matches. Parity is handled by starting `otherParameter` opposite to m and stepping by two.
+
+For the query 4 10, the primitive triangle 3 4 5 has `smallLeg` 3. The first scale is floor(3 / 3) + 1 = 2 and the last is floor(10 / 5) = 2, so exactly one triangle qualifies: 6 8 10.
 
 | query | primitive shapes used | answer |
 |---|---|---|
 | 1 5 | 3 4 5 at scale 1 | 1 |
 | 4 10 | 3 4 5 at scale 2 | 1 |
-| 10 100 | shapes scaled inside the window | 45 |
+| 10 100 | every primitive shape scaled inside the window | 45 |
 
-The count adds one for each integer scale in that closed interval.
-
-Coprimality is the expensive test. A gcd call per parameter pair dominates the walk, so the program factors m once and marks every multiple of each odd prime factor of m. A running stamp makes the marks free to clear: an entry is blocked for the current m only when its stamp matches. Parity is handled by stepping otherParameter in twos from a start that is opposite to m.
-
-Queries are sorted by their upper bound, and the walk stops touching a query as soon as the hypotenuse passes that bound. The zero test 2N² > M² removes hopeless queries before the walk starts.
+Queries are sorted by upper bound. The walk stops touching a query as soon as the hypotenuse passes that bound, and the exact test `2LL * lower * lower > upper * upper` removes hopeless queries before the walk starts.
 
 ## Code
 
-**Input and scanner.** The reader stores the whole stream once and walks it with a hand scanner.
+**Input loader and scanner.** The loader reads the whole stream once, doubling its buffer, and the scanner walks that buffer by index.
 
-```nim
-import math
+```cpp
+void loadInput() {
+  long capacity = 1 << 13;
+  inputData = static_cast<char *>(std::malloc(static_cast<size_t>(capacity)));
+  long filled = 0;
+  while (true) {
+    if (filled == capacity) {
+      capacity <<= 1;
+      inputData = static_cast<char *>(std::realloc(inputData, static_cast<size_t>(capacity)));
+    }
+    size_t got = std::fread(inputData + filled, 1, static_cast<size_t>(capacity - filled), stdin);
+    if (got == 0) break;
+    filled += static_cast<long>(got);
+  }
+  inputLength = filled;
+}
 
-const flushBlockBytes = 1 shl 17
-
-var inputData = ""
-var inputLine = ""
-while readLine(stdin, inputLine):
-  inputData.add inputLine
-  inputData.add '\n'
-
-var scanPos = 0
-
-proc nextInt(data: string, pos: var int): int =
-  while pos < data.len and (data[pos] < '0' or data[pos] > '9'):
-    pos += 1
-  var value = 0
-  while pos < data.len and data[pos] >= '0' and data[pos] <= '9':
-    value = value * 10 + int(data[pos]) - 48
-    pos += 1
-  return value
+long nextInteger() {
+  while (scanPos < inputLength) {
+    char symbol = inputData[scanPos];
+    if ((symbol >= '0' && symbol <= '9') || symbol == '-') break;
+    ++scanPos;
+  }
+  bool negative = false;
+  if (scanPos < inputLength && inputData[scanPos] == '-') {
+    negative = true;
+    ++scanPos;
+  }
+  long value = 0;
+  while (scanPos < inputLength) {
+    char symbol = inputData[scanPos];
+    if (symbol < '0' || symbol > '9') break;
+    value = value * 10 + (symbol - '0');
+    ++scanPos;
+  }
+  return negative ? -value : value;
+}
 ```
 
-The scanner skips any non-digit, so spaces, tabs and CRLF endings parse the same way. One pass over the stream replaces a read call per line.
+The scanner skips spaces, tabs and carriage returns, so CRLF input and blank lines read the same way. One pass over the stream replaces a read call per line.
 
 **Query table and ordering.** Each query keeps its bounds and its accumulated answer in fixed slots.
 
-```nim
-let testCount = nextInt(inputData, scanPos)
-var lowerBounds = newSeq[int32](testCount)
-var upperBounds = newSeq[int32](testCount)
-var answers = newSeq[int64](testCount)
-var activeOrder = newSeq[int](0)
-var maxUpper = 0
-for queryIndex in 0 .. testCount - 1:
-  let lower = nextInt(inputData, scanPos)
-  let upper = nextInt(inputData, scanPos)
-  lowerBounds[queryIndex] = int32(lower)
-  upperBounds[queryIndex] = int32(upper)
-  if 2 * int64(lower) * int64(lower) > int64(upper) * int64(upper):
-    discard
-  else:
-    activeOrder.add queryIndex
-    if upper > maxUpper:
-      maxUpper = upper
+```cpp
+  int testCount = static_cast<int>(nextInteger());
+  if (testCount < 0) testCount = 0;
+  if (testCount > maximumQueries) testCount = maximumQueries;
 
-for orderIndex in 1 .. activeOrder.len - 1:
-  let current = activeOrder[orderIndex]
-  var insertPos = orderIndex - 1
-  while insertPos >= 0 and upperBounds[activeOrder[insertPos]] > upperBounds[current]:
-    activeOrder[insertPos + 1] = activeOrder[insertPos]
-    insertPos -= 1
-  activeOrder[insertPos + 1] = current
+  static int lowerMinusOneValues[maximumQueries];
+  static int upperValues[maximumQueries];
+  static long long answers[maximumQueries];
+  static int activeQueries[maximumQueries];
+
+  int activeCount = 0;
+  long maxUpper = 0;
+  for (int queryIndex = 0; queryIndex < testCount; ++queryIndex) {
+    long lower = nextInteger();
+    long upper = nextInteger();
+    long lowerMinusOne = lower > 0 ? lower - 1 : 0;
+    lowerMinusOneValues[queryIndex] = static_cast<int>(lowerMinusOne);
+    upperValues[queryIndex] = static_cast<int>(upper);
+    answers[queryIndex] = 0;
+    if (2LL * lower * lower > upper * upper) continue;
+    activeQueries[activeCount++] = queryIndex;
+    if (upper > maxUpper) maxUpper = upper;
+  }
+
+  for (int orderIndex = 1; orderIndex < activeCount; ++orderIndex) {
+    int currentQuery = activeQueries[orderIndex];
+    int insertPos = orderIndex - 1;
+    while (insertPos >= 0 && upperValues[activeQueries[insertPos]] > upperValues[currentQuery]) {
+      activeQueries[insertPos + 1] = activeQueries[insertPos];
+      --insertPos;
+    }
+    activeQueries[insertPos + 1] = currentQuery;
+  }
 ```
 
-Queries that fail 2N² > M² stay at answer 0. The rest are sorted by upper bound with an insertion sort, which is cheap because T is at most 99.
+Queries that fail the zero test stay at answer 0. The rest are sorted by upper bound with an insertion sort, which is cheap because T is at most 99.
 
-**Smallest-prime-factor sieve.** A table of length √maxM answers the factor question for every parameter.
+**Integer square root.** The walk needs floor(√x) twice per parameter, and a binary search on integers keeps every value exact.
 
-```nim
-let parameterLimit = int(sqrt(float(maxUpper))) + 2
-var smallestFactor = newSeq[int32](parameterLimit + 1)
-for value in 2 .. parameterLimit:
-  if smallestFactor[value] == 0:
-    smallestFactor[value] = int32(value)
-    var multiple = value * value
-    while multiple <= parameterLimit:
-      if smallestFactor[multiple] == 0:
-        smallestFactor[multiple] = int32(value)
-      multiple += value
+```cpp
+int integerSqrt(long long value) {
+  int low = 0;
+  int high = 46341;
+  while (low < high) {
+    int middle = low + (high - low + 1) / 2;
+    if (static_cast<long long>(middle) * middle <= value) {
+      low = middle;
+    } else {
+      high = middle - 1;
+    }
+  }
+  return low;
+}
 ```
 
-Each parameter is at most the square root of the largest M, so the table holds at most about 11000 entries.
+The upper end 46341 covers the square root of every 32-bit value, so the bound holds for the full parameter range.
 
-**Primitive generation and counting.** One walk over the Euclid parameters feeds every query at once.
+**Factor sieve and primitive walk.** A smallest-factor table answers the factor question, then one walk over the Euclid parameters feeds every query at once.
 
-```nim
-var blockedAt = newSeq[int32](parameterLimit + 1)
-var currentStamp: int32 = 0
-var legParameter = 2
-while legParameter * legParameter + 1 <= maxUpper:
-  let squareLeg = legParameter * legParameter
-  let remaining = maxUpper - squareLeg
-  var otherLimit = int(sqrt(float(remaining)))
-  while (otherLimit + 1) * (otherLimit + 1) <= remaining:
-    otherLimit += 1
-  while otherLimit * otherLimit > remaining:
-    otherLimit -= 1
-  if otherLimit >= legParameter:
-    otherLimit = legParameter - 1
-  if otherLimit >= 1:
-    currentStamp += 1
-    var factorValue = legParameter
-    while factorValue > 1:
-      let prime = int(smallestFactor[factorValue])
-      if prime > 2:
-        var multiple = prime
-        while multiple <= otherLimit:
-          blockedAt[multiple] = currentStamp
-          multiple += prime
-      while factorValue mod prime == 0:
-        factorValue = factorValue div prime
-    var otherParameter = 1 + (legParameter and 1)
-    while otherParameter <= otherLimit:
-      if blockedAt[otherParameter] != currentStamp:
-        let hypotenuse = squareLeg + otherParameter * otherParameter
-        let firstLeg = squareLeg - otherParameter * otherParameter
-        let secondLeg = 2 * legParameter * otherParameter
-        let smallLeg = if firstLeg < secondLeg: firstLeg else: secondLeg
-        var orderIndex = activeOrder.len - 1
-        while orderIndex >= 0:
-          let query = activeOrder[orderIndex]
-          let upper = int(upperBounds[query])
-          if hypotenuse > upper:
-            break
-          let lowerMinusOne = int(lowerBounds[query]) - 1
-          let firstMultiple = if lowerMinusOne == 0: 1 else: lowerMinusOne div smallLeg + 1
-          let lastMultiple = upper div hypotenuse
-          if lastMultiple >= firstMultiple:
-            answers[query] = answers[query] + int64(lastMultiple - firstMultiple + 1)
-          orderIndex -= 1
-      otherParameter += 2
-  legParameter += 1
+```cpp
+    int parameterBound = integerSqrt(maxUpper) + 2;
+    std::vector<int> smallestFactor(parameterBound + 1, 0);
+    for (int value = 2; value <= parameterBound; ++value) {
+      if (smallestFactor[value] != 0) continue;
+      smallestFactor[value] = value;
+      for (int multiple = value * value; multiple <= parameterBound; multiple += value) {
+        if (smallestFactor[multiple] == 0) smallestFactor[multiple] = value;
+      }
+    }
+
+    std::vector<int> blockedAt(parameterBound + 1, 0);
+    int currentStamp = 0;
+    for (int legParameter = 2; 1LL * legParameter * legParameter + 1 <= maxUpper; ++legParameter) {
+      int squareLeg = legParameter * legParameter;
+      int otherLimit = integerSqrt(maxUpper - squareLeg);
+      if (otherLimit > legParameter - 1) otherLimit = legParameter - 1;
+      if (otherLimit < 1) continue;
+      ++currentStamp;
+      int factorValue = legParameter;
+      while (factorValue > 1) {
+        int prime = smallestFactor[factorValue];
+        if (prime > 2) {
+          for (int multiple = prime; multiple <= otherLimit; multiple += prime) {
+            blockedAt[multiple] = currentStamp;
+          }
+        }
+        while (factorValue % prime == 0) factorValue /= prime;
+      }
+      int otherParameter = 1 + (legParameter & 1);
+      for (; otherParameter <= otherLimit; otherParameter += 2) {
+        if (blockedAt[otherParameter] == currentStamp) continue;
+        int hypotenuse = squareLeg + otherParameter * otherParameter;
+        int firstLeg = squareLeg - otherParameter * otherParameter;
+        int secondLeg = 2 * legParameter * otherParameter;
+        int smallLeg = firstLeg < secondLeg ? firstLeg : secondLeg;
+        for (int orderIndex = activeCount - 1; orderIndex >= 0; --orderIndex) {
+          int queryIndex = activeQueries[orderIndex];
+          if (hypotenuse > upperValues[queryIndex]) break;
+          int firstMultiple = 1;
+          if (lowerMinusOneValues[queryIndex] >= smallLeg) {
+            firstMultiple = lowerMinusOneValues[queryIndex] / smallLeg + 1;
+          }
+          int lastMultiple = upperValues[queryIndex] / hypotenuse;
+          if (lastMultiple >= firstMultiple) {
+            answers[queryIndex] += lastMultiple - firstMultiple + 1;
+          }
+        }
+      }
+    }
 ```
 
-The outer bound is m² + 1 at most maxUpper, because the smallest hypotenuse for a given m uses n = 1. The inner limit is floor(sqrt(maxUpper − m²)), capped at m − 1. The start value 1 + (m and 1) makes m − n odd, and the step of two keeps it odd. Each surviving pair costs at most two divisions per active query, and one when the lower bound is 1.
+The outer bound is m² + 1 at most maxUpper, since the smallest hypotenuse for a given m uses n = 1. The inner limit is floor(√(maxUpper − m²)), capped at m − 1. Each surviving pair costs one or two divisions per active query, and the loop over queries stops at the first upper bound below the hypotenuse.
 
 **Output buffer.** Answers collect in one buffer and leave in 128 KiB blocks.
 
-```nim
-var outputBuffer = ""
+```cpp
+char outputBuffer[flushBlockBytes];
+int outputLength = 0;
 
-proc appendOutput(text: string) =
-  outputBuffer.add text
-  if outputBuffer.len >= flushBlockBytes:
-    stdout.write outputBuffer
-    outputBuffer.setLen 0
+void flushOutput() {
+  if (outputLength > 0) {
+    std::fwrite(outputBuffer, 1, static_cast<size_t>(outputLength), stdout);
+    outputLength = 0;
+  }
+}
 
-for queryIndex in 0 .. testCount - 1:
-  appendOutput($answers[queryIndex])
-  outputBuffer.add '\n'
-stdout.write outputBuffer
-outputBuffer.setLen 0
+void appendInteger(long long value) {
+  char digits[24];
+  int length = 0;
+  if (value == 0) {
+    digits[length++] = '0';
+  } else {
+    while (value > 0) {
+      digits[length++] = static_cast<char>('0' + static_cast<int>(value % 10));
+      value /= 10;
+    }
+  }
+  while (length > 0) {
+    outputBuffer[outputLength++] = digits[--length];
+    if (outputLength == flushBlockBytes) flushOutput();
+  }
+  outputBuffer[outputLength++] = '\n';
+  if (outputLength == flushBlockBytes) flushOutput();
+}
 ```
 
-The buffer is reused with `setLen 0`, so the final flush costs nothing extra.
+The buffer is reused for the whole run, so the final flush costs one write.
 
 ## Complexity
 
 | phase | time | space |
 |---|---|---|
-| input read | one pass over T queries | two bounds arrays and one answer array |
+| input read | one pass over T queries | one byte buffer and four arrays of 100 slots |
 | factor sieve | O(√maxM log log maxM) | one table of √maxM entries |
-| generation | one pass over parameter pairs with m²+n² at most maxM | one mark array of √maxM entries |
-| counting | one division per primitive per active query | one accumulator per query |
+| primitive walk | one visit per parameter pair with m² + n² at most maxM | one mark array of √maxM entries |
+| counting | one or two divisions per primitive per active query | one accumulator per query |
 
 | measure | Big O |
 |---|---|
-| generated parameter pairs | O(maxM) |
-| primitive triples P | about 0.159 * maxM |
+| parameter pairs visited | O(maxM) |
+| primitive triangles P | about 0.159 * maxM |
 | counting | O(T * P) |
 | space | O(√maxM + T) |
 
-The naive leg-pair scan tests M² pairs for every query. Sharing one primitive walk across all queries removes that factor and keeps memory independent of M.
+The naive form tests M² leg pairs per query. One shared primitive walk answers all queries together, and the memory stays at the square root of the largest bound.

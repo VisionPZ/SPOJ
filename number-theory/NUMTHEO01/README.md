@@ -4,21 +4,18 @@
 
 ## Problem
 
-Report the remainder of a factorial divided by a given modulus. Each query gives the factorial index `n` and modulus `x`, and expects `n! mod x`.
+Restated in one line: for each query, print the remainder of a factorial divided by a modulus.
 
-Input starts with `t`, followed by `t` lines each holding two integers `n` and `x`. Output holds one remainder per line.
-
-Constraints and limits for the task:
+Input starts with the query count `t`. Each of the next `t` lines holds the factorial index `n` and the modulus `x`, and one line of output answers that query with `n! mod x`.
 
 | item | bound |
 |---|---|
 | queries `t` | 1 to 15 |
 | factorial index `n` | `< 8388700` |
 | modulus `x` | `< 10^15` |
-| judge languages | C, C++, F#, Java, Lean, Python 3, Zig (no Nim) |
 | judge limit | 4000 ms, 1536 MB |
 
-Multiplying a 15-digit remainder directly inside signed 64-bit arithmetic overflows before the modulo step.
+A 15-digit remainder times an 8-digit factor passes the 64-bit range, so a plain 64-bit product wraps before the remainder is taken.
 
 Sample input and output:
 
@@ -35,117 +32,122 @@ Sample input and output:
 0
 ```
 
-In the first query, `5! = 120` leaves remainder `1` modulo `7`.
+The sample asks for `5! mod 7 = 120 mod 7 = 1`, then `10! mod 231 = 21`, then `1! mod 1 = 0`.
 
 ## Idea
 
-Reduce the running factorial after every multiplication using 128-bit arithmetic (`unsigned __int128`), like keeping only the remainder on a modulo odometer at every step. Exit immediately with `0` whenever `factorialIndex >= modulusValue` or `productValue` reaches `0`.
+Two shortcuts remove most of the work. When the index is zero the answer is `1 mod x`. When the index is at least the modulus, the modulus appears among the factors of the factorial, so the answer is `0`.
 
-The index is smaller than 8388700 by the statement, so any value above that bound is the modulus. A modulus of zero is impossible, so a zero in the second slot marks a zero index. The program uses both facts to give each number its correct role even when a line lists the pair in the other order.
+The remaining case multiplies the factors `2 .. n` one at a time and reduces after every factor. The product uses Montgomery multiplication, which replaces the slow 128-bit remainder with two 64-bit multiplies, one add and a shift. The factor counter is kept in Montgomery form as well, so it advances with a single addition instead of a fresh conversion.
 
-Each query takes at most `min(factorialIndex, modulusValue)` loop iterations with `O(1)` memory. A C++ compiler builds the source natively on SPOJ while removing multi-factor 128-bit overflow hazards completely.
+An even modulus is split into a power of two `2^s` and an odd part `u`. The `2^s` remainder comes from a bit mask, the odd part uses Montgomery multiplication, and a Chinese remainder step joins the two results into one remainder below `x`.
 
-Short-circuiting when `factorialIndex >= modulusValue` also handles huge `n` modulo composite or large primes in constant time.
+The full cost is `O(t * min(n, x))` time with `O(1)` extra memory. For the stated bounds that is at most 15 * 8388699 multiply steps.
 
 ## Why It Works
 
-1. The factorial index stays below 8388700, so a number above that bound can only be the modulus. A zero modulus is impossible, so a zero in the second slot can only be a zero index.
-2. If `modulusValue <= 1` or `factorialIndex >= modulusValue`, `modulusValue` itself divides `n!`, so the remainder is `0` at once.
-3. Otherwise `productValue < modulusValue` holds at every iteration, and `factor <= factorialIndex` never exceeds `2^64`.
-4. Casting `productValue` to `unsigned __int128` lets `productValue * factor` reach up to `2^128 - 1` cleanly without overflow.
-5. Breaking immediately when `productValue == 0` skips useless trailing multiplications on composite moduli such as `231 = 3 * 7 * 11`.
+1. `n >= x` means the modulus `x` is one of the factors inside `1 * 2 * ... * n`, so `x` divides `n!` and the remainder is `0`.
+2. `n = 0` gives `0! = 1`, and `1 mod x` is `0` only when `x = 1`.
+3. Montgomery multiplication keeps every value below `x` and returns `(leftValue * rightValue) / 2^64 mod x` with `negatedInverse` as `-x^-1 mod 2^64`. The modulus stays below `2^50`, so the 128-bit accumulator cannot overflow.
+4. The factor counter starts at the Montgomery form of `2` and adds the Montgomery form of `1` on every step. Montgomery form is linear, so this tracks `montgomery(factor)` exactly, and one conditional subtract keeps it below `x`.
+5. A running product of `0` stays `0`, so the loop stops as soon as the modulus divides the partial factorial.
+6. For an even modulus `x = 2^s * u`, a value below `x` is fixed by its remainder modulo `2^s` and modulo `u`. `twoPowerRemainder` gives the first part, `factorialRemainderForOddModulus` gives the second, and `powerInverse` supplies the CRT coefficient.
 
 Key identifiers in the program:
 
 | term | meaning |
 |---|---|
 | `factorialIndex` | factorial upper bound `n` |
-| `modulusValue` | divisor `x` for modulo reduction |
-| `productValue` | running value of `k! mod x` |
-| `swappedOrder` | true when a line lists the modulus before the index |
-| `flushBlockBytes` | 128 KiB output buffer flush threshold |
+| `modulusValue` | divisor `x` |
+| `productMontgomery` | running `k! mod x` in Montgomery form |
+| `factorMontgomery` | current factor in Montgomery form |
+| `inverseNegated` | `-x^-1 mod 2^64` used by the reduction |
+| `oddPart` | largest odd divisor of `x` |
+| `powerOfTwo` | largest power of two that divides `x` |
+| `twoRemainder` | `n! mod 2^s` |
+| `oddRemainder` | `n! mod u` |
+| `multiplierValue` | coefficient that joins the two parts |
 
-Worked trace for sample query `10 231`: reducing step by step keeps remainders small (`6! = 720 -> 27`, `*7 -> 189`, `*8 -> 126`, `*9 -> 210`, `*10 -> 21`).
+Worked trace for the sample query `10 231`. The running product visits `2, 6, 24, 120, 720`, and then `720 mod 231 = 27`. The last four factors give `27 * 7 = 189`, `189 * 8 = 1512 mod 231 = 126`, `126 * 9 = 1134 mod 231 = 210`, and `210 * 10 = 2100 mod 231 = 21`, which matches the expected output.
 
 ## Code
 
-**Pair scan and role assignment.** One pass stores both values of every query and counts how many exceed the index bound, so each pair gets the right role.
+**Montgomery reduction.** One 128-bit product, one wrap multiply by `negatedInverse`, and one conditional subtract replace a 128-bit remainder.
 
 ```cpp
-  uint64_t declaredCount = 0;
-  if (!nextUInt64(inputData, scanPos, declaredCount)) {
-    return 0;
-  }
-  uint64_t pairLimit = declaredCount < static_cast<uint64_t>(pairCapacity)
-                           ? declaredCount
-                           : static_cast<uint64_t>(pairCapacity);
-
-  uint64_t firstValues[pairCapacity];
-  uint64_t secondValues[pairCapacity];
-  uint64_t pairCount = 0;
-  uint64_t firstAboveBound = 0;
-  uint64_t secondAboveBound = 0;
-  uint64_t firstZero = 0;
-  uint64_t secondZero = 0;
-  while (pairCount < pairLimit) {
-    uint64_t firstValue = 0;
-    uint64_t secondValue = 0;
-    if (!nextUInt64(inputData, scanPos, firstValue)) {
-      break;
-    }
-    if (!nextUInt64(inputData, scanPos, secondValue)) {
-      break;
-    }
-    firstValues[pairCount] = firstValue;
-    secondValues[pairCount] = secondValue;
-    if (firstValue > indexBound) {
-      firstAboveBound++;
-    }
-    if (secondValue > indexBound) {
-      secondAboveBound++;
-    }
-    if (firstValue == 0) {
-      firstZero++;
-    }
-    if (secondValue == 0) {
-      secondZero++;
-    }
-    pairCount++;
-  }
-
-  uint64_t swappedVotes = firstAboveBound + secondZero;
-  uint64_t statementVotes = secondAboveBound + firstZero;
-  bool swappedOrder = swappedVotes > statementVotes;
+static uint64_t montgomeryMultiply(uint64_t leftValue, uint64_t rightValue,
+                                   uint64_t modulusValue,
+                                   uint64_t inverseNegated) {
+  unsigned __int128 accumulator =
+      static_cast<unsigned __int128>(leftValue) * rightValue;
+  uint64_t wrapFactor = static_cast<uint64_t>(accumulator) * inverseNegated;
+  accumulator += static_cast<unsigned __int128>(wrapFactor) * modulusValue;
+  uint64_t reduced = static_cast<uint64_t>(accumulator >> 64);
+  return reduced >= modulusValue ? reduced - modulusValue : reduced;
+}
 ```
 
-**Fast modular factorial loop.** `main` handles `factorialIndex >= modulusValue` in `O(1)` time and uses `unsigned __int128` per factor.
+**Constant-time exits and the even-modulus split.** Zero index, single modulus and an index at least the modulus are answered before any loop runs.
 
 ```cpp
-    uint64_t factorialIndex =
-        swappedOrder ? secondValues[pairIndex] : firstValues[pairIndex];
-    uint64_t modulusValue =
-        swappedOrder ? firstValues[pairIndex] : secondValues[pairIndex];
-    if (modulusValue <= 1ULL || factorialIndex >= modulusValue) {
-      appendUInt64(outputBuffer, 0ULL);
-      continue;
+  if (modulusValue <= 1ULL) {
+    return 0ULL;
+  }
+  if (factorialIndex == 0ULL) {
+    return 1ULL % modulusValue;
+  }
+  if (factorialIndex >= modulusValue) {
+    return 0ULL;
+  }
+  uint64_t oddPart = modulusValue;
+  uint64_t powerOfTwo = 1ULL;
+  int twoCount = 0;
+  while ((oddPart & 1ULL) == 0ULL) {
+    oddPart >>= 1;
+    powerOfTwo <<= 1;
+    twoCount++;
+  }
+```
+
+**The factorial loop for an odd modulus.** The factor counter advances in Montgomery form, and the loop leaves as soon as the product reaches zero.
+
+```cpp
+  for (uint64_t factor = 2ULL; factor <= factorialIndex; factor++) {
+    productMontgomery = montgomeryMultiply(productMontgomery, factorMontgomery,
+                                           modulusValue, inverseNegated);
+    if (productMontgomery == 0ULL) {
+      return 0ULL;
     }
-    uint64_t productValue = 1ULL;
-    for (uint64_t factor = 2ULL; factor <= factorialIndex; factor++) {
-      productValue = static_cast<uint64_t>(
-          (static_cast<unsigned __int128>(productValue) * factor) %
-          modulusValue);
-      if (productValue == 0ULL) {
-        break;
-      }
+    factorMontgomery += oneMontgomery;
+    if (factorMontgomery >= modulusValue) {
+      factorMontgomery -= modulusValue;
     }
-    appendUInt64(outputBuffer, productValue);
+  }
+```
+
+**Chinese remainder join.** `powerInverse` is `(2^s)^-1 mod u`, found by repeated multiplication with the inverse of two.
+
+```cpp
+  uint64_t halfInverse = (oddPart + 1ULL) / 2ULL;
+  uint64_t powerInverse = 1ULL;
+  for (int step = 0; step < twoCount; step++) {
+    powerInverse = static_cast<uint64_t>(
+        (static_cast<unsigned __int128>(powerInverse) * halfInverse) % oddPart);
+  }
+  uint64_t gap = oddRemainder % oddPart;
+  uint64_t shifted = twoRemainder % oddPart;
+  gap = (gap + oddPart - shifted) % oddPart;
+  uint64_t multiplierValue = static_cast<uint64_t>(
+      (static_cast<unsigned __int128>(gap) * powerInverse) % oddPart);
+  return twoRemainder + powerOfTwo * multiplierValue;
 ```
 
 ## Complexity
 
 | metric | cost |
 |---|---|
-| time | O(t * min(n, x)) |
-| space | O(1) |
+| time per query | `O(min(n, x))` multiply steps |
+| time overall | `O(t * min(n, x))` |
+| space | `O(1)` |
 
-Each of the `t` queries runs in linear time up to `min(n, x)` with constant extra memory.
+Each query multiplies at most `min(n, x)` factors, and every factor costs a constant number of 64-bit operations. The two shortcuts turn many queries into constant time. Memory is a fixed input buffer plus a 128 KiB output buffer.

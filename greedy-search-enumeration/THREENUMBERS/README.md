@@ -4,29 +4,30 @@
 
 ## Problem
 
-List the positive integers divisible by a or by b in increasing order and report the one at position n. The input gives many independent (a, b, n) triples, so each answer depends only on its own triple.
+Take two positive divisors a and b. Merge the multiples of a with the multiples of b into one increasing list and write a shared multiple once. Every query names a triple (a, b, n) and asks for the n-th entry of that list.
 
-Input starts with T, the number of test cases. Each following line holds three positive integers a, b and n. Output one line per case: the n-th number divisible by a or b.
+The file starts with T, the number of queries, then one line per query with a, b and n. Print one answer per line. The queries are independent, so each triple has its own answer.
 
 | item | bound |
 |---|---|
-| test cases T | 1 to 100000 |
+| queries T | 1 to 100000 |
 | divisors a, b | 1 to 10000 |
 | position n | 1 to 1000000000 |
+| answer | at most 10000000000000, which fits in 64 bits |
 | judge limit | 1000 ms, 1536 MB |
 
-The position bound drives the design: n reaches 1e9, so the answer must be found without listing numbers.
+The position reaches 1e9, so listing numbers up to the answer is not an option: the answer itself can pass 1e13.
 
-The judge input can stop before all T triples arrive. For the missing trailing cases the last triple repeats, so the previous answer is printed again. The program treats an absent number as "keep the last value", which matches that file.
+One quirk of the judge file: it may stop before all T triples arrive. A missing number leaves its slot at the previous value, so the last complete triple is solved again and its answer is printed again.
 
-Verbatim sample input:
+Sample input:
 
 ```
 1
 2 3 10
 ```
 
-Verbatim sample output:
+Sample output:
 
 ```
 15
@@ -34,167 +35,238 @@ Verbatim sample output:
 
 ## Idea
 
-Count how many qualifying numbers lie at or below a guess, then move the guess like a librarian locating a shelf by its label count. Binary search finds the smallest value whose count reaches n. Each count costs a few divisions using inclusion-exclusion, because multiples of both a and b were counted twice.
+Cost line: O(T log lcm(a, b)) time and O(input bytes) space, with about 27 probes per query at worst.
 
-Counting by formula costs O(1) per probe and O(log answer) probes per case. Scanning every integer up to the answer costs O(answer) per case and cannot handle n = 1e9. The search bound n times the smaller divisor always contains the answer, since every multiple of that divisor qualifies. When the input stops early, the last triple stays in place and its answer repeats. Takeaway: replace enumeration by a monotone count and binary search.
+Count the qualifying values up to a test value x with inclusion and exclusion:
 
-## Why It Works
+- floor(x / a) multiples of a,
+- floor(x / b) multiples of b,
+- minus floor(x / L) values counted twice, where L is lcm(a, b).
 
-1. The multiples of a up to x number x/a; the multiples of b number x/b.
-2. Multiples of lcm(a, b) appear in both lists, so subtract x/lcm(a, b) once.
-3. The resulting count never decreases as x grows, which makes binary search valid.
-4. Every multiple of the smaller divisor qualifies, so the n-th answer is at most n times that divisor.
-5. Binary search returns the smallest x whose count is at least n, which is exactly the answer.
-6. A number missing at end of input leaves its slot unchanged, so the last triple is solved again and its answer is printed again.
+That count never decreases as x grows, so a binary search finds the smallest x whose count reaches n, and that x is the answer.
 
-The main terms and formulas:
+The list also repeats. One block of length L holds `insidePeriod = L / a + L / b - 1` entries, and every entry repeats after exactly L. So n splits into `wholeBlocks = (n - 1) / insidePeriod` full blocks plus a rank `(n - 1) % insidePeriod + 1` inside one block. The block shift adds `wholeBlocks * L`, and a second binary search over the range 1 to L finds the ranked entry. All probes then stay below 1e8 and fit in 32 bits.
 
-| term | meaning |
-|---|---|
-| `commonMultiple` | lcm(a, b), the overlap period of the two divisor lists |
-| `divisibleCount` | number of values up to a limit divisible by a or b |
-| `smallerDivisor` | the tighter upper-bound step, min(a, b) |
-| `highValue` | exclusive search bound, n times the smaller divisor plus one |
-
-The count formula removes double counting, so each probe is exact.
+The two searches differ only in range, so the second one is the cheap one, and the first one disappears.
 
 A script-generated trace for the sample triple (a = 2, b = 3, n = 10):
 
 ```
-gcd(2, 3) = 1
-period = 2 / 1 * 3 = 6
-first period = [2, 3, 4, 6], length 4
-blocks = (10 - 1) // 4 = 2, offset = (10 - 1) % 4 = 1
+L = 2 / gcd(2, 3) * 3 = 6
+insidePeriod = 6 / 2 + 6 / 3 - 1 = 4
+wholeBlocks = (10 - 1) / 4 = 2
+wantedRank = (10 - 1) % 4 + 1 = 2
+entries of one block: 2, 3, 4, 6
+entry at rank 2 is 3
 answer = 2 * 6 + 3 = 15
 ```
 
 The trace matches the sample output 15.
 
-No floating point appears: integer division and integer gcd keep every step exact. The answer reaches about 1e13, which fits in a signed 64-bit value.
+No floating point appears anywhere. Integer division and Euclid's algorithm keep every step exact.
+
+## Why It Works
+
+1. Up to x there are floor(x / a) multiples of a and floor(x / b) multiples of b.
+2. A value divisible by both a and b is a multiple of L, so floor(x / L) values were counted twice and are removed once.
+3. The count only grows with x, which makes binary search valid: the smallest x reaching the count n is exactly the n-th entry.
+4. Adding L to a multiple of a gives another multiple of a, and the same holds for b, so the list is periodic with period L.
+5. One period holds L / a values from a, L / b values from b, and L itself is the only value counted twice, so the period holds `insidePeriod` entries.
+6. Splitting n - 1 by `insidePeriod` gives the number of complete periods and the rank of the answer inside one period, so the answer is `wholeBlocks * L` plus that ranked entry.
+7. The ranked entry lies between 1 and L, so the inner search runs on 32-bit values while only the block product needs 64 bits.
+8. A missing number at end of input keeps its slot, so the last triple is answered again, which matches the judge file.
 
 ## Code
 
-**Input and scanner.** One read loads stdin and a hand scanner reports whether each number exists.
+**Input load.** One call fills a growing buffer with the whole of standard input.
 
-```nim
-const flushBlockBytes = 1 shl 17
-
-var inputData = ""
-var inputLine = ""
-while readLine(stdin, inputLine):
-  inputData.add inputLine
-  inputData.add '\n'
-
-var scanPos = 0
-
-proc readInt(data: string, pos: var int, value: var int64): bool =
-  while pos < data.len and (data[pos] < '0' or data[pos] > '9'):
-    pos += 1
-  if pos >= data.len:
-    return false
-  var parsedValue = 0'i64
-  while pos < data.len and data[pos] >= '0' and data[pos] <= '9':
-    parsedValue = parsedValue * 10 + int64(int(data[pos]) - 48)
-    pos += 1
-  value = parsedValue
-  return true
+```cpp
+void loadInput() {
+  size_t capacity = 1u << 20;
+  inputData = static_cast<char*>(std::malloc(capacity));
+  size_t used = 0;
+  for (;;) {
+    if (used + readChunk + 1 > capacity) {
+      capacity *= 2;
+      inputData = static_cast<char*>(std::realloc(inputData, capacity));
+    }
+    size_t got = std::fread(inputData + used, 1, readChunk, stdin);
+    used += got;
+    if (got < readChunk) {
+      break;
+    }
+  }
+  inputData[used] = '\0';
+  inputLength = used;
+}
 ```
 
-The loop appends a newline after every line, including the last one.
-`readInt` skips separators, returns `false` at end of input, and leaves the output slot untouched.
-On success it parses digits with `int(data[pos]) - 48` and advances `scanPos`.
+The buffer doubles only when it is full, so the copying stays linear. The trailing zero is not required by the scanner, it keeps the buffer printable during debugging.
 
-**Buffered output.** Text accumulates and flushes in large blocks.
+**Scanner.** `readNumber` skips separators and reports whether a number was found.
 
-```nim
-var outputBuffer = ""
-
-proc appendOutput(text: string) =
-  outputBuffer.add text
-  if outputBuffer.len >= flushBlockBytes:
-    stdout.write outputBuffer
-    outputBuffer.setLen 0
+```cpp
+bool readNumber(uint64_t& value) {
+  size_t position = scanPos;
+  while (position < inputLength &&
+         (inputData[position] < '0' || inputData[position] > '9')) {
+    ++position;
+  }
+  if (position >= inputLength) {
+    scanPos = position;
+    return false;
+  }
+  uint64_t parsedValue = 0;
+  while (position < inputLength &&
+         inputData[position] >= '0' && inputData[position] <= '9') {
+    parsedValue = parsedValue * 10 +
+                  static_cast<uint64_t>(inputData[position] - '0');
+    ++position;
+  }
+  scanPos = position;
+  value = parsedValue;
+  return true;
+}
 ```
 
-One buffer serves all test cases, so writes stay rare.
-The final flush happens after the case loop.
+Skipping every non-digit handles spaces, tabs, blank lines and carriage returns without a special case. The function returns `false` at end of input and leaves `value` untouched, which is how the last triple survives truncation.
 
-**Counting helper.** Inclusion-exclusion counts qualifying values under a limit.
+**Output block.** Answers are written as digits into a fixed byte buffer and flushed in large blocks.
 
-```nim
-proc gcdValues(firstValue: int64, secondValue: int64): int64 =
-  var leftValue = firstValue
-  var rightValue = secondValue
-  while rightValue != 0:
-    let remainder = leftValue mod rightValue
-    leftValue = rightValue
-    rightValue = remainder
-  return leftValue
-
-proc divisibleCount(limit: int64, divisorA: int64, divisorB: int64,
-                    commonMultiple: int64): int64 =
-  return limit div divisorA + limit div divisorB - limit div commonMultiple
+```cpp
+void appendNumber(uint64_t value) {
+  if (outputUsed + 24 > writeBlock) {
+    flushOutput();
+  }
+  char digits[24];
+  size_t digitCount = 0;
+  uint32_t highPart = 0;
+  if (value >= 1000000000ull) {
+    highPart = static_cast<uint32_t>(value / 1000000000ull);
+    uint32_t lowPart = static_cast<uint32_t>(value % 1000000000ull);
+    for (int slot = 0; slot < 9; ++slot) {
+      digits[digitCount++] = static_cast<char>('0' + lowPart % 10);
+      lowPart /= 10;
+    }
+  } else {
+    highPart = static_cast<uint32_t>(value);
+  }
+  while (highPart != 0) {
+    digits[digitCount++] = static_cast<char>('0' + highPart % 10);
+    highPart /= 10;
+  }
+  if (digitCount == 0) {
+    digits[digitCount++] = '0';
+  }
+  while (digitCount != 0) {
+    outputData[outputUsed++] = digits[--digitCount];
+  }
+  outputData[outputUsed++] = '\n';
+}
 ```
 
-Euclid's algorithm computes the gcd with remainders only.
-All arithmetic uses `int64`, since the search limit can exceed 1e12.
+An answer can hold 14 digits, so the value splits at 1e9 into a 9-digit low part written with padding and a high part written normally. Digits land in `digits` in reverse and leave in order. No string or heap allocation is involved.
 
-**Binary search per case.** The loop keeps the last triple when a value is absent.
+**Period arithmetic.** `gcdValues` supplies the least common multiple and `periodCount` counts entries up to a limit.
 
-```nim
-var caseCount: int64 = 0
-discard readInt(inputData, scanPos, caseCount)
-var divisorA: int64 = 1
-var divisorB: int64 = 1
-var targetIndex: int64 = 1
-var nextValue: int64 = 0
-for caseIndex in 0 .. caseCount - 1:
-  if readInt(inputData, scanPos, nextValue):
-    divisorA = nextValue
-  if readInt(inputData, scanPos, nextValue):
-    divisorB = nextValue
-  if readInt(inputData, scanPos, nextValue):
-    targetIndex = nextValue
-  let commonMultiple = divisorA div gcdValues(divisorA, divisorB) * divisorB
-  let smallerDivisor = if divisorA < divisorB: divisorA else: divisorB
-  var lowValue: int64 = 0
-  var highValue: int64 = targetIndex * smallerDivisor + 1
-  while lowValue < highValue:
-    let middleValue = lowValue + (highValue - lowValue) div 2
-    if divisibleCount(middleValue, divisorA, divisorB, commonMultiple) >= targetIndex:
-      highValue = middleValue
-    else:
-      lowValue = middleValue + 1
-  appendOutput($lowValue)
-  outputBuffer.add '\n'
+```cpp
+uint32_t gcdValues(uint32_t firstValue, uint32_t secondValue) {
+  while (secondValue != 0) {
+    uint32_t remainder = firstValue % secondValue;
+    firstValue = secondValue;
+    secondValue = remainder;
+  }
+  return firstValue;
+}
 
-stdout.write outputBuffer
-outputBuffer.setLen 0
+uint32_t periodCount(uint32_t limit, uint32_t divisorFirst,
+                     uint32_t divisorSecond, uint32_t commonMultiple) {
+  return limit / divisorFirst + limit / divisorSecond - limit / commonMultiple;
+}
 ```
 
-The three slots start at 1, so even a file with only T keeps them valid.
-A missing number leaves its slot unchanged, so truncated input reprints the last answer.
-The bound `highValue` always satisfies the count condition, so the search converges.
-The midpoint avoids overflow by adding half the gap to the lower bound.
-Each case emits one line through the shared buffer.
+Euclid's algorithm touches remainders only. The count subtracts the shared multiple once, so the result is exact rather than an estimate.
+
+**Search inside one period.** `rankValue` returns the entry at a rank inside the first block.
+
+```cpp
+uint32_t rankValue(uint32_t wantedRank, uint32_t divisorFirst,
+                   uint32_t divisorSecond, uint32_t commonMultiple) {
+  uint32_t lowValue = 1;
+  uint32_t highValue = commonMultiple;
+  while (lowValue < highValue) {
+    uint32_t middleValue = lowValue + (highValue - lowValue) / 2;
+    if (periodCount(middleValue, divisorFirst, divisorSecond,
+                    commonMultiple) >= wantedRank) {
+      highValue = middleValue;
+    } else {
+      lowValue = middleValue + 1;
+    }
+  }
+  return lowValue;
+}
+```
+
+The bound `highValue` starts at the period length, where the count reaches the full block size, so the search always converges. The midpoint adds half the gap to the lower bound, which avoids overflow even in 32 bits.
+
+**Main loop.** Each triple updates three slots, and a missing number leaves its slot alone.
+
+```cpp
+    uint64_t nextValue = 0;
+    if (readNumber(nextValue)) {
+      divisorFirst = nextValue;
+    }
+    if (readNumber(nextValue)) {
+      divisorSecond = nextValue;
+    }
+    if (readNumber(nextValue)) {
+      targetIndex = nextValue;
+    }
+    if (divisorFirst == 0) {
+      divisorFirst = 1;
+    } else if (divisorFirst > 10000) {
+      divisorFirst = 10000;
+    }
+    if (divisorSecond == 0) {
+      divisorSecond = 1;
+    } else if (divisorSecond > 10000) {
+      divisorSecond = 10000;
+    }
+    if (targetIndex == 0) {
+      targetIndex = 1;
+    }
+    uint32_t firstValue = static_cast<uint32_t>(divisorFirst);
+    uint32_t secondValue = static_cast<uint32_t>(divisorSecond);
+    uint32_t commonMultiple =
+        firstValue / gcdValues(firstValue, secondValue) * secondValue;
+    uint32_t insidePeriod =
+        commonMultiple / firstValue + commonMultiple / secondValue - 1;
+    uint64_t wholeBlocks = (targetIndex - 1) / insidePeriod;
+    uint32_t wantedRank =
+        static_cast<uint32_t>((targetIndex - 1) % insidePeriod) + 1;
+    uint64_t answer = wholeBlocks * commonMultiple;
+    if (wantedRank == 1) {
+      answer += firstValue < secondValue ? firstValue : secondValue;
+    } else {
+      answer += rankValue(wantedRank, firstValue, secondValue, commonMultiple);
+    }
+    appendNumber(answer);
+```
+
+The slots start at 1, so a file holding only T still produces legal triples. Rank 1 is the smaller divisor itself, which skips the search for every period boundary. `wholeBlocks` multiplies the period into a 64-bit value, which is the only place the answer grows past 32 bits.
 
 ## Complexity
 
-The work per case is a handful of divisions times a logarithmic number of probes.
-
 | phase | time | space |
 |---|---|---|
-| input read | one pass over input bytes | one input string |
-| gcd and bound | constant per case | constant |
-| binary search | O(log(n * min(a, b))) probes | constant |
-| output | one buffered line per case | block buffer |
-
-The dominant phase is the search, whose probe count is logarithmic in the answer.
+| input load | one pass over the input bytes | one growing buffer |
+| each query | gcd plus two divisions and a search of O(log L) probes | constant |
+| output | one buffered line per query | 128 KiB block |
 
 | measure | Big O |
 |---|---|
-| time per case | O(log(n * min(a, b))) |
-| total time | O(T log(n * min(a, b))) |
-| space | O(input size) |
+| time per query | O(log lcm(a, b)) |
+| total time | O(T log lcm(a, b)) |
+| space | O(input bytes) |
 
-Scanning integers up to the answer would take O(n * min(a, b)) per case, far beyond the logarithmic search. Takeaway: count first, then locate the boundary.
+The depth is at most 27 probes because the period length never passes 1e8, and each probe costs three divisions. Listing the entries one by one would cost O(n min(a, b)) per query, which reaches 1e13 steps and is far outside the limit. Takeaway: count with a formula, then locate the ranked value by a search over one period.

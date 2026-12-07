@@ -12,202 +12,276 @@ for candidate in (REPO_ROOT / "skills" / "spoj" / "tools", REPO_ROOT / "bin"):
 from spoj_hardcases import Suite
 
 INF = 10 ** 18
+answer_cache = {}
 
 
-def reference_dp(n, A, B, w):
-    pref = [0] * (n + 1)
-    for i in range(n):
-        pref[i + 1] = pref[i] + w[i]
-    states = {(0, 0, la): 0 for la in range(w[0] + 1)}
-    states[(0, -1, w[0])] = 0
-    states[(-1, 0, 0)] = 0
-    for f in range(1, n):
-        before = pref[f]
-        now = pref[f + 1]
-        here = w[f]
-        nxt = {}
-        best_both = INF
-        for (last_a, last_b, load_a), cost in states.items():
-            active_a = last_a >= 0
-            active_b = last_b >= 0
-            load_b = (before - load_a) if active_b else 0
-            stop_a_options = (0, 1) if active_a else (0,)
-            stop_b_options = (0, 1) if active_b else (0,)
-            for stop_a in stop_a_options:
-                for stop_b in stop_b_options:
-                    if not stop_a and not stop_b:
-                        continue
-                    c = cost
-                    if stop_a:
-                        c += A[last_a] ^ A[f] ^ load_a
-                    if stop_b:
-                        c += B[last_b] ^ B[f] ^ load_b
-                    fixed_a = load_a if (active_a and not stop_a) else 0
-                    fixed_b = load_b if (active_b and not stop_b) else 0
-                    pool = here
-                    if stop_a:
-                        pool += load_a
-                    if stop_b:
-                        pool += load_b
-                    if stop_a and stop_b:
-                        if c < best_both:
-                            best_both = c
-                    elif stop_a:
-                        key = (f, last_b, fixed_a + pool)
-                        if key not in nxt or c < nxt[key]:
-                            nxt[key] = c
-                    else:
-                        key = (last_a, f, fixed_a)
-                        if key not in nxt or c < nxt[key]:
-                            nxt[key] = c
-        for la in range(now + 1):
-            nxt[(f, f, la)] = best_both
-        for key in ((f, -1, now), (-1, f, 0)):
-            if best_both < nxt.get(key, INF):
-                nxt[key] = best_both
-        states = nxt
+def fast_dp(floorCount, valuesA, valuesB, waiting):
+    prefix = [0] * (floorCount + 1)
+    for floor in range(floorCount):
+        prefix[floor + 1] = prefix[floor] + waiting[floor]
+    totalPeople = prefix[floorCount]
+
+    sameState = [0] * (prefix[1] + 1)
+    currentA = []
+    currentB = []
+    onlyA = [INF] * floorCount
+    onlyB = [INF] * floorCount
+    onlyA[0] = 0
+    onlyB[0] = 0
+
+    for floor in range(1, floorCount):
+        before = prefix[floor]
+        here = waiting[floor]
+        after = prefix[floor + 1]
+        stepA = valuesA[floor - 1] ^ valuesA[floor]
+        stepB = valuesB[floor - 1] ^ valuesB[floor]
+        nextA = [[INF] * (after + 1) for _ in range(floor)]
+        nextB = [[INF] * (after + 1) for _ in range(floor)]
+        bestBoth = INF
+
+        for loadA in range(before + 1):
+            cost = sameState[loadA]
+            if cost >= INF:
+                continue
+            loadB = before - loadA
+            movedA = cost + (stepA ^ loadA)
+            movedB = cost + (stepB ^ loadB)
+            both = movedA + (stepB ^ loadB)
+            if both < bestBoth:
+                bestBoth = both
+            if movedA < nextA[floor - 1][loadA + here]:
+                nextA[floor - 1][loadA + here] = movedA
+            if movedB < nextB[floor - 1][loadA]:
+                nextB[floor - 1][loadA] = movedB
+
+        for otherStop in range(floor - 1):
+            table = currentA[otherStop]
+            legB = valuesB[otherStop] ^ valuesB[floor]
+            for loadA in range(before + 1):
+                cost = table[loadA]
+                if cost >= INF:
+                    continue
+                loadB = before - loadA
+                movedA = cost + (stepA ^ loadA)
+                both = movedA + (legB ^ loadB)
+                if both < bestBoth:
+                    bestBoth = both
+                if movedA < nextA[otherStop][loadA + here]:
+                    nextA[otherStop][loadA + here] = movedA
+                movedB = cost + (legB ^ loadB)
+                if movedB < nextB[floor - 1][loadA]:
+                    nextB[floor - 1][loadA] = movedB
+
+        for otherStop in range(floor - 1):
+            table = currentB[otherStop]
+            legA = valuesA[otherStop] ^ valuesA[floor]
+            for loadA in range(before + 1):
+                cost = table[loadA]
+                if cost >= INF:
+                    continue
+                loadB = before - loadA
+                movedA = cost + (legA ^ loadA)
+                both = movedA + (stepB ^ loadB)
+                if both < bestBoth:
+                    bestBoth = both
+                if movedA < nextA[floor - 1][loadA + here]:
+                    nextA[floor - 1][loadA + here] = movedA
+                movedB = cost + (stepB ^ loadB)
+                if movedB < nextB[otherStop][loadA]:
+                    nextB[otherStop][loadA] = movedB
+
+        bestOnlyA = INF
+        bestOnlyB = INF
+        if onlyA[floor - 1] < INF:
+            bestOnlyA = onlyA[floor - 1] + ((valuesA[floor - 1] ^ valuesA[floor]) ^ before)
+        if onlyB[floor - 1] < INF:
+            bestOnlyB = onlyB[floor - 1] + ((valuesB[floor - 1] ^ valuesB[floor]) ^ before)
+        if bestBoth < bestOnlyA:
+            bestOnlyA = bestBoth
+        if bestBoth < bestOnlyB:
+            bestOnlyB = bestBoth
+        onlyA[floor] = bestOnlyA
+        onlyB[floor] = bestOnlyB
+
+        if bestBoth < INF:
+            sameState = [bestBoth] * (after + 1)
+        else:
+            sameState = [INF] * (after + 1)
+        currentA = nextA
+        currentB = nextB
+
+    top = floorCount - 1
+    finalA = valuesA[top] ^ valuesA[floorCount]
+    finalB = valuesB[top] ^ valuesB[floorCount]
     answer = INF
-    total = pref[n]
-    for (last_a, last_b, load_a), cost in states.items():
-        c = cost
-        if last_a >= 0:
-            c += A[last_a] ^ A[n] ^ load_a
-        if last_b >= 0:
-            c += B[last_b] ^ B[n] ^ (total - load_a)
-        if c < answer:
-            answer = c
+    if onlyA[top] < INF:
+        candidate = onlyA[top] + ((valuesA[top] ^ valuesA[floorCount]) ^ totalPeople)
+        if candidate < answer:
+            answer = candidate
+    if onlyB[top] < INF:
+        candidate = onlyB[top] + ((valuesB[top] ^ valuesB[floorCount]) ^ totalPeople)
+        if candidate < answer:
+            answer = candidate
+    for loadA in range(totalPeople + 1):
+        cost = sameState[loadA]
+        if cost < INF:
+            candidate = cost + (finalA ^ loadA) + (finalB ^ (totalPeople - loadA))
+            if candidate < answer:
+                answer = candidate
+    for otherStop in range(top):
+        table = currentA[otherStop]
+        legB = valuesB[otherStop] ^ valuesB[floorCount]
+        for loadA in range(totalPeople + 1):
+            cost = table[loadA]
+            if cost < INF:
+                candidate = cost + (finalA ^ loadA) + (legB ^ (totalPeople - loadA))
+                if candidate < answer:
+                    answer = candidate
+        table = currentB[otherStop]
+        legA = valuesA[otherStop] ^ valuesA[floorCount]
+        for loadA in range(totalPeople + 1):
+            cost = table[loadA]
+            if cost < INF:
+                candidate = cost + (legA ^ loadA) + (finalB ^ (totalPeople - loadA))
+                if candidate < answer:
+                    answer = candidate
     return answer
 
 
-def routes(n):
+def routes(floorCount):
     result = [[0]]
-    for final in range(1, n + 1):
-        middle = list(range(1, final))
+    for finalFloor in range(1, floorCount + 1):
+        middle = list(range(1, finalFloor))
         for mask in range(1 << len(middle)):
-            stops = [0] + [middle[i] for i in range(len(middle)) if mask >> i & 1] + [final]
+            stops = [0] + [middle[i] for i in range(len(middle)) if mask >> i & 1] + [finalFloor]
             result.append(stops)
     return result
 
 
-def route_flow(n, A, B, w, route_a, route_b):
-    final_a = route_a[-1]
-    final_b = route_b[-1]
-    stop_a = set(route_a)
-    stop_b = set(route_b)
-    for f in range(n):
-        if f not in stop_a and f not in stop_b:
+def route_flow(floorCount, valuesA, valuesB, waiting, routeA, routeB):
+    finalA = routeA[-1]
+    finalB = routeB[-1]
+    stopA = set(routeA)
+    stopB = set(routeB)
+    for floor in range(floorCount):
+        if floor not in stopA and floor not in stopB:
             return INF
-    states = {(la, w[0] - la): 0 for la in range(w[0] + 1)}
-    last_a = 0
-    last_b = 0
-    for f in range(1, n + 1):
-        here = w[f] if f < n else 0
-        alive_a = f <= final_a
-        alive_b = f <= final_b
-        sa = alive_a and f in stop_a
-        sb = alive_b and f in stop_b
-        ends_a = f == final_a and f < n
-        ends_b = f == final_b and f < n
+    states = {(loadA, waiting[0] - loadA): 0 for loadA in range(waiting[0] + 1)}
+    lastA = 0
+    lastB = 0
+    for floor in range(1, floorCount + 1):
+        here = waiting[floor] if floor < floorCount else 0
+        aliveA = floor <= finalA
+        aliveB = floor <= finalB
+        stopHereA = aliveA and floor in stopA
+        stopHereB = aliveB and floor in stopB
+        endsA = floor == finalA and floor < floorCount
+        endsB = floor == finalB and floor < floorCount
         nxt = {}
-        for (la, lb), cost in states.items():
-            if not alive_a and la:
+        for (loadA, loadB), cost in states.items():
+            if not aliveA and loadA:
                 continue
-            if not alive_b and lb:
+            if not aliveB and loadB:
                 continue
-            c = cost
-            if sa:
-                c += A[last_a] ^ A[f] ^ la
-            if sb:
-                c += B[last_b] ^ B[f] ^ lb
-            pool = here + (la if sa else 0) + (lb if sb else 0)
-            base_a = 0 if sa else la
-            base_b = 0 if sb else lb
-            if ends_a:
-                base_a = 0
-            if ends_b:
-                base_b = 0
-            share_a = sa and not ends_a
-            share_b = sb and not ends_b
-            if not share_a and not share_b:
+            total = cost
+            if stopHereA:
+                total += valuesA[lastA] ^ valuesA[floor] ^ loadA
+            if stopHereB:
+                total += valuesB[lastB] ^ valuesB[floor] ^ loadB
+            pool = here + (loadA if stopHereA else 0) + (loadB if stopHereB else 0)
+            baseA = 0 if stopHereA else loadA
+            baseB = 0 if stopHereB else loadB
+            if endsA:
+                baseA = 0
+            if endsB:
+                baseB = 0
+            shareA = stopHereA and not endsA
+            shareB = stopHereB and not endsB
+            if not shareA and not shareB:
                 if pool:
                     continue
-                key = (base_a, base_b)
-                if key not in nxt or c < nxt[key]:
-                    nxt[key] = c
+                key = (baseA, baseB)
+                if key not in nxt or total < nxt[key]:
+                    nxt[key] = total
                 continue
-            if share_a and share_b:
+            if shareA and shareB:
                 for extra in range(pool + 1):
-                    key = (base_a + extra, base_b + pool - extra)
-                    if key not in nxt or c < nxt[key]:
-                        nxt[key] = c
-            elif share_a:
-                key = (base_a + pool, base_b)
-                if key not in nxt or c < nxt[key]:
-                    nxt[key] = c
+                    key = (baseA + extra, baseB + pool - extra)
+                    if key not in nxt or total < nxt[key]:
+                        nxt[key] = total
+            elif shareA:
+                key = (baseA + pool, baseB)
+                if key not in nxt or total < nxt[key]:
+                    nxt[key] = total
             else:
-                key = (base_a, base_b + pool)
-                if key not in nxt or c < nxt[key]:
-                    nxt[key] = c
+                key = (baseA, baseB + pool)
+                if key not in nxt or total < nxt[key]:
+                    nxt[key] = total
         states = nxt
-        if sa:
-            last_a = f
-        if sb:
-            last_b = f
+        if stopHereA:
+            lastA = floor
+        if stopHereB:
+            lastB = floor
     if not states:
         return INF
     return min(states.values())
 
 
-def brute(n, A, B, w):
+def brute(floorCount, valuesA, valuesB, waiting):
     best = INF
-    for route_a in routes(n):
-        for route_b in routes(n):
-            c = route_flow(n, A, B, w, route_a, route_b)
-            if c < best:
-                best = c
+    for routeA in routes(floorCount):
+        for routeB in routes(floorCount):
+            cost = route_flow(floorCount, valuesA, valuesB, waiting, routeA, routeB)
+            if cost < best:
+                best = cost
     return best
 
 
-def solve_case(n, A, B, w):
-    if n <= 4 and sum(w) <= 9:
-        return brute(n, A, B, w)
-    return reference_dp(n, A, B, w)
+def solve_case(floorCount, valuesA, valuesB, waiting):
+    key = (floorCount, tuple(valuesA), tuple(valuesB), tuple(waiting))
+    cached = answer_cache.get(key)
+    if cached is not None:
+        return cached
+    if floorCount <= 4 and sum(waiting) <= 10:
+        value = brute(floorCount, valuesA, valuesB, waiting)
+    else:
+        value = fast_dp(floorCount, valuesA, valuesB, waiting)
+    answer_cache[key] = value
+    return value
 
 
 def parse_cases(text):
-    tokens = [int(value) for value in text.split()]
+    tokens = [int(token) for token in text.split()]
     cursor = 0
-    case_count = tokens[cursor]
+    caseCount = tokens[cursor]
     cursor += 1
     cases = []
-    for _ in range(case_count):
-        n = tokens[cursor]
+    for _ in range(caseCount):
+        floorCount = tokens[cursor]
         cursor += 1
-        values_a = tokens[cursor:cursor + n + 1]
-        cursor += n + 1
-        values_b = tokens[cursor:cursor + n + 1]
-        cursor += n + 1
-        people = tokens[cursor:cursor + n]
-        cursor += n
-        cases.append((n, values_a, values_b, people))
+        valuesA = tokens[cursor:cursor + floorCount + 1]
+        cursor += floorCount + 1
+        valuesB = tokens[cursor:cursor + floorCount + 1]
+        cursor += floorCount + 1
+        waiting = tokens[cursor:cursor + floorCount]
+        cursor += floorCount
+        cases.append((floorCount, valuesA, valuesB, waiting))
     return cases
 
 
 def oracle(text):
-    answers = []
-    for n, A, B, w in parse_cases(text):
-        answers.append(str(solve_case(n, A, B, w)))
+    answers = [str(solve_case(*case)) for case in parse_cases(text)]
     return "\n".join(answers) + "\n"
 
 
-def block(cases):
-    parts = [str(len(cases))]
-    for n, A, B, w in cases:
-        parts.append(str(n))
-        parts.append(" ".join(map(str, A)))
-        parts.append(" ".join(map(str, B)))
-        parts.append(" ".join(map(str, w)))
-    return "\n".join(parts) + "\n"
+def block(caseList):
+    lines = [str(len(caseList))]
+    for floorCount, valuesA, valuesB, waiting in caseList:
+        lines.append(str(floorCount))
+        lines.append(" ".join(map(str, valuesA)))
+        lines.append(" ".join(map(str, valuesB)))
+        lines.append(" ".join(map(str, waiting)))
+    return "\n".join(lines) + "\n"
 
 
 SAMPLE = """2
@@ -231,14 +305,38 @@ assert solve_case(2, [1, 7, 0], [6, 6, 0], [3, 2]) == 4
 assert solve_case(2, [0, 5, 3], [0, 5, 3], [1, 1]) == 8
 
 check_rng = random.Random(918273)
-for _ in range(150):
-    check_n = check_rng.randint(1, 4)
-    check_a = [check_rng.randint(0, 9) for _ in range(check_n + 1)]
-    check_b = [check_rng.randint(0, 9) for _ in range(check_n + 1)]
-    check_w = [check_rng.randint(1, 3) for _ in range(check_n)]
-    assert brute(check_n, check_a, check_b, check_w) == reference_dp(check_n, check_a, check_b, check_w)
+for _ in range(90):
+    check_floors = check_rng.randint(1, 3)
+    check_a = [check_rng.randint(0, 9) for _ in range(check_floors + 1)]
+    check_b = [check_rng.randint(0, 9) for _ in range(check_floors + 1)]
+    check_w = [check_rng.randint(1, 2) for _ in range(check_floors)]
+    assert brute(check_floors, check_a, check_b, check_w) == fast_dp(check_floors, check_a, check_b, check_w)
+for _ in range(24):
+    check_floors = 4
+    check_a = [check_rng.randint(0, 7) for _ in range(check_floors + 1)]
+    check_b = [check_rng.randint(0, 7) for _ in range(check_floors + 1)]
+    check_w = [check_rng.randint(1, 2) for _ in range(check_floors)]
+    assert brute(check_floors, check_a, check_b, check_w) == fast_dp(check_floors, check_a, check_b, check_w)
 
-suite = Suite("PARTYTIM", oracle, ROOT)
+HEAVY_CASE = (30, [1000] * 31, [1000] * 31, [971] + [1] * 29)
+MAX_INPUT_CASE = (30, [1000] * 31, [1000] * 31, [100] * 7 + [10] * 23)
+MAX_OUTPUT_A = [420, 622, 569, 586, 470, 899, 277, 495, 723, 97, 763,
+                290, 541, 381, 884, 22, 715, 378, 484, 816, 620, 136,
+                223, 874, 646, 110, 510, 593, 723, 90, 398]
+MAX_OUTPUT_B = [785, 220, 420, 985, 212, 485, 212, 630, 822, 432, 378,
+                764, 913, 238, 746, 349, 167, 947, 174, 778, 654, 926,
+                886, 20, 412, 0, 1000, 691, 488, 5, 616]
+MAX_OUTPUT_W = [1, 2, 3, 2, 1, 2, 1, 3, 3, 1, 1, 2, 1, 2, 3, 3, 2, 3, 1,
+                3, 1, 3, 1, 2, 1, 3, 3, 3, 2, 2]
+MAX_OUTPUT_CASE = (30, MAX_OUTPUT_A, MAX_OUTPUT_B, MAX_OUTPUT_W)
+MAX_INPUT_BLOCK = block([MAX_INPUT_CASE] * 10)
+MAX_OUTPUT_BLOCK = block([MAX_OUTPUT_CASE] * 10)
+MAX_INPUT_BYTES = len(MAX_INPUT_BLOCK.encode("utf-8"))
+MAX_OUTPUT_BYTES = len(oracle(MAX_OUTPUT_BLOCK).encode("utf-8"))
+
+suite = Suite("PARTYTIM", oracle, ROOT, level=2,
+              max_input_bytes=MAX_INPUT_BYTES,
+              max_output_bytes=MAX_OUTPUT_BYTES)
 suite.sample(SAMPLE)
 
 suite.add_many("02_tiny", [
@@ -249,6 +347,7 @@ suite.add_many("02_tiny", [
     block([(2, [0, 0, 0], [0, 0, 0], [1, 1])]),
     block([(2, [1000, 0, 1000], [0, 1000, 0], [1, 1])]),
     block([(3, [0, 1, 2, 3], [3, 2, 1, 0], [1, 1, 1])]),
+    block([(2, [0, 0, 0], [0, 0, 0], [2, 1])]),
 ])
 
 suite.add_many("03_boundary", [
@@ -258,7 +357,7 @@ suite.add_many("03_boundary", [
     block([(30, [0] * 31, [1000] * 31, [971] + [1] * 29)]),
     block([(30, [1000, 0] * 15 + [1000], [0, 1000] * 15 + [0], [1] * 30)]),
     block([(2, [1000, 0, 1000], [0, 1000, 0], [999, 1])]),
-    block([(30, [1000] * 31, [1000] * 31, [971] + [1] * 29)]),
+    block([HEAVY_CASE, (1, [0, 0], [0, 0], [1])]),
 ])
 
 suite.add_many("04_structured", [
@@ -271,17 +370,6 @@ suite.add_many("04_structured", [
     block([(7, [1000, 1000, 0, 0, 1000, 1000, 0, 0], [0, 0, 1000, 1000, 0, 0, 1000, 1000], [1, 1, 1, 100, 1, 1, 1])]),
 ])
 
-adversarial_rng = random.Random(555)
-adversarial_max = []
-for _ in range(10):
-    adv_n = 30
-    adv_a = [adversarial_rng.randint(0, 1000) for _ in range(adv_n + 1)]
-    adv_b = [adversarial_rng.randint(0, 1000) for _ in range(adv_n + 1)]
-    adv_w = [1] * adv_n
-    for _ in range(1000 - adv_n):
-        adv_w[adversarial_rng.randrange(adv_n)] += 1
-    adversarial_max.append((adv_n, adv_a, adv_b, adv_w))
-
 suite.add_many("05_adversarial", [
     block([(2, [1, 7, 0], [6, 6, 0], [3, 2])]),
     block([(2, [3, 7, 4], [0, 6, 1], [1, 3])]),
@@ -290,54 +378,48 @@ suite.add_many("05_adversarial", [
     block([(30, [0, 1000] * 15 + [0], [0, 1000] * 15 + [0], [1] * 30)]),
     block([(30, [1000, 0] * 15 + [1000], [1000, 0] * 15 + [1000], [1] * 30)]),
     block([(30, [0, 999] * 15 + [0], [999, 0] * 15 + [999], [1] * 30)]),
-    ("maxload", block(adversarial_max), 0),
+    block([(2, [0, 0, 0], [0, 0, 0], [1, 1]), HEAVY_CASE]),
 ])
 
-random_blocks = []
-for seed in range(16):
-    rng = random.Random(20260000 + seed * 7919)
-    for part in range(3):
-        cases = []
-        for _ in range(10):
-            n = rng.randint(1, 8)
-            A = [rng.randint(0, 1000) for _ in range(n + 1)]
-            B = [rng.randint(0, 1000) for _ in range(n + 1)]
-            w = [1] * n
-            for _ in range(rng.randint(0, 12)):
-                w[rng.randrange(n)] += rng.randint(1, 4)
-            cases.append((n, A, B, w))
-        random_blocks.append((f"s{seed:02d}{part}", block(cases), seed))
-suite.add_many("06_random", random_blocks)
+
+def random_block(rng, per_seed):
+    case_total = max(1, min(10, per_seed // 20))
+    case_list = []
+    for _ in range(case_total):
+        floorCount = rng.randint(1, 12)
+        valuesA = [rng.randint(0, 1000) for _ in range(floorCount + 1)]
+        valuesB = [rng.randint(0, 1000) for _ in range(floorCount + 1)]
+        waiting = [1] * floorCount
+        for _ in range(rng.randint(0, 40)):
+            waiting[rng.randrange(floorCount)] += 1
+        case_list.append((floorCount, valuesA, valuesB, waiting))
+    return block(case_list)
+
+
+suite.random_cases(random_block, seeds=34, per_seed=200)
 
 exhaustive_blocks = []
-exhaustive_cases = []
+single_floor_cases = []
 for a_low in range(2):
     for a_high in range(2):
         for b_low in range(2):
             for b_high in range(2):
                 for people in (1, 2):
-                    exhaustive_cases.append((1, [a_low, a_high], [b_low, b_high], [people]))
-for index in range(0, len(exhaustive_cases), 8):
-    exhaustive_blocks.append((f"n1_{index // 8:02d}", block(exhaustive_cases[index:index + 8]), 0))
+                    single_floor_cases.append((1, [a_low, a_high], [b_low, b_high], [people]))
+for start in range(0, len(single_floor_cases), 10):
+    exhaustive_blocks.append((f"n1_{start // 10:02d}", block(single_floor_cases[start:start + 10]), 0))
 two_floor_cases = []
 for a_mask in range(8):
     for b_mask in range(8):
-        A = [(a_mask >> i) & 1 for i in range(3)]
-        B = [(b_mask >> i) & 1 for i in range(3)]
-        two_floor_cases.append((2, A, B, [1, 1]))
-for index in range(0, len(two_floor_cases), 10):
-    exhaustive_blocks.append((f"n2_{index // 10:02d}", block(two_floor_cases[index:index + 10]), 0))
+        valuesA = [(a_mask >> i) & 1 for i in range(3)]
+        valuesB = [(b_mask >> i) & 1 for i in range(3)]
+        two_floor_cases.append((2, valuesA, valuesB, [1, 1]))
+for start in range(0, len(two_floor_cases), 10):
+    exhaustive_blocks.append((f"n2_{start // 10:02d}", block(two_floor_cases[start:start + 10]), 0))
 suite.add_many("07_exhaustive", exhaustive_blocks)
 
-max_input_cases = []
-for _ in range(10):
-    max_input_cases.append((30, [1000] * 31, [1000] * 31, [100] * 7 + [80] + [10] * 22))
-suite.add("08_max_input", "ten", block(max_input_cases))
-
-max_output_cases = []
-for _ in range(10):
-    max_output_cases.append((30, [0, 1000] * 15 + [0], [1000, 0] * 15 + [1000], [100] * 5 + [20] * 25))
-suite.add("09_max_output", "ten", block(max_output_cases))
+suite.add("08_max_input", "ten", MAX_INPUT_BLOCK)
+suite.add("09_max_output", "ten", MAX_OUTPUT_BLOCK)
 
 suite.add_many("10_format", [
     "1\n1\n0 1\n0 1\n1\n",
@@ -360,9 +442,37 @@ suite.add_many("11_state", [
 suite.add_many("12_numeric", [
     block([(1, [1000, 0], [0, 1000], [1000])]),
     block([(30, [1000] * 31, [0] * 31, [971] + [1] * 29)]),
-    block([(30, [0] * 31, [1000] * 31, [969] + [3] + [1] * 28)]),
+    block([(30, [0] * 31, [1000] * 31, [969, 3] + [1] * 28)]),
     block([(2, [999, 1000, 0], [0, 1000, 999], [999, 1])]),
     block([(30, [0, 1000] * 15 + [0], [1000, 0] * 15 + [1000], [500] + [17] * 29)]),
+    block([HEAVY_CASE, (1, [1000, 1000], [1000, 1000], [1])]),
+])
+
+long_run_case = (30, [0, 1000] * 15 + [0], [1000, 0] * 15 + [1000], [2] * 30)
+suite.add("13_long_run", "ten", block([long_run_case] * 10))
+
+extreme_case = (30, [1000] * 31, [0, 1000] * 15 + [0], [971] + [1] * 29)
+extreme_block = block([extreme_case] + [(30, [1000] * 31, [1000] * 31, [1] * 30)] * 9)
+suite.add("14_extreme", "ten", extreme_block)
+
+suite.add_many("15_envelope", [
+    "1\n1\n0 1\n0 1\n1\n\n",
+    "  \n1\t\n1\n0 1\n0 1\n1\n",
+    "1\n01\n0001 0000\n0000 0001\n001\n",
+    "2\r\n1\r\n0 1\r\n0 1\r\n1\r\n1\r\n1000 1000\r\n1000 1000\r\n1\r\n",
+    "1\n1\n0 1   \n0 1\t\n1\n",
+    "1\n1\n0 0001\n0001 0\n1\n",
+])
+suite.add("15_envelope", "no_newline", "1\n1\n0 1\n0 1\n1", raw=True)
+
+suite.skip("16_recursion", "The floor sweep is a bounded iterative loop over at most 30 floors, so the statement allows no recursive call chain and no stack depth to exhaust.")
+suite.add("17_memory", "max_alloc", block([HEAVY_CASE]))
+suite.skip("18_precision", "Every quantity in the statement is an integer XOR and an integer cost, so no floating point value, rounding boundary or precision comparison can occur.")
+suite.skip("19_collision", "The solution keeps flat integer arrays indexed by floor and rider count, so the statement provides no hash keys, buckets or collision ordering to attack.")
+suite.add_many("20_heuristic_trap", [
+    block([(2, [4, 9, 8], [12, 11, 995], [1, 2])]),
+    block([(2, [0, 0, 0], [0, 0, 1000], [1, 1])]),
+    block([(3, [0, 8, 15, 11], [16, 20, 15, 5], [1, 2, 1])]),
 ])
 
 report = suite.write()

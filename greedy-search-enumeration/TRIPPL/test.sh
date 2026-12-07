@@ -1,8 +1,6 @@
 #!/bin/sh
 set -u
-NIM=${NIM:-nim}
 CXX=${CXX:-g++}
-CC=${CC:-gcc}
 PY=${PY:-python3}
 SAFETY=${SAFETY:-60}
 REQUIRE_MANIFEST=${REQUIRE_MANIFEST:-1}
@@ -11,7 +9,7 @@ LIMIT=1000
 TL=$(( (LIMIT + 999) / 1000 + 1 ))
 command -v timeout >/dev/null || { echo 'timeout command missing, refusing to run unbounded'; exit 1; }
 guard() { timeout -k 1 "${TL}s" "$@"; }
-rm -rf build .nimcache got_*.txt
+rm -rf build got_*.txt
 mkdir -p build
 [ -f gen.py ] || { echo 'gen.py missing'; exit 1; }
 timeout 300s python3 gen.py >/dev/null || { echo 'gen.py failed or ran over 300 s'; exit 1; }
@@ -20,13 +18,9 @@ while [ "$ROOT" != "/" ] && [ ! -d "$ROOT/skills/spoj" ] && [ ! -f "$ROOT/bin/ha
 AUDIT="$ROOT/skills/spoj/tools/hardcase_audit.py"
 [ -f "$AUDIT" ] || AUDIT="$ROOT/bin/hardcase_audit.py"
 if [ "$REQUIRE_MANIFEST" = 1 ] && [ -f "$AUDIT" ]; then
-  python3 "$AUDIT" . || { echo 'manifest audit failed'; exit 1; }
+  python3 "$AUDIT" . --require-extended --min-classes 20 --min-cases 60 --min-seeds 32 || { echo 'manifest audit failed'; exit 1; }
 fi
-if [ -f solution.nim ]; then
-  "$NIM" c --version 2>&1 | head -1
-  timeout 600s "$NIM" c -d:release --nimcache:.nimcache --out:build/solution solution.nim || exit 1
-  CMD="build/solution"
-elif [ -f solution.cpp ]; then
+if [ -f solution.cpp ]; then
   "$CXX" --version 2>&1 | head -1
   timeout 600s "$CXX" -O2 -std=c++17 -o build/solution solution.cpp || exit 1
   CMD="build/solution"
@@ -36,6 +30,7 @@ elif [ -f solution.cc ] || [ -f solution.cxx ]; then
   timeout 600s "$CXX" -O2 -std=c++17 -o build/solution "$SRC" || exit 1
   CMD="build/solution"
 elif [ -f solution.c ]; then
+  CC=${CC:-gcc}
   "$CC" --version 2>&1 | head -1
   timeout 600s "$CC" -O2 -o build/solution solution.c || exit 1
   CMD="build/solution"
@@ -43,7 +38,7 @@ elif [ -f solution.py ]; then
   "$PY" --version 2>&1 | head -1
   CMD="$PY solution.py"
 else
-  echo 'no solution.nim, solution.cpp, solution.c or solution.py'
+  echo 'no solution.cpp, solution.c or solution.py'
   exit 1
 fi
 fail=0

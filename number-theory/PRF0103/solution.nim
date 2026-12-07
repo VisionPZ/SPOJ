@@ -13,20 +13,20 @@ while readLine(stdin, inputLine):
 
 var scanPos = 0
 
-proc nextInt(data: string, pos: var int): int =
+proc nextInteger(data: string, pos: var int): int64 =
   while pos < data.len and (data[pos] < '0' or data[pos] > '9') and data[pos] != '-':
     pos += 1
-  var signValue = 1
+  var signValue = 1'i64
   if pos < data.len and data[pos] == '-':
-    signValue = -1
+    signValue = -1'i64
     pos += 1
-  var numberValue = 0
+  var magnitudeValue = 0'i64
   while pos < data.len and data[pos] >= '0' and data[pos] <= '9':
-    numberValue = numberValue * 10 + int(data[pos]) - 48
+    magnitudeValue = magnitudeValue * 10 + int64(int(data[pos]) - 48)
     pos += 1
-  return signValue * numberValue
+  return signValue * magnitudeValue
 
-proc hasNextNumber(data: string, pos: int): bool =
+proc hasNextInteger(data: string, pos: int): bool =
   var scanIndex = pos
   while scanIndex < data.len and (data[scanIndex] < '0' or data[scanIndex] > '9') and data[scanIndex] != '-':
     scanIndex += 1
@@ -48,24 +48,26 @@ const resultPrefix = "Result: "
 const resultSeparator = " / "
 const resultEquals = " = "
 
-while hasNextNumber(inputData, scanPos):
-  let numerator = nextInt(inputData, scanPos)
-  let denominator = nextInt(inputData, scanPos)
+while hasNextInteger(inputData, scanPos):
+  let numeratorValue = nextInteger(inputData, scanPos)
+  if not hasNextInteger(inputData, scanPos):
+    break
+  let denominatorValue = nextInteger(inputData, scanPos)
   appendOutput(numeratorPrompt)
   appendOutput(denominatorPrompt)
-  if denominator == 0:
+  if denominatorValue == 0:
     appendOutput(zeroDenominatorMessage)
   else:
     appendOutput(resultPrefix)
-    appendOutput($numerator)
+    appendOutput($numeratorValue)
     appendOutput(resultSeparator)
-    appendOutput($denominator)
+    appendOutput($denominatorValue)
     appendOutput(resultEquals)
-    if numerator == 0:
+    if numeratorValue == 0:
       appendOutput(zeroQuotientText)
     else:
-      let quotient = float(numerator) / float(denominator)
-      appendOutput(formatFloat(quotient, ffDecimal, 6))
+      let quotientValue = float(numeratorValue) / float(denominatorValue)
+      appendOutput(formatFloat(quotientValue, ffDecimal, 6))
   appendOutput("\n")
 
 stdout.write outputBuffer

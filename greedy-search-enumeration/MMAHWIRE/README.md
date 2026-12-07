@@ -6,13 +6,13 @@
 
 Draw two wires through a grid, one joining the two cells marked 2 and one joining the two cells marked 3. A wire steps between side-adjacent cells that are not blocked, and the two wires may not share a cell. Report the smallest total number of cell borders crossed, or 0 when no pair of wires exists.
 
-Each dataset starts with the row count `n` and column count `m`. The next `n` rows hold `m` digits: 0 is empty, 1 is an obstacle, and 2 and 3 mark the wire ends. A line `0 0` ends the input. Print one total per dataset.
+Each dataset starts with the row count `height` and the column count `width`. The next `height` rows hold `width` digits: 0 is empty, 1 is an obstacle, and 2 and 3 mark the wire ends. A line holding two zeros ends the input. Print one total per dataset.
 
 | item | bound |
 |---|---|
-| rows `n` | 2 to 9 |
-| columns `m` | 2 to 9 |
-| datasets | until the `0 0` line |
+| rows `height` | 2 to 9 |
+| columns `width` | 2 to 9 |
+| datasets | until the two-zero line |
 | judge limit | 100 ms, 1536 MB |
 
 The tiny board drives the design: a frontier state fits in one machine word.
@@ -51,21 +51,21 @@ Sample output:
 
 Sweep the board like a comb pulled across a row: only the loose wire ends at the comb's teeth matter, not the cells behind them. This is a frontier dynamic program, also called a plug DP. Each cell is visited once, and the state records how the partial wires cross the cut between processed and unprocessed cells.
 
-Each frontier slot holds one of four things: empty, one end of an unfinished uncolored segment, the matching other end, or a segment end already tied to one of the two terminals. An uncolored segment has exactly two ends, so one slot stores the distance to its partner and the partner stores the negative direction. A terminal end carries its wire color. At each cell the program tries every legal local pattern: unused, pass straight, turn, join two ends, start a new segment, or stop at a terminal. Every new edge adds one to the cost.
+Each frontier slot holds one of four things: empty, one end of an unfinished uncolored segment, the matching other end, or a segment end already tied to one of the two terminals. An uncolored segment has exactly two ends, so one slot stores the distance to its partner and the partner stores the negative direction. A terminal end carries its wire color. At each cell the program tries each legal local pattern: unused, pass straight, turn, join two ends, start a new segment, or stop at a terminal. Each new edge adds one to the cost.
 
-Making the partner distance explicit is the speed trick. The older version stored pair labels and renumbered them after every move. Now a move rewrites two slots, so the inner loop avoids a ten-slot canonicalization pass. The number of frontier states stays bounded by the non-crossing pairings of ten slots, a few thousand shapes on a nine-wide board.
+Making the partner distance explicit is the speed trick. The older version stored pair labels and renumbered them after each move. Now a move rewrites two slots, so the inner loop avoids a ten-slot canonicalization pass. The number of frontier states stays bounded by the non-crossing pairings of ten slots, a few thousand shapes on a nine-wide board.
 
 Enumerating one wire path instead is exponential, because a wide-open board has astronomically many simple paths.
 
-Takeaway: name each end's partner directly, and every cell transition becomes a constant-time edit.
+Takeaway: name each end's partner directly, and each cell transition becomes a constant-time edit.
 
 ## Why It Works
 
-1. The processed cells form a prefix in row-major order, so every wire edge between processed and unprocessed cells crosses the frontier exactly once.
+1. The processed cells form a prefix in row-major order, so each wire edge between processed and unprocessed cells crosses the frontier exactly once.
 2. A segment with no terminal has two frontier ends; a segment with one terminal has one; a segment with both terminals is complete and leaves the frontier.
 3. Two wires in the plane cannot cross, so the frontier pairing is non-crossing.
 4. A code from 1 to 9 at slot i points to its partner at slot i+code; a code from 17 to 25 points to slot i-(code-16). The partner is stored, not inferred.
-5. The local transition list covers every legal cell degree: 0 or 2 for an empty cell and 1 for a terminal.
+5. The local transition list covers each legal cell degree: 0 or 2 for an empty cell and 1 for a terminal.
 6. Joining the two ends of the same pair would close a loop with no terminal, so that move is skipped.
 7. A greedy feasible pair gives an upper bound, so a state whose cost already exceeds that bound cannot lead to a better total.
 8. The final all-empty state means both wires are complete, and its cost is the total border count.
@@ -75,9 +75,9 @@ Takeaway: name each end's partner directly, and every cell transition becomes a 
 | `state` | packed frontier slots, five bits each |
 | `left` | plug entering the current cell from the left |
 | `up` | plug entering the current cell from above |
-| `openLimit` | largest slot distance, nine on a nine-wide board |
-| `closeBase` | first code of a closing end |
-| `unmatchedTwo`, `unmatchedThree` | ends already attached to a terminal |
+| `kOpenLimit` | largest slot distance, nine on a nine-wide board |
+| `kCloseBase` | first code of a closing end |
+| `kUnmatchedTwo`, `kUnmatchedThree` | ends already attached to a terminal |
 | `upperBound` | cost of a greedy feasible pair, used only for pruning |
 
 The table names the values that move through the frontier.
@@ -98,343 +98,362 @@ The first wire takes the horizontal border between the two 2 cells, the second t
 
 ## Code
 
-**Frontier word and state table.** A packed word holds the slots, and an open-addressing map keeps the cheapest cost per state.
+The program packs the frontier into one 64-bit word, keeps a small open-addressing table of cheapest cost per state, and rewrites two slots per move.
 
-```nim
-const slotBits = 5
-const slotMask = 31'u64
-const openLimit = 9
-const closeBase = 16
-const unmatchedTwo = 11
-const unmatchedThree = 12
-const unreachableCost = 1000000000
-const hashTableBits = 15
-const hashTableSize = 1 shl hashTableBits
-const statePayloadMask = (1'u64 shl 50) - 1'u64
-const stateCostShift = 50
+**Frontier word and state table.** Five bits hold one slot, so ten slots fit in fifty bits. A state is stored as `state + 1`, which leaves zero as the empty marker, and the cost rides in the top bits of the same word.
 
-type StateTable = object
-  keys: seq[uint64]
-  slots: seq[int]
+```cpp
+constexpr int kMaxCells = 81;
+constexpr int kSlotBits = 5;
+constexpr uint64_t kSlotMask = 31;
+constexpr int kOpenLimit = 9;
+constexpr int kCloseBase = 16;
+constexpr int kUnmatchedTwo = 11;
+constexpr int kUnmatchedThree = 12;
+constexpr int kUnreachableCost = 1000000000;
+constexpr int kHashBits = 13;
+constexpr int kHashSize = 1 << kHashBits;
+constexpr uint64_t kPayloadMask = (1ULL << 50) - 1;
+constexpr int kCostShift = 50;
+constexpr int kFlushBytes = 1 << 17;
 
-proc mixState(value: uint64): uint64 {.inline.} =
-  return (value + 0x9e3779b97f4a7c15'u64) * 0xbf58476d1ce4e5b9'u64
+struct StateTable {
+  uint64_t keys[kHashSize];
+  int used[kHashSize];
+  int usedCount;
+};
 
-proc initStateTable(): StateTable =
-  result.keys = newSeq[uint64](hashTableSize)
-  result.slots = newSeq[int](0)
+StateTable tables[2];
 
-proc clearTable(table: var StateTable) =
-  for slot in table.slots:
-    table.keys[slot] = 0'u64
-  table.slots.setLen(0)
-
-proc relax(table: var StateTable, state: uint64, cost: int) {.inline.} =
-  let key = state + 1'u64
-  var slot = int(mixState(state) shr uint64(64 - hashTableBits))
-  while true:
-    let entry = table.keys[slot]
-    if entry == 0'u64:
-      table.keys[slot] = key or (uint64(cost) shl stateCostShift)
-      table.slots.add slot
-      break
-    if (entry and statePayloadMask) == key:
-      if cost < int(entry shr stateCostShift):
-        table.keys[slot] = key or (uint64(cost) shl stateCostShift)
-      break
-    slot = (slot + 1) and (hashTableSize - 1)
+inline uint64_t mixState(uint64_t value) {
+  return (value + 0x9e3779b97f4a7c15ULL) * 0xbf58476d1ce4e5b9ULL;
+}
 ```
 
-Five bits hold one slot, so ten slots fit in fifty bits. A state is stored as `state + 1`, which leaves zero as the empty marker. The cost rides in the top bits of the same word, so one array holds the key and the value together. `clearTable` walks the used slots and zeroes them, which keeps the table small enough to stay in cache.
+`relax` inserts a state or lowers its cost, and `clearTable` walks the used slots and zeroes them, which keeps the table small enough to stay in cache.
 
-**Slot helpers.** Read, write, classify, find the partner, and link two ends.
+```cpp
+inline void relax(StateTable& table, uint64_t state, int cost) {
+  uint64_t key = state + 1;
+  int slot = int(mixState(state) >> (64 - kHashBits));
+  for (;;) {
+    uint64_t entry = table.keys[slot];
+    if (entry == 0) {
+      table.keys[slot] = key | (uint64_t(cost) << kCostShift);
+      table.used[table.usedCount++] = slot;
+      return;
+    }
+    if ((entry & kPayloadMask) == key) {
+      if (cost < int(entry >> kCostShift)) {
+        table.keys[slot] = key | (uint64_t(cost) << kCostShift);
+      }
+      return;
+    }
+    slot = (slot + 1) & (kHashSize - 1);
+  }
+}
 
-```nim
-proc getSlot(state: uint64, index: int): int {.inline.} =
-  return int((state shr uint64(index * slotBits)) and slotMask)
-
-proc setSlot(state: uint64, index: int, code: int): uint64 {.inline.} =
-  let shift = uint64(index * slotBits)
-  return (state and not (slotMask shl shift)) or (uint64(code) shl shift)
-
-proc isPairCode(code: int): bool {.inline.} =
-  return (code >= 1 and code <= openLimit) or
-         (code >= closeBase + 1 and code <= closeBase + openLimit)
-
-proc pairPartner(position, code: int): int {.inline.} =
-  if code >= 1 and code <= openLimit:
-    return position + code
-  return position - (code - closeBase)
-
-proc linkPair(state: uint64, first, second: int): uint64 {.inline.} =
-  var low = first
-  var high = second
-  if low > high:
-    low = second
-    high = first
-  var result = setSlot(state, low, high - low)
-  result = setSlot(result, high, closeBase + (high - low))
-  return result
+inline void clearTable(StateTable& table) {
+  for (int index = 0; index < table.usedCount; ++index) {
+    table.keys[table.used[index]] = 0;
+  }
+  table.usedCount = 0;
+}
 ```
 
-An opening end stores the distance to its partner; a closing end stores the same distance with the `closeBase` offset. `pairPartner` returns the other slot in constant time. `linkPair` writes both ends of a new pair.
+**Slot helpers.** Read, write, classify, find the partner, and link two ends. An opening end stores the distance to its partner, a closing end stores the same distance with the `kCloseBase` offset, and `pairPartner` returns the other slot in constant time.
 
-**Greedy bound.** A breadth-first search for each wire, in both orders, gives a feasible total.
+```cpp
+inline int getSlot(uint64_t state, int index) {
+  return int((state >> (index * kSlotBits)) & kSlotMask);
+}
 
-```nim
-proc greedyBound(height, width: int, kinds, twoCells, threeCells: seq[int]): int =
-  var best = unreachableCost
-  for order in 0 .. 1:
-    var blocked = newSeq[bool](height * width)
-    for index in 0 .. blocked.high:
-      blocked[index] = kinds[index] == 1
-    var firstStart = twoCells[0]
-    var firstTarget = twoCells[1]
-    var secondStart = threeCells[0]
-    var secondTarget = threeCells[1]
-    var firstForbidden = threeCells
-    var secondForbidden = twoCells
-    if order == 1:
-      firstStart = threeCells[0]
-      firstTarget = threeCells[1]
-      secondStart = twoCells[0]
-      secondTarget = twoCells[1]
-      firstForbidden = twoCells
-      secondForbidden = threeCells
-    for forbidden in firstForbidden:
-      blocked[forbidden] = true
-    var pathCells = newSeq[int](0)
-    let firstLength = shortestPath(height, width, kinds, blocked, firstStart, firstTarget, pathCells)
-    if firstLength < 0:
-      continue
-    let firstPath = pathCells
-    for index in 0 .. blocked.high:
-      blocked[index] = kinds[index] == 1
-    for cell in firstPath:
-      blocked[cell] = true
-    for forbidden in secondForbidden:
-      blocked[forbidden] = true
-    let secondLength = shortestPath(height, width, kinds, blocked, secondStart, secondTarget, pathCells)
-    if secondLength < 0:
-      continue
-    let total = firstLength + secondLength
-    if total < best:
-      best = total
-  return best
+inline uint64_t setSlot(uint64_t state, int index, int code) {
+  uint64_t shift = uint64_t(index * kSlotBits);
+  return (state & ~(kSlotMask << shift)) | (uint64_t(code) << shift);
+}
+
+inline bool isPairCode(int code) {
+  return (code >= 1 && code <= kOpenLimit) ||
+         (code >= kCloseBase + 1 && code <= kCloseBase + kOpenLimit);
+}
+
+inline int pairPartner(int position, int code) {
+  if (code <= kOpenLimit) return position + code;
+  return position - (code - kCloseBase);
+}
+
+inline uint64_t linkPair(uint64_t state, int first, int second) {
+  int low = first < second ? first : second;
+  int high = first < second ? second : first;
+  uint64_t result = setSlot(state, low, high - low);
+  return setSlot(result, high, kCloseBase + (high - low));
+}
 ```
 
-The first search blocks the other wire's terminals. After it finishes, its cells join the blocked set for the second search. The smaller of the two orders is a valid upper bound for pruning.
+**Greedy upper bound.** A breadth-first search for each wire, in both orders, gives a feasible total. The first search blocks the other wire's terminals; after it finishes, its cells join the blocked set for the second search. The smaller of the two orders is a valid upper bound for pruning.
 
-**Early rejection and cell transitions.** Two cheap tests remove hopeless boards before the sweep, and one pass over the cells runs the transitions.
-
-```nim
-proc boundaryAlternates(height, width: int, kinds: seq[int]): bool =
-  var order: array[4, int]
-  var count = 0
-  for column in 0 .. width - 1:
-    let cellKind = kinds[column]
-    if cellKind == 2 or cellKind == 3:
-      if count < 4: order[count] = cellKind
-      count += 1
-  for row in 1 .. height - 1:
-    let cellKind = kinds[row * width + width - 1]
-    if cellKind == 2 or cellKind == 3:
-      if count < 4: order[count] = cellKind
-      count += 1
-  for column in countdown(width - 2, 0):
-    let cellKind = kinds[(height - 1) * width + column]
-    if cellKind == 2 or cellKind == 3:
-      if count < 4: order[count] = cellKind
-      count += 1
-  for row in countdown(height - 2, 1):
-    let cellKind = kinds[row * width]
-    if cellKind == 2 or cellKind == 3:
-      if count < 4: order[count] = cellKind
-      count += 1
-  if count != 4:
-    return false
-  return order[0] == order[2] and order[1] == order[3] and order[0] != order[1]
-
-proc colorReaches(height, width: int, kinds: seq[int], startCell, targetCell: int,
-                  forbidden: seq[int]): bool =
-  var seen = newSeq[bool](height * width)
-  var queue = newSeq[int](height * width)
-  var head = 0
-  var tail = 0
-  queue[0] = startCell
-  tail = 1
-  seen[startCell] = true
-  for cell in forbidden:
-    seen[cell] = true
-  seen[startCell] = false
-  while head < tail:
-    let cell = queue[head]
-    head += 1
-    if cell == targetCell:
-      return true
-    let row = cell div width
-    let column = cell mod width
-    if row > 0:
-      let nextCell = cell - width
-      if not seen[nextCell] and kinds[nextCell] != 1:
-        seen[nextCell] = true
-        queue[tail] = nextCell
-        tail += 1
-    if row + 1 < height:
-      let nextCell = cell + width
-      if not seen[nextCell] and kinds[nextCell] != 1:
-        seen[nextCell] = true
-        queue[tail] = nextCell
-        tail += 1
-    if column > 0:
-      let nextCell = cell - 1
-      if not seen[nextCell] and kinds[nextCell] != 1:
-        seen[nextCell] = true
-        queue[tail] = nextCell
-        tail += 1
-    if column + 1 < width:
-      let nextCell = cell + 1
-      if not seen[nextCell] and kinds[nextCell] != 1:
-        seen[nextCell] = true
-        queue[tail] = nextCell
-        tail += 1
-  return false
-
-proc solveGrid(height, width: int, kinds, twoCells, threeCells: seq[int]): int =
-  if boundaryAlternates(height, width, kinds):
-    return 0
-  if not colorReaches(height, width, kinds, twoCells[0], twoCells[1], threeCells):
-    return 0
-  if not colorReaches(height, width, kinds, threeCells[0], threeCells[1], twoCells):
-    return 0
-  let upperBound = greedyBound(height, width, kinds, twoCells, threeCells)
-  stateTableA.clearTable()
-  stateTableB.clearTable()
-  relax(stateTableA, 0'u64, 0)
-  for row in 0 .. height - 1:
-    for column in 0 .. width - 1:
-      let cellKind = kinds[row * width + column]
-      let rightOk = column + 1 < width
-      let downOk = row + 1 < height
-      stateTableB.clearTable()
-      for rawSlot in stateTableA.slots:
-        let entry = stateTableA.keys[rawSlot]
-        let state = (entry and statePayloadMask) - 1'u64
-        let cost = int(entry shr stateCostShift)
-        let left = getSlot(state, width)
-        let up = getSlot(state, column)
-        if cellKind == 1:
-          if left == 0 and up == 0:
-            relax(stateTableB, state, cost)
-        elif cellKind == 2 or cellKind == 3:
-          let color = if cellKind == 2: unmatchedTwo else: unmatchedThree
-          if left != 0 and up != 0:
-            continue
-          if left != 0 or up != 0:
-            let code = if left != 0: left else: up
-            let position = if left != 0: width else: column
-            let cleared = setSlot(state, position, 0)
-            if isPairCode(code):
-              let other = pairPartner(position, code)
-              relax(stateTableB, setSlot(cleared, other, color), cost)
-            elif code == color:
-              relax(stateTableB, cleared, cost)
-          else:
-            if rightOk and cost + 1 <= upperBound:
-              relax(stateTableB, setSlot(state, width, color), cost + 1)
-            if downOk and cost + 1 <= upperBound:
-              relax(stateTableB, setSlot(state, column, color), cost + 1)
-        elif left == 0 and up == 0:
-          relax(stateTableB, state, cost)
-          if rightOk and downOk and cost + 2 <= upperBound:
-            relax(stateTableB, linkPair(state, width, column), cost + 2)
-        elif left != 0 and up != 0:
-          let cleared = setSlot(setSlot(state, width, 0), column, 0)
-          let leftIsPair = isPairCode(left)
-          let upIsPair = isPairCode(up)
-          if leftIsPair and upIsPair:
-            let leftPartner = pairPartner(width, left)
-            let upPartner = pairPartner(column, up)
-            if leftPartner == column:
-              continue
-            relax(stateTableB, linkPair(cleared, leftPartner, upPartner), cost)
-          elif leftIsPair:
-            if up != unmatchedTwo and up != unmatchedThree:
-              continue
-            relax(stateTableB, setSlot(cleared, pairPartner(width, left), up), cost)
-          elif upIsPair:
-            if left != unmatchedTwo and left != unmatchedThree:
-              continue
-            relax(stateTableB, setSlot(cleared, pairPartner(column, up), left), cost)
-          elif left == up:
-            relax(stateTableB, cleared, cost)
-        else:
-          let code = if left != 0: left else: up
-          let position = if left != 0: width else: column
-          let cleared = setSlot(state, position, 0)
-          if isPairCode(code):
-            let other = pairPartner(position, code)
-            if rightOk and cost + 1 <= upperBound:
-              relax(stateTableB, linkPair(cleared, other, width), cost + 1)
-            if downOk and cost + 1 <= upperBound:
-              relax(stateTableB, linkPair(cleared, other, column), cost + 1)
-          else:
-            if rightOk and cost + 1 <= upperBound:
-              relax(stateTableB, setSlot(cleared, width, code), cost + 1)
-            if downOk and cost + 1 <= upperBound:
-              relax(stateTableB, setSlot(cleared, column, code), cost + 1)
-      swap(stateTableA, stateTableB)
-      if stateTableA.slots.len == 0:
-        return 0
-  for rawSlot in stateTableA.slots:
-    let entry = stateTableA.keys[rawSlot]
-    if (entry and statePayloadMask) == 1'u64:
-      return int(entry shr stateCostShift)
-  return 0
+```cpp
+int greedyBound(int height, int width, const int* twoCells, const int* threeCells) {
+  int best = kUnreachableCost;
+  for (int order = 0; order < 2; ++order) {
+    bool blocked[kMaxCells];
+    int cellCount = height * width;
+    for (int index = 0; index < cellCount; ++index) blocked[index] = kinds[index] == 1;
+    const int* firstStart = order == 0 ? twoCells : threeCells;
+    const int* secondStart = order == 0 ? threeCells : twoCells;
+    const int* firstForbidden = order == 0 ? threeCells : twoCells;
+    const int* secondForbidden = order == 0 ? twoCells : threeCells;
+    blocked[firstForbidden[0]] = true;
+    blocked[firstForbidden[1]] = true;
+    int pathCells[kMaxCells];
+    int pathLength = 0;
+    int firstLength = shortestPath(height, width, blocked, firstStart[0], firstStart[1], pathCells, pathLength);
+    if (firstLength < 0) continue;
+    for (int index = 0; index < cellCount; ++index) blocked[index] = kinds[index] == 1;
+    for (int index = 0; index < pathLength; ++index) blocked[pathCells[index]] = true;
+    blocked[secondForbidden[0]] = true;
+    blocked[secondForbidden[1]] = true;
+    int secondLength = shortestPath(height, width, blocked, secondStart[0], secondStart[1], pathCells, pathLength);
+    if (secondLength < 0) continue;
+    int total = firstLength + secondLength;
+    if (total < best) best = total;
+  }
+  return best;
+}
 ```
 
-`boundaryAlternates` lists the terminals around the outer border. When the two colors alternate, the wires must cross, so the answer is 0. `colorReaches` checks that each color still has a path when the other color's terminals are blocked; a failed check also answers 0. Obstacles require empty incoming plugs. A terminal keeps one incident edge and carries its color. An empty cell with two incoming plugs joins their segments, and an empty cell with none may start a new pair. The final check looks for the state word zero, stored as key one.
+**Early rejection.** `boundaryAlternates` lists the terminals around the outer border. When the two colors alternate, the wires must cross, so the answer is 0.
 
-**Driver.** The reader loads one dataset, locates the four terminals, and writes one total.
-
-```nim
-while scanPos < inputData.len:
-  let gridHeight = nextInt(inputData, scanPos)
-  let gridWidth = nextInt(inputData, scanPos)
-  if gridHeight == 0 and gridWidth == 0:
-    break
-  var kinds = newSeq[int](gridHeight * gridWidth)
-  var twoCount = 0
-  var threeCount = 0
-  for index in 0 .. gridHeight * gridWidth - 1:
-    let cellValue = nextInt(inputData, scanPos)
-    kinds[index] = cellValue
-    if cellValue == 2:
-      twoCount += 1
-    elif cellValue == 3:
-      threeCount += 1
-  var twoCells = newSeq[int](0)
-  var threeCells = newSeq[int](0)
-  for index in 0 .. kinds.high:
-    if kinds[index] == 2:
-      twoCells.add index
-    elif kinds[index] == 3:
-      threeCells.add index
-  var answer = 0
-  if twoCount == 2 and threeCount == 2:
-    answer = solveGrid(gridHeight, gridWidth, kinds, twoCells, threeCells)
-  appendOutput($answer)
-  outputBuffer.add '\n'
-
-stdout.write outputBuffer
-outputBuffer.setLen 0
+```cpp
+bool boundaryAlternates(int height, int width) {
+  int order[4];
+  int count = 0;
+  for (int column = 0; column < width; ++column) {
+    int kind = kinds[column];
+    if (kind == 2 || kind == 3) {
+      if (count < 4) order[count] = kind;
+      ++count;
+    }
+  }
+  for (int row = 1; row < height; ++row) {
+    int kind = kinds[row * width + width - 1];
+    if (kind == 2 || kind == 3) {
+      if (count < 4) order[count] = kind;
+      ++count;
+    }
+  }
+  for (int column = width - 2; column >= 0; --column) {
+    int kind = kinds[(height - 1) * width + column];
+    if (kind == 2 || kind == 3) {
+      if (count < 4) order[count] = kind;
+      ++count;
+    }
+  }
+  for (int row = height - 2; row >= 1; --row) {
+    int kind = kinds[row * width];
+    if (kind == 2 || kind == 3) {
+      if (count < 4) order[count] = kind;
+      ++count;
+    }
+  }
+  if (count != 4) return false;
+  return order[0] == order[2] && order[1] == order[3] && order[0] != order[1];
+}
 ```
 
-The terminal scan rejects a board without exactly two cells of each color. Those boards print 0. The buffer flushes in large blocks.
+`colorReaches` checks that each color still has a path when the other color's terminals are blocked; a failed check also answers 0.
+
+**Cell transitions.** The sweep walks the cells in row-major order. It decodes the two incoming plugs `left` and `up`, adds a Manhattan estimate to the target cost, prunes states that cannot beat `best`, and then applies the local pattern list.
+
+```cpp
+      int cellIndex = row * width + column;
+      int cellKind = kinds[cellIndex];
+      bool rightOk = column + 1 < width;
+      bool downOk = row + 1 < height;
+      int headOfSlot[kMaxCells];
+      for (int slot = 0; slot <= width; ++slot) {
+        headOfSlot[slot] = slot < column ? (row + 1) * width + slot
+                                         : row * width + (slot == width ? column : slot);
+      }
+      bool twoStarted = twoCells[0] < cellIndex || twoCells[1] < cellIndex;
+      bool threeStarted = threeCells[0] < cellIndex || threeCells[1] < cellIndex;
+      const int* distanceTwo = terminalDistance[twoCells[0] >= cellIndex ? 0 : 1];
+      const int* distanceThree = terminalDistance[threeCells[0] >= cellIndex ? 2 : 3];
+      int idleTwo = twoStarted ? 0 : terminalDistance[1][twoCells[0]];
+      int idleThree = threeStarted ? 0 : terminalDistance[3][threeCells[0]];
+      clearTable(*following);
+      int count = current->usedCount;
+      for (int index = 0; index < count; ++index) {
+        uint64_t entry = current->keys[current->used[index]];
+        uint64_t state = (entry & kPayloadMask) - 1;
+        int cost = int(entry >> kCostShift);
+        int left = 0;
+        int up = 0;
+        int estimate = 0;
+        bool hasPair = false;
+        int twoHead = 0;
+        int twoSecondHead = 0;
+        int twoHeadCount = 0;
+        int threeHead = 0;
+        int threeSecondHead = 0;
+        int threeHeadCount = 0;
+        for (int slot = 0; slot <= width; ++slot) {
+          int code = int((state >> (slot * kSlotBits)) & kSlotMask);
+          if (code == 0) continue;
+          if (slot == width) left = code;
+          if (slot == column) up = code;
+          if (code == kUnmatchedTwo) {
+            if (twoHeadCount == 0) twoHead = headOfSlot[slot];
+            else twoSecondHead = headOfSlot[slot];
+            ++twoHeadCount;
+          } else if (code == kUnmatchedThree) {
+            if (threeHeadCount == 0) threeHead = headOfSlot[slot];
+            else threeSecondHead = headOfSlot[slot];
+            ++threeHeadCount;
+          } else {
+            hasPair = true;
+          }
+        }
+        if (twoHeadCount == 1) {
+          estimate += distanceTwo[twoHead];
+        } else if (twoHeadCount >= 2) {
+          int dr = rowOf[twoHead] - rowOf[twoSecondHead];
+          int dc = columnOf[twoHead] - columnOf[twoSecondHead];
+          estimate += (dr < 0 ? -dr : dr) + (dc < 0 ? -dc : dc);
+        }
+        if (threeHeadCount == 1) {
+          estimate += distanceThree[threeHead];
+        } else if (threeHeadCount >= 2) {
+          int dr = rowOf[threeHead] - rowOf[threeSecondHead];
+          int dc = columnOf[threeHead] - columnOf[threeSecondHead];
+          estimate += (dr < 0 ? -dr : dr) + (dc < 0 ? -dc : dc);
+        }
+        if (!hasPair) estimate += idleTwo + idleThree;
+        if (cost + estimate >= best) continue;
+        if (cellKind == 1) {
+          if (left == 0 && up == 0) relax(*following, state, cost);
+        } else if (cellKind == 2 || cellKind == 3) {
+          int color = cellKind == 2 ? kUnmatchedTwo : kUnmatchedThree;
+          if (left != 0 && up != 0) continue;
+          if (left != 0 || up != 0) {
+            int code = left != 0 ? left : up;
+            int position = left != 0 ? width : column;
+            uint64_t cleared = setSlot(state, position, 0);
+            if (isPairCode(code)) {
+              int other = pairPartner(position, code);
+              relax(*following, setSlot(cleared, other, color), cost);
+            } else if (code == color) {
+              relax(*following, cleared, cost);
+            }
+          } else {
+            if (rightOk && cost + 1 < best) relax(*following, setSlot(state, width, color), cost + 1);
+            if (downOk && cost + 1 < best) relax(*following, setSlot(state, column, color), cost + 1);
+          }
+        } else if (left == 0 && up == 0) {
+          relax(*following, state, cost);
+          if (rightOk && downOk && cost + 2 < best) {
+            relax(*following, linkPair(state, width, column), cost + 2);
+          }
+        } else if (left != 0 && up != 0) {
+          uint64_t cleared = setSlot(setSlot(state, width, 0), column, 0);
+          bool leftIsPair = isPairCode(left);
+          bool upIsPair = isPairCode(up);
+          if (leftIsPair && upIsPair) {
+            int leftPartner = pairPartner(width, left);
+            int upPartner = pairPartner(column, up);
+            if (leftPartner == column) continue;
+            relax(*following, linkPair(cleared, leftPartner, upPartner), cost);
+          } else if (leftIsPair) {
+            if (up != kUnmatchedTwo && up != kUnmatchedThree) continue;
+            relax(*following, setSlot(cleared, pairPartner(width, left), up), cost);
+          } else if (upIsPair) {
+            if (left != kUnmatchedTwo && left != kUnmatchedThree) continue;
+            relax(*following, setSlot(cleared, pairPartner(column, up), left), cost);
+          } else if (left == up) {
+            relax(*following, cleared, cost);
+          }
+        } else {
+          int code = left != 0 ? left : up;
+          int position = left != 0 ? width : column;
+          uint64_t cleared = setSlot(state, position, 0);
+          if (isPairCode(code)) {
+            int other = pairPartner(position, code);
+            if (rightOk && cost + 1 < best) relax(*following, linkPair(cleared, other, width), cost + 1);
+            if (downOk && cost + 1 < best) relax(*following, linkPair(cleared, other, column), cost + 1);
+          } else {
+            if (rightOk && cost + 1 < best) relax(*following, setSlot(cleared, width, code), cost + 1);
+            if (downOk && cost + 1 < best) relax(*following, setSlot(cleared, column, code), cost + 1);
+          }
+        }
+      }
+```
+
+An obstacle needs empty incoming plugs. A terminal keeps one incident edge and carries its color. An empty cell with two incoming plugs joins their segments, an empty cell with none may start a new pair, and joining the two ends of one pair is skipped because it would close a loop with no terminal. The final check looks for the state word zero, stored as key one.
+
+**Driver.** The reader loads one dataset, locates the four terminals, transposes tall boards to keep the frontier narrow, and writes one total.
+
+```cpp
+int main() {
+  readAllInput();
+  for (;;) {
+    int height = nextInt();
+    int width = nextInt();
+    if (height == 0 && width == 0) break;
+    if (height <= 0 || width <= 0) break;
+    int cellCount = height * width;
+    for (int index = 0; index < cellCount; ++index) kinds[index] = nextInt();
+    int twoCells[2];
+    int threeCells[2];
+    int twoCount = 0, threeCount = 0;
+    for (int index = 0; index < cellCount; ++index) {
+      if (kinds[index] == 2) {
+        if (twoCount < 2) twoCells[twoCount] = index;
+        ++twoCount;
+      } else if (kinds[index] == 3) {
+        if (threeCount < 2) threeCells[threeCount] = index;
+        ++threeCount;
+      }
+    }
+    int answer = 0;
+    if (twoCount == 2 && threeCount == 2) {
+      if (height < width) {
+        int transposed[kMaxCells];
+        for (int row = 0; row < height; ++row) {
+          for (int column = 0; column < width; ++column) {
+            transposed[column * height + row] = kinds[row * width + column];
+          }
+        }
+        for (int index = 0; index < cellCount; ++index) kinds[index] = transposed[index];
+        int rebuiltTwo[2], rebuiltThree[2];
+        for (int index = 0; index < 2; ++index) {
+          int row = twoCells[index] / width;
+          int column = twoCells[index] - row * width;
+          rebuiltTwo[index] = column * height + row;
+          row = threeCells[index] / width;
+          column = threeCells[index] - row * width;
+          rebuiltThree[index] = column * height + row;
+        }
+        twoCells[0] = rebuiltTwo[0]; twoCells[1] = rebuiltTwo[1];
+        threeCells[0] = rebuiltThree[0]; threeCells[1] = rebuiltThree[1];
+        int savedWidth = width;
+        width = height;
+        height = savedWidth;
+      }
+      answer = solveGrid(height, width, twoCells, threeCells);
+    }
+    appendInt(answer);
+  }
+  if (outputLength > 0) fwrite(outputBuffer, 1, outputLength, stdout);
+  return 0;
+}
+```
+
+The terminal scan rejects a board without exactly two cells of each color; those boards print 0. The output buffer flushes in large blocks.
 
 ## Complexity
 
-Let `S` be the number of frontier states, `W` the board width, and `P` the number of datasets.
+Let S be the number of frontier states, W the board width, and P the number of datasets.
 
 | phase | time | space |
 |---|---|---|
@@ -451,4 +470,4 @@ The table shows one pass over the board and a small state map.
 | time for P datasets | O(P H W S) |
 | space | O(S + H W) |
 
-For a nine-wide board `S` stays in the low thousands, so a solvable dataset runs in a few milliseconds. The border scan and the two reachability searches cost one small pass, and a crossed board answers before the sweep starts. Twenty hard nine-by-nine datasets fit inside the hundred-millisecond limit with room for the judge machine. Enumerating first paths instead is exponential and stalls on boards with no disjoint pair.
+For a nine-wide board S stays in the low thousands, so a solvable dataset runs in a few milliseconds. The border scan and the two reachability searches cost one small pass, and a crossed board answers before the sweep starts. Enumerating first paths instead is exponential and stalls on boards with no disjoint pair.

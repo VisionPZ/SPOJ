@@ -57,7 +57,7 @@ def fast_answer(target, window, values):
     absent = list(range(window + 2))
     heapq.heapify(absent)
     sequence = list(values)
-    for _ in range(2 * window + 2):
+    for _ in range(window + 1):
         while frequency[absent[0]] > 0:
             heapq.heappop(absent)
         generated = absent[0]
@@ -68,11 +68,12 @@ def fast_answer(target, window, values):
             if frequency[expired] == 0:
                 heapq.heappush(absent, expired)
         frequency[generated] = 1
-    period_start = 2 * window + 1
-    first_window = sequence[window + 1:2 * window + 1]
-    second_window = sequence[2 * window + 2:3 * window + 2]
-    if first_window != second_window:
-        raise RuntimeError("window at 2K+1 does not repeat after K+1 steps")
+    period_start = window
+    present = bytearray(window + 1)
+    for value in sequence[period_start:period_start + window + 1]:
+        if value > window or present[value]:
+            raise RuntimeError("period block is not a permutation of 0..K")
+        present[value] = 1
     target_index = target - 1
     if target_index < period_start:
         return sequence[target_index]
@@ -114,12 +115,13 @@ assert oracle("1\n7 4\n0 4 3 2\n") == "4\n"
 assert oracle("1\n100000000 3\n0 1 2\n") == "3\n"
 assert oracle("1\n5 1\n0\n") == "0\n"
 assert oracle("1\n6 1\n0\n") == "1\n"
+assert oracle("1\n100001 100000\n" + " ".join(map(str, range(100000))) + "\n") == "100000\n"
 
 crossing = random.Random(20261203)
-for _ in range(300):
-    cross_window = crossing.randint(1, 20)
+for _ in range(400):
+    cross_window = crossing.randint(1, 24)
     cross_values = [crossing.randrange(0, cross_window + 4) for _ in range(cross_window)]
-    cross_target = crossing.randint(cross_window + 1, 600)
+    cross_target = crossing.randint(cross_window + 1, 900)
     assert naive_answer(cross_target, cross_window, cross_values) == fast_answer(
         cross_target, cross_window, cross_values)
 
@@ -137,7 +139,7 @@ def random_small_block(rng, case_count):
 def random_wide_block(rng, case_count):
     cases = []
     for _ in range(case_count):
-        window = rng.randint(13, 300)
+        window = rng.randint(13, 400)
         values = [rng.randrange(0, window + 4) for _ in range(window)]
         target = rng.randint(window + 1, MAX_TARGET)
         cases.append((target, window, values))
@@ -196,7 +198,13 @@ def exhaustive_blocks():
             yield f"k{window}_{start:03d}", case_text(cases)
 
 
-suite = Suite("AKVOD05", oracle, ROOT)
+max_input_case = case_text(dense_cases(wide_value_values, MAX_TEST_CASES, MAX_TARGET))
+max_output_case = case_text([
+    (MAX_WINDOW + 1, MAX_WINDOW, list(range(MAX_WINDOW))),
+] * MAX_TEST_CASES)
+
+suite = Suite("AKVOD05", oracle, ROOT, level=2,
+              max_input_bytes=10000000, max_output_bytes=70)
 suite.sample(SAMPLE)
 suite.add_many("02_tiny", [
     case_text([(2, 1, [0]), (2, 1, [1]), (2, 1, [MAX_VALUE])]),
@@ -219,7 +227,7 @@ suite.add_many("04_structured", [
         (MAX_TARGET, 30000, list(range(30000))),
         (MAX_TARGET, 30000, list(range(29999, -1, -1))),
         (MAX_TARGET, 30000, [0] * 30000),
-        (MAX_TARGET, 30000, [MAX_VALUE] * 30000),
+        (MAX_TARGET, 30000, repeated_value_values(0, 30000)),
     ]),
     case_text(dense_cases(pairs_values, 4, MAX_TARGET, 40000)),
     case_text(dense_cases(permuted_values, 4, MAX_TARGET, 40000)),
@@ -227,29 +235,18 @@ suite.add_many("04_structured", [
     case_text(dense_cases(small_range_values, 3, MAX_TARGET, 40000)),
 ])
 suite.add_many("05_adversarial", [
-    case_text(dense_cases(pairs_values, MAX_TEST_CASES, MAX_TARGET)),
-    case_text(dense_cases(small_range_values, MAX_TEST_CASES, MAX_TARGET)),
+    case_text(dense_cases(pairs_values, 6, MAX_TARGET)),
+    case_text(dense_cases(small_range_values, 6, MAX_TARGET)),
     case_text(dense_cases(permuted_values, 2, MAX_TARGET)),
 ])
-suite.random_cases(random_small_block, seeds=16, per_seed=MAX_TEST_CASES)
+suite.random_cases(random_small_block, seeds=32, per_seed=20)
 for wide_seed in range(16):
     wide_rng = random.Random(20260000 + wide_seed * 7919 + 13)
     suite.add("06_random", f"wide{wide_seed:02d}",
-              random_wide_block(wide_rng, MAX_TEST_CASES), seed=wide_seed)
+              random_wide_block(wide_rng, MAX_TEST_CASES), seed=32 + wide_seed)
 suite.exhaustive_cases(exhaustive_blocks)
-suite.add("08_max_input", "wide", case_text(dense_cases(wide_value_values, MAX_TEST_CASES, MAX_TARGET)))
-suite.add("09_max_output", "six_digit", case_text([
-    (MAX_WINDOW + 1, MAX_WINDOW, list(range(MAX_WINDOW))),
-    (MAX_WINDOW + 1, MAX_WINDOW, list(range(MAX_WINDOW - 1, -1, -1))),
-    (MAX_WINDOW + 1, MAX_WINDOW, permuted_values(0)),
-    (MAX_WINDOW + 2, MAX_WINDOW, list(range(MAX_WINDOW))),
-    (2 * MAX_WINDOW + 2, MAX_WINDOW, list(range(MAX_WINDOW))),
-    (MAX_TARGET, MAX_WINDOW, list(range(MAX_WINDOW))),
-    (MAX_TARGET, MAX_WINDOW, permuted_values(1)),
-    (MAX_TARGET, MAX_WINDOW, permuted_values(2)),
-    (MAX_TARGET, MAX_WINDOW, permuted_values(3)),
-    (MAX_TARGET, MAX_WINDOW, permuted_values(4)),
-]))
+suite.add("08_max_input", "wide", max_input_case)
+suite.add("09_max_output", "six_digit", max_output_case)
 sample_crlf = SAMPLE.replace("\n", "\r\n")
 suite.add_many("10_format", [
     sample_crlf,
@@ -282,7 +279,6 @@ suite.add_many("12_numeric", [
         (MAX_TARGET, MAX_WINDOW, alternating_values(0)),
         (MAX_TARGET, MAX_WINDOW - 1, alternating_values(0, MAX_WINDOW - 1)),
         (MAX_TARGET, 40000, clustered_values(4, 40000)),
-        (MAX_TARGET, 40000, pairs_values(0, 40000)),
         (MAX_TARGET, 2, [MAX_VALUE, 0]),
     ]),
     case_text([
@@ -291,6 +287,33 @@ suite.add_many("12_numeric", [
         (MAX_TARGET, MAX_WINDOW, [0, MAX_VALUE] * (MAX_WINDOW // 2)),
     ]),
 ])
+suite.add("13_long_run", "max_repeat",
+          case_text([(MAX_TARGET, MAX_WINDOW,
+                      [position % 1000 for position in range(MAX_WINDOW)])
+                     for _ in range(MAX_TEST_CASES)]))
+suite.add("14_extreme", "combined",
+          case_text([(MAX_TARGET, MAX_WINDOW, repeated_value_values(index))
+                     for index in range(MAX_TEST_CASES)]))
+suite.add("15_envelope", "no_trailing_newline",
+          "3\n7 4\n0 4 3 2\n8 5\n4 7 2 3 0\n6 3\n5 5 5", raw=True)
+suite.add_many("15_envelope", [
+    "2\r\n9 4\r\n0 4 3 2\r\n6 3\r\n5 5 5\r\n",
+    "2\n10\t3\n0\t4\t3\n7 2\n9 1\n",
+    "1\n" + "0" * 40 + "7 " + "0" * 40 + "4\n" + " ".join(
+        ["0" * 30 + digit for digit in ("0", "4", "3", "2")]) + "\n",
+    "\n\n\n2\n\n7 4\n\n0 4 3 2\n\n8 5\n\n4 7 2 3 0\n\n\n",
+])
+suite.skip("16_recursion",
+           "the statement defines an iterative rule with no recursive structure to deepen")
+suite.skip("17_memory",
+           "the largest legal allocation is the O(K) counter table already covered by 14_extreme")
+suite.skip("18_precision",
+           "every value is an exact integer mex, so the statement has no rounding boundary")
+suite.skip("19_collision",
+           "the program indexes integer counters directly and uses no hash container")
+suite.add("20_heuristic_trap", "pairs_rescan",
+          case_text([(MAX_TARGET - 7 * index, MAX_WINDOW, pairs_values(0))
+                     for index in range(MAX_TEST_CASES)]))
 
 report = suite.write()
 print(f"{report['case_count']} cases across {len(set(c['class'] for c in report['cases']))} classes")

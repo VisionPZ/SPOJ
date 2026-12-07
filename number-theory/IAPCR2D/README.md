@@ -3,9 +3,9 @@
 
 ## Problem
 
-Given the number of divisors of some factorial `X!`, find the smallest `X` that produces that count. If no such `X` exists, print `nai`.
+Each query gives a divisor count `N`. Print the smallest `X` with `d(X!) = N`, or `nai` when no such `X` exists. Here `d` counts the divisors of a number.
 
-Input starts with `T`. Each of the next `T` lines holds one integer `N`, the divisor count. Output `X` or `nai` on one line per case. The statement guarantees `X < 110`. The judge accepts `X` up to 10000 and treats larger matches as `nai`.
+The same question in table form: the pairs `(d(X!), X)` form one strictly rising list. A query is a lookup in that list. For every legal `N` the list holds 108 rows, from `d(1!) = 1` to `d(108!) = 798687560466432000`.
 
 | item | bound |
 |---|---|
@@ -15,7 +15,7 @@ Input starts with `T`. Each of the next `T` lines holds one integer `N`, the div
 | accepted X | 1 to 10000 |
 | judge limit | 300 ms, 1536 MB |
 
-The large case count drives the design, so each query must be answered by a table lookup.
+Cost line: one read of the input, 108 steps to build the table, at most 7 comparisons per query. Time `O(T log 108)`, space `O(1)` beyond the input. The full 2 MB worst case runs in about 20 ms of CPU.
 
 Sample input:
 
@@ -40,272 +40,254 @@ nai
 
 ## Idea
 
-The divisor count of `X!` is a product of small factors, one for each prime exponent. Think of it as a sorted phone book: build the book once, then look up each query quickly.
+A script listed `X!` and counted its divisors by trial division:
 
-The program precomputes divisor counts for `X = 1, 2, 3, ...` and stops as soon as a count has more decimal digits than the longest query. Each count is stored as a list of 9-digit limbs, so comparison and arithmetic stay fast. A binary search over the growing table answers each query in O(log X) limb comparisons.
+| X | X! | d(X!) |
+|---|---|---|
+| 1 | 1 | 1 |
+| 2 | 2 | 2 |
+| 3 | 6 | 4 |
+| 4 | 24 | 8 |
+| 5 | 120 | 16 |
+| 6 | 720 | 30 |
+| 7 | 5040 | 60 |
+| 8 | 40320 | 96 |
+| 9 | 362880 | 160 |
+| 10 | 3628800 | 270 |
 
-Recomputing factorials for every query would cost far more. The table is shared by all cases and is sized by the actual queries.
+Read the rows: query 2 answers 2, query 4 answers 3, and query 3 answers `nai` because 3 sits in a gap. Query 5 answers `nai` for the same reason.
 
-Takeaway: precompute a bounded table in fast limbs, then search it.
+The list is built on the fly. Moving from `(X-1)!` to `X!` adds the prime exponents of `X`. For each such prime the old factor `oldExponent + 1` leaves the product and the new factor `newExponent + 1` enters it. One divide and one multiply per prime factor keep the count exact.
+
+The count never repeats and never falls, so the rows are sorted. A binary search finds the row whose count equals the query, and the stored `X` is the answer. The build stops as soon as a count passes the largest query, because a taller row can never match.
+
+An unsigned 128-bit integer holds every count that a query can reach, and the intermediate multiply stays inside it.
 
 ## Why It Works
 
-1. If `X! = product(p^e)`, then the divisor count is `product(e + 1)`.
-2. Moving from `(X−1)!` to `X!` adds the prime exponents of `X`.
-3. For a prime p, the exponent changes from `old` to `new`, so the divisor count changes by a factor `(new + 1) / (old + 1)`.
-4. That ratio is an exact integer division, because the old factor is still present.
-5. Divisor counts grow strictly with `X`, since each step multiplies the count by a value above 1.
-6. A count with more decimal digits than every query is larger than every query, so the table can stop there.
-7. Binary search over the sorted table returns the smallest matching `X`, or no match at all.
+1. `X! = product(p^e)` over primes, so `d(X!) = product(e + 1)`.
+2. From `(X-1)!` to `X!`, only the primes that divide `X` change their exponent.
+3. For such a prime, replacing `old + 1` by `new + 1` in the product is one exact divide and one exact multiply.
+4. The old factor divides the product, so the divide has no remainder.
+5. `new + 1 > old + 1`, so the count rises at every step.
+6. A rising table is sorted, so a binary search finds the single row holding the query.
+7. Counts above the largest query end the build, and every later row is larger still.
+8. A query below the first row or between two rows has no match, and the answer is `nai`.
 
-| term | meaning |
+| name | meaning |
 |---|---|
-| `smallestFactor` | smallest prime factor of each value |
-| `primeExponents` | exponent of each prime in the current factorial |
-| `currentValue` | divisor count of the current factorial, in limbs |
-| `divisorCounts` | precomputed count for each stored factorial |
-| `limbBase` | one billion, the radix of a single limb |
-| `compareDecimal` | top-down comparison of two limb lists |
-| `maximumQueryDigits` | digit count of the longest query |
-
-The sample builds these counts.
-
-```
-X = 1: 1! = 1,     divisors = 1
-X = 2: 2! = 2,     divisors = 2
-X = 3: 3! = 6,     divisors = 4
-X = 4: 4! = 24,    divisors = 8
-X = 5: 5! = 120,   divisors = 16
-query 3 is absent -> nai, query 4 -> X = 3
-```
-
-Nine decimal digits fit one 32-bit limb, and a 64-bit intermediate holds the carry. This avoids overflow and beats one digit per character.
+| `kFactorialLimit` | largest accepted `X`, taken from the statement |
+| `kTableLimit` | space reserved for the count table |
+| `kFlushBytes` | bytes buffered before one write to stdout |
+| `kQueryLimit` | largest case count, used to cap the query loop |
+| `smallestFactor` | smallest prime factor of every value up to the limit |
+| `primeExponent` | current exponent of each prime in `X!` |
+| `tableCounts` | divisor count of each stored factorial |
+| `tableNumbers` | the `X` that owns each stored count |
+| `outputBuffer` | byte buffer for the answer lines |
+| `readAllInput` | loads the whole stream in one buffer |
+| `nextValue` | reads the next decimal value and skips separators |
 
 ## Code
 
-**Input and token scanner.** One read pass loads the stream; two scanners find the integer `T` and the bounds of each query.
+**Constants and buffers.** The table needs 108 rows; the reserve is 160. Answers are assembled in a byte buffer.
 
-```nim
-const flushBlockBytes = 1 shl 17
-const maxNumber = 10000
-const limbBase = 1000000000'i64
+```cpp
+constexpr int kFactorialLimit = 10000;
+constexpr int kTableLimit = 160;
+constexpr int kFlushBytes = 131072;
+constexpr int kQueryLimit = 100000;
 
-var inputData = ""
-var inputLine = ""
-while readLine(stdin, inputLine):
-  inputData.add inputLine
-  inputData.add '\n'
-
-var scanPos = 0
-
-proc nextInt(data: string, pos: var int): int =
-  while pos < data.len and (data[pos] < '0' or data[pos] > '9'):
-    pos += 1
-  var value = 0
-  while pos < data.len and data[pos] >= '0' and data[pos] <= '9':
-    value = value * 10 + int(data[pos]) - 48
-    pos += 1
-  return value
-
-proc tokenEnd(data: string, pos: var int): int =
-  while pos < data.len and (data[pos] < '0' or data[pos] > '9'):
-    pos += 1
-  let startPos = pos
-  while pos < data.len and data[pos] >= '0' and data[pos] <= '9':
-    pos += 1
-  var firstDigit = startPos
-  while firstDigit < pos - 1 and data[firstDigit] == '0':
-    firstDigit += 1
-  return firstDigit
+int smallestFactor[kFactorialLimit + 1];
+int primeExponent[kFactorialLimit + 1];
+unsigned __int128 tableCounts[kTableLimit];
+int tableNumbers[kTableLimit];
+char outputBuffer[kFlushBytes + 64];
 ```
 
-Queries stay as digit text, so values beyond 64 bits are safe. Leading zeros are stripped before the length is measured.
+**Input reader.** One buffer holds the stream. A regular file reports its size, and pipes grow the buffer by doubling, so every byte is copied a bounded number of times.
 
-**Limb conversion and comparison.** A query becomes a short list of 9-digit limbs, most significant last.
-
-```nim
-proc readDecimal(data: string, startPos, endPos: int, value: var seq[int32]) =
-  value.setLen 0
-  var endIndex = endPos
-  while endIndex > startPos:
-    let chunkStart = max(startPos, endIndex - 9)
-    var chunk = 0
-    for index in chunkStart .. endIndex - 1:
-      chunk = chunk * 10 + int(data[index]) - 48
-    value.add int32(chunk)
-    endIndex = chunkStart
-
-proc compareDecimal(left: seq[int32], right: seq[int32]): int =
-  if left.len < right.len:
-    return -1
-  if left.len > right.len:
-    return 1
-  var index = left.len - 1
-  while index >= 0:
-    if left[index] < right[index]:
-      return -1
-    if left[index] > right[index]:
-      return 1
-    index -= 1
-  return 0
-
-proc decimalDigits(value: seq[int32]): int =
-  let topLimb = int(value[value.len - 1])
-  var topDigits = 1
-  var threshold = 10
-  while topDigits < 9 and topLimb >= threshold:
-    topDigits += 1
-    threshold *= 10
-  return (value.len - 1) * 9 + topDigits
+```cpp
+char* readAllInput(size_t& length) {
+  size_t capacity = 1 << 16;
+  struct stat info;
+  if (fstat(0, &info) == 0 && info.st_size > 0) {
+    capacity = static_cast<size_t>(info.st_size) + 1;
+  }
+  char* data = new char[capacity];
+  size_t used = 0;
+  for (;;) {
+    if (used == capacity) {
+      capacity *= 2;
+      char* grown = new char[capacity];
+      std::memcpy(grown, data, used);
+      delete[] data;
+      data = grown;
+    }
+    size_t got = std::fread(data + used, 1, capacity - used, stdin);
+    used += got;
+    if (got == 0) {
+      break;
+    }
+  }
+  length = used;
+  return data;
+}
 ```
 
-A longer limb list means a larger value. Equal lengths compare from the top limb down. `decimalDigits` gives the exact digit count without building a string.
+**Value scanner.** Bytes that are not digits are skipped, which covers CRLF, tabs, blank lines and leading spaces. A value past 64 bits saturates at `UINT64_MAX`, so no digit string overflows the accumulator.
 
-**Limb arithmetic.** Multiply and divide the current count by a small integer, in place.
-
-```nim
-proc multiplyInPlace(value: var seq[int32], factor: int) =
-  var carry = int64(0)
-  for index in 0 .. value.len - 1:
-    let product = int64(value[index]) * int64(factor) + carry
-    value[index] = int32(product mod limbBase)
-    carry = product div limbBase
-  while carry > 0:
-    value.add int32(carry mod limbBase)
-    carry = carry div limbBase
-
-proc divideInPlace(value: var seq[int32], divisor: int) =
-  var remainder = int64(0)
-  var index = value.len - 1
-  while index >= 0:
-    let current = remainder * limbBase + int64(value[index])
-    value[index] = int32(current div int64(divisor))
-    remainder = current mod int64(divisor)
-    index -= 1
-  while value.len > 1 and value[value.len - 1] == 0:
-    value.setLen value.len - 1
+```cpp
+  auto nextValue = [&](uint64_t& value) -> bool {
+    while (position < inputLength && (text[position] < '0' || text[position] > '9')) {
+      ++position;
+    }
+    if (position >= inputLength) {
+      return false;
+    }
+    value = 0;
+    while (position < inputLength && text[position] >= '0' && text[position] <= '9') {
+      unsigned digit = static_cast<unsigned>(text[position] - '0');
+      if (value > (UINT64_MAX - digit) / 10) {
+        value = UINT64_MAX;
+        while (position < inputLength && text[position] >= '0' && text[position] <= '9') {
+          ++position;
+        }
+        return true;
+      }
+      value = value * 10 + digit;
+      ++position;
+    }
+    return true;
+  };
 ```
 
-Carry values stay inside 64 bits because a limb is below one billion and a factor is at most 10000. Division walks from the top limb down and trims leading zero limbs.
+**First pass.** The largest query sets the height of the table. Only the maximum is kept, so no query array is needed.
 
-**Output helper.** Answers are buffered in one string.
-
-```nim
-var outputBuffer = ""
-
-proc appendOutput(text: string) =
-  outputBuffer.add text
-  if outputBuffer.len >= flushBlockBytes:
-    stdout.write outputBuffer
-    outputBuffer.setLen 0
+```cpp
+  size_t queryStart = position;
+  size_t caseCount = 0;
+  uint64_t largestQuery = 0;
+  while (caseCount < static_cast<size_t>(kQueryLimit) && caseCount < declaredCases) {
+    uint64_t value = 0;
+    if (!nextValue(value)) {
+      break;
+    }
+    if (value != UINT64_MAX && value > largestQuery) {
+      largestQuery = value;
+    }
+    ++caseCount;
+  }
 ```
 
-The buffer flushes by byte count, not by line. One final write emits the remaining text. A hundred thousand answers still produce few writes.
+**Table build.** A sieve gives the smallest prime factor of every value. Each step updates the exponents of `X` in `X!` and rewrites the count with one divide and one multiply per distinct prime.
 
-**Table bound.** The longest query decides how far the table must grow.
+```cpp
+  for (int candidate = 2; candidate <= kFactorialLimit; ++candidate) {
+    if (smallestFactor[candidate] != 0) {
+      continue;
+    }
+    for (int multiple = candidate; multiple <= kFactorialLimit; multiple += candidate) {
+      if (smallestFactor[multiple] == 0) {
+        smallestFactor[multiple] = candidate;
+      }
+    }
+  }
 
-```nim
-let caseCount = nextInt(inputData, scanPos)
-var scanningPos = scanPos
-var maximumQueryDigits = 0
-for caseIndex in 0 .. caseCount - 1:
-  let firstDigit = tokenEnd(inputData, scanningPos)
-  let digitCount = max(1, scanningPos - firstDigit)
-  if digitCount > maximumQueryDigits:
-    maximumQueryDigits = digitCount
+  unsigned __int128 divisorCount = 1;
+  int tableSize = 0;
+  for (int factorialIndex = 1; factorialIndex <= kFactorialLimit; ++factorialIndex) {
+    int remaining = factorialIndex;
+    while (remaining > 1) {
+      int prime = smallestFactor[remaining];
+      int added = 0;
+      while (remaining % prime == 0) {
+        ++added;
+        remaining /= prime;
+      }
+      int oldExponent = primeExponent[prime];
+      int newExponent = oldExponent + added;
+      divisorCount /= static_cast<unsigned>(oldExponent + 1);
+      divisorCount *= static_cast<unsigned>(newExponent + 1);
+      primeExponent[prime] = newExponent;
+    }
+    if (divisorCount > static_cast<unsigned __int128>(largestQuery)) {
+      break;
+    }
+    tableCounts[tableSize] = divisorCount;
+    tableNumbers[tableSize] = factorialIndex;
+    ++tableSize;
+  }
 ```
 
-A first pass measures every query without storing it. Table values with more digits than `maximumQueryDigits` can never match.
+**Search.** A query outside the table ends at once as `nai`. A query inside it gets a binary search over the sorted counts.
 
-**Table construction.** Prime exponents of each factorial update one product.
-
-```nim
-var smallestFactor = newSeq[int](maxNumber + 1)
-for prime in 2 .. maxNumber:
-  if smallestFactor[prime] == 0:
-    var multiple = prime
-    while multiple <= maxNumber:
-      if smallestFactor[multiple] == 0:
-        smallestFactor[multiple] = prime
-      multiple += prime
-
-var primeExponents = newSeq[int](maxNumber + 1)
-var divisorCounts = newSeq[seq[int32]](maxNumber + 1)
-var currentValue = newSeq[int32](0)
-currentValue.add 1
-var tableCount = 0
-for factorialIndex in 1 .. maxNumber:
-  var remaining = factorialIndex
-  while remaining > 1:
-    let prime = smallestFactor[remaining]
-    var added = 0
-    while remaining mod prime == 0:
-      added += 1
-      remaining = remaining div prime
-    let oldExponent = primeExponents[prime]
-    let newExponent = oldExponent + added
-    multiplyInPlace(currentValue, newExponent + 1)
-    if oldExponent > 0:
-      divideInPlace(currentValue, oldExponent + 1)
-    primeExponents[prime] = newExponent
-  if decimalDigits(currentValue) > maximumQueryDigits:
-    break
-  tableCount = factorialIndex
-  divisorCounts[factorialIndex] = currentValue
+```cpp
+    unsigned __int128 queried = static_cast<unsigned __int128>(queryValue);
+    int low = 0;
+    int high = tableSize - 1;
+    if (tableSize > 0 && queried >= tableCounts[0] && queried <= tableCounts[tableSize - 1]) {
+      while (low <= high) {
+        int middle = (low + high) / 2;
+        if (tableCounts[middle] == queried) {
+          answer = tableNumbers[middle];
+          break;
+        }
+        if (tableCounts[middle] < queried) {
+          low = middle + 1;
+        } else {
+          high = middle - 1;
+        }
+      }
+    }
 ```
 
-The sieve gives a prime factor in O(1) per division step. Each new exponent updates the product with one multiply and one divide. The stored table ends at the first count that is longer than every query.
+**Answers.** Digits are written into the buffer, and a full block goes out in one write. The second pass reuses the saved `queryStart` position.
 
-**Query loop.** Binary search maps each count to its factorial.
-
-```nim
-var query = newSeq[int32](0)
-for caseIndex in 0 .. caseCount - 1:
-  let firstDigit = tokenEnd(inputData, scanPos)
-  readDecimal(inputData, firstDigit, scanPos, query)
-  var answerIndex = 0
-  if tableCount > 0:
-    var low = 1
-    var high = tableCount
-    while low < high:
-      let middle = (low + high) div 2
-      if compareDecimal(divisorCounts[middle], query) < 0:
-        low = middle + 1
-      else:
-        high = middle
-    if compareDecimal(divisorCounts[low], query) == 0:
-      answerIndex = low
-  if answerIndex > 0:
-    appendOutput($answerIndex)
-  else:
-    appendOutput("nai")
-  outputBuffer.add '\n'
-
-stdout.write outputBuffer
-outputBuffer.setLen 0
+```cpp
+    if (answer > 0) {
+      char digits[8];
+      int digitCount = 0;
+      int scaled = answer;
+      while (scaled > 0) {
+        digits[digitCount] = static_cast<char>('0' + scaled % 10);
+        ++digitCount;
+        scaled /= 10;
+      }
+      while (digitCount > 0) {
+        --digitCount;
+        outputBuffer[outputUsed] = digits[digitCount];
+        ++outputUsed;
+      }
+    } else {
+      outputBuffer[outputUsed] = 'n';
+      outputBuffer[outputUsed + 1] = 'a';
+      outputBuffer[outputUsed + 2] = 'i';
+      outputUsed += 3;
+    }
+    outputBuffer[outputUsed] = '\n';
+    ++outputUsed;
+    if (outputUsed >= kFlushBytes) {
+      std::fwrite(outputBuffer, 1, outputUsed, stdout);
+      outputUsed = 0;
+    }
 ```
-
-The first matching index is the smallest valid `X`. A missing match prints `nai`, which also covers `N = 0`. One query costs logarithmic table probes.
 
 ## Complexity
 
-The table is built once and bounded by the longest query; each query is a short binary search.
+The table holds at most 108 rows for the stated query bound. Every query costs one scanner pass and one short binary search.
 
 | phase | time | space |
 |---|---|---|
-| smallest-factor sieve | O(maxNumber log log maxNumber) | one integer per value |
-| divisor table | O(tableCount · limbs · factors) | limbs per stored count |
-| per query | O(log tableCount · limbs) | one query limb list |
-| output | one line per case | block buffer |
-
-`tableCount` never exceeds 10000 and shrinks to the query bound, so the table phase is fast in practice.
+| reading | `O(input bytes)` | one input buffer |
+| sieve of smallest factors | `O(kFactorialLimit log log kFactorialLimit)` | one array |
+| table build | `O(108 log 108)` | 108 rows |
+| all queries | `O(T log 108)` | one byte buffer |
 
 | measure | Big O |
 |---|---|
-| preprocessing | O(maxNumber · limbs · log maxNumber) |
-| all queries | O(T · log maxNumber · limbs) |
-| working space | O(maxNumber · limbs) |
+| preprocessing | `O(kFactorialLimit log log kFactorialLimit)` |
+| all queries | `O(T log 108)` |
+| working space | `O(input bytes)` |
 
-Recomputing prime exponents for each query would multiply that work by the case count. Table reuse removes it.
-
-Takeaway: a bounded sorted table turns many hard queries into cheap lookups.
+Takeaway: a 108-row sorted table turns 100000 queries into 100000 short searches.

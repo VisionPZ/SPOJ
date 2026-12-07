@@ -4,18 +4,18 @@
 
 ## Problem
 
-Two lowercase strings are given. Build the longest word using letters found in both strings, counting each letter no more often than in either string. Print the alphabetically first word among all valid answers.
+Each case is a pair of lines. From both lines together, print the longest word that can be spelled with letters of either line, taking no letter more often than the smaller supply allows, and among all such words print the alphabetically first one.
 
-The input has no case count. Each pair of consecutive lines forms one case. Each line holds a lowercase string of at most 1000 letters. Print one answer line per pair.
+The input has no case count. Lines are read until end of input, and each two consecutive lines form one case. A line holds at most 1000 lowercase letters, and a line may be empty. Print one answer line per complete pair, in the same order. An empty pair answer is an empty line.
 
 | item | bound |
 |---|---|
-| string length | at most 1000 lowercase letters |
-| pair count | until end of input |
+| line length | 0 to 1000 lowercase letters |
+| pair count | unbounded, ends at end of input |
 | answer order | alphabetical |
 | judge limit | 1000 ms |
 
-The longest common word uses the smaller supply of every letter.
+The smaller supply of each letter decides the answer.
 
 Sample input:
 
@@ -38,140 +38,146 @@ et
 
 ## Idea
 
-Think of two boxes of letter tiles and keep the smaller stack of each letter, like making one sandwich from whatever both kitchens have.
+Order is free, so only the letter counts matter: keep the smaller stack of each letter, like two kitchens pooling the ingredients they both hold.
 
-The algorithm counts letters in each string and keeps a 26-bit mask of the letters it has seen. It then writes each letter present in both masks in alphabetical order as many times as the smaller count. Counting costs one pass over each string and one short pass over the shared letters per pair. Trying all permutations or all subsequences would take exponential time.
+The program counts each line into 26 slots, takes the smaller count per letter, then writes the letters from a to z. A line read is one pass over its bytes and one short pass over 26 slots. Enumerating permutations would cost factorial time for no benefit.
 
-Counting letters turns the permutation rule into a simple minimum per letter.
+Counting turns a word-building puzzle into a per-letter minimum.
 
 ## Why It Works
 
-1. A permutation of the answer is a subsequence of a string exactly when that string contains enough copies of every letter.
-2. The order of letters inside the answer does not matter, since any permutation may be chosen.
-3. The longest valid answer uses min(count in first, count in second) copies of each letter.
-4. Writing those letters from a to z gives the alphabetically first answer.
+1. A word can be built from a line exactly when the line holds at least as many copies of every letter.
+2. Any letter order is allowed, so the counts alone decide which words are legal.
+3. The longest legal word takes `min(firstLetterCounts[letterIndex], secondLetterCounts[letterIndex])` copies of each letter.
+4. Writing those copies from `a` to `z` gives the alphabetically first longest word.
 
 | term | meaning |
 |---|---|
-| `firstLetterCounts` | how many times each letter appears in the first string |
-| `secondLetterCounts` | how many times each letter appears in the second string |
-| `firstLetterMask` | one bit set for each letter the first string contains |
-| `secondLetterMask` | one bit set for each letter the second string contains |
-| `sharedMask` | bits set only for letters both strings contain |
+| `firstLetterCounts` | copies of each letter in the first line of the pair |
+| `secondLetterCounts` | copies of each letter in the second line of the pair |
 | `sharedCount` | the smaller of the two counts for one letter |
+| `letterOffset` | the slot index of a byte, its letter code minus `firstLetterCode` |
+| `pairPhase` | 0 while the first line is due, 1 while the second line is due |
+| `contentEnd` | the line end after a trailing carriage return is removed |
 
-The table shows that one count pair and one shared bit decide each output character.
+One pair of counts and one minimum decide every output character.
 
-A trace for the first sample pair:
+A worked trace for the pair `aabbc` and `abbcc`:
 
-```
-letter a_count b_count shared
-e      1       1       1
-```
+| letter | first | second | kept | used |
+|---|---|---|---|---|
+| a | 2 | 1 | 1 | yes |
+| b | 2 | 2 | 2 | yes |
+| c | 1 | 2 | 1 | yes |
 
-Letters p, r, t, y appear only in the first word and w, o, m, n only in the second, so those bits are cleared from the other mask. The shared count for e is one, so the answer for that pair is e.
+The kept column reads 1, 2, 1, so the answer is `abbc`. Letters missing from either line keep zero copies and never reach the output.
 
 ## Code
 
-**Input and buffering.** All input is read in 1 MiB chunks, and output is held in one block buffer.
+**Constants, bulk read, output buffer.** The whole file lands in one string, sized by doubling, and output collects in one block buffer.
 
 ```nim
-const flushBlockBytes = 1 shl 17
-const readChunkBytes = 1 shl 20
+{.push checks: off.}
+{.passC: "-O3".}
 
-var inputData = newString(0)
-var readChunk = newString(readChunkBytes)
+const flushBlockBytes = 1 shl 17
+const initialBufferBytes = 1 shl 16
+const letterCount = 26
+const firstLetterCode = 97
+
+var inputData = newString(initialBufferBytes)
+var inputLength = 0
 while true:
-  let bytesRead = stdin.readBuffer(addr readChunk[0], readChunk.len)
+  if inputLength == inputData.len:
+    inputData.setLen inputData.len * 2
+  let bytesRead = stdin.readBuffer(addr inputData[inputLength], inputData.len - inputLength)
   if bytesRead <= 0:
     break
-  readChunk.setLen bytesRead
-  inputData.add readChunk
-  readChunk.setLen readChunkBytes
+  inputLength += bytesRead
+inputData.setLen inputLength
 
 var outputBuffer = ""
 ```
 
-The reader stops at end of input because no case count exists.
-Chunks leave the whole file in one string, so the scan never splits a word.
-The buffer flushes after 128 KiB, then once more at the end.
+Doubling keeps the read linear, so a large file costs one pass. `readBuffer` returns 0 at end of input, which ends the loop without a case count. The buffer is flushed in 128 KiB blocks below.
 
-**Pair processing.** Each pair counts its two words, then writes the shared letters from the mask.
+**Line walk.** Bytes are split on `\n`, a trailing `\r` is dropped, and an empty line stays a line.
 
 ```nim
-var firstLetterCounts: array[26, int]
-var secondLetterCounts: array[26, int]
-var firstLetterMask = 0
-var secondLetterMask = 0
-var scanPos = 0
-var pairPosition = 0
-
-while scanPos < inputData.len:
-  while scanPos < inputData.len and (inputData[scanPos] < 'a' or inputData[scanPos] > 'z'):
-    scanPos += 1
-  if scanPos >= inputData.len:
-    break
-  if pairPosition == 0:
-    while scanPos < inputData.len and inputData[scanPos] >= 'a' and inputData[scanPos] <= 'z':
-      let letterIndex = int(inputData[scanPos]) - 97
-      firstLetterCounts[letterIndex] += 1
-      firstLetterMask = firstLetterMask or (1 shl letterIndex)
-      scanPos += 1
-    pairPosition = 1
-  else:
-    while scanPos < inputData.len and inputData[scanPos] >= 'a' and inputData[scanPos] <= 'z':
-      let letterIndex = int(inputData[scanPos]) - 97
-      secondLetterCounts[letterIndex] += 1
-      secondLetterMask = secondLetterMask or (1 shl letterIndex)
-      scanPos += 1
-    var sharedMask = firstLetterMask and secondLetterMask
-    while sharedMask != 0:
-      let lowBit = sharedMask and (-sharedMask)
-      let letterIndex = countTrailingZeroBits(lowBit)
-      let sharedCount = min(firstLetterCounts[letterIndex], secondLetterCounts[letterIndex])
-      for repeatIndex in 0 ..< sharedCount:
-        outputBuffer.add chr(97 + letterIndex)
-      sharedMask = sharedMask xor lowBit
-    outputBuffer.add '\n'
-    if outputBuffer.len >= flushBlockBytes:
-      stdout.write outputBuffer
-      outputBuffer.setLen 0
-    var touchedMask = firstLetterMask or secondLetterMask
-    while touchedMask != 0:
-      let lowBit = touchedMask and (-touchedMask)
-      let letterIndex = countTrailingZeroBits(lowBit)
-      firstLetterCounts[letterIndex] = 0
-      secondLetterCounts[letterIndex] = 0
-      touchedMask = touchedMask xor lowBit
-    firstLetterMask = 0
-    secondLetterMask = 0
-    pairPosition = 0
-
-stdout.write outputBuffer
-outputBuffer.setLen 0
+if inputLength > 0:
+  let inputBytes = cast[ptr UncheckedArray[char]](addr inputData[0])
+  var firstLetterCounts: array[letterCount, int]
+  var secondLetterCounts: array[letterCount, int]
+  var pairPhase = 0
+  var scanPos = 0
+  while scanPos <= inputLength:
+    var lineEnd = scanPos
+    while lineEnd < inputLength and inputBytes[lineEnd] != '\n':
+      lineEnd += 1
+    if lineEnd == inputLength and scanPos == inputLength:
+      break
+    var contentEnd = lineEnd
+    if contentEnd > scanPos and inputBytes[contentEnd - 1] == '\r':
+      contentEnd -= 1
 ```
 
-The scan groups consecutive lowercase letters into one word.
-Whitespace-only lines are skipped, so the trailing blank in the sample is harmless.
-`countTrailingZeroBits` always takes the lowest set bit, so shared letters leave the mask from a to z.
-Only the letters that appeared are cleared before the next pair starts.
-Each pair costs one pass over its letters plus one pass over its shared letters.
+`UncheckedArray` reads a byte by index with no bounds test. A line ends at the next newline or at end of file, so the last line needs no trailing newline. A blank line leaves `contentEnd` equal to `scanPos`, which counts zero letters and keeps the pair count correct.
+
+**Count, answer, flush.** Each line fills one count array, and a second line closes the pair.
+
+```nim
+    if pairPhase == 0:
+      for letterIndex in 0 ..< letterCount:
+        firstLetterCounts[letterIndex] = 0
+      for position in scanPos ..< contentEnd:
+        let letterOffset = int(inputBytes[position]) - firstLetterCode
+        if letterOffset >= 0 and letterOffset < letterCount:
+          firstLetterCounts[letterOffset] += 1
+      pairPhase = 1
+    else:
+      for letterIndex in 0 ..< letterCount:
+        secondLetterCounts[letterIndex] = 0
+      for position in scanPos ..< contentEnd:
+        let letterOffset = int(inputBytes[position]) - firstLetterCode
+        if letterOffset >= 0 and letterOffset < letterCount:
+          secondLetterCounts[letterOffset] += 1
+      for letterIndex in 0 ..< letterCount:
+        let sharedCount = min(firstLetterCounts[letterIndex], secondLetterCounts[letterIndex])
+        for repeatIndex in 0 ..< sharedCount:
+          outputBuffer.add chr(firstLetterCode + letterIndex)
+      outputBuffer.add '\n'
+      if outputBuffer.len >= flushBlockBytes:
+        stdout.write outputBuffer
+        outputBuffer.setLen 0
+      pairPhase = 0
+    scanPos = lineEnd + 1
+```
+
+The slot test skips bytes outside `a` to `z`, so a stray carriage return or space cannot pollute a count. The 26 slots are cleared per line, which costs 26 steps against at most 1000 counted letters. `pairPhase` returns to 0, so the next line starts a fresh pair.
+
+**Final flush.** One write releases the tail of the output.
+
+```nim
+stdout.write outputBuffer
+```
+
+The last block is short because the loop already flushed every 128 KiB. The program never writes inside the per-letter loop, so the write cost stays near one pass over the output.
 
 ## Complexity
 
-The work is one pass over the input letters plus one short pass over the shared letters of each pair.
+Each byte is read once and counted once, and each pair pays one fixed pass over 26 slots.
 
 | phase | time | space |
 |---|---|---|
 | input read | one pass over all bytes | one input string |
-| pair answer | one pass over letters plus one pass over shared letters | two arrays of 26 counts and two masks |
-| output | one line per pair | block buffer |
+| line count | one step per byte | two arrays of 26 counters |
+| answer write | one step per output byte | one 128 KiB block buffer |
 
-The phase table shows that output size sets the total cost for long inputs.
+The table shows that input plus output bytes set the total cost.
 
 | measure | Big O |
 |---|---|
-| time | O(total letters + 26 times pairs) |
-| space | O(total letters) |
+| time | O(total bytes + 26 times pairs) |
+| space | O(total bytes) |
 
-Trying permutations would take factorial time, while counting letters stays linear.
+Trying every permutation of a line would cost factorial time, while counting letters stays linear.
