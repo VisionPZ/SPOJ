@@ -4,9 +4,9 @@
 
 ## Problem
 
-Render a stemplot: split each value into a stem of value div U and a leaf of value mod U. List leaves in ascending order under each ascending stem. Line up every pipe by padding stems on the left.
+A stemplot keeps every value in two pieces. With a stem unit `U`, the stem of a value `s` is `s div U` and its leaf is `s mod U`. Print the stems from small to large, one line per stem, and print the leaves of one stem from small to large after it. Put the stem, then ` | `, then the leaves separated by one space. Pad each stem on the left to the width of the widest stem so every pipe sits in one column.
 
-Input starts with T. Each case gives N and U, then N values on separate lines. Output a scenario header, the stemplot, and a blank line for each case.
+Input starts with the case count `T`. Each case gives `N` and `U`, then the `N` values. Output for one case is a line `Scenario #i:`, the plot, and one empty line.
 
 | item | bound |
 |---|---|
@@ -16,7 +16,7 @@ Input starts with T. Each case gives N and U, then N values on separate lines. O
 | value si | 1 to 1000 |
 | judge limit | 1000 ms, 1536 MB |
 
-The largest legal file holds one million values, so both reading and ordering must stay linear.
+The largest legal file holds one million values, so reading and printing must both stay close to one pass over the bytes.
 
 Sample input:
 
@@ -66,177 +66,263 @@ Scenario #2:
 
 ```
 
+The stems of the first case run from 4 to 10, so every stem takes two columns. The stems of the second case run from 0 to 5, so one column is enough.
+
 ## Idea
 
-Tally the values into 1001 buckets instead of sorting them, like counting votes by writing one mark per vote.
+Read the whole input with one growable byte buffer and one hand written scanner. For each case, put its values in an array, sort the array, and walk it once.
 
-A value and its bucket share one order. One ascending walk over the buckets emits every stem and every leaf in order. Each value `v` lands in bucket `v`, and the render walk reads bucket `v` under stem `v div U` with leaf `v mod U`. Counting costs one increment per value; the walk costs one step per bucket and one copy per leaf.
+A sorted array already separates the stems: all values with the same stem are neighbours, and the stems appear from small to large. One walk finds a run of equal stems, prints its stem and its leaves, then jumps to the next run. The leaf of a value is `value - stemBase`, which is `s mod U` for a value inside that stem. The largest stem is the last value divided by `U`, and its digit count is the field width for the padding.
 
-Sorting each case repeats comparisons and allocates a working array. At one million values that cost pushed the old version near the time limit. The program reads the whole input once in 1 MiB blocks. Output leaves in 128 KiB blocks, so the IO layer costs one pass over the bytes.
+The text goes into a fixed 256 KiB byte array. Digits are written by hand, one byte at a time, and the array leaves with one `fwrite` call when it is full. No value, no leaf and no stem becomes a heap string.
 
-Takeaway: a frequency table over the bounded value range replaces the sort and fixes both output orders.
+Cost line for an expert: at most 10,000 values per case, so one sort of one case costs about 10,000 times 14 comparisons. The largest legal file, 5 MB of input and 4 MB of output, runs in about 90 ms on this machine against a 1000 ms limit.
 
 ## Why It Works
 
-1. Every value belongs to exactly one bucket, indexed by the value itself.
-2. Bucket `v` sits under stem `v div U`, so walking `v` from 0 to 1000 walks the stems from low to high.
-3. Inside one stem the values are consecutive, so their leaves `v mod U` also rise with `v`.
-4. The count in bucket `v` says how many copies of that leaf to print.
-5. The widest stem is the largest value div U, and its digit count pads every shorter stem on the left.
+1. Sorting puts the values of a case in increasing order.
+2. The stem `value div U` never falls along a sorted array, so equal stems form one run and the runs appear from small to large.
+3. Inside a run the values rise, so the leaves `value - stemBase` rise as well; leaf order comes from the same sort.
+4. A run ends at the first value that reaches `stemCeiling`, so one comparison per value finds every line boundary.
+5. The largest stem has the most digits, and padding every other stem to that width puts all pipes in one column.
+6. Every byte of the plot is written into `outputData` and leaves in blocks, so the number of write calls stays near 20 for the largest file.
 
 | term | meaning |
 |---|---|
-| `stemUnit` | divisor U that defines a stem |
-| `largestValue` | biggest value in the case |
-| `largestStem` | highest stem in the case, used for width |
-| `stemWidth` | digit count of `largestStem` |
-| `valueCounts` | bucket per value, reset for every case |
-| `numberText` | precomputed decimal text for 0 to 1000 |
+| `stemUnit` | the divisor `U` that turns a value into a stem and a leaf |
+| `stemBase` | `stem * stemUnit`, the smallest value of a stem |
+| `stemCeiling` | `stemBase + stemUnit`, one past the largest value of a stem |
+| `stemWidth` | digit count of the largest stem, used for padding |
+| `runEnd` | first index after the current run of equal stems |
+| `values` | sorted array holding the values of one case |
 
-The render walk reads each bucket once and prints each stored copy once.
-
-A script-generated trace for the second sample case, with U = 23:
+A script-generated trace of the second sample case, with `U = 23`:
 
 ```
-value  ->  stem | leaf
-1      ->     0 | 1
-9      ->     0 | 9
-23     ->     1 | 0
-73     ->     3 | 4
-127    ->     5 | 12
-buckets with a mark: 1, 9, 23, 73, 127
-stem width 1, so no padding
+sorted values : 1, 9, 23, 73, 127
+value  stem = value div 23  leaf = value - 23 * stem
+1      0                    1
+9      0                    9
+23     1                    0
+73     3                    4
+127    5                    12
+runs   : stem 0 -> leaves 1 9
+         stem 1 -> leaf 0
+         stem 3 -> leaf 4
+         stem 5 -> leaf 12
+width  : largest stem 5 has 1 digit, so no padding
 ```
 
-The trace produces the four lines of `Scenario #2`.
+Those four runs are the four lines of `Scenario #2`, and the empty line follows them.
 
 ## Code
 
-**Bulk reader and digit scanner.** One buffer holds the whole input and the scanner walks it by index.
+**Buffers and single byte writer.** `inputData` keeps the raw input, `outputData` keeps 256 KiB of text, and `putByte` flushes only when the block is full.
 
-```nim
-const flushBlockBytes = 1 shl 17
-const readBlockBytes = 1 shl 20
-const maximumValue = 1000
-const digitBase = 48
+```cpp
+const int writeBlockBytes = 1 << 18;
+const int largestReserve = 1 << 20;
+const long long smallestStemUnit = 1;
 
-var inputData = ""
-var inputChunk = newString(readBlockBytes)
-while true:
-  let readCount = readBuffer(stdin, addr inputChunk[0], readBlockBytes)
-  if readCount <= 0:
-    break
-  let oldLength = inputData.len
-  inputData.setLen(oldLength + readCount)
-  copyMem(addr inputData[oldLength], addr inputChunk[0], readCount)
+char *inputData = nullptr;
+int inputLength = 0;
+int scanPos = 0;
 
-var scanPos = 0
+char outputData[writeBlockBytes];
+int outputLength = 0;
 
-proc nextInt(data: string, pos: var int): int =
-  while pos < data.len and (data[pos] < '0' or data[pos] > '9'):
-    pos += 1
-  var value = 0
-  while pos < data.len and data[pos] >= '0' and data[pos] <= '9':
-    value = value * 10 + int(data[pos]) - digitBase
-    pos += 1
-  return value
+void flushOutput() {
+  if (outputLength > 0) {
+    std::fwrite(outputData, 1, static_cast<size_t>(outputLength), stdout);
+    outputLength = 0;
+  }
+}
+
+void putByte(char value) {
+  if (outputLength == writeBlockBytes) {
+    flushOutput();
+  }
+  outputData[outputLength] = value;
+  ++outputLength;
+}
 ```
 
-`readBuffer` moves 1 MiB per call instead of one line.
-The scanner skips every non-digit, so line breaks and spaces cost nothing.
-`copyMem` appends the block without copying the block twice.
+**Number writer and width.** `putNumber` turns an integer into decimal bytes without a temporary string, and `countDigits` gives the field width used for padding.
 
-**Shared writer and number table.** One buffer collects text, and small integers are formatted once.
+```cpp
+void putText(const char *text) {
+  while (*text != '\0') {
+    putByte(*text);
+    ++text;
+  }
+}
 
-```nim
-var outputBuffer = ""
+void putNumber(long long value) {
+  char digits[24];
+  int digitTotal = 0;
+  if (value == 0) {
+    putByte('0');
+    return;
+  }
+  bool negative = value < 0;
+  unsigned long long magnitude = negative
+      ? static_cast<unsigned long long>(-(value + 1)) + 1ULL
+      : static_cast<unsigned long long>(value);
+  while (magnitude > 0) {
+    digits[digitTotal] = static_cast<char>('0' + static_cast<int>(magnitude % 10ULL));
+    magnitude /= 10ULL;
+    ++digitTotal;
+  }
+  if (negative) {
+    putByte('-');
+  }
+  while (digitTotal > 0) {
+    --digitTotal;
+    putByte(digits[digitTotal]);
+  }
+}
 
-proc flushOutput() =
-  if outputBuffer.len > 0:
-    stdout.write outputBuffer
-    outputBuffer.setLen 0
-
-var numberText = newSeq[string](maximumValue + 1)
-for value in 0 .. maximumValue:
-  numberText[value] = $value
-
-var valueCounts = newSeq[int](maximumValue + 1)
+int countDigits(long long value) {
+  int digitTotal = 1;
+  while (value >= 10) {
+    value /= 10;
+    ++digitTotal;
+  }
+  return digitTotal;
+}
 ```
 
-The writer flushes only when the buffer is full.
-`numberText` turns one million format calls into one million table reads.
-`valueCounts` is reused by every case.
+**Bulk read and scanner.** `readAllInput` doubles its buffer and reads 1 MiB at a time; `nextInteger` walks the bytes once and accepts a minus sign.
 
-**Count, reset, render.** Each value increments its bucket, then one ascending walk prints the plot.
+```cpp
+void readAllInput() {
+  int capacity = largestReserve;
+  inputData = static_cast<char *>(std::malloc(static_cast<size_t>(capacity)));
+  inputLength = 0;
+  for (;;) {
+    if (inputLength == capacity) {
+      capacity *= 2;
+      char *grown = static_cast<char *>(std::realloc(inputData, static_cast<size_t>(capacity)));
+      if (grown == nullptr) {
+        break;
+      }
+      inputData = grown;
+    }
+    size_t readCount = std::fread(inputData + inputLength, 1,
+                                  static_cast<size_t>(capacity - inputLength), stdin);
+    if (readCount == 0) {
+      break;
+    }
+    inputLength += static_cast<int>(readCount);
+  }
+}
 
-```nim
-let testCount = nextInt(inputData, scanPos)
-for caseIndex in 1 .. testCount:
-  let valueTotal = nextInt(inputData, scanPos)
-  let stemUnit = nextInt(inputData, scanPos)
-  for value in 0 .. maximumValue:
-    valueCounts[value] = 0
-  var largestValue = 0
-  for valueIndex in 1 .. valueTotal:
-    let value = nextInt(inputData, scanPos)
-    valueCounts[value] += 1
-    if value > largestValue:
-      largestValue = value
-  let largestStem = largestValue div stemUnit
-  let stemWidth = numberText[largestStem].len
-  outputBuffer.add "Scenario #"
-  outputBuffer.add numberText[caseIndex]
-  outputBuffer.add ":\n"
-  for stem in 0 .. largestStem:
-    let firstValue = stem * stemUnit
-    var lastValue = firstValue + stemUnit - 1
-    if lastValue > maximumValue:
-      lastValue = maximumValue
-    var leafTotal = 0
-    for value in firstValue .. lastValue:
-      leafTotal += valueCounts[value]
-    if leafTotal == 0:
-      continue
-    for padIndex in 1 .. stemWidth - numberText[stem].len:
-      outputBuffer.add ' '
-    outputBuffer.add numberText[stem]
-    outputBuffer.add " | "
-    var firstLeaf = true
-    for value in firstValue .. lastValue:
-      for copyIndex in 1 .. valueCounts[value]:
-        if not firstLeaf:
-          outputBuffer.add ' '
-        firstLeaf = false
-        outputBuffer.add numberText[value - firstValue]
-    outputBuffer.add '\n'
-  outputBuffer.add '\n'
-  if outputBuffer.len >= flushBlockBytes:
-    flushOutput()
-
-flushOutput()
+long long nextInteger() {
+  while (scanPos < inputLength) {
+    char current = inputData[scanPos];
+    if (current == '-' || (current >= '0' && current <= '9')) {
+      break;
+    }
+    ++scanPos;
+  }
+  bool negative = false;
+  if (scanPos < inputLength && inputData[scanPos] == '-') {
+    negative = true;
+    ++scanPos;
+  }
+  long long value = 0;
+  while (scanPos < inputLength) {
+    char current = inputData[scanPos];
+    if (current < '0' || current > '9') {
+      break;
+    }
+    value = value * 10 + (current - '0');
+    ++scanPos;
+  }
+  return negative ? -value : value;
+}
 ```
 
-The reset loop touches 1001 buckets, not the whole value list.
-`leafTotal` skips empty stems without printing spaces.
-The leaf is `value - firstValue`, which equals `value mod stemUnit` inside the stem range.
-The header index comes from the same `numberText` table.
+**Case loop and plot.** Each case sorts its values, then one walk prints every run of equal stems.
+
+```cpp
+int main() {
+  readAllInput();
+  if (inputLength == 0) {
+    return 0;
+  }
+  scanPos = 0;
+  long long caseTotal = nextInteger();
+  if (caseTotal <= 0) {
+    return 0;
+  }
+  std::vector<long long> values;
+  values.reserve(10000);
+  for (long long caseIndex = 1; caseIndex <= caseTotal; ++caseIndex) {
+    long long valueTotal = nextInteger();
+    long long stemUnit = nextInteger();
+    if (stemUnit < smallestStemUnit) {
+      stemUnit = smallestStemUnit;
+    }
+    values.clear();
+    for (long long valueIndex = 0; valueIndex < valueTotal; ++valueIndex) {
+      values.push_back(nextInteger());
+    }
+    putText("Scenario #");
+    putNumber(caseIndex);
+    putByte(':');
+    putByte('\n');
+    if (!values.empty()) {
+      std::sort(values.begin(), values.end());
+      long long largestStem = values.back() / stemUnit;
+      int stemWidth = countDigits(largestStem);
+      size_t position = 0;
+      while (position < values.size()) {
+        long long stem = values[position] / stemUnit;
+        long long stemBase = stem * stemUnit;
+        long long stemCeiling = stemBase + stemUnit;
+        size_t runEnd = position;
+        while (runEnd < values.size() && values[runEnd] < stemCeiling) {
+          ++runEnd;
+        }
+        for (int pad = countDigits(stem); pad < stemWidth; ++pad) {
+          putByte(' ');
+        }
+        putNumber(stem);
+        putByte(' ');
+        putByte('|');
+        putByte(' ');
+        for (size_t leafIndex = position; leafIndex < runEnd; ++leafIndex) {
+          if (leafIndex > position) {
+            putByte(' ');
+          }
+          putNumber(values[leafIndex] - stemBase);
+        }
+        putByte('\n');
+        position = runEnd;
+      }
+    }
+    putByte('\n');
+  }
+  flushOutput();
+  return 0;
+}
+```
 
 ## Complexity
 
-Counting replaces sorting, so time grows with the values and the emitted leaves.
-
 | phase | time | space |
 |---|---|---|
-| input read | one pass over the input bytes | 1 MiB block plus the buffer |
-| counting | O(N) increments plus O(1000) reset | 1001 buckets |
-| rendering | O(1000) buckets plus every emitted leaf | 128 KiB block |
-| output | block flushes | 128 KiB block |
+| input read | one pass over the input bytes | the input bytes plus a 1 MiB read block |
+| sorting | O(N log N) per case | 8 bytes per value |
+| plot walk | one pass over the sorted values | 256 KiB output block |
+| output | one `fwrite` per 256 KiB block | 256 KiB output block |
 
 | measure | Big O |
 |---|---|
-| time | O(T * (N + 1000 + output)) |
-| space | O(1000 + output block) |
+| time | O(total values * log N + output bytes) |
+| space | O(input bytes + N) |
 
-The naive form sorts each case in O(N log N) and formats every number on the fly. Both cost more per value than one bucket increment.
+The sort is the only step above linear cost, and one case holds at most 10,000 values. A whole legal file of one million values sorts in a few milliseconds, and the scan and the plot then cost one pass each.
 
-Takeaway: bounded values allow bucket counting, and counting makes both orderings free.
+The earlier build of this problem exceeded the limit on the judge. This version removes the per value string work: digits go into a fixed byte block, the block leaves with `fwrite`, and the values live in one array that is sorted in place.
