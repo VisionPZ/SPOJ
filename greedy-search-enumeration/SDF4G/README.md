@@ -4,7 +4,7 @@
 
 ## Problem
 
-List every non-negative integer up to `n` whose adjacent decimal digits differ by exact value `1`, sorted in ascending order. Follow each printed integer with a space, then print `AilafyuU` at the end of the line.
+List every non-negative integer up to `n` whose adjacent decimal digits differ by exact value `1`, sorted in ascending order. Follow each printed integer with a space, then print `AilafyuU` on a new line.
 
 All single-digit integers from `0` to `9` satisfy this jumping-number property trivially because they have no adjacent digit pairs.
 
@@ -26,7 +26,8 @@ Sample input and output:
 ```
 
 ```
-0 1 2 3 4 5 6 7 8 9 10 12 AilafyuU
+0 1 2 3 4 5 6 7 8 9 10 12 
+AilafyuU
 ```
 
 Up to `15`, single digits `0 .. 9` come first, then `10` and `12`, while `11`, `13`, `14`, and `15` fail the unit-difference rule.
@@ -41,7 +42,7 @@ Expanding by digit length with buffered writes (`flushBlockBytes`) skips sorting
 
 ## Why It Works
 
-1. When `isNegative` is true, the input is outside the statement, so only `AilafyuU\n` is written.
+1. When `isNegative` is true, the input is outside the statement, so only the marker line is written (`\nAilafyuU\n`).
 2. Otherwise `0 ` is emitted first because `0` cannot prepend positive digits without creating leading zeros.
 3. `queue` starts with `1 .. min(9, limitVal)` in increasing order, covering all positive single-digit jumping numbers.
 4. Popping `cur` guarantees all shorter jumping numbers and all same-length prefixes smaller than `cur` have already been processed, letting `lastDigit = cur % 10` extend by `lastDigit - 1` when positive and `lastDigit + 1` when below `9`.
@@ -59,7 +60,7 @@ Key identifiers in the program:
 | `lastPlaceDigit` | `limitVal % 10`, the largest allowed final digit at that prefix |
 | `flushBlockBytes` | 128 KiB output buffer threshold |
 
-Worked trace on sample `n = 15`: queue pops `1` (`lastDigit = 1`), pushes `10` and `12`. Next pops `2 .. 9` fail child bounds above `15`, emitting `0 1 2 3 4 5 6 7 8 9 10 12 AilafyuU`.
+Worked trace on sample `n = 15`: queue pops `1` (`lastDigit = 1`), pushes `10` and `12`. Next pops `2 .. 9` fail child bounds above `15`, emitting `0 1 2 3 4 5 6 7 8 9 10 12 ` and then the marker line `AilafyuU`.
 
 ## Code
 
