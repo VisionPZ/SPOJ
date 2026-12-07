@@ -16,7 +16,9 @@ from spoj_hardcases import Suite
 MAX_NODES = 100000
 MAX_DOGS = 10 ** 9
 MAX_CASES = 10
-SUITE_BYTE_CAP = 160 * 1024 * 1024
+MAX_INPUT_BYTES = 25000000
+MAX_OUTPUT_BYTES = 15000000
+SUITE_BYTE_CAP = 200 * 1024 * 1024
 
 
 def oracle_tree(node_count, edges):
@@ -201,6 +203,12 @@ def prufer_tree(sequence, node_count):
     return edges
 
 
+def heuristic_trap_case():
+    edges = [(1, 2, 900), (1, 3, 1)]
+    edges.extend((node, node + 1, 1) for node in range(3, 1002))
+    return 1002, edges
+
+
 SAMPLE_INPUT = """1
 4
 1 2 3
@@ -215,7 +223,7 @@ assert oracle_tree(3, [(1, 2, 1), (2, 3, 2)]) == [3, 2, 3]
 assert oracle_tree(4, [(1, 2, 3), (3, 2, 4), (3, 4, 5)]) == [12, 9, 7, 12]
 
 rng_check = random.Random(20261203)
-for _ in range(160):
+for _ in range(200):
     node_count = rng_check.randint(2, 12)
     edges = [(node, rng_check.randint(1, node - 1), rng_check.randint(1, 50))
              for node in range(2, node_count + 1)]
@@ -232,9 +240,13 @@ for node_count in range(2, 30):
 assert chain_answers(4, 3) == [9, 6, 6, 9]
 assert star_answers(4, 2, 5) == [10, 5, 10, 10]
 assert chain_answers(100000, 1)[0] == 99999
+assert oracle_tree(*heuristic_trap_case())[0] == 1000
 
 rng = random.Random(20261203)
-suite = Suite("EAGLE1", oracle, ROOT, max_total_bytes=SUITE_BYTE_CAP)
+suite = Suite("EAGLE1", oracle, ROOT, level=2,
+              max_input_bytes=MAX_INPUT_BYTES,
+              max_output_bytes=MAX_OUTPUT_BYTES,
+              max_total_bytes=SUITE_BYTE_CAP)
 suite.sample(SAMPLE_INPUT)
 
 suite.add_many("02_tiny", [
@@ -283,10 +295,10 @@ suite.add_many("04_structured", [
 
 adversarial_case = (MAX_NODES, chain_edges(MAX_NODES, MAX_DOGS))
 adversarial_answers = chain_answers(MAX_NODES, MAX_DOGS)
-suite.add("05_adversarial", "ten_max_chains",
-          suite_text([adversarial_case] * MAX_CASES),
+suite.add("05_adversarial", "two_max_chains",
+          suite_text([adversarial_case] * 2),
           seed="10",
-          expected=answer_text([adversarial_answers] * MAX_CASES))
+          expected=answer_text([adversarial_answers] * 2))
 
 
 def random_block(block_rng, case_count):
@@ -311,12 +323,7 @@ def random_block(block_rng, case_count):
     return suite_text(cases)
 
 
-random_items = []
-for seed_index in range(16):
-    seed_rng = random.Random(20261203 + seed_index * 7919)
-    for block_index in range(5):
-        random_items.append((f"s{seed_index:02d}_{block_index}", random_block(seed_rng, MAX_CASES), str(seed_index)))
-suite.add_many("06_random", random_items)
+suite.random_cases(random_block, seeds=32, per_seed=8)
 
 
 def exhaustive_blocks():
@@ -389,5 +396,38 @@ suite.add_many("12_numeric", [
     "2\n3\n1 2 999999999\n2 3 999999999\n2\n1 2 1\n",
 ])
 
+suite.add("13_long_run", "three_max_chains",
+          suite_text([adversarial_case] * 3),
+          expected=answer_text([adversarial_answers] * 3))
+
+extreme_case = (MAX_NODES, random_tree_edges(random.Random(20261207), MAX_NODES))
+suite.add("14_extreme", "max_random_dogs",
+          suite_text([extreme_case]),
+          expected=answer_text([oracle_tree(*extreme_case)]))
+
+suite.add("15_envelope", "eof_no_newline", "1\n2\n1 2 5", raw=True)
+suite.add("15_envelope", "crlf_cases", "2\r\n3\r\n1 2 5\r\n2 3 5\r\n2\r\n1 2 7\r\n", raw=True)
+suite.add("15_envelope", "leading_zeros", "01\n03\n01 02 0000000005\n02 03 0005\n", raw=True)
+suite.add("15_envelope", "tab_and_space_tail", "1\t\n3\t\n1\t2\t5 \n2 3 5\t", raw=True)
+suite.add("15_envelope", "blank_lines", "\n\n1\n2\n1 2 9\n\n", raw=True)
+suite.add("15_envelope", "trailing_space_eof", "1\n2\n1 2 1000000000 ", raw=True)
+
+suite.add("16_recursion", "deep_chain",
+          suite_text([(MAX_NODES, chain_edges(MAX_NODES, 2))]),
+          expected=answer_text([chain_answers(MAX_NODES, 2)]))
+suite.add("17_memory", "one_max_star",
+          suite_text([(MAX_NODES, star_edges(MAX_NODES, 1, 1))]),
+          expected=answer_text([star_answers(MAX_NODES, 1, 1)]))
+suite.add("18_precision", "long_arithmetic_chain",
+          suite_text([(MAX_NODES, chain_edges(MAX_NODES, 999999999))]),
+          expected=answer_text([chain_answers(MAX_NODES, 999999999)]))
+suite.add("19_collision", "clustered_equal_labels",
+          suite_text([(MAX_NODES, star_edges(MAX_NODES, MAX_NODES // 2, 1))]),
+          expected=answer_text([star_answers(MAX_NODES, MAX_NODES // 2, 1)]))
+trap_nodes, trap_edges = heuristic_trap_case()
+suite.add("20_heuristic_trap", "heavy_short_vs_light_long",
+          suite_text([(trap_nodes, trap_edges)]))
+
 report = suite.write()
 print(f"{report['case_count']} cases across {len(set(c['class'] for c in report['cases']))} classes")
+print(f"max input {report['max_input_bytes']} bytes, max output {report['max_output_bytes']} bytes")
