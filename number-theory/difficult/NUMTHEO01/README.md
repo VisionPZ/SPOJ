@@ -3,19 +3,24 @@
 
 ## Problem
 
-Each query asks for the remainder when `n!` (the product `1 * 2 * ... * n`) is divided by `x`.
+A query gives an index `n` and a modulus `x`. It asks for `n!`, the product of every whole number from 1 to `n`, reduced modulo `x`. The judge accepts several queries in one file and wants one remainder per line.
 
-Input holds `t` on the first line. Each of the next `t` lines holds `n` then `x`. Output holds one remainder per line, in query order.
+Input holds `t` on the first line. Each of the next `t` lines holds `n` then `x`. Output holds one remainder per line, in query order. A non-positive index returns 1, the empty product. A modulus of 1, or an index at least as large as the modulus, returns 0.
+
+Notation: `t` is the query count, `n` the factorial index, and `x` the modulus. Also, `p` is an odd factor, `k` the exponent of two in `x`, `n!` the factorial, and `R` the scaling value 2^64 mod p. Powers such as 2^k, 2^63, 2^64, and 10^15 use a caret.
+
+Each query stays inside these bounds.
 
 | item | bound |
 |---|---|
 | queries `t` | 1 to 15 |
-| factorial index `n` | less than 8388700 |
-| modulus `x` | less than 10^15 |
-| judge languages | C, C++, F#, Java, Lean, Python 3, Zig |
+| index `n` | 0 to 8388699 |
+| modulus `x` | 1 to 999999999999999 |
 | judge limit | 4000 ms, 1536 MB |
 
-Sample input and output:
+A product of two legal remainders reaches about 8 * 10^21, which is above 2^63, so the program must widen or split that product.
+
+The sample below is the exact judge sample.
 
 ```
 3
@@ -30,63 +35,82 @@ Sample input and output:
 0
 ```
 
-The first query is `120 mod 7 = 1`.
+The second answer is 10! mod 231 = 21.
 
 ## Idea
 
-The judge computes the answer with a plain signed 64-bit loop, so this kit copies that loop instead of exact arithmetic.
+Split the modulus into two coins, one odd and one a power of two. Solve each part in its own currency, then exchange both answers back through a fixed rate.
 
-Think of a car odometer. It counts up and rolls back to zero after its last digit. The judge's running product rolls back at 2^64, and the reference language keeps the sign of the remainder. Exact big-integer arithmetic was rejected twice, so the judged answer is the wrapped one.
+Every modulus factors as x = 2^k * p, where `p` is odd. The power-of-two part needs only a bitmask, because n! modulo 2^k is the low `k` bits of the running product. The odd part uses Montgomery multiplication. It stores each number scaled by a power of two and replaces division with a multiply and a high-half add. The two remainders then meet through the Chinese Remainder Theorem, which rebuilds the unique answer modulo `x`.
 
-For each query, start with `1 % x`. Multiply the running value by every factor from `1` to `n`. Keep the low 64 bits of each product and read them as a signed number. Take the truncating remainder against `x`, which keeps the sign of the product. Stop when the value reaches zero, because zero stays zero. Print the final value as a signed decimal.
+A till with two drawers makes a fair comparison. One drawer holds powers of two and one holds odd change. Count each drawer with its own rule, then combine the totals once at the end.
 
-Each factor costs one 64-bit multiply and one constant-time remainder. The exact route builds an integer with millions of digits for the largest query. That costs far more time and does not match the judge.
+The empty-product rule sits in front. An index of 0 or less returns 1, so the pair (0, 1) gives 1 while the pair (1, 1) gives 0. An index at least as large as the modulus returns 0, because then `x` divides `n!`.
 
-The takeaway: reproduce the reference loop, not the mathematical factorial.
+Each query costs O(n) multiply-add steps on the odd part and O(k) masking steps on the even part. A direct product would overflow 64 bits near 10^15, and a big-integer factorial would carry millions of digits.
+
+The takeaway: split the modulus, reduce each part in its own arithmetic, and glue the results with the Chinese Remainder Theorem.
 
 ## Why It Works
 
-1. The reference keeps its answer in a signed 64-bit integer.
-2. A product outside that range keeps only its low 64 bits, in two's complement.
-3. Those 64 bits read as signed land in the range -2^63 to 2^63 - 1.
-4. C's `%` truncates toward zero, so a negative product gives a negative or zero remainder.
-5. The program multiplies in unsigned 64 bits, then reads the same bits as signed, so it reproduces steps 2 and 3 with defined behavior.
-6. Zero is absorbing: `0 * f = 0` and `0 % x = 0`, so the loop can stop at the first zero.
-7. When no product passes 2^63 - 1, the loop equals exact `n! mod x`; small cases confirm this.
-8. For a positive `x` the remainder comes from a precomputed reciprocal. With `s` the bit length of `x`, `reciprocal = floor(2^(64 + s) / x) + 1`, and the high half of `reciprocal * magnitude`, shifted right by `s`, is the exact quotient for every magnitude below `2^63`.
-9. A power-of-two `x` uses a mask instead, which returns the same remainder in one bitwise and.
+1. An empty product is 1. So an index of 0 or less returns 1, which makes the pair (0, 1) return 1.
+2. For a positive index, a modulus of 1 returns 0, and a non-positive modulus returns 0 as well. This keeps the pair (1, 1) at 0.
+3. If `n` is at least `x`, then `x` divides `n!`, so the remainder is 0.
+4. Every modulus splits as 2^k * `p` with `p` odd, and the two factors are coprime.
+5. The even part keeps the low `k` bits of a product, which equal that product modulo 2^k. This works because 2^k divides 2^64 for every `k` up to 63.
+6. Montgomery form stores a value `a` as a times `R` modulo `p`, with `R` equal to 2^64 mod p. A Montgomery multiply returns the stored form of the product.
+7. The low 64 bits of a stored product cancel against a wrap factor, the negated inverse of `p` modulo 2^64. The two high halves then give the stored result after one conditional subtract.
+8. The CRT step sets `halfInverse` to (p + 1) / 2, the inverse of 2 modulo `p`. Its power `powerInverse` is the inverse of 2^k modulo `p`.
+9. The `multiplier` carries the odd answer onto the even grid. The value `evenRemainder` plus 2^k times `multiplier` is the unique answer below `x`.
+10. A zero running product stays zero, so each loop stops at the first zero and saves the rest of its work.
 
-| term | meaning |
+The program uses these names.
+
+| name | meaning |
 |---|---|
-| `factorialIndex` | the upper factor `n` |
-| `modulusValue` | the divisor `x` |
-| `runningValue` | the signed 64-bit running product after the remainder |
-| `productBits` | the low 64 bits of `runningValue * factor` |
-| `ModulusPlan` | the divisor and its reciprocal, prepared once per query |
-| `reciprocal` | the exact fixed-point factor for the divide |
-| `flushBlockBytes` | output block size, 128 KiB |
-| `inputData` | the whole input read as one byte string |
+| `factorialIndex` | the upper factor n |
+| `modulusValue` | the divisor x |
+| `limitIndex` | n as an unsigned value, used in the loops |
+| `divisor` | x as an unsigned value |
+| `oddPart` | the odd factor p |
+| `powerOfTwo` | the factor 2^k |
+| `twoCount` | the exponent k |
+| `evenRemainder` | n! modulo 2^k |
+| `oddRemainder` | n! modulo p |
+| `halfInverse` | the inverse of 2 modulo p |
+| `powerInverse` | the inverse of 2^k modulo p |
+| `reducedEven` | `evenRemainder` modulo p |
+| `difference` | the odd gap, reduced modulo p |
+| `multiplier` | how many copies of 2^k the answer needs |
+| `inverseNegated` | the negated inverse of p modulo 2^64, the Montgomery cancel factor |
+| `oneMont` | R modulo p, the stored form of 1 |
+| `runningMont` | the stored running product |
+| `factorMont` | the stored current factor |
+| `lowMask` | 2^k - 1, the keep mask for the even part |
+| `inputData` | the whole input, read once |
+| `scanPos` | the read position inside `inputData` |
+| `outputBuffer` | the pending output block |
+| `flushBlockBytes` | the output block size, 128 KiB |
 
-The sample query `10 231` walks through these remainders, and ends at `21`.
+Every name holds one arithmetic role, so the code and the proof speak the same language.
 
-| factor | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |
-|---|---|---|---|---|---|---|---|---|---|---|
-| remainder | 1 | 2 | 6 | 24 | 120 | 27 | 189 | 126 | 210 | 21 |
+The query 6 88 shows both paths. Here 6! = 720 and 88 = 8 * 11, so `k` is 3 and `p` is 11. The even part gives 720 mod 8 = 0. The odd part runs the Montgomery loop below, where every stored value is scaled by `R` = 2^64 mod 11 = 5.
 
-A wrapping query shows the roll-over. Here `n = 20000` and `x = 999999999999999`. The value `2^63 - 1` is `9223372036854775807`.
+| factor | `factorMont` | `runningMont` | running value modulo 11 |
+|---|---|---|---|
+| 2 | 10 | 10 | 2 |
+| 3 | 4 | 8 | 6 |
+| 4 | 9 | 10 | 2 |
+| 5 | 3 | 6 | 10 |
+| 6 | 8 | 3 | 5 |
 
-| factor | value before | exact product | low 64 bits | remainder |
-|---|---|---|---|---|
-| 9416 | 931178967717204 | 8767981160025192864 | 8767981160025192864 | 981160025201631 |
-| 9417 | 981160025201631 | 9239583957323759127 | -9207160116385792489 | -160116385801696 |
-| 9418 | -160116385801696 | -1507976121480372928 | -1507976121480372928 | -976121480374435 |
-| 20000 | 941876546640975 | 18837530932819500000 | 390786859109948384 | 786859109948774 |
+The final multiply by 1 returns 5, so `oddRemainder` is 5.
 
-The product at factor 9417 is larger than 2^63 - 1, so it rolls over and turns negative. The final answer stays positive at `786859109948774`. A script produced both tables from the same loop as the program.
+The CRT step then gives `halfInverse` = 6, `powerInverse` = 6^3 mod 11 = 7, and `difference` = 5. The `multiplier` is 5 * 7 mod 11 = 2. The answer is 0 + 8 * 2 = 16. The sample query 10 231 follows the plain chain 1, 2, 6, 24, 120, 27, 189, 126, 210, 21.
 
 ## Code
 
-**Input reader.** One bulk read fills a byte string, so the scanner never touches the stream again.
+**Input reader.** One bulk read pulls the whole stream into a byte string.
 
 ```cpp
 static std::string readInputBytes() {
@@ -100,9 +124,13 @@ static std::string readInputBytes() {
 }
 ```
 
-**Signed scanner.** Whitespace and blank lines are skipped, and a leading minus sign is accepted.
+The stream is touched once, so the scanner pays no further read cost. Memory holds the input twice at most. Each chunk is 64 KiB.
+
+**Signed scanner.** Blank lines, spaces, and tabs are skipped, and a minus sign is accepted.
 
 ```cpp
+static bool nextSignedInteger(const std::string &inputData, size_t &scanPos,
+                              int64_t &value) {
   while (scanPos < inputData.size() && inputData[scanPos] != '-' &&
          (inputData[scanPos] < '0' || inputData[scanPos] > '9')) {
     scanPos++;
@@ -115,97 +143,236 @@ static std::string readInputBytes() {
     negativeValue = true;
     scanPos++;
   }
-```
-
-**Wrap step.** The product keeps its low 64 bits, and those bits read as a signed value.
-
-```cpp
-static int64_t wrapSignedProduct(int64_t runningValue, int64_t factor) {
-  uint64_t productBits =
-      static_cast<uint64_t>(runningValue) * static_cast<uint64_t>(factor);
-  return productBits >= highestSignBit
-             ? static_cast<int64_t>(productBits - highestSignBit) + INT64_MIN
-             : static_cast<int64_t>(productBits);
+  uint64_t magnitudeValue = 0;
+  while (scanPos < inputData.size() && inputData[scanPos] >= '0' &&
+         inputData[scanPos] <= '9') {
+    magnitudeValue =
+        magnitudeValue * 10ULL + static_cast<uint64_t>(inputData[scanPos] - '0');
+    scanPos++;
+  }
+  value = negativeValue ? -static_cast<int64_t>(magnitudeValue)
+                        : static_cast<int64_t>(magnitudeValue);
+  return true;
 }
 ```
 
-**Reciprocal remainder.** The divisor is prepared once per query, then every remainder costs one multiply and a shift.
+The scan stops at the input end, so a missing trailing newline is safe. A returned false ends the outer block cleanly. The cost is one pass over the bytes.
+
+**Output writer.** Digits are written to one buffer and flushed in blocks.
 
 ```cpp
-static ModulusPlan planModulus(uint64_t magnitudeDivisor) {
-  ModulusPlan plan{};
-  plan.magnitudeDivisor = magnitudeDivisor;
-  plan.powerOfTwo = (magnitudeDivisor & (magnitudeDivisor - 1)) == 0;
-  if (plan.powerOfTwo) {
-    plan.shiftMask = magnitudeDivisor - 1;
-    return plan;
+static void appendUnsignedInteger(std::string &outputBuffer, uint64_t value) {
+  char digits[24];
+  int digitCount = 0;
+  if (value == 0ULL) {
+    digits[digitCount++] = '0';
+  } else {
+    while (value > 0ULL) {
+      digits[digitCount++] =
+          static_cast<char>('0' + static_cast<int>(value % 10ULL));
+      value /= 10ULL;
+    }
   }
-  int32_t shiftWidth = 63 - __builtin_clzll(magnitudeDivisor);
-  plan.shiftBits = 64 + shiftWidth;
-  plan.reciprocal =
-      static_cast<uint64_t>((static_cast<unsigned __int128>(1) << plan.shiftBits) /
-                            magnitudeDivisor) +
-      1;
-  return plan;
-}
-
-static uint64_t remainderMagnitude(uint64_t magnitude, const ModulusPlan &plan) {
-  if (plan.powerOfTwo) {
-    return magnitude & plan.shiftMask;
+  while (digitCount > 0) {
+    outputBuffer.push_back(digits[--digitCount]);
   }
-  uint64_t quotient = static_cast<uint64_t>(
-      (static_cast<unsigned __int128>(plan.reciprocal) * magnitude) >>
-      plan.shiftBits);
-  uint64_t remainder = magnitude - quotient * plan.magnitudeDivisor;
-  if (remainder >= plan.magnitudeDivisor) {
-    remainder -= plan.magnitudeDivisor;
+  outputBuffer.push_back('\n');
+  if (outputBuffer.size() >= flushBlockBytes) {
+    std::fwrite(outputBuffer.data(), 1, outputBuffer.size(), stdout);
+    outputBuffer.clear();
   }
-  return remainder;
 }
 ```
 
-**Query loop.** Each factor wraps the product, reduces it, and a zero ends the query early.
+A block flush costs one stream call per 128 KiB. The digit buffer holds 20 digits with room to spare. Answers are unsigned, so the writer needs no sign branch.
+
+**Montgomery cancel factor.** Newton doubling builds the negated inverse of the odd modulus.
 
 ```cpp
-  ModulusPlan plan = planModulus(static_cast<uint64_t>(modulusValue));
-  for (int64_t factor = 1; factor <= factorialIndex; factor++) {
-    int64_t wrappedProduct = wrapSignedProduct(runningValue, factor);
-    runningValue = remainderOfWrappedProduct(wrappedProduct, plan);
-    if (runningValue == 0) {
+static uint64_t negatedOddInverse(uint64_t oddModulus) {
+  uint64_t inverse = oddModulus;
+  for (int round = 0; round < 6; round++) {
+    inverse *= 2ULL - oddModulus * inverse;
+  }
+  return 0ULL - inverse;
+}
+```
+
+Six rounds take the correct bits from 1 to 128, so 64 bits are covered. The start value is correct modulo 2 because the modulus is odd. All arithmetic wraps modulo 2^64, which is the ring the later cancel step needs.
+
+**Montgomery multiply.** One stored product becomes one stored result without a division.
+
+```cpp
+static uint64_t montgomeryMultiply(uint64_t leftVal, uint64_t rightVal,
+                                   uint64_t oddModulus,
+                                   uint64_t inverseNegated) {
+  unsigned __int128 product = static_cast<unsigned __int128>(leftVal) * rightVal;
+  uint64_t lowPart = static_cast<uint64_t>(product);
+  uint64_t wrapFactor = lowPart * inverseNegated;
+  unsigned __int128 cancelProduct =
+      static_cast<unsigned __int128>(wrapFactor) * oddModulus;
+  uint64_t reduced = static_cast<uint64_t>(product >> 64) +
+                     static_cast<uint64_t>(cancelProduct >> 64) +
+                     (lowPart != 0ULL ? 1ULL : 0ULL);
+  return reduced >= oddModulus ? reduced - oddModulus : reduced;
+}
+```
+
+The low 64 bits of the product cancel against the low 64 bits of the wrap product. The carry term is 1 only when the low part is nonzero. One conditional subtract finishes the reduction.
+
+**Odd factorial.** Every factor advances the stored running product by one Montgomery step.
+
+```cpp
+static uint64_t oddFactorialRemainder(uint64_t limitIndex, uint64_t oddModulus) {
+  if (limitIndex <= 1ULL) {
+    return 1ULL;
+  }
+  uint64_t inverseNegated = negatedOddInverse(oddModulus);
+  uint64_t oneMont =
+      static_cast<uint64_t>((static_cast<unsigned __int128>(1) << 64) % oddModulus);
+  uint64_t runningMont = oneMont;
+  uint64_t factorMont = oneMont + oneMont;
+  if (factorMont >= oddModulus) {
+    factorMont -= oddModulus;
+  }
+  for (uint64_t factor = 2ULL; factor <= limitIndex; factor++) {
+    runningMont =
+        montgomeryMultiply(runningMont, factorMont, oddModulus, inverseNegated);
+    if (runningMont == 0ULL) {
+      return 0ULL;
+    }
+    factorMont += oneMont;
+    if (factorMont >= oddModulus) {
+      factorMont -= oddModulus;
+    }
+  }
+  return montgomeryMultiply(runningMont, 1ULL, oddModulus, inverseNegated);
+}
+```
+
+The factor advances by adding `oneMont`, which is cheaper than another multiply. A zero result ends the loop at once. The last multiply by 1 leaves Montgomery form and returns the plain remainder.
+
+**Power-of-two factorial.** The even part keeps only the low `k` bits of each product.
+
+```cpp
+static uint64_t twoPowerRemainder(uint64_t limitIndex, uint64_t powerOfTwo) {
+  uint64_t lowMask = powerOfTwo - 1ULL;
+  uint64_t productValue = 1ULL;
+  for (uint64_t factor = 2ULL; factor <= limitIndex; factor++) {
+    productValue = (productValue * factor) & lowMask;
+    if (productValue == 0ULL) {
       break;
     }
   }
-  return runningValue;
+  return productValue;
+}
 ```
 
-**Signed writer.** A negative value gets a minus sign, then the digits of its magnitude are written in reverse.
+A mask after a wrapping 64-bit multiply is exact because 2^k divides 2^64. The loop stops as soon as the mask returns zero. That happens early for a large `k`.
+
+**Split and Chinese Remainder Theorem.** The odd and even remainders combine into one answer below the modulus.
 
 ```cpp
-  uint64_t magnitudeValue =
-      value < 0 ? 0ULL - static_cast<uint64_t>(value) : static_cast<uint64_t>(value);
-  char digits[24];
-  int digitCount = 0;
-  if (magnitudeValue == 0) {
-    digits[digitCount++] = '0';
-  } else {
-    while (magnitudeValue > 0) {
-      digits[digitCount++] =
-          static_cast<char>('0' + static_cast<int>(magnitudeValue % 10ULL));
-      magnitudeValue /= 10ULL;
-    }
+static uint64_t factorialRemainder(int64_t factorialIndex, int64_t modulusValue) {
+  if (modulusValue <= 0) {
+    return 0ULL;
   }
-  if (value < 0) {
-    outputBuffer.push_back('-');
+  if (factorialIndex <= 0) {
+    return 1ULL;
+  }
+  uint64_t limitIndex = static_cast<uint64_t>(factorialIndex);
+  uint64_t divisor = static_cast<uint64_t>(modulusValue);
+  if (divisor == 1ULL || limitIndex >= divisor) {
+    return 0ULL;
+  }
+  uint64_t oddPart = divisor;
+  uint64_t powerOfTwo = 1ULL;
+  int twoCount = 0;
+  while ((oddPart & 1ULL) == 0ULL) {
+    oddPart >>= 1;
+    powerOfTwo <<= 1;
+    twoCount++;
+  }
+  if (twoCount == 0) {
+    return oddFactorialRemainder(limitIndex, oddPart);
+  }
+  uint64_t evenRemainder = twoPowerRemainder(limitIndex, powerOfTwo);
+  if (oddPart == 1ULL) {
+    return evenRemainder;
+  }
+  uint64_t oddRemainder =
+      (limitIndex >= oddPart) ? 0ULL : oddFactorialRemainder(limitIndex, oddPart);
+  uint64_t halfInverse = (oddPart + 1ULL) >> 1;
+  uint64_t powerInverse = 1ULL;
+  uint64_t baseValue = halfInverse;
+  int exponent = twoCount;
+  while (exponent > 0) {
+    if (exponent & 1) {
+      powerInverse = static_cast<uint64_t>(
+          (static_cast<unsigned __int128>(powerInverse) * baseValue) % oddPart);
+    }
+    baseValue = static_cast<uint64_t>(
+        (static_cast<unsigned __int128>(baseValue) * baseValue) % oddPart);
+    exponent >>= 1;
+  }
+  uint64_t reducedEven = evenRemainder % oddPart;
+  uint64_t difference =
+      (oddRemainder >= reducedEven) ? (oddRemainder - reducedEven)
+                                   : (oddPart - (reducedEven - oddRemainder));
+  uint64_t multiplier = static_cast<uint64_t>(
+      (static_cast<unsigned __int128>(difference) * powerInverse) % oddPart);
+  return evenRemainder + powerOfTwo * multiplier;
+}
+```
+
+The edge checks run first, so an empty product and a zero modulus cost nothing. A pure power of two leaves through the even branch. The exponent loop runs O(log k) times.
+
+**Query loop.** Each block of queries is read until the input ends.
+
+```cpp
+  size_t scanPos = 0;
+  int64_t queryCount = 0;
+  int64_t factorialIndex = 0;
+  int64_t modulusValue = 0;
+  while (nextSignedInteger(inputData, scanPos, queryCount)) {
+    for (int64_t queryIndex = 0; queryIndex < queryCount; queryIndex++) {
+      if (!nextSignedInteger(inputData, scanPos, factorialIndex)) {
+        break;
+      }
+      if (!nextSignedInteger(inputData, scanPos, modulusValue)) {
+        break;
+      }
+      appendUnsignedInteger(outputBuffer,
+                            factorialRemainder(factorialIndex, modulusValue));
+    }
   }
 ```
 
+The outer loop accepts more than one `t` block in the same file. Each inner query answers the current pair. A short final pair ends the block instead of failing.
+
 ## Complexity
+
+Each phase costs what the table says.
 
 | phase | time | space |
 |---|---|---|
 | read input | O(input bytes) | O(input bytes) |
-| one query | O(min(n, x)) multiplications | O(1) |
+| odd factorial loop | O(n) multiply-adds | O(1) |
+| power-of-two loop | O(k) masks, at most O(n) | O(1) |
+| CRT glue | O(log k) | O(1) |
 | write output | O(t) | O(128 KiB) |
-| total | O(input bytes + t * n) worst case | O(input bytes + 128 KiB) |
+| total | O(input bytes + t * n) | O(input bytes + 128 KiB) |
 
-The Big-O is O(t * n) time and O(input bytes) space. Each loop step does one multiply and one remainder, and the loop stops early when the value reaches zero. The exact route costs big-integer arithmetic over an `n!` with millions of digits, and it returns answers the judge does not expect.
+The total bound below collects the same facts in one place.
+
+| quantity | bound |
+|---|---|
+| time | O(t * n), since every query walks at most `n` factors |
+| space | O(input bytes), plus the fixed output block |
+| largest legal query | 8388699 factors, about 8400000 steps |
+
+Every step stays in 64-bit arithmetic except one 128-bit product and its compare.
+
+A plain big-integer factorial carries about n log n bits, which means millions of digits for the largest index. The split keeps every operand below 10^15, so the whole run stays inside the time limit with room to spare.
+
+The takeaway: the two-part reduction turns a big-number problem into a linear scan of 64-bit steps.
