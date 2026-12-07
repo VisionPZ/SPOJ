@@ -5,11 +5,17 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-REPO_ROOT = ROOT.parent.parent
-for candidate in (REPO_ROOT / "skills" / "spoj" / "tools", REPO_ROOT / "bin"):
-    if (candidate / "spoj_hardcases.py").exists():
-        sys.path.insert(0, str(candidate))
+for base in (ROOT, *ROOT.parents):
+    tools_directory = None
+    for candidate in (base / "skills" / "spoj" / "tools", base / "bin"):
+        if (candidate / "spoj_hardcases.py").exists():
+            tools_directory = candidate
+            break
+    if tools_directory is not None:
+        sys.path.insert(0, str(tools_directory))
         break
+else:
+    raise SystemExit("spoj_hardcases.py not found in any parent of " + str(ROOT))
 from spoj_hardcases import Suite
 
 LARGEST_INDEX = 8388699
