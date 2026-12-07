@@ -4,11 +4,16 @@
 const flushBlockBytes = 1 shl 17
 const forbiddenEachSide = 2
 
-var inputData = ""
-var inputLine = ""
-while readLine(stdin, inputLine):
-  inputData.add inputLine
-  inputData.add '\n'
+var inputData = newString(1 shl 16)
+var inputLength = 0
+while true:
+  if inputLength == inputData.len:
+    inputData.setLen(inputData.len * 2)
+  let readCount = stdin.readBuffer(addr inputData[inputLength], inputData.len - inputLength)
+  if readCount <= 0:
+    break
+  inputLength += readCount
+inputData.setLen(inputLength)
 
 var scanPos = 0
 
@@ -64,7 +69,7 @@ for cellCount in 1 .. largestCellCount:
 
 for caseIndex in 0 .. caseCount - 1:
   let cellCount = cellCounts[caseIndex]
-  if grundyValues[cellCount] == 0:
+  if cellCount >= 3 and grundyValues[cellCount] == 0:
     appendOutput("Bane\n")
   else:
     appendOutput("Joker\n")
