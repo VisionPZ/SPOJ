@@ -4,7 +4,7 @@
 
 ## Problem
 
-List every non-negative integer up to `n` whose adjacent decimal digits differ by exact value `1`, sorted in ascending order. Follow each printed integer with a space, then print `AilafyuU` at the end of the line.
+List every non-negative integer up to `n` whose adjacent decimal digits differ by exact value `1`, sorted in ascending order. Follow each printed integer with a space, then print `AilafyuU` on a new line.
 
 All single-digit integers from `0` to `9` satisfy this jumping-number property because they have no adjacent digit pairs.
 
@@ -26,7 +26,8 @@ Sample input and output:
 ```
 
 ```
-0 1 2 3 4 5 6 7 8 9 10 12 AilafyuU
+0 1 2 3 4 5 6 7 8 9 10 12 
+AilafyuU
 ```
 
 Up to `15`, single digits `0 .. 9` come first, then `10` and `12`, while `11`, `13`, `14`, and `15` fail the unit-difference rule.
