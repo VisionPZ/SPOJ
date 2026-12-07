@@ -3,9 +3,11 @@
 
 ## Problem
 
-Given an odd order n, print the magic square made by the stated placing rule and its magic constant.
-Start with 1 in the middle row of the last column. Place each next number up and right, wrapping around the edges. When that cell is taken, place the number to the left of the current cell.
-Print the constant M = n(n² + 1)/2 first, then n rows with n space-separated numbers each.
+An odd order n builds a magic square by a fixed walk of the grid.
+Put 1 in the middle row of the last column.
+Each next value moves one row up and one column right, and both edges wrap.
+When the landing cell already holds a value, the value goes one column left of the current cell instead.
+Print the magic constant M = n(n² + 1)/2 on the first line, then n rows of n values.
 
 | Item | Bound |
 |---|---|
@@ -14,9 +16,11 @@ Print the constant M = n(n² + 1)/2 first, then n rows with n space-separated nu
 | Source limit | 50000 bytes |
 | Memory | 1536 MB |
 
-The output has n² numbers, so one output buffer keeps the writes rare.
+The program reads orders from standard input and prints one block per order.
+A file with a single order gives a single block, and a file with several orders gives one block each.
+The scan stops at the first value that is not positive.
 
-The first example in the statement is exact.
+The statement samples are exact.
 
 ```
 3
@@ -28,8 +32,6 @@ The first example in the statement is exact.
 9 5 1
 4 3 8
 ```
-
-The statement also shows order five.
 
 ```
 5
@@ -44,56 +46,18 @@ The statement also shows order five.
 11 10 4 23 17
 ```
 
-The statement also shows order seven.
-
-```
-7
-```
-
-```
-175
-20 12 4 45 37 29 28
-11 3 44 36 35 27 19
-2 43 42 34 26 18 10
-49 41 33 25 17 9 1
-40 32 24 16 8 7 48
-31 23 15 14 6 47 39
-22 21 13 5 46 38 30
-```
+Order three is the case traced below, and each of its lines sums to 15.
 
 ## Idea
 
-Filling the square is like walking a circular staircase: step up and right, and step sideways when the next landing is taken.
-The program keeps one grid of n² cells, all initially empty.
-It writes each value in the current cell, then finds the next cell.
-The next cell is one row up and one column right, with both edges wrapping.
-If that cell already holds a value, the program moves one column left instead.
-After all values are placed, it prints the grid row by row.
-A direct placement avoids trying every permutation of the numbers.
+Follow the walk directly, one value at a time.
+Keep one grid of n² cells, all set to zero.
+Write the current value, then look at the cell one row up and one column right.
+Rows wrap from the first row to the last, and columns wrap from the last column to the first.
+If that cell is taken, step one column left from the current cell instead.
+After the last value, print the grid row by row.
 
-One pass over n² cells builds the square, and one pass prints it.
-
-## Why It Works
-
-1. The grid starts empty, so a zero marks a cell with no value.
-2. Value 1 goes in the middle row of the last column, as required.
-3. Wrapping rows and columns keeps every step inside the grid.
-4. Moving left when the target is occupied matches the stated rule.
-5. Every row, column, and diagonal then sums to n(n² + 1)/2.
-
-The main terms follow.
-
-| Term | Meaning |
-|---|---|
-| `order` | number of rows and columns |
-| `cells` | flat grid holding one value per cell |
-| `currentRow` | row of the latest placement |
-| `currentCol` | column of the latest placement |
-| `magicConstant` | common sum of every line |
-
-The flat grid uses `currentRow * order + currentCol` as a cell address.
-
-A trace from `gen.py --trace` for order three:
+A trace of the walk for order three:
 
 ```
 place 1 at row 1 col 2
@@ -109,97 +73,137 @@ place 8 at row 2 col 2
 place 9 at row 1 col 0
 ```
 
-The trace reproduces the first sample square exactly.
+The landing rule alone decides every position, so no search over orders is needed.
+One pass places all values and one pass prints them, which costs O(n²) cell work.
+
+## Why It Works
+
+1. A zero cell marks a free landing, so the occupancy test needs no second structure.
+2. Value 1 starts at the middle row and the last column, as the rule asks.
+3. The two wrap steps keep each landing inside the grid.
+4. The left step fires only when the up-and-right landing is occupied, which is the stated rule.
+5. The walk fills all n² cells, so each value from 1 to n² appears once.
+
+The main terms follow.
+
+| Term | Meaning |
+|---|---|
+| `order` | number of rows and columns |
+| `cells` | flat grid holding one value per cell |
+| `currentRow` | row of the latest placement |
+| `currentCol` | column of the latest placement |
+| `magicConstant` | common sum of every line |
+
+The flat grid uses `currentRow * order + currentCol` as a cell address.
+This construction is the classical Siamese method, whose rows, columns, and diagonals carry one common sum.
+The total of all values is n²(n² + 1)/2, and the square has n equal lines, so each line sums to n(n² + 1)/2.
 
 ## Code
 
-**Constants and integer scanner.** This block fixes the digit code, the flush size, and the order parser.
+**Reading and the integer scan.** The includes, the buffer size, and the parser for one value.
 
 ```cpp
 #include <cstdio>
-#include <cstdlib>
 #include <string>
 #include <vector>
 
-static const int firstDigitValue = 48;
 static const std::size_t flushBlockBytes = 1u << 17;
 
-static long long nextInteger(const std::string &data, std::size_t &pos) {
-  while (pos < data.size() && (data[pos] < '0' || data[pos] > '9')) {
-    ++pos;
+static bool readNextInteger(const std::string &data, std::size_t &position,
+                            long long &value) {
+  while (position < data.size() &&
+         !(data[position] == '-' ||
+           (data[position] >= '0' && data[position] <= '9'))) {
+    ++position;
   }
-  long long value = 0;
-  while (pos < data.size() && data[pos] >= '0' && data[pos] <= '9') {
-    value = value * 10 + (data[pos] - firstDigitValue);
-    ++pos;
+  if (position >= data.size()) {
+    return false;
   }
-  return value;
+  bool negative = false;
+  if (data[position] == '-') {
+    negative = true;
+    ++position;
+  }
+  value = 0;
+  while (position < data.size() && data[position] >= '0' &&
+         data[position] <= '9') {
+    value = value * 10 + (data[position] - '0');
+    ++position;
+  }
+  if (negative) {
+    value = -value;
+  }
+  return true;
 }
 ```
 
-The scan loop skips every byte that is not a digit.
-The digit value comes from the character code.
-The read in `main` copies the whole stream before this scanner runs.
+`readNextInteger` skips every byte that is not a digit or a minus sign, then reads one value.
+It returns false at the end of the data, which ends the loop in `main`.
 
-**Output buffer.** This block stores answer text and flushes it in blocks.
+**Writing bytes.** One fixed block, a length, and the two append helpers.
 
 ```cpp
-static std::string outputBuffer;
+static char outputChunk[1u << 17];
+static std::size_t chunkLength = 0;
 
 static void flushOutput() {
-  if (!outputBuffer.empty()) {
-    std::fwrite(outputBuffer.data(), 1, outputBuffer.size(), stdout);
-    outputBuffer.clear();
+  if (chunkLength > 0) {
+    std::fwrite(outputChunk, 1, chunkLength, stdout);
+    chunkLength = 0;
   }
 }
 
+static void appendCharacter(char character) {
+  if (chunkLength == flushBlockBytes) {
+    flushOutput();
+  }
+  outputChunk[chunkLength] = character;
+  ++chunkLength;
+}
+
 static void appendNumber(long long value) {
-  char digits[24];
-  int count = 0;
+  if (flushBlockBytes - chunkLength < 32) {
+    flushOutput();
+  }
   if (value == 0) {
-    outputBuffer.push_back('0');
+    outputChunk[chunkLength] = '0';
+    ++chunkLength;
     return;
   }
-  if (value < 0) {
-    outputBuffer.push_back('-');
+  bool negative = value < 0;
+  if (negative) {
     value = -value;
   }
+  char digits[24];
+  int count = 0;
   while (value > 0) {
     digits[count] = static_cast<char>('0' + static_cast<int>(value % 10));
     ++count;
     value /= 10;
   }
+  if (negative) {
+    outputChunk[chunkLength] = '-';
+    ++chunkLength;
+  }
   while (count > 0) {
     --count;
-    outputBuffer.push_back(digits[count]);
+    outputChunk[chunkLength] = digits[count];
+    ++chunkLength;
   }
 }
 ```
 
-The buffer leaves after reaching 131072 bytes.
-`appendNumber` writes one value in decimal; `flushOutput` sends the block.
-The last partial block is written after the loops.
+`appendNumber` writes the digits in reverse into a small local array, then copies them forward.
+One check per value leaves room for every digit and one separator, so the inner loop stays short.
+`flushOutput` writes the block and resets the length.
 
-**Input read and placement loop.** This block reads the order and fills the flat grid one value at a time.
+**Building the square.** The constant and the placement loop.
 
 ```cpp
-int main() {
-  std::string inputData;
-  char chunk[1 << 16];
-  std::size_t got = 0;
-  while ((got = std::fread(chunk, 1, sizeof(chunk), stdin)) > 0) {
-    inputData.append(chunk, got);
-  }
-
-  std::size_t scanPos = 0;
-  long long order = nextInteger(inputData, scanPos);
-  if (order < 0) {
-    order = 0;
-  }
-
+static void appendSquare(long long order) {
   long long magicConstant = order * (order * order + 1) / 2;
   appendNumber(magicConstant);
-  outputBuffer.push_back('\n');
+  appendCharacter('\n');
 
   long long totalCells = order * order;
   std::vector<long long> cells(static_cast<std::size_t>(totalCells), 0);
@@ -207,7 +211,8 @@ int main() {
   long long currentRow = order / 2;
   long long currentCol = order - 1;
   for (long long placedValue = 1; placedValue <= totalCells; ++placedValue) {
-    cells[static_cast<std::size_t>(currentRow * order + currentCol)] = placedValue;
+    cells[static_cast<std::size_t>(currentRow * order + currentCol)] =
+        placedValue;
 
     long long nextRow = currentRow - 1;
     if (nextRow < 0) {
@@ -230,50 +235,61 @@ int main() {
   }
 ```
 
-The constant uses integer division, so it stays exact.
-A zero cell means the target is still free.
-Both wraparounds use the order, never a fixed size.
+`order` is a 64-bit value, so the constant stays exact for every order that fits in memory.
+A zero cell means the landing is free, and both wrap tests use the current order.
 
-**Row printing and final write.** This block writes one space-separated row at a time.
+**Printing the rows and the entry point.** One row per line, then the final flush.
 
 ```cpp
   for (long long rowIndex = 0; rowIndex < order; ++rowIndex) {
     for (long long colIndex = 0; colIndex < order; ++colIndex) {
       if (colIndex > 0) {
-        outputBuffer.push_back(' ');
+        appendCharacter(' ');
       }
       appendNumber(cells[static_cast<std::size_t>(rowIndex * order + colIndex)]);
-      if (outputBuffer.size() >= flushBlockBytes) {
-        flushOutput();
-      }
     }
-    outputBuffer.push_back('\n');
+    appendCharacter('\n');
   }
+}
+
+int main() {
+  std::string inputData;
+  char chunk[1 << 16];
+  std::size_t got = 0;
+  while ((got = std::fread(chunk, 1, sizeof(chunk), stdin)) > 0) {
+    inputData.append(chunk, got);
+  }
+
+  std::size_t scanPosition = 0;
+  long long order = 0;
+  while (readNextInteger(inputData, scanPosition, order)) {
+    if (order <= 0) {
+      break;
+    }
+    appendSquare(order);
+  }
+
   flushOutput();
   return 0;
 }
 ```
 
-A space precedes every value except the first in a row.
-Each row ends with one newline.
-The final `flushOutput` sends the last partial block.
+A space precedes every value except the first in a row, and each row ends with one newline.
+The whole input arrives in one read, so the scan never touches the file again.
 
 ## Complexity
 
-Cost follows the number of cells and printed digits.
-
 | Phase | Time | Space |
 |---|---|---|
-| Input read | one pass over input bytes | input bytes |
+| Input read | one pass over the input bytes | input bytes |
 | Placement | one step per cell | n² cells |
-| Output | one write per 128 KiB block | block buffer |
-
-Both loops visit each cell exactly once.
+| Output | one write per 128 KiB block | one fixed block |
 
 | Measure | Big O |
 |---|---|
-| Time | O(n²) |
+| Placement | O(n²) |
+| Printed digits | O(n² log n) |
 | Space | O(n²) |
 
-Trying every ordering of the numbers would cost O(n²!) time.
-The stated placing rule gives the square directly.
+The placement loop touches each cell once.
+Trying every ordering of the numbers would cost O(n²!) time, while the stated walk gives the square at once.
