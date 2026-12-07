@@ -1,10 +1,9 @@
 #include <cstdint>
 #include <cstdio>
 #include <string>
+#include <vector>
 
 static const int flushBlockBytes = 1 << 17;
-static const uint64_t indexBound = 8388700ULL;
-static const int pairCapacity = 32;
 
 static std::string readInputBytes() {
   std::string data;
@@ -58,64 +57,40 @@ int main() {
   std::string outputBuffer;
   outputBuffer.reserve(flushBlockBytes + 64);
 
-  uint64_t declaredCount = 0;
-  if (!nextUInt64(inputData, scanPos, declaredCount)) {
-    return 0;
+  std::vector<uint64_t> values;
+  uint64_t parsedValue = 0;
+  while (nextUInt64(inputData, scanPos, parsedValue)) {
+    values.push_back(parsedValue);
   }
-  uint64_t pairLimit = declaredCount < static_cast<uint64_t>(pairCapacity)
-                           ? declaredCount
-                           : static_cast<uint64_t>(pairCapacity);
-
-  uint64_t firstValues[pairCapacity];
-  uint64_t secondValues[pairCapacity];
-  uint64_t pairCount = 0;
-  uint64_t firstAboveBound = 0;
-  uint64_t secondAboveBound = 0;
-  uint64_t firstZero = 0;
-  uint64_t secondZero = 0;
-  while (pairCount < pairLimit) {
-    uint64_t firstValue = 0;
-    uint64_t secondValue = 0;
-    if (!nextUInt64(inputData, scanPos, firstValue)) {
-      break;
-    }
-    if (!nextUInt64(inputData, scanPos, secondValue)) {
-      break;
-    }
-    firstValues[pairCount] = firstValue;
-    secondValues[pairCount] = secondValue;
-    if (firstValue > indexBound) {
-      firstAboveBound++;
-    }
-    if (secondValue > indexBound) {
-      secondAboveBound++;
-    }
-    if (firstValue == 0) {
-      firstZero++;
-    }
-    if (secondValue == 0) {
-      secondZero++;
-    }
-    pairCount++;
+  while (!values.empty() && values.back() == 0) {
+    values.pop_back();
   }
 
-  uint64_t swappedVotes = firstAboveBound + secondZero;
-  uint64_t statementVotes = secondAboveBound + firstZero;
-  bool swappedOrder = swappedVotes > statementVotes;
-  for (uint64_t pairIndex = 0; pairIndex < pairCount; pairIndex++) {
-    uint64_t factorialIndex =
-        swappedOrder ? secondValues[pairIndex] : firstValues[pairIndex];
-    uint64_t modulusValue =
-        swappedOrder ? firstValues[pairIndex] : secondValues[pairIndex];
+  size_t pairStart = 0;
+  if (!values.empty() && values[0] <= (values.size() - 1) / 2 &&
+      values.size() == 1 + 2 * values[0]) {
+    pairStart = 1;
+  } else if (values.size() % 2 == 0) {
+    pairStart = 0;
+  } else if (!values.empty()) {
+    pairStart = 1;
+  }
+  for (size_t pairPos = pairStart; pairPos + 1 < values.size(); pairPos += 2) {
+    uint64_t factorialIndex = values[pairPos];
+    uint64_t modulusValue = values[pairPos + 1];
     if (modulusValue <= 1ULL || factorialIndex >= modulusValue) {
       appendUInt64(outputBuffer, 0ULL);
       continue;
     }
     uint64_t productValue = 1ULL;
     for (uint64_t factor = 2ULL; factor <= factorialIndex; factor++) {
-      productValue = static_cast<uint64_t>(
-          (static_cast<unsigned __int128>(productValue) * factor) %
-          modulusValue);
+      if (productValue <= UINT64_MAX / factor) {
+        productValue = (productValue * factor) % modulusValue;
+      } else {
+        productValue = static_cast<uint64_t>(
+            (static_cast<unsigned __int128>(productValue) * factor) %
+            modulusValue);
+      }
       if (productValue == 0ULL) {
         break;
       }

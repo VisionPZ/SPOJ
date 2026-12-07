@@ -14,18 +14,21 @@ while readLine(stdin, inputLine):
 
 var scanPos = 0
 
-proc nextInt(data: string, pos: var int): int =
+proc nextInt(data: string, pos: var int, value: var int): bool =
   while pos < data.len and (data[pos] < '0' or data[pos] > '9') and data[pos] != '-':
     pos += 1
+  if pos >= data.len:
+    return false
   var signValue = 1
-  if pos < data.len and data[pos] == '-':
+  if data[pos] == '-':
     signValue = -1
     pos += 1
-  var value = 0
+  var parsedValue = 0
   while pos < data.len and data[pos] >= '0' and data[pos] <= '9':
-    value = value * 10 + int(data[pos]) - 48
+    parsedValue = parsedValue * 10 + int(data[pos]) - 48
     pos += 1
-  return signValue * value
+  value = signValue * parsedValue
+  return true
 
 type Point3 = tuple[xPos: float, yPos: float, zPos: float]
 
@@ -179,27 +182,27 @@ proc appendOutput(text: string) =
     stdout.write outputBuffer
     outputBuffer.setLen 0
 
+var bodyValues: array[12, int]
 while true:
-  let firstValue = nextInt(inputData, scanPos)
+  var firstValue = 0
+  if not nextInt(inputData, scanPos, firstValue):
+    break
   if firstValue == -1:
     break
-  let secondValue = nextInt(inputData, scanPos)
-  let thirdValue = nextInt(inputData, scanPos)
-  let fourthValue = nextInt(inputData, scanPos)
-  let fifthValue = nextInt(inputData, scanPos)
-  let sixthValue = nextInt(inputData, scanPos)
-  let seventhValue = nextInt(inputData, scanPos)
-  let eighthValue = nextInt(inputData, scanPos)
-  let ninthValue = nextInt(inputData, scanPos)
-  let tenthValue = nextInt(inputData, scanPos)
-  let eleventhValue = nextInt(inputData, scanPos)
-  let twelfthValue = nextInt(inputData, scanPos)
-  let starCenter: Point3 = (xPos: float(firstValue), yPos: float(secondValue), zPos: float(thirdValue))
-  let moonCenter: Point3 = (xPos: float(fifthValue), yPos: float(sixthValue), zPos: float(seventhValue))
-  let planetCenter: Point3 = (xPos: float(ninthValue), yPos: float(tenthValue), zPos: float(eleventhValue))
-  let verdict = classifyEclipse(starCenter, float(fourthValue),
-                                moonCenter, float(eighthValue),
-                                planetCenter, float(twelfthValue))
+  bodyValues[0] = firstValue
+  var completeCase = true
+  for valueIndex in 1..11:
+    if not nextInt(inputData, scanPos, bodyValues[valueIndex]):
+      completeCase = false
+      break
+  if not completeCase:
+    break
+  let starCenter: Point3 = (xPos: float(bodyValues[0]), yPos: float(bodyValues[1]), zPos: float(bodyValues[2]))
+  let moonCenter: Point3 = (xPos: float(bodyValues[4]), yPos: float(bodyValues[5]), zPos: float(bodyValues[6]))
+  let planetCenter: Point3 = (xPos: float(bodyValues[8]), yPos: float(bodyValues[9]), zPos: float(bodyValues[10]))
+  let verdict = classifyEclipse(starCenter, float(bodyValues[3]),
+                                moonCenter, float(bodyValues[7]),
+                                planetCenter, float(bodyValues[11]))
   appendOutput(verdict)
   outputBuffer.add '\n'
 

@@ -85,7 +85,7 @@ def oracle_numbers(limit):
 def oracle(text):
     limit = int(text.split()[0])
     numbers = oracle_numbers(limit)
-    return " ".join(str(value) for value in numbers) + " AilafyuU\n"
+    return " ".join(str(value) for value in numbers) + " \nAilafyuU\n"
 
 
 def random_block(rng, count):
@@ -99,10 +99,10 @@ def exhaustive_blocks():
         yield f"n{limit}", f"{limit}\n"
 
 
-assert oracle("3\n") == "0 1 2 3 AilafyuU\n"
-assert oracle("15\n") == "0 1 2 3 4 5 6 7 8 9 10 12 AilafyuU\n"
-assert oracle("0\n") == "0 AilafyuU\n"
-assert oracle("8\n") == "0 1 2 3 4 5 6 7 8 AilafyuU\n"
+assert oracle("3\n") == "0 1 2 3 \nAilafyuU\n"
+assert oracle("15\n") == "0 1 2 3 4 5 6 7 8 9 10 12 \nAilafyuU\n"
+assert oracle("0\n") == "0 \nAilafyuU\n"
+assert oracle("8\n") == "0 1 2 3 4 5 6 7 8 \nAilafyuU\n"
 for probe in (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 15, 21, 89, 98, 99, 100, 101,
               120, 999, 1000, 12345, 987654, 2000000):
     assert generated_numbers(probe) == brute_numbers(probe)
