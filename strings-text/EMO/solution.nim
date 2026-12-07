@@ -1,6 +1,8 @@
 {.push checks: off.}
 {.passC: "-O3".}
 
+const flushBlockBytes = 1 shl 17
+
 proc readStreamBytes(): string =
   var res = ""
   var chunk = newString(1 shl 16)
@@ -13,145 +15,86 @@ proc readStreamBytes(): string =
     copyMem(addr res[oldLen], addr chunk[0], got)
   return res
 
-const flushBlockBytes = 1 shl 17
+proc isAsciiSpace(value: char): bool =
+  value == ' ' or value == '\t' or value == '\v' or value == '\f' or value == '\r'
+
+proc isEmoticon(data: string, start, length: int): bool =
+  if length < 2 or length > 5:
+    return false
+  let first = data[start]
+  first == ':' or first == '-' or first == '>'
 
 proc run() =
-  var inputData = readStreamBytes()
+  let inputData = readStreamBytes()
   if inputData.len == 0:
     return
-  let source = cast[ptr UncheckedArray[char]](addr inputData[0])
-  let dataLength = inputData.len
-  var outputCap = dataLength + 16
-  if outputCap < flushBlockBytes + 65536:
-    outputCap = flushBlockBytes + 65536
-  var outputData = newString(outputCap)
-  let target = cast[ptr UncheckedArray[char]](addr outputData[0])
+  var outputData = newString(flushBlockBytes + 65536)
   var outputLength = 0
-  var scanPos = 0
 
   proc flushOutput() =
     if outputLength > 0:
       discard stdout.writeBuffer(addr outputData[0], outputLength)
       outputLength = 0
 
-  while scanPos < dataLength:
-    let lineStart = scanPos
-    while scanPos < dataLength and source[scanPos] != '\n' and source[scanPos] != '\r':
-      inc scanPos
-    var lineEnd = scanPos
-    while scanPos < dataLength and source[scanPos] == '\r':
-      inc scanPos
-    if scanPos < dataLength and source[scanPos] == '\n':
-      inc scanPos
-
-    var terminator = false
-    for position in lineStart..<lineEnd:
-      if source[position] == '#':
-        lineEnd = position
-        terminator = true
-        break
-
-    var checkPos = lineStart
-    var leadingSeparator = 0
-    while checkPos < lineEnd:
-      if source[checkPos] == ' ':
-        leadingSeparator = 1
-        inc checkPos
-      elif ord(source[checkPos]) == 194 and checkPos + 1 < lineEnd and
-           ord(source[checkPos + 1]) == 160:
-        leadingSeparator = 2
-        inc checkPos, 2
-      else:
-        break
-    if checkPos == lineEnd:
-      if terminator:
-        break
-      continue
-
-    var pendingEmoji = false
-    var haveKept = false
-    var linePos = checkPos
-    while linePos < lineEnd:
-      let wordStart = linePos
-      var wordLength = 0
-      var leadingByte = char(0)
-      var hasCurlyQuote = false
-      while linePos < lineEnd:
-        let currentByte = source[linePos]
-        if currentByte == ' ':
-          break
-        if ord(currentByte) == 194 and linePos + 1 < lineEnd and
-           ord(source[linePos + 1]) == 160:
-          break
-        if wordLength == 0:
-          leadingByte = currentByte
-        inc wordLength
-        if ord(currentByte) == 226 and linePos + 2 < lineEnd and
-           ord(source[linePos + 1]) == 128 and
-           (ord(source[linePos + 2]) == 156 or ord(source[linePos + 2]) == 157):
-          hasCurlyQuote = true
-          linePos += 3
-        else:
-          inc linePos
-      let wordEnd = linePos
-      if linePos < lineEnd:
-        if source[linePos] == ' ':
-          while linePos < lineEnd and source[linePos] == ' ':
-            inc linePos
-        else:
-          linePos += 2
-
-      if wordEnd == wordStart:
-        continue
-
-      let wordIsEmoji = wordLength >= 2 and wordLength <= 5 and
-                        (leadingByte == ':' or leadingByte == '-' or leadingByte == '>')
-      if wordIsEmoji and pendingEmoji:
-        pendingEmoji = false
-        continue
-      pendingEmoji = wordIsEmoji
-
-      if not haveKept and wordIsEmoji and leadingSeparator != 0:
-        if leadingSeparator == 1:
-          target[outputLength] = ' '
-          inc outputLength
-        else:
-          target[outputLength] = char(194)
-          target[outputLength + 1] = char(160)
-          inc outputLength, 2
-
-      if haveKept:
-        target[outputLength] = ' '
-        inc outputLength
-
-      if hasCurlyQuote:
-        var readPos = wordStart
-        while readPos < wordEnd:
-          let currentByte = source[readPos]
-          if ord(currentByte) == 226 and readPos + 2 < wordEnd and
-             ord(source[readPos + 1]) == 128 and
-             (ord(source[readPos + 2]) == 156 or ord(source[readPos + 2]) == 157):
-            target[outputLength] = '"'
-            inc outputLength
-            readPos += 3
-          else:
-            target[outputLength] = currentByte
-            inc outputLength
-            inc readPos
-      elif wordEnd > wordStart:
-        copyMem(addr target[outputLength], addr source[wordStart], wordEnd - wordStart)
-        inc outputLength, wordEnd - wordStart
-
-      haveKept = true
-      if outputLength >= flushBlockBytes:
-        flushOutput()
-
-    target[outputLength] = '\n'
+  proc emitByte(value: char) =
+    outputData[outputLength] = value
     inc outputLength
     if outputLength >= flushBlockBytes:
       flushOutput()
-    if terminator:
+
+  proc emitSlice(start, length: int) =
+    var offset = 0
+    while offset < length:
+      outputData[outputLength] = inputData[start + offset]
+      inc outputLength
+      inc offset
+      if outputLength >= flushBlockBytes:
+        flushOutput()
+
+  var keptStarts: seq[int] = @[]
+  var keptLengths: seq[int] = @[]
+  var lineStart = 0
+  while lineStart < inputData.len:
+    var lineEnd = lineStart
+    while lineEnd < inputData.len and inputData[lineEnd] != '\n':
+      inc lineEnd
+    var contentEnd = lineEnd
+    if contentEnd > lineStart and inputData[contentEnd - 1] == '\r':
+      dec contentEnd
+    if contentEnd - lineStart == 1 and inputData[lineStart] == '#':
       break
+    keptStarts.setLen(0)
+    keptLengths.setLen(0)
+    var pendingEmoticon = false
+    var scanPos = lineStart
+    while scanPos < contentEnd:
+      while scanPos < contentEnd and isAsciiSpace(inputData[scanPos]):
+        inc scanPos
+      if scanPos >= contentEnd:
+        break
+      let wordStart = scanPos
+      while scanPos < contentEnd and not isAsciiSpace(inputData[scanPos]):
+        inc scanPos
+      let wordLength = scanPos - wordStart
+      let wordIsEmoticon = isEmoticon(inputData, wordStart, wordLength)
+      if wordIsEmoticon and pendingEmoticon:
+        pendingEmoticon = false
+        continue
+      pendingEmoticon = wordIsEmoticon
+      keptStarts.add(wordStart)
+      keptLengths.add(wordLength)
+    if keptStarts.len > 0:
+      if isEmoticon(inputData, keptStarts[0], keptLengths[0]):
+        emitByte(' ')
+      for index in 0..<keptStarts.len:
+        if index > 0:
+          let wordIsDot = keptLengths[index] == 1 and inputData[keptStarts[index]] == '.'
+          let previousIsEmoticon = isEmoticon(inputData, keptStarts[index - 1], keptLengths[index - 1])
+          if not (wordIsDot and not previousIsEmoticon):
+            emitByte(' ')
+        emitSlice(keptStarts[index], keptLengths[index])
+      emitByte('\n')
+    lineStart = lineEnd + 1
 
   flushOutput()
 

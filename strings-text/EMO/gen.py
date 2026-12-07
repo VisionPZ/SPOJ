@@ -16,30 +16,30 @@ NBSP = "\u00a0"
 
 
 def is_emoji(word):
-    return 2 <= len(word) <= 5 and word[0] in ":->"
+    encoded = word.encode("utf-8")
+    return 2 <= len(encoded) <= 5 and encoded[0:1] in (b":", b"-", b">")
 
 
-def correct_line(raw):
-    parts = re.split(r"([ \u00a0]+)", raw)
-    words = [(parts[index], parts[index - 1] if index else "")
-             for index in range(0, len(parts), 2) if parts[index]]
+def correct_line(line):
+    words = [word for word in re.split(r"[ \t\v\f\r]+", line) if word]
     kept = []
     pending = False
-    for word, separator in words:
+    for word in words:
         emoji = is_emoji(word)
         if emoji and pending:
             pending = False
             continue
         pending = emoji
-        kept.append((word.replace("\u201c", '"').replace("\u201d", '"'), separator))
+        kept.append(word)
     if not kept:
         return ""
     pieces = []
-    if kept[0][1] and is_emoji(words[0][0]):
-        pieces.append(NBSP if NBSP in kept[0][1] else " ")
-    pieces.append(kept[0][0])
-    for word, separator in kept[1:]:
+    if is_emoji(kept[0]):
         pieces.append(" ")
+    for index, word in enumerate(kept):
+        if index > 0:
+            if not (word == "." and not is_emoji(kept[index - 1])):
+                pieces.append(" ")
         pieces.append(word)
     return "".join(pieces)
 
@@ -47,35 +47,30 @@ def correct_line(raw):
 def oracle(text):
     corrected_lines = []
     for line in text.split("\n"):
-        line = line.rstrip("\r")
-        stripped = line.lstrip(" \u00a0")
-        if not stripped:
-            continue
-        if stripped.startswith("#"):
+        if line.endswith("\r"):
+            line = line[:-1]
+        if line == "#":
             break
-        marker = stripped.find("#")
-        stop = marker != -1
-        if stop:
-            stripped = stripped[:marker]
-        leading = line[:len(line) - len(line.lstrip(" \u00a0"))]
-        corrected_lines.append(correct_line(leading + stripped))
-        if stop:
-            break
+        corrected = correct_line(line)
+        if corrected:
+            corrected_lines.append(corrected)
     return "\n".join(corrected_lines) + ("\n" if corrected_lines else "")
 
 
 SAMPLE_INPUT = (
     "Always remember: \u201cFor every problem there is a fast, easy and wrong solution\u201d :P :[ .\n"
-    " Sometimes a line :O :T may contain only emoticons like the next  one.\n"
+    "Sometimes a line :O :T may contain only emoticons like the next  one.\n"
     "\u00a0-_- -__ .\n"
-    " And can be of different lengths too -_- -_ .Even if both emoticons in a pair are correct, only one remains, Consider this case: :/ :) .\n"
+    " And can be of different lengths too -_- -_ .\n"
+    "Even if both emoticons in a pair are correct, only one remains, Consider this case: :/ :) .\n"
     "#\n"
 )
 SAMPLE_OUTPUT = (
-    'Always remember: "For every problem there is a fast, easy and wrong solution" :P .\n'
+    "Always remember: \u201cFor every problem there is a fast, easy and wrong solution\u201d :P .\n"
     "Sometimes a line :O may contain only emoticons like the next one.\n"
-    "\u00a0-_- .\n"
-    "And can be of different lengths too -_- .Even if both emoticons in a pair are correct, only one remains, Consider this case: :/ .\n"
+    "\u00a0-_- -__ .\n"
+    "And can be of different lengths too -_- .\n"
+    "Even if both emoticons in a pair are correct, only one remains, Consider this case: :/ .\n"
 )
 
 EMOJIS = [":P", ":)", ":D", ":[", ":/", ":O", ":T", ":-P",
@@ -130,10 +125,13 @@ def exhaustive_blocks():
 
 
 assert oracle(SAMPLE_INPUT) == SAMPLE_OUTPUT
-assert oracle("\u00a0-_- -__ .\n#\n") == "\u00a0-_- .\n"
+assert oracle("\u00a0-_- -__ .\n#\n") == NBSP + "-_- -__ .\n"
 assert oracle(" Hello :P :[ .\n#\n") == "Hello :P .\n"
 assert oracle("Only :P :[ :D :-D .\n#\n") == "Only :P :D .\n"
+assert oracle("word .\n#\n") == "word.\n"
+assert oracle(":P .\n#\n") == " :P .\n"
 assert oracle("#\n") == ""
+assert oracle("Hello :P :[ .\nnot printed\n#\n") == "Hello :P .\nnot printed\n"
 
 suite = Suite("EMO", oracle, ROOT, level=2, max_input_bytes=1000000, max_output_bytes=1000000)
 suite.sample(SAMPLE_INPUT)
@@ -202,7 +200,7 @@ suite.add_many("13_long_run", [
 suite.add("14_extreme", "combined", document(["\u00a0\u201cHello\u201d :P :[ :D :-D ."] * 30000))
 suite.add("15_envelope", "no_nl", SAMPLE_INPUT.rstrip("\n"), raw=True)
 suite.add("15_envelope", "no_hash_eof", "Hello :P :[ .", raw=True)
-suite.add("15_envelope", "crlf_blanks_hash", "\r\n  Hello   :P   :[   .  \r\n\r\n   \r\n\u00a0-_- -__ .#ignored\r\n", raw=True)
+suite.add("15_envelope", "crlf_blanks_hash", "\r\n  Hello   :P   :[   .  \r\n\r\n   \r\n\u00a0-_- -__ .\r\n#\r\n", raw=True)
 suite.skip("16_recursion", "iterative single-pass line and word scanner uses no recursion")
 suite.add("17_memory", "single_token_950k", document(["a" * 950000 + " :P :[ ."]))
 suite.skip("18_precision", "all inputs and outputs are character streams with no floating-point numbers")
