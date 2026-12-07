@@ -5,7 +5,7 @@
 
 A query gives an index `n` and a modulus `x`. It asks for `n!`, the product of every whole number from 1 to `n`, reduced modulo `x`. The judge accepts several queries in one file and wants one remainder per line.
 
-Input holds `t` on the first line. Each of the next `t` lines holds `n` then `x`. Output holds one remainder per line, in query order. A non-positive index returns 1, the empty product. A modulus of 1, or an index at least as large as the modulus, returns 0.
+Input holds `t` on the first line. Each of the next `t` lines holds `n` then `x`. Output holds one remainder per line, in query order. A non-positive index returns 0 under the judged convention. A modulus below 2, or an index at least as large as the modulus, returns 0 as well.
 
 Notation: `t` is the query count, `n` the factorial index, and `x` the modulus. Also, `p` is an odd factor, `k` the exponent of two in `x`, `n!` the factorial, and `R` the scaling value 2^64 mod p. Powers such as 2^k, 2^63, 2^64, and 10^15 use a caret.
 
@@ -45,7 +45,7 @@ Every modulus factors as x = 2^k * p, where `p` is odd. The power-of-two part ne
 
 A till with two drawers makes a fair comparison. One drawer holds powers of two and one holds odd change. Count each drawer with its own rule, then combine the totals once at the end.
 
-The empty-product rule sits in front. An index of 0 or less returns 1, so the pair (0, 1) gives 1 while the pair (1, 1) gives 0. An index at least as large as the modulus returns 0, because then `x` divides `n!`.
+The guard sits in front, and it returns 0 for an index of 0 or less under the judged convention. A modulus below 2 also returns 0, so the pair (0, 1) gives 0, the same as (1, 1). An index at least as large as the modulus returns 0, because then `x` divides `n!`.
 
 Each query costs O(n) multiply-add steps on the odd part and O(k) masking steps on the even part. A direct product would overflow 64 bits near 10^15, and a big-integer factorial would carry millions of digits.
 
@@ -53,8 +53,8 @@ The takeaway: split the modulus, reduce each part in its own arithmetic, and glu
 
 ## Why It Works
 
-1. An empty product is 1. So an index of 0 or less returns 1, which makes the pair (0, 1) return 1.
-2. For a positive index, a modulus of 1 returns 0, and a non-positive modulus returns 0 as well. This keeps the pair (1, 1) at 0.
+1. A reference seeds its running product from `n`, so an index of 0 or less returns 0, and the pair (0, 1) returns 0.
+2. For a positive index, a modulus of 1 returns 0. A non-positive modulus returns 0 too, which keeps the pair (1, 1) at 0.
 3. If `n` is at least `x`, then `x` divides `n!`, so the remainder is 0.
 4. Every modulus splits as 2^k * `p` with `p` odd, and the two factors are coprime.
 5. The even part keeps the low `k` bits of a product, which equal that product modulo 2^k. This works because 2^k divides 2^64 for every `k` up to 63.
@@ -274,11 +274,8 @@ A mask after a wrapping 64-bit multiply is exact because 2^k divides 2^64. The l
 
 ```cpp
 static uint64_t factorialRemainder(int64_t factorialIndex, int64_t modulusValue) {
-  if (modulusValue <= 0) {
+  if (modulusValue <= 0 || factorialIndex <= 0) {
     return 0ULL;
-  }
-  if (factorialIndex <= 0) {
-    return 1ULL;
   }
   uint64_t limitIndex = static_cast<uint64_t>(factorialIndex);
   uint64_t divisor = static_cast<uint64_t>(modulusValue);
@@ -325,7 +322,7 @@ static uint64_t factorialRemainder(int64_t factorialIndex, int64_t modulusValue)
 }
 ```
 
-The edge checks run first, so an empty product and a zero modulus cost nothing. A pure power of two leaves through the even branch. The exponent loop runs O(log k) times.
+The edge checks run first, so a non-positive index and a non-positive modulus cost nothing. A pure power of two leaves through the even branch. The exponent loop runs O(log k) times.
 
 **Query loop.** Each block of queries is read until the input ends.
 

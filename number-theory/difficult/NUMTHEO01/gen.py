@@ -60,8 +60,7 @@ HELPER_CODE = "\n".join([
     "    for (long long query = 0; query < queryCount; query++) {",
     "      long long factorialIndex, modulusValue;",
     "      if (scanf(\"%lld %lld\", &factorialIndex, &modulusValue) != 2) return 1;",
-    "      if (modulusValue <= 0) { printf(\"0\\n\"); continue; }",
-    "      if (factorialIndex <= 0) { printf(\"1\\n\"); continue; }",
+    "      if (modulusValue <= 0 || factorialIndex <= 0) { printf(\"0\\n\"); continue; }",
     "      unsigned long long divisor = (unsigned long long)modulusValue;",
     "      if (divisor == 1ULL || (unsigned long long)factorialIndex >= divisor) {",
     "        printf(\"0\\n\");",
@@ -134,10 +133,8 @@ TWO64_OVER_INDEX = (1 << 64) // LARGEST_INDEX
 
 
 def pair_answer(factorial_index, modulus_value):
-    if modulus_value <= 0:
+    if modulus_value <= 0 or factorial_index <= 0:
         return 0
-    if factorial_index <= 0:
-        return 1
     if modulus_value == 1 or factorial_index >= modulus_value:
         return 0
     if factorial_index > DIRECT_LIMIT:
@@ -149,10 +146,8 @@ def pair_answer(factorial_index, modulus_value):
 
 
 def python_reference(factorial_index, modulus_value):
-    if modulus_value <= 0:
+    if modulus_value <= 0 or factorial_index <= 0:
         return 0
-    if factorial_index <= 0:
-        return 1
     if modulus_value == 1 or factorial_index >= modulus_value:
         return 0
     running_value = 1
@@ -248,11 +243,11 @@ def exhaustive_blocks():
 assert pair_answer(5, 7) == 1
 assert pair_answer(10, 231) == 21
 assert pair_answer(1, 1) == 0
-assert pair_answer(0, 1) == 1
-assert pair_answer(0, 7) == 1
+assert pair_answer(0, 1) == 0
+assert pair_answer(0, 7) == 0
 assert pair_answer(6, 88) == 16
 assert pair_answer(10, 24 * 1009) == math.factorial(10) % (24 * 1009)
-assert pair_answer(-5, 7) == 1
+assert pair_answer(-5, 7) == 0
 assert pair_answer(6, 231) == math.factorial(6) % 231
 assert pair_answer(3, 9) == 6
 
