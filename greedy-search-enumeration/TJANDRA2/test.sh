@@ -8,7 +8,7 @@ SAFETY=${SAFETY:-60}
 REQUIRE_MANIFEST=${REQUIRE_MANIFEST:-1}
 REQUIRE_EXTENDED=${REQUIRE_EXTENDED:-1}
 cd "$(dirname "$0")"
-LIMIT=3000
+LIMIT=1000
 TL=$(( (LIMIT + 999) / 1000 + 1 ))
 command -v timeout >/dev/null || { echo 'timeout command missing, refusing to run unbounded'; exit 1; }
 guard() { timeout -k 1 "${TL}s" "$@"; }
