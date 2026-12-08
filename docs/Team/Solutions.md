@@ -6,7 +6,7 @@ Refresh after every batch or gate run: `python3 .spoj/solutions_status.py`. Manu
 
 Related: [Board](Board.md) · [Plan](Plan.md) · [Archive](Archive.md) · [Project](Project.md) · [Research](Research.md)
 
-Snapshot: 2026-12-07 19:29 UTC · problems: 1508 · level 2: 150 · level 1: 72 · legacy: 1286
+Snapshot: 2026-12-08 00:07 UTC · problems: 1508 · level 2: 151 · level 1: 71 · legacy: 1286
 
 ## Legend
 
@@ -32,9 +32,9 @@ Snapshot: 2026-12-07 19:29 UTC · problems: 1508 · level 2: 150 · level 1: 72 
 
 | final | count |
 |---|---:|
-| ACCEPTED | 51 |
+| ACCEPTED | 52 |
 | BLOCKED | 15 |
-| DONE (recorded) | 5 |
+| DONE (recorded) | 4 |
 | READY TO SUBMIT | 146 |
 | SOLVED (recorded) | 99 |
 | UNVERIFIED | 1192 |
@@ -47,7 +47,7 @@ Snapshot: 2026-12-07 19:29 UTC · problems: 1508 · level 2: 150 · level 1: 72 
 | geometry-grids | 130 | 2 | 4 | 124 | 0 |
 | graphs-trees | 124 | 9 | 5 | 110 | 0 |
 | greedy-search-enumeration | 773 | 128 | 48 | 597 | 5 |
-| number-theory | 152 | 5 | 6 | 141 | 1 |
+| number-theory | 152 | 6 | 5 | 141 | 1 |
 | strings-text | 134 | 2 | 3 | 129 | 0 |
 
 ## Full table
@@ -1513,7 +1513,7 @@ Snapshot: 2026-12-07 19:29 UTC · problems: 1508 · level 2: 150 · level 1: 72 
 | [MMINMAX](../../greedy-search-enumeration/MMINMAX/README.md) | greedy-search-enumeration | NIM | 1 | 74 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
 | [MMINPAID](../../graphs-trees/MMINPAID/README.md) | graphs-trees | NIM | 1 | 130 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
 | [NR2](../../data-structures/NR2/README.md) | data-structures | NIM | 1 | 56 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
-| [NUMTHEO01](../../number-theory/NUMTHEO01/README.md) | number-theory | CPP | 1 | 62 | 0 | PASS | PASS | wrong answer | done | DONE | DONE (recorded) | level-1 manifest; online rechecked 2026-12-07 19:29, wrong answer |
+| [NUMTHEO01](../../number-theory/NUMTHEO01/README.md) | number-theory | CPP | 2 | 108 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-2 manifest; accepted on recheck 2026-12-08 00:06 |
 | [OFFSTRAT](../../greedy-search-enumeration/OFFSTRAT/README.md) | greedy-search-enumeration | NIM | 1 | 114 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
 | [PALDR](../../greedy-search-enumeration/PALDR/README.md) | greedy-search-enumeration | NIM | 1 | 121 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
 | [PARTYTIM](../../greedy-search-enumeration/PARTYTIM/README.md) | greedy-search-enumeration | NIM | 1 | 107 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
