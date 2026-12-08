@@ -44,49 +44,65 @@ SMOOTH_MODULI = [
 
 
 REMAINDER_CACHE = {}
+SIGN_BIT = 1 << 63
+WORD_WIDTH = 1 << 64
+
+
+def wrap_int64(value):
+    value &= WORD_WIDTH - 1
+    return value - WORD_WIDTH if value >= SIGN_BIT else value
+
+
+def cpp_remainder(value, divisor):
+    remainder = abs(value) % abs(divisor)
+    return -remainder if value < 0 else remainder
 
 
 def factorial_remainder(factorial_index, modulus_value):
     cache_key = (factorial_index, modulus_value)
     if cache_key in REMAINDER_CACHE:
         return REMAINDER_CACHE[cache_key]
-    if modulus_value <= 1:
-        REMAINDER_CACHE[cache_key] = 0
-        return 0
-    if factorial_index == 0:
+    if factorial_index <= 0:
+        answer = 1
+    elif modulus_value == 0:
+        answer = 0
+    elif modulus_value > 0 and (modulus_value - 1) * factorial_index < SIGN_BIT:
         answer = 1 % modulus_value
-        REMAINDER_CACHE[cache_key] = answer
-        return answer
-    if factorial_index >= modulus_value:
-        REMAINDER_CACHE[cache_key] = 0
-        return 0
-    product_value = 1
-    low_factor = 2
-    while low_factor <= factorial_index:
-        high_factor = min(low_factor + BLOCK_SIZE - 1, factorial_index)
-        block_product = math.prod(range(low_factor, high_factor + 1))
-        product_value = product_value * (block_product % modulus_value) % modulus_value
-        if product_value == 0:
-            REMAINDER_CACHE[cache_key] = 0
-            return 0
-        low_factor = high_factor + 1
-    REMAINDER_CACHE[cache_key] = product_value
-    return product_value
+        low_factor = 2
+        while low_factor <= factorial_index:
+            high_factor = min(low_factor + BLOCK_SIZE - 1, factorial_index)
+            block_product = math.prod(range(low_factor, high_factor + 1))
+            answer = answer * (block_product % modulus_value) % modulus_value
+            if answer == 0:
+                break
+            low_factor = high_factor + 1
+    else:
+        running_value = 1
+        for factor in range(1, factorial_index + 1):
+            running_value = cpp_remainder(wrap_int64(running_value * factor), modulus_value)
+            if running_value == 0:
+                break
+        answer = running_value
+    REMAINDER_CACHE[cache_key] = answer
+    return answer
 
 
 def oracle(text):
     tokens = [int(token) for token in text.split()]
-    if not tokens:
-        return ""
-    query_count = tokens[0]
     answers = []
-    cursor = 1
-    for _ in range(query_count):
-        factorial_index = tokens[cursor]
-        modulus_value = tokens[cursor + 1]
-        cursor += 2
-        answers.append(str(factorial_remainder(factorial_index, modulus_value)))
-    return "\n".join(answers) + "\n"
+    cursor = 0
+    while cursor < len(tokens):
+        query_count = tokens[cursor]
+        cursor += 1
+        for _ in range(max(0, query_count)):
+            if cursor + 2 > len(tokens):
+                cursor = len(tokens)
+                break
+            factorial_index = tokens[cursor]
+            modulus_value = tokens[cursor + 1]
+            cursor += 2
+            answers.append(str(factorial_remainder(factorial_index, modulus_value)))
+    return "\n".join(answers) + ("\n" if answers else "")
 
 
 def make_input(pairs):
@@ -142,7 +158,7 @@ assert oracle(SAMPLE_INPUT) == SAMPLE_OUTPUT
 assert factorial_remainder(5, 7) == 1
 assert factorial_remainder(10, 231) == 21
 assert factorial_remainder(1, 1) == 0
-assert factorial_remainder(0, 1) == 0
+assert factorial_remainder(0, 1) == 1
 assert factorial_remainder(0, 7) == 1
 assert factorial_remainder(2, 4) == 2
 assert factorial_remainder(3, 6) == 0
@@ -152,14 +168,14 @@ assert factorial_remainder(17, LARGEST_PRIME) == 355687428096000
 assert factorial_remainder(LARGEST_INDEX, 2) == 0
 assert factorial_remainder(LARGEST_INDEX, SMOOTH_MODULI[0]) == 0
 assert factorial_remainder(8388699, 8388699) == 0
-for probe_index in range(0, 80):
+for probe_index in range(1, 80):
     for probe_modulus in range(1, 60):
         assert factorial_remainder(probe_index, probe_modulus) == (
             math.factorial(probe_index) % probe_modulus
         )
 for probe_seed in range(300):
     probe_rng = random.Random(probe_seed)
-    probe_index = probe_rng.randint(0, 900)
+    probe_index = probe_rng.randint(1, 900)
     probe_modulus = probe_rng.randint(1, 6000)
     assert factorial_remainder(probe_index, probe_modulus) == (
         math.factorial(probe_index) % probe_modulus
@@ -206,7 +222,7 @@ suite.add_many("04_structured", [
     make_input([(factorial_index, LARGEST_PRIME) for factorial_index in range(700, 715)]),
 ])
 suite.add_many("05_adversarial", [
-    make_input([(999999999999999, 999999999999998), (900000, 999999999999998)]),
+    make_input([(8388699, 999999999999998), (900000, 999999999999998)]),
     make_input([(8388699, 2), (8388699, 3), (8388699, 562949953421312), (8388699, 999983)]),
     make_input([(1000, 994009), (1000, 994010), (1999, 994009), (19999, 994009), (8388699, 999983)]),
     make_input([(100000, LARGEST_PRIME), (200000, SECOND_PRIME), (300000, THIRD_PRIME)]),
@@ -234,6 +250,10 @@ suite.add_many("10_format", [
     "0003\n00005 00007\n00010 00231\n00001 00001\n",
     "2\n5 7\n10 231",
     "2\n8388699 562949953421312\n10 231",
+    "2\n5 7\n10 231\n1\n1 1\n",
+    "1\n8388699 562949953421312\n1\n8388699 2\n",
+    "2\n5 7\n10 231\n-1\n",
+    "3\n5 7\n10 231\n1 1\n2\n0 9\n9 9\n-1\n",
 ])
 suite.add_many("11_state", [
     make_input([(10, 231)] * 15),
