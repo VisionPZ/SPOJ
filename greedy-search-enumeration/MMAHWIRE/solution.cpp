@@ -337,7 +337,6 @@ int solveGrid(int height, int width, const int* twoCells, const int* threeCells)
   clearTable(*following);
   relax(*current, 0, 0);
   int best = upperBound;
-  bool haveBound = upperBound < kUnreachableCost;
   for (int row = 0; row < height; ++row) {
     for (int column = 0; column < width; ++column) {
       int cellIndex = row * width + column;
@@ -461,7 +460,7 @@ int solveGrid(int height, int width, const int* twoCells, const int* threeCells)
         }
       }
       std::swap(current, following);
-      if (current->usedCount == 0) return haveBound ? best : 0;
+      if (current->usedCount == 0) return best < kUnreachableCost ? best : 0;
     }
   }
   for (int index = 0; index < current->usedCount; ++index) {
@@ -471,7 +470,7 @@ int solveGrid(int height, int width, const int* twoCells, const int* threeCells)
       if (cost < best) best = cost;
     }
   }
-  return haveBound ? best : 0;
+  return best < kUnreachableCost ? best : 0;
 }
 
 char outputBuffer[kFlushBytes + 64];
