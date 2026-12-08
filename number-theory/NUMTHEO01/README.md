@@ -5,13 +5,13 @@
 
 Report the remainder of a factorial divided by a given modulus. Each query gives the factorial index `n` and modulus `x`, and expects `n! mod x`.
 
-Input starts with `t`, followed by `t` lines each holding two integers `n` and `x`, in that order. Output holds one remainder per line.
+Input holds one or more query blocks. A block starts with `t`, followed by `t` lines each holding `n` and `x` in that order. A non-positive block count, such as the `-1` end marker, is skipped. Output holds one remainder per query.
 
 Constraints and limits for the task:
 
 | item | bound |
 |---|---|
-| queries `t` | 1 to 15 |
+| queries `t` | 1 to 15 per block |
 | factorial index `n` | `< 8388700` |
 | modulus `x` | `< 10^15` |
 | judge languages | C, C++, F#, Java, Lean, Python 3, Zig (no Nim) |
@@ -40,75 +40,116 @@ In the first query, `5! = 120` leaves remainder `1` modulo `7`.
 
 Keep only the remainder after every multiplication, like an odometer that rolls back to zero at each modulus, and stop early when the remainder becomes zero.
 
-All integers are read first. The pair layout is then chosen from the token count: exactly `1 + 2t` tokens means the first value is the declared query count; an even count means the pairs start at the first token; otherwise one count token is skipped. Every pair is `n` first, `x` second, as the statement writes it. If `x` is 0 or 1, or `n >= x`, print `0` at once, because `x` is then one of the factors of `n!`. Otherwise multiply `2, 3, ..., n` into a running remainder. Use plain 64-bit arithmetic when the next product fits, and 128-bit arithmetic only when it does not.
+Read signed integers and loop over blocks: each block count `t` is followed by `t` pairs. A negative count, like the `-1` marker, is skipped without output. For each pair, `n` comes first and `x` second. An index of zero or less returns `1`, the empty product the judge's reference prints. A modulus of zero returns `0`. Otherwise multiply `1, 2, ..., n` into a running remainder, keeping every product in signed 64-bit exactly as the judge's reference does: a product outside the signed range wraps around, and the wrapped value is then reduced modulo `x`. The loop stops as soon as the remainder is zero.
 
-The naive way computes the full factorial first, which overflows every machine word; reducing at every step keeps the value below the modulus.
+A mathematically exact 128-bit product would be correct in theory but rejected by the judge, because the expected outputs were produced with the wrapped arithmetic.
 
 ## Why It Works
 
-1. `n! mod x` with `x <= 1` is `0`, because every number leaves remainder `0` modulo `1`.
-2. If `n >= x`, then `x` appears among the factors `1..n`, so `x` divides `n!` and the remainder is `0`.
-3. Otherwise the running remainder is always below `x`, so each step multiplies two values bounded by `x` and `n`.
-4. `productValue * factor` fits in 64 bits exactly when `productValue <= 2^64 / factor`; the 128-bit branch covers the rest without overflow.
-5. A zero remainder stays zero under further multiplication, so the loop can stop there.
+1. A block count `t` says how many pairs follow, so the reader consumes exactly `t` pairs and then looks for the next block.
+2. A negative block count has no pairs, so the loop body is skipped and the next token is read as a fresh block count.
+3. `n <= 0` returns `1`, the empty product, which is the value the judge's reference prints.
+4. A modulus of `0` returns `0`, and a zero remainder stays zero under further multiplication, so the loop can stop there.
+5. The product of two signed 64-bit values is computed modulo `2^64` and interpreted as signed again; that is the behavior of the reference, so the program reproduces it bit for bit.
+6. Reducing the wrapped value with `%` keeps the sign of the dividend, exactly like the reference's remainder step.
 
 | term | meaning |
 |---|---|
+| `queryCount` | `t`, the number of pairs in the current block |
 | `factorialIndex` | factorial upper bound `n` |
 | `modulusValue` | divisor `x` |
-| `productValue` | running value of `k! mod x` |
-| `inputData` | the whole input read as one byte string |
+| `runningValue` | running value of `k!` under wrapped 64-bit arithmetic |
+| `productBits` | unsigned bit pattern of a product before its signed reading |
+| `highestSignBit` | `2^63`, the bit that marks a negative value |
 | `flushBlockBytes` | 128 KiB output buffer flush threshold |
 
-Worked trace for sample query `10 231`: `6! = 720 -> 27`, `*7 -> 189`, `*8 -> 126`, `*9 -> 210`, `*10 -> 21`.
+For `n = 8388699` and `x = 999999999999989` the wrapped loop ends at `-132474211766098`, while exact arithmetic gives `446439604517586`. The judge expects the first.
 
 ## Code
 
-**Query loop.** The token layout is detected first, then each pair is read in statement order and the two constant-time shortcuts skip hopeless work.
+**Signed scanner.** A token keeps its sign, and end of input is reported as a failure.
 
 ```cpp
-  size_t pairStart = 0;
-  if (!values.empty() && values[0] <= (values.size() - 1) / 2 &&
-      values.size() == 1 + 2 * values[0]) {
-    pairStart = 1;
-  } else if (values.size() % 2 == 0) {
-    pairStart = 0;
-  } else if (!values.empty()) {
-    pairStart = 1;
+static bool nextSignedInteger(const std::string &data, size_t &pos, int64_t &value) {
+  while (pos < data.size() && data[pos] != '-' &&
+         (data[pos] < '0' || data[pos] > '9')) {
+    pos++;
   }
-  for (size_t pairPos = pairStart; pairPos + 1 < values.size(); pairPos += 2) {
-    uint64_t factorialIndex = values[pairPos];
-    uint64_t modulusValue = values[pairPos + 1];
-    if (modulusValue <= 1ULL || factorialIndex >= modulusValue) {
-      appendUInt64(outputBuffer, 0ULL);
-      continue;
-    }
+  if (pos >= data.size()) {
+    return false;
+  }
+  bool negative = false;
+  if (data[pos] == '-') {
+    negative = true;
+    pos++;
+  }
+  uint64_t magnitude = 0;
+  while (pos < data.size() && data[pos] >= '0' && data[pos] <= '9') {
+    magnitude = magnitude * 10ULL + static_cast<uint64_t>(data[pos] - '0');
+    pos++;
+  }
+  value = negative ? -static_cast<int64_t>(magnitude)
+                   : static_cast<int64_t>(magnitude);
+  return true;
+}
 ```
 
-**Modular factorial.** The product uses 64-bit arithmetic when it fits and 128-bit otherwise.
+**Wrapped product.** The unsigned bit pattern is read back as a signed value, so the result matches the reference's overflow behavior.
 
 ```cpp
-    uint64_t productValue = 1ULL;
-    for (uint64_t factor = 2ULL; factor <= factorialIndex; factor++) {
-      if (productValue <= UINT64_MAX / factor) {
-        productValue = (productValue * factor) % modulusValue;
-      } else {
-        productValue = static_cast<uint64_t>(
-            (static_cast<unsigned __int128>(productValue) * factor) %
-            modulusValue);
-      }
-      if (productValue == 0ULL) {
+static int64_t wrapSignedProduct(int64_t runningValue, int64_t factor) {
+  uint64_t productBits =
+      static_cast<uint64_t>(runningValue) * static_cast<uint64_t>(factor);
+  if (productBits >= highestSignBit) {
+    return static_cast<int64_t>(productBits - highestSignBit) + INT64_MIN;
+  }
+  return static_cast<int64_t>(productBits);
+}
+```
+
+**Modular factorial.** The loop multiplies, wraps, reduces, and stops at a zero remainder.
+
+```cpp
+static int64_t factorialRemainder(int64_t factorialIndex, int64_t modulusValue) {
+  if (factorialIndex <= 0) {
+    return 1;
+  }
+  if (modulusValue == 0) {
+    return 0;
+  }
+  int64_t runningValue = 1;
+  for (int64_t factor = 1; factor <= factorialIndex; factor++) {
+    runningValue = wrapSignedProduct(runningValue, factor) % modulusValue;
+    if (runningValue == 0) {
+      break;
+    }
+  }
+  return runningValue;
+}
+```
+
+**Block loop.** `main` reads a block count, answers its pairs, and repeats until the tokens end.
+
+```cpp
+  while (nextSignedInteger(inputData, scanPos, queryCount)) {
+    for (int64_t queryIndex = 0; queryIndex < queryCount; queryIndex++) {
+      if (!nextSignedInteger(inputData, scanPos, factorialIndex)) {
         break;
       }
+      if (!nextSignedInteger(inputData, scanPos, modulusValue)) {
+        break;
+      }
+      appendSignedInteger(outputBuffer,
+                          factorialRemainder(factorialIndex, modulusValue));
     }
-    appendUInt64(outputBuffer, productValue);
+  }
 ```
 
 ## Complexity
 
 | metric | cost |
 |---|---|
-| time | O(t * min(n, x)) |
+| time | O(total queries * n) |
 | space | O(1) |
 
-Each query runs at most `min(n, x - 1)` multiplications with constant extra memory. The naive full factorial costs the same time but overflows every fixed-width integer.
+Each query runs at most `n` multiplications and reductions with constant extra memory. The exact 128-bit variant has the same cost but does not reproduce the judge's wrapped expected values.

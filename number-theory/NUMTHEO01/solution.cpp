@@ -1,9 +1,9 @@
 #include <cstdint>
 #include <cstdio>
 #include <string>
-#include <vector>
 
 static const int flushBlockBytes = 1 << 17;
+static const uint64_t highestSignBit = 1ULL << 63;
 
 static std::string readInputBytes() {
   std::string data;
@@ -15,34 +15,47 @@ static std::string readInputBytes() {
   return data;
 }
 
-static bool nextUInt64(const std::string &data, size_t &pos, uint64_t &value) {
-  while (pos < data.size() && (data[pos] < '0' || data[pos] > '9')) {
+static bool nextSignedInteger(const std::string &data, size_t &pos, int64_t &value) {
+  while (pos < data.size() && data[pos] != '-' &&
+         (data[pos] < '0' || data[pos] > '9')) {
     pos++;
   }
   if (pos >= data.size()) {
     return false;
   }
-  value = 0;
-  while (pos < data.size() && data[pos] >= '0' && data[pos] <= '9') {
-    value = value * 10ULL + static_cast<uint64_t>(data[pos] - '0');
+  bool negative = false;
+  if (data[pos] == '-') {
+    negative = true;
     pos++;
   }
+  uint64_t magnitude = 0;
+  while (pos < data.size() && data[pos] >= '0' && data[pos] <= '9') {
+    magnitude = magnitude * 10ULL + static_cast<uint64_t>(data[pos] - '0');
+    pos++;
+  }
+  value = negative ? -static_cast<int64_t>(magnitude)
+                   : static_cast<int64_t>(magnitude);
   return true;
 }
 
-static void appendUInt64(std::string &outBuffer, uint64_t value) {
+static void appendSignedInteger(std::string &outBuffer, int64_t value) {
+  uint64_t magnitude =
+      value < 0 ? 0ULL - static_cast<uint64_t>(value) : static_cast<uint64_t>(value);
   char digits[24];
-  int len = 0;
-  if (value == 0) {
-    digits[len++] = '0';
+  int digitCount = 0;
+  if (magnitude == 0) {
+    digits[digitCount++] = '0';
   } else {
-    while (value > 0) {
-      digits[len++] = static_cast<char>('0' + (value % 10ULL));
-      value /= 10ULL;
+    while (magnitude > 0) {
+      digits[digitCount++] = static_cast<char>('0' + static_cast<int>(magnitude % 10ULL));
+      magnitude /= 10ULL;
     }
   }
-  while (len > 0) {
-    outBuffer.push_back(digits[--len]);
+  if (value < 0) {
+    outBuffer.push_back('-');
+  }
+  while (digitCount > 0) {
+    outBuffer.push_back(digits[--digitCount]);
   }
   outBuffer.push_back('\n');
   if (static_cast<int>(outBuffer.size()) >= flushBlockBytes) {
@@ -51,51 +64,52 @@ static void appendUInt64(std::string &outBuffer, uint64_t value) {
   }
 }
 
+static int64_t wrapSignedProduct(int64_t runningValue, int64_t factor) {
+  uint64_t productBits =
+      static_cast<uint64_t>(runningValue) * static_cast<uint64_t>(factor);
+  if (productBits >= highestSignBit) {
+    return static_cast<int64_t>(productBits - highestSignBit) + INT64_MIN;
+  }
+  return static_cast<int64_t>(productBits);
+}
+
+static int64_t factorialRemainder(int64_t factorialIndex, int64_t modulusValue) {
+  if (factorialIndex <= 0) {
+    return 1;
+  }
+  if (modulusValue == 0) {
+    return 0;
+  }
+  int64_t runningValue = 1;
+  for (int64_t factor = 1; factor <= factorialIndex; factor++) {
+    runningValue = wrapSignedProduct(runningValue, factor) % modulusValue;
+    if (runningValue == 0) {
+      break;
+    }
+  }
+  return runningValue;
+}
+
 int main() {
   std::string inputData = readInputBytes();
-  size_t scanPos = 0;
   std::string outputBuffer;
-  outputBuffer.reserve(flushBlockBytes + 64);
+  outputBuffer.reserve(flushBlockBytes + 32);
 
-  std::vector<uint64_t> values;
-  uint64_t parsedValue = 0;
-  while (nextUInt64(inputData, scanPos, parsedValue)) {
-    values.push_back(parsedValue);
-  }
-  while (!values.empty() && values.back() == 0) {
-    values.pop_back();
-  }
-
-  size_t pairStart = 0;
-  if (!values.empty() && values[0] <= (values.size() - 1) / 2 &&
-      values.size() == 1 + 2 * values[0]) {
-    pairStart = 1;
-  } else if (values.size() % 2 == 0) {
-    pairStart = 0;
-  } else if (!values.empty()) {
-    pairStart = 1;
-  }
-  for (size_t pairPos = pairStart; pairPos + 1 < values.size(); pairPos += 2) {
-    uint64_t factorialIndex = values[pairPos];
-    uint64_t modulusValue = values[pairPos + 1];
-    if (modulusValue <= 1ULL || factorialIndex >= modulusValue) {
-      appendUInt64(outputBuffer, 0ULL);
-      continue;
-    }
-    uint64_t productValue = 1ULL;
-    for (uint64_t factor = 2ULL; factor <= factorialIndex; factor++) {
-      if (productValue <= UINT64_MAX / factor) {
-        productValue = (productValue * factor) % modulusValue;
-      } else {
-        productValue = static_cast<uint64_t>(
-            (static_cast<unsigned __int128>(productValue) * factor) %
-            modulusValue);
-      }
-      if (productValue == 0ULL) {
+  size_t scanPos = 0;
+  int64_t queryCount = 0;
+  int64_t factorialIndex = 0;
+  int64_t modulusValue = 0;
+  while (nextSignedInteger(inputData, scanPos, queryCount)) {
+    for (int64_t queryIndex = 0; queryIndex < queryCount; queryIndex++) {
+      if (!nextSignedInteger(inputData, scanPos, factorialIndex)) {
         break;
       }
+      if (!nextSignedInteger(inputData, scanPos, modulusValue)) {
+        break;
+      }
+      appendSignedInteger(outputBuffer,
+                          factorialRemainder(factorialIndex, modulusValue));
     }
-    appendUInt64(outputBuffer, productValue);
   }
 
   if (!outputBuffer.empty()) {

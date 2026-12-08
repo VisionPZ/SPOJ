@@ -22,9 +22,9 @@ Cases are generated, not committed.
 | [Graphs & trees](graphs-trees/README.md) | 124 |
 | [Dynamic programming](dynamic-programming/README.md) | 109 |
 | [Number theory & big integers](number-theory/README.md) | 152 |
-| [Greedy, search & enumeration](greedy-search-enumeration/README.md) | 781 |
+| [Greedy, search & enumeration](greedy-search-enumeration/README.md) | 780 |
 | [Data structures, bits & simulation](data-structures/README.md) | 78 |
-| [Blocked problems](blocked/README.md) | 9 |
+| [Blocked problems](blocked/README.md) | 10 |
 | [Difficult problems](difficult/README.md) | 0 |
 
 ## Status
