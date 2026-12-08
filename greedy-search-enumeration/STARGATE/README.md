@@ -83,6 +83,8 @@ Lowercase letters are shifted by `lowerCaseOffset` before dispatch. A query-only
 
 ## Code
 
+The accepted implementation is `solution.cpp`; the quoted listing below is the earlier Nim version kept for reference.
+
 **Input, constants, and fixed buffer sizes.** The stream is read once into a doubling buffer.
 
 ```nim
