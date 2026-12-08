@@ -6,7 +6,7 @@ Refresh after every batch or gate run: `python3 .spoj/solutions_status.py`. Manu
 
 Related: [Board](Board.md) · [Plan](Plan.md) · [Archive](Archive.md) · [Project](Project.md) · [Research](Research.md)
 
-Snapshot: 2026-12-07 19:29 UTC · problems: 1508 · level 2: 150 · level 1: 72 · legacy: 1286
+Snapshot: 2026-12-07 21:51 UTCSnapshot: 2026-12-07 19:29 UTC · problems: 1508 · level 2: 150 · level 1: 72 · legacy: 1286
 
 ## Legend
 
@@ -26,27 +26,27 @@ Snapshot: 2026-12-07 19:29 UTC · problems: 1508 · level 2: 150 · level 1: 72 
 |---|---:|
 | READY-L2 | 146 |
 | LEGACY | 1276 |
-| DONE | 56 |
+| DONE | 55 |
 | READY-L1 | 15 |
-| BLOCKED | 15 |
+| BLOCKED | 16 |
 
 | final | count |
 |---|---:|
-| ACCEPTED | 51 |
-| BLOCKED | 15 |
-| DONE (recorded) | 5 |
+| ACCEPTED | 52 |
+| BLOCKED | 16 |
+| DONE (recorded) | 3 |
 | READY TO SUBMIT | 146 |
 | SOLVED (recorded) | 99 |
 | UNVERIFIED | 1192 |
 
 | category | total | level 2 | level 1 | legacy | blocked |
 |---|---:|---:|---:|---:|---:|
-| blocked | 9 | 0 | 0 | 9 | 9 |
+| blocked | 10 | 1 | 0 | 9 | 10 |
 | data-structures | 77 | 0 | 3 | 74 | 0 |
 | dynamic-programming | 109 | 4 | 3 | 102 | 0 |
 | geometry-grids | 130 | 2 | 4 | 124 | 0 |
 | graphs-trees | 124 | 9 | 5 | 110 | 0 |
-| greedy-search-enumeration | 773 | 128 | 48 | 597 | 5 |
+| greedy-search-enumeration | 772 | 128 | 47 | 597 | 5 |
 | number-theory | 152 | 5 | 6 | 141 | 1 |
 | strings-text | 134 | 2 | 3 | 129 | 0 |
 
@@ -1513,7 +1513,7 @@ Snapshot: 2026-12-07 19:29 UTC · problems: 1508 · level 2: 150 · level 1: 72 
 | [MMINMAX](../../greedy-search-enumeration/MMINMAX/README.md) | greedy-search-enumeration | NIM | 1 | 74 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
 | [MMINPAID](../../graphs-trees/MMINPAID/README.md) | graphs-trees | NIM | 1 | 130 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
 | [NR2](../../data-structures/NR2/README.md) | data-structures | NIM | 1 | 56 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
-| [NUMTHEO01](../../number-theory/NUMTHEO01/README.md) | number-theory | CPP | 1 | 62 | 0 | PASS | PASS | wrong answer | done | DONE | DONE (recorded) | level-1 manifest; online rechecked 2026-12-07 19:29, wrong answer |
+| [NUMTHEO01](../../number-theory/NUMTHEO01/README.md) | number-theory | CPP | 2 | 110 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted on recheck 2026-12-08 00:20 |
 | [OFFSTRAT](../../greedy-search-enumeration/OFFSTRAT/README.md) | greedy-search-enumeration | NIM | 1 | 114 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
 | [PALDR](../../greedy-search-enumeration/PALDR/README.md) | greedy-search-enumeration | NIM | 1 | 121 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
 | [PARTYTIM](../../greedy-search-enumeration/PARTYTIM/README.md) | greedy-search-enumeration | NIM | 1 | 107 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
@@ -1522,7 +1522,7 @@ Snapshot: 2026-12-07 19:29 UTC · problems: 1508 · level 2: 150 · level 1: 72 
 | [PUZZLE2](../../greedy-search-enumeration/PUZZLE2/README.md) | greedy-search-enumeration | NIM | 1 | 59 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
 | [PYTRIP2](../../greedy-search-enumeration/PYTRIP2/README.md) | greedy-search-enumeration | NIM | 1 | 62 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
 | [PZZAPGON](../../greedy-search-enumeration/PZZAPGON/README.md) | greedy-search-enumeration | NIM | 1 | 122 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
-| [RETO1](../../greedy-search-enumeration/RETO1/README.md) | greedy-search-enumeration | CPP | 1 | 156 | 0 | PASS | PASS | wrong answer | done | DONE | DONE (recorded) | level-1 manifest; online rechecked 2026-12-07 19:29, wrong answer |
+| [RETO1](../../blocked/RETO1/README.md) | blocked | CPP | 2 | 224 | 32 | PASS | PASS | wrong answer | todo | BLOCKED | BLOCKED | blocked: Judge data appears broken: 1 accepted submission in 322 ever; SPOJ forum regular concluded the test data or judge solution is wrong; level-2 suite passes locally; moved 2026-12-07 21:51 |
 | [RETRO](../../greedy-search-enumeration/RETRO/README.md) | greedy-search-enumeration | NIM | 1 | 138 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
 | [RLTOUR](../../greedy-search-enumeration/RLTOUR/README.md) | greedy-search-enumeration | NIM | 1 | 94 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
 | [RPLK](../../greedy-search-enumeration/RPLK/README.md) | greedy-search-enumeration | NIM | 1 | 74 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
