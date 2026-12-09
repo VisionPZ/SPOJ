@@ -24,7 +24,7 @@ Cases are generated, not committed.
 | [Number theory & big integers](number-theory/README.md) | 152 |
 | [Greedy, search & enumeration](greedy-search-enumeration/README.md) | 780 |
 | [Data structures, bits & simulation](data-structures/README.md) | 78 |
-| [Blocked problems](blocked/README.md) | 10 |
+| [Blocked problems](blocked/README.md) | 11 |
 | [Difficult problems](difficult/README.md) | 0 |
 
 ## Status

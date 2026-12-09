@@ -1,4 +1,4 @@
-# Greedy, search & enumeration (781)
+# Greedy, search & enumeration (780)
 
 Binary search, greedy scans and bounded BFS keep work near-linear. Some problems enumerate a fixed state space; the bound comes from the spec, not from input size.
 
@@ -115,7 +115,6 @@ Binary search, greedy scans and bounded BFS keep work near-linear. Some problems
 | [BYTESH1](BYTESH1/README.md) | Build the count from short paths to long ones, like extending a row of fences one post at a time. Each new length needs only three earlier counts. | O(1000000 + T) |
 | [BYTESM1](BYTESM1/README.md) | Use the digit-sum rule to sort numbers into lanes, like trains that can only meet on the same track. The residue of a stone modulo 9 never leaves its lane, so each remembered number can meet only one river. | O(L + K) where L is the precompute length and K is total search steps |
 | [BYU15W_2](BYU15W_2/README.md) | Splitting the rows in half turns one huge search into two small lists, like finding two puzzle pieces whose values cancel. Generate every signed column choice for each half and group the sums by the set of columns used. | O(P(n/2) · 2^(n/2) · log) per case |
-| [BYU15W_4](BYU15W_4/README.md) | Track the scaled army gap on a random-walk grid while both armies are huge, like watching two shrinking sandpiles from a distance before counting individual grains at the end. | O(1) |
 | [CADYDIST](CADYDIST/README.md) | Give the cheapest candy to the largest class, like fitting the biggest box into the smallest slot. The algorithm sorts class sizes upward and candy prices downward, then sums aligned products. | O(N log N) per case |
 | [CAKE2](CAKE2/README.md) | Count crossings as you lay down each line, like slicing a loaf and counting the new faces exposed by each cut. A line's crossings with earlier lines become reduced fractions along that line. | O(N^2 log N) |
 | [CANDY](CANDY/README.md) | Equal shares are the average, and every moved candy leaves one surplus packet and fills one deficit packet, like shifting chairs to fill empty seats. Compute the average, reject a fractional average, then add the surplus above it. | O(N) per block |
