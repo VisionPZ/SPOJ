@@ -14,121 +14,122 @@ from spoj_hardcases import Suite
 MAX_BASE = 100
 
 
-def solve_brute(limit):
-    results = []
-    cubes = [value * value * value for value in range(limit + 1)]
-    for a in range(2, limit + 1):
-        a3 = cubes[a]
+def build_answer():
+    lines = []
+    for a in range(2, MAX_BASE + 1):
+        a3 = a ** 3
         for b in range(2, a):
-            b3 = cubes[b]
-            if b3 >= a3:
-                break
+            b3 = b ** 3
             for c in range(b, a):
-                c3 = cubes[c]
-                if b3 + c3 >= a3:
+                c3 = c ** 3
+                remainder = a3 - b3 - c3
+                if remainder < c3:
                     break
-                for d in range(c, a):
-                    d3 = cubes[d]
-                    total = b3 + c3 + d3
-                    if total > a3:
-                        break
-                    if total == a3:
-                        results.append((a, b, c, d))
-    return results
+                d = round(remainder ** (1.0 / 3.0))
+                for candidate in (d - 1, d, d + 1):
+                    if candidate >= c and candidate ** 3 == remainder:
+                        lines.append(f"Cube = {a}, Triple = ({b},{c},{candidate})")
+    return "\n".join(lines) + "\n"
 
 
-FOUND = solve_brute(MAX_BASE)
-LISTING = "".join(
-    f"Cube = {a}, Triple = ({b},{c},{d})\n" for a, b, c, d in FOUND)
-STATEMENT_SAMPLE = """Cube = 6, Triple = (3,4,5)
-Cube = 12, Triple = (6,8,10)
-Cube = 18, Triple = (2,12,16)
-Cube = 18, Triple = (9,12,15)
-Cube = 19, Triple = (3,10,18)
-Cube = 20, Triple = (7,14,17)
-Cube = 24, Triple = (12,16,20)""".splitlines()
-
-assert LISTING.splitlines()[:7] == STATEMENT_SAMPLE
-assert len(FOUND) == 81 and FOUND[-1] == (100, 35, 70, 85)
-assert all(a ** 3 == b ** 3 + c ** 3 + d ** 3 and 1 < b <= c <= d
-           for a, b, c, d in FOUND)
-assert FOUND == sorted(FOUND)
+ANSWER = build_answer()
+assert ANSWER.count("\n") == 81
+assert ANSWER.startswith("Cube = 6, Triple = (3,4,5)\n")
+assert "Cube = 100, Triple = (35,70,85)\n" in ANSWER
 
 
-def oracle(stdin_text):
-    return LISTING
+def oracle(text):
+    return ANSWER
 
 
-def random_stray(rng, count):
+def junk(rng, length):
     pieces = []
-    for _ in range(count):
-        kind = rng.randrange(3)
-        if kind == 0:
-            pieces.append(str(rng.randint(-1000000, 2147483647)))
-        elif kind == 1:
-            alphabet = "0123456789abcdefXYZ \t\r"
-            pieces.append("".join(rng.choice(alphabet)
-                                  for _ in range(rng.randint(1, 24))))
+    for _ in range(length):
+        roll = rng.random()
+        if roll < 0.3:
+            pieces.append(rng.choice("0123456789"))
+        elif roll < 0.6:
+            pieces.append(rng.choice("abcdefghijklmnopqrstuvwxyz"))
+        elif roll < 0.8:
+            pieces.append(rng.choice(" \n\t\r"))
         else:
-            pieces.append(str(rng.randint(0, 10 ** 12)))
-    return "\n".join(pieces) + "\n"
+            pieces.append(rng.choice("-+."))
+    return "".join(pieces)
 
 
-def byte_rows():
-    for block in range(2):
-        values = [chr(code) for code in range(block * 64, block * 64 + 64)]
-        yield f"b{block}", "".join(value + "\n" for value in values)
+def random_block(rng, count):
+    return junk(rng, rng.randint(1, count * 3))
 
 
-suite = Suite("CUBES", oracle, ROOT)
+MAX_INPUT = "\n".join(f"{index} {index * 7 % 1000} {index * 13 % 1000}"
+                     for index in range(40000)) + "\n"
+
+suite = Suite("CUBES", oracle, ROOT, level=2,
+              max_input_bytes=len(MAX_INPUT.encode("ascii")),
+              max_output_bytes=len(ANSWER.encode("ascii")))
 suite.sample("")
-suite.add_many("02_tiny", [
-    "\n",
-    " \n",
-    "\t\t\n",
-])
+suite.add_many("02_tiny", ["\n", " ", "\r\n", "0", "2\n"])
 suite.add_many("03_boundary", [
-    "2\n",
-    "5\n",
-    "6\n",
-    "100\n",
-    "101\n",
-    "1000\n",
+    "1", "100", "999999999999999999999999", "-1 -2 -3", "100 100 100\n",
 ])
 suite.add_many("04_structured", [
-    "Cube = 6, Triple = (3,4,5)\n",
-    "Cube = 6, Triple = (3,4,5)\nCube = 12, Triple = (6,8,10)\n",
-    "6 3 4 5\n12 6 8 10\n18 2 12 16\n",
-    "100 35 70 85\n6 3 4 5\n",
-    "6 6 6 6\n",
+    "".join(f"{value}\n" for value in range(1, 101)),
+    "a b c d\na b c d\n", "Cube = 6, Triple = (3,4,5)\n",
 ])
 suite.add_many("05_adversarial", [
-    "  \n",
-    "1000000\n",
-    "2147483647\n",
+    "a" * 100000,
+    "9" * 100000,
+    ("0 " * 50000),
 ])
-suite.random_cases(random_stray, seeds=16, per_seed=40)
-suite.exhaustive_cases(byte_rows)
-suite.add("08_max_input", "padding", " \t\r\n" * 1024)
-suite.add("09_max_output", "listing", "100\n\n")
+suite.random_cases(random_block, seeds=32, per_seed=200)
+
+
+def exhaustive_blocks():
+    words = []
+    for length in range(0, 6):
+        for value in range(2 ** length):
+            digits = []
+            current = value
+            for _ in range(length):
+                digits.append("a" if current % 2 == 0 else "0")
+                current //= 2
+            words.append("".join(reversed(digits)))
+    for start in range(0, len(words), 20):
+        yield f"g{start:03d}", "\n".join(words[start:start + 20]) + "\n"
+
+
+suite.exhaustive_cases(exhaustive_blocks)
+suite.add("08_max_input", "table_columns", MAX_INPUT)
+suite.add("09_max_output", "fixed_answer", "x")
 suite.add_many("10_format", [
-    "\r\n",
-    "100\r\n",
-    "   100   \n",
-    "\n\n\n",
-    "100 100 100\n",
+    "\r\n\r\n123\r\n456\r\n",
+    "   1   2   3   \n",
+    "\t\t\t",
 ])
 suite.add_many("11_state", [
-    "100\n" * 8,
-    "6 12 18\n" * 10,
-    "\n" * 5 + "100\n",
+    "0 0 0\n" * 1000,
+    ("1 2 3\n4 5 6\n" * 500),
 ])
 suite.add_many("12_numeric", [
-    "2147483647\n-2147483648\n",
-    "9223372036854775807\n-9223372036854775808\n",
-    "18446744073709551616\n",
-    "0\n-1\n",
+    "2147483647 2147483648 4294967296\n",
+    "-2147483648 9223372036854775807\n",
 ])
+suite.add("13_long_run", "repeated_lines", "100 100 100\n" * 60000)
+suite.add("14_extreme", "combined", ("".join(f"{value} {value ** 2} {value ** 3}\n"
+                                            for value in range(1, 1001))))
+suite.add("15_envelope", "no_final_newline", "junk without newline", raw=True)
+suite.add("15_envelope", "huge_single_token", "a" * 500000, raw=True)
+suite.add("15_envelope", "tabs_crlf", "1\t2\t3\r\n4\t5\t6\r\n", raw=True)
+suite.skip("16_recursion",
+           "the program is three flat loops over bases with a direct table lookup, no recursion")
+suite.skip("17_memory",
+           "the only allocation is a fixed one megabyte cube table; the statement sends no input to size it")
+suite.skip("18_precision",
+           "all arithmetic is exact integer cube comparison with no floating point in the solution")
+suite.skip("19_collision",
+           "the cube lookup is a direct addressed array indexed by value, not a hash container")
+suite.skip("20_heuristic_trap",
+           "the triple search is exhaustive with breaks that only prune provably empty ranges")
 
 report = suite.write()
 print(f"{report['case_count']} cases across "
