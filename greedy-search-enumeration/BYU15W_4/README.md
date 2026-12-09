@@ -57,7 +57,7 @@ Formula terms and variables in the program:
 | term | meaning |
 |---|---|
 | `dpCutoff` | exact dynamic programming boundary set to `128` |
-| `gridPoints` | number of bins on the martingale grid (`601`) |
+| `gridPoints` | number of bins on the martingale grid (`2401`) |
 | `sumS`, `muD` | expected remaining total units `A + B` and gap `A - B` |
 | `varS`, `varD`, `covSD` | variances and covariance of `(S, D)` |
 | `ghNodes`, `ghWeights` | 7-point Gauss-Hermite quadrature nodes and weights |
@@ -109,14 +109,14 @@ Skipping `(na == armyA and nb == armyB)` removes the mutual-miss self-loop clean
   let muB1 = float64(armyB) - float64(armyA) * hitProb
   let sdB1 = sqrt(float64(armyA) * hitProb * (1.0 - hitProb))
   if muA1 + 8.0 * sdA1 <= float64(dpCutoff) and muB1 + 8.0 * sdB1 <= float64(dpCutoff):
-    var maxA = int(ceil(muA1 + 8.0 * sdA1))
-    var maxB = int(ceil(muB1 + 8.0 * sdB1))
-    if maxA < 0: maxA = 0
-    if maxB < 0: maxB = 0
-    if maxA > dpCutoff: maxA = dpCutoff
-    if maxB > dpCutoff: maxB = dpCutoff
-    let distA = buildNextArmyDist(armyA, armyB, hitProb, maxA)
-    let distB = buildNextArmyDist(armyB, armyA, hitProb, maxB)
+    let distA = buildNextArmyDist(armyA, armyB, hitProb, dpCutoff)
+    let distB = buildNextArmyDist(armyB, armyA, hitProb, dpCutoff)
+    var maxA = dpCutoff
+    while maxA > 0 and distA[maxA] <= 1e-18:
+      maxA -= 1
+    var maxB = dpCutoff
+    while maxB > 0 and distB[maxB] <= 1e-18:
+      maxB -= 1
     let table = buildExactDp(hitProb, maxA, maxB)
 ```
 
@@ -178,7 +178,7 @@ Cost per test case across the execution regimes:
 | martingale grid (`max > dpCutoff`) | O(steps · G · r) | O(G) |
 | quadrature handoff | O(G + M² σ²) | O(M²) |
 
-Here `M ≤ 128`, `σ ≤ 24`, `G = 601`, and `r ≤ 30` is the Gaussian kernel radius.
+Here `M ≤ 128`, `σ ≤ 24`, `G = 2401`, and `r ≤ 30` is the Gaussian kernel radius.
 
 | item | Big O |
 |---|---|
