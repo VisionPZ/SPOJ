@@ -61,25 +61,28 @@ def minimum_players(units):
     return players
 
 
-def pot_space_players(initial_pot, bet, final_pot):
+def exact_players(initial_pot, bet, final_pot):
+    """Statement-faithful BFS: a turn may start under the bet, then the game ends."""
     if initial_pot == final_pot:
         return 0
-    ceiling = max(initial_pot, final_pot) + 3 * bet
+    limit = max(initial_pot, final_pot) + 3 * bet
     distances = {initial_pot: 0}
     queue = deque([initial_pot])
     while queue:
         pot = queue.popleft()
-        if pot == final_pot:
-            return distances[pot]
+        depth = distances[pot]
+        if depth > 0 and pot < bet:
+            continue
         for label in (1, 2, 3):
             raised = pot + label * bet
-            if raised <= ceiling and raised not in distances:
-                distances[raised] = distances[pot] + 1
-                queue.append(raised)
             capped = pot - min(label, pot // bet) * bet
-            if capped not in distances:
-                distances[capped] = distances[pot] + 1
-                queue.append(capped)
+            for neighbour in (raised, capped):
+                if neighbour > limit or neighbour in distances:
+                    continue
+                distances[neighbour] = depth + 1
+                if neighbour == final_pot:
+                    return depth + 1
+                queue.append(neighbour)
     return None
 
 
@@ -118,6 +121,20 @@ def format_cases(cases):
     body = "".join(f"{initial_pot} {bet} {final_pot}\n"
                    for initial_pot, bet, final_pot in cases)
     return body + "0 0 0\n"
+
+
+assert oracle(SAMPLE_INPUT) == SAMPLE_OUTPUT
+assert oracle("3 1 3\n3 4 3\n3 4 7\n0 0 0\n") == "0\n0\n1\n"
+assert oracle("10000 1500 11500\n0 0 0\n") == "1\n"
+assert oracle("1 2 2\n0 0 0\n") == NO_TABLET + "\n"
+
+for tiny_initial in range(1, 26):
+    for tiny_bet in range(1, 13):
+        for tiny_final in range(0, 51):
+            direct = exact_players(tiny_initial, tiny_bet, tiny_final)
+            expected = NO_TABLET if direct is None else str(direct)
+            assert expected == answer_for(tiny_initial, tiny_bet, tiny_final), (
+                tiny_initial, tiny_bet, tiny_final)
 
 
 def tiny_blocks():
@@ -222,7 +239,7 @@ def random_block(rng, count):
 
 
 def exhaustive_blocks():
-    for bet in range(1, 8):
+    for bet in range(1, 9):
         cases = [(initial_pot, bet, final_pot)
                  for initial_pot in range(1, 8)
                  for final_pot in range(0, 12)]
@@ -246,7 +263,7 @@ def max_output_text(count):
         if index % 5 == 4:
             parts.append(f"{MAX_VALUE} 1 0\n")
         else:
-            parts.append("1 2 2\n")
+            parts.append("24 13 2\n")
     parts.append("0 0 0\n")
     return "".join(parts)
 
@@ -287,20 +304,6 @@ def numeric_blocks():
     ]
 
 
-assert oracle(SAMPLE_INPUT) == SAMPLE_OUTPUT
-assert oracle("3 1 3\n3 4 3\n3 4 7\n0 0 0\n") == "0\n0\n1\n"
-assert oracle("10000 1500 11500\n0 0 0\n") == "1\n"
-assert oracle("1 2 2\n0 0 0\n") == NO_TABLET + "\n"
-
-for tiny_initial in range(1, 9):
-    for tiny_bet in range(1, 9):
-        for tiny_final in range(0, 9):
-            direct = pot_space_players(tiny_initial, tiny_bet, tiny_final)
-            if (tiny_final - tiny_initial) % tiny_bet != 0:
-                assert direct is None
-            else:
-                assert direct == minimum_players((tiny_final - tiny_initial) // tiny_bet)
-
 def add_blocks(suite, case_class, blocks):
     for index, item in enumerate(blocks):
         if isinstance(item, tuple):
@@ -310,20 +313,51 @@ def add_blocks(suite, case_class, blocks):
         suite.add(case_class, label, format_cases(block))
 
 
-suite = Suite("BROUL", oracle, ROOT)
+MAX_INPUT_TEXT = max_input_text(250000)
+MAX_OUTPUT_TEXT = max_output_text(500000)
+MAX_OUTPUT_EXPECTED = oracle(MAX_OUTPUT_TEXT)
+LONG_RUN_TEXT = format_cases([(99999991, 3, 99999991 + 3 * (index % 9))
+                             for index in range(200000)])
+MEMORY_TEXT = format_cases([(MAX_VALUE - index % 7, MAX_VALUE - index % 5,
+                             MAX_VALUE - index % 3) for index in range(250000)])
+
+suite = Suite("BROUL", oracle, ROOT, level=2,
+              max_input_bytes=len(MAX_INPUT_TEXT.encode("ascii")),
+              max_output_bytes=len(MAX_OUTPUT_EXPECTED.encode("ascii")))
 suite.sample(SAMPLE_INPUT)
 add_blocks(suite, "02_tiny", tiny_blocks())
 add_blocks(suite, "03_boundary", boundary_blocks())
 add_blocks(suite, "04_structured", structured_blocks())
 add_blocks(suite, "05_adversarial", adversarial_blocks())
-suite.random_cases(random_block, seeds=16, per_seed=60)
+suite.random_cases(random_block, seeds=32, per_seed=200)
 suite.exhaustive_cases(exhaustive_blocks)
-suite.add("08_max_input", "cases", max_input_text(250000))
-suite.add("09_max_output", "cases", max_output_text(500000))
+suite.add("08_max_input", "cases", MAX_INPUT_TEXT)
+suite.add("09_max_output", "cases", MAX_OUTPUT_TEXT, expected=MAX_OUTPUT_EXPECTED)
 for format_label, format_text in format_blocks():
     suite.add("10_format", format_label, format_text)
 add_blocks(suite, "11_state", state_blocks())
 add_blocks(suite, "12_numeric", numeric_blocks())
+suite.add("13_long_run", "repeat_max", LONG_RUN_TEXT)
+suite.add("14_extreme", "combined", format_cases(
+    [(MAX_VALUE - index % 11, 1 + index % 9, MAX_VALUE - index % 13)
+     for index in range(150000)]))
+suite.add("15_envelope", "no_terminator", "10000 1000 22000\n24 13 2\n", raw=True)
+suite.add("15_envelope", "no_final_newline", "360 6 72\n25 10 5", raw=True)
+suite.add("15_envelope", "leading_zeros", "000010000 0001000 00022000\n0 0 0\n")
+suite.add("15_envelope", "tabs_crlf", "10000\t1000\t22000\r\n24\t13\t2\r\n0 0 0\r\n", raw=True)
+suite.add("15_envelope", "trailing_spaces", "3 4 7   \n  0 0 0  \n")
+suite.skip("16_recursion",
+           "the program is a flat loop over input tokens with no recursion or deep call chain")
+suite.add("17_memory", "largest_input", MEMORY_TEXT)
+suite.skip("18_precision",
+           "all values are integers below 10^8 and the answer is integer arithmetic only")
+suite.skip("19_collision",
+           "the scanner and the arithmetic use no hash container or associative lookup")
+suite.add_many("20_heuristic_trap", [
+    format_cases([(3, 5, 8), (7, 3, 1), (2, 7, 9)]),
+    format_cases([(4, 3, 13), (8, 5, 3), (6, 7, 20)]),
+    format_cases([(10, 10, 37), (10, 10, 43), (10, 10, 3)]),
+])
 
 report = suite.write()
 print(f"{report['case_count']} cases across "

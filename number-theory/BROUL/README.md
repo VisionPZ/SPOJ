@@ -10,7 +10,7 @@ A Babylonian roulette wheel has six compartments labeled -1, -2, -3, 1, 2, 3. Ea
 |---|---|
 | Cases | unbounded until `0 0 0` |
 | Input values | all less than 10^8; initial pot and bet at least 1 |
-| Time limit | 3 s |
+| Time limit | 0.305 s |
 | Memory limit | 1536 MB |
 | Source limit | 50000 B |
 
