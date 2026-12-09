@@ -6,7 +6,7 @@ import math
 const flushBlockBytes = 1 shl 17
 const firstDigitValue = 48
 const dpCutoff = 128
-const gridPoints = 601
+const gridPoints = 2401
 const halfScaleCount = 8.5
 
 const ghNodes = [
@@ -309,14 +309,14 @@ proc solveCase(hitProb: float64, armyA: int, armyB: int): array[3, float64] =
   let muB1 = float64(armyB) - float64(armyA) * hitProb
   let sdB1 = sqrt(float64(armyA) * hitProb * (1.0 - hitProb))
   if muA1 + 8.0 * sdA1 <= float64(dpCutoff) and muB1 + 8.0 * sdB1 <= float64(dpCutoff):
-    var maxA = int(ceil(muA1 + 8.0 * sdA1))
-    var maxB = int(ceil(muB1 + 8.0 * sdB1))
-    if maxA < 0: maxA = 0
-    if maxB < 0: maxB = 0
-    if maxA > dpCutoff: maxA = dpCutoff
-    if maxB > dpCutoff: maxB = dpCutoff
-    let distA = buildNextArmyDist(armyA, armyB, hitProb, maxA)
-    let distB = buildNextArmyDist(armyB, armyA, hitProb, maxB)
+    let distA = buildNextArmyDist(armyA, armyB, hitProb, dpCutoff)
+    let distB = buildNextArmyDist(armyB, armyA, hitProb, dpCutoff)
+    var maxA = dpCutoff
+    while maxA > 0 and distA[maxA] <= 1e-18:
+      maxA -= 1
+    var maxB = dpCutoff
+    while maxB > 0 and distB[maxB] <= 1e-18:
+      maxB -= 1
     let table = buildExactDp(hitProb, maxA, maxB)
     var winA = 0.0
     var winB = 0.0
