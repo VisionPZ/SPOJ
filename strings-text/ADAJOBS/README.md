@@ -15,7 +15,7 @@ The first line gives Q. Each later line holds a type 0 or 1 and one lowercase wo
 | word alphabet | lowercase letters |
 | judge limit | 2000 ms, 1536 MB |
 
-The total word length drives the design; each query needs one line of output.
+The total word length drives the design; each question needs one line of output.
 
 Sample input:
 
@@ -51,26 +51,28 @@ NO
 
 ## Idea
 
-Try each stored job length separately, like testing keys from several rings before opening a door. Hash every inserted job and keep it in a set for its own length. A question word yields a rolling hash for each substring; a set lookup answers that length. Comparing every stored job to every substring costs far more. Hashing by length turns each question into a few short scans.
+Build one search graph for every stored job, like a phone book that follows a prefix letter by letter. The graph is a trie with fallback links (Aho-Corasick). Each node remembers the earliest moment its word was inserted, and that moment flows to every node that shares its suffix. A question word walks the graph once; the answer is YES when the walk touches a node whose word was stored before the question.
+
+The cost is one automaton pass per character. Checking every stored job against every substring of every question would repeat that work for each pair.
 
 ## Why It Works
 
-1. A stored job matches a question only when their lengths are equal at some substring.
-2. `firstHashes` and `secondHashes` give every substring hash by two prefix values.
-3. Subtracting the shifted prefix yields a substring hash independent of position.
-4. `slotOccupied` marks a hash table that holds one entry per inserted job.
-5. Two independent 64 bit hashes make an accidental collision negligible.
-6. `activeLengths` skips lengths that have no stored job yet.
+1. Every inserted job is a path from the trie root, so a job ends at one node.
+2. The failure link of a node points at the longest proper suffix that is also a trie node.
+3. A job is a substring of a question exactly when its node lies on the question's walk, at any position.
+4. `ownInsertTime` records the earliest query index that inserted the word ending at that node.
+5. `bestInsertTime` is the minimum over the node and its failure ancestors, so a match in the suffix chain is visible at the current node.
+6. A question at index t sees only jobs inserted before t, so the test is `bestInsertTime[node] < t`.
+7. A duplicate insertion keeps the earlier time, so the answer never changes.
 
 | term | meaning |
 |---|---|
-| `firstHashes` | prefix hashes under `firstBase` |
-| `secondHashes` | prefix hashes under `secondBase` |
-| `patternPresent` | hash table lookup for one length and two hashes |
-| `addPattern` | insertion of one new job hash |
-| `activeLengths` | lengths with at least one stored job |
+| `transitions` | trie edges, later completed with failure links |
+| `failure` | longest proper suffix link |
+| `ownInsertTime` | earliest insertion of the word ending here |
+| `bestInsertTime` | earliest insertion among this node and its failure ancestors |
 
-The two hash families protect the lookup against collisions.
+The two time arrays turn a substring search into one array lookup per character.
 
 A script trace of the first four sample queries:
 
@@ -83,18 +85,11 @@ A script trace of the first four sample queries:
 
 The YES appears only after dog is inserted, matching the sample output.
 
-The hash table holds at most one entry per inserted job, not one per substring.
-
 ## Code
 
-**Input and word scanner.** The reader loads every query and finds the longest word.
+**Input and word scanner.** The reader loads the whole input once and records each word as a slice of it.
 
 ```nim
-const flushBlockBytes = 1 shl 17
-const firstBase = 1000003
-const secondBase = 1000033
-const mixingFactor = 11995408973635179863'u64
-
 var inputData = ""
 var inputLine = ""
 while readLine(stdin, inputLine):
@@ -112,160 +107,124 @@ proc nextInt(data: string, pos: var int): int =
     pos += 1
   return value
 
-proc nextWord(data: string, pos: var int): string =
+proc skipSpace(data: string, pos: var int) =
   while pos < data.len and data[pos] <= ' ':
     pos += 1
-  var word = ""
-  while pos < data.len and data[pos] > ' ':
-    word.add data[pos]
-    pos += 1
-  return word
-
-var outputBuffer = ""
-
-proc appendOutput(text: string) =
-  outputBuffer.add text
-  if outputBuffer.len >= flushBlockBytes:
-    stdout.write outputBuffer
-    outputBuffer.setLen 0
-
-proc fillHashes(word: string, firstHashes: var seq[uint64], secondHashes: var seq[uint64]) =
-  firstHashes.setLen(word.len + 1)
-  secondHashes.setLen(word.len + 1)
-  firstHashes[0] = uint64(0)
-  secondHashes[0] = uint64(0)
-  for charIndex in 0 .. word.len - 1:
-    firstHashes[charIndex + 1] = firstHashes[charIndex] * uint64(firstBase) + uint64(int(word[charIndex]))
-    secondHashes[charIndex + 1] = secondHashes[charIndex] * uint64(secondBase) + uint64(int(word[charIndex]))
 ```
 
-The word scanner stops at whitespace.
-Two prefix arrays are filled per question.
-Unsigned arithmetic wraps, which gives a hash modulo two to the 64.
+One read fills `inputData`. `wordStarts` and `wordLengths` point into it, so no word is copied.
 
-**Open addressed table.** Jobs are stored by length and by two hashes.
+**Trie build.** Every insertion query adds its characters as nodes.
 
 ```nim
-proc slotStart(patternLength: int, hashOne: uint64, hashTwo: uint64, slotCount: int): int =
-  let mixedValue = hashOne + hashTwo * mixingFactor + uint64(patternLength) * uint64(97)
-  return int(mixedValue mod uint64(slotCount))
+var transitions = newSeq[array[alphabetSize, int32]](totalInsertedLength + 1)
+for nodeIndex in 0 .. totalInsertedLength:
+  for letterIndex in 0 .. alphabetSize - 1:
+    transitions[nodeIndex][letterIndex] = noNode
 
-proc patternPresent(patternLength: int, hashOne: uint64, hashTwo: uint64, slotLengths: seq[int], slotFirsts: seq[uint64], slotSeconds: seq[uint64], slotOccupied: seq[bool]): bool =
-  var probeIndex = slotStart(patternLength, hashOne, hashTwo, slotOccupied.len)
-  while slotOccupied[probeIndex]:
-    if slotLengths[probeIndex] == patternLength and slotFirsts[probeIndex] == hashOne and slotSeconds[probeIndex] == hashTwo:
-      return true
-    probeIndex = (probeIndex + 1) mod slotOccupied.len
-  return false
+var failure = newSeq[int32](totalInsertedLength + 1)
+var ownInsertTime = newSeq[int32](totalInsertedLength + 1)
+var bestInsertTime = newSeq[int32](totalInsertedLength + 1)
+for nodeIndex in 0 .. totalInsertedLength:
+  ownInsertTime[nodeIndex] = infiniteTime
+  bestInsertTime[nodeIndex] = infiniteTime
 
-proc addPattern(patternLength: int, hashOne: uint64, hashTwo: uint64, slotLengths: var seq[int], slotFirsts: var seq[uint64], slotSeconds: var seq[uint64], slotOccupied: var seq[bool]) =
-  var probeIndex = slotStart(patternLength, hashOne, hashTwo, slotOccupied.len)
-  while slotOccupied[probeIndex]:
-    if slotLengths[probeIndex] == patternLength and slotFirsts[probeIndex] == hashOne and slotSeconds[probeIndex] == hashTwo:
-      return
-    probeIndex = (probeIndex + 1) mod slotOccupied.len
-  slotOccupied[probeIndex] = true
-  slotLengths[probeIndex] = patternLength
-  slotFirsts[probeIndex] = hashOne
-  slotSeconds[probeIndex] = hashTwo
-```
+var nodeCount = 1
 
-Linear probing ends when an empty slot is found.
-The length is part of the key, so equal hashes of different lengths stay distinct.
-Duplicate insertions reuse the same slot.
-
-**Powers and question loop.** Each question scans substrings of the active lengths only.
-
-```nim
-let queryCount = nextInt(inputData, scanPos)
-var queryKinds = newSeq[int](queryCount)
-var queryWords = newSeq[string](queryCount)
-var maximumLength = 0
 for queryIndex in 0 .. queryCount - 1:
-  queryKinds[queryIndex] = nextInt(inputData, scanPos)
-  queryWords[queryIndex] = nextWord(inputData, scanPos)
-  if queryWords[queryIndex].len > maximumLength:
-    maximumLength = queryWords[queryIndex].len
-
-var firstPowers = newSeq[uint64](maximumLength + 1)
-var secondPowers = newSeq[uint64](maximumLength + 1)
-firstPowers[0] = uint64(1)
-secondPowers[0] = uint64(1)
-for powerIndex in 1 .. maximumLength:
-  firstPowers[powerIndex] = firstPowers[powerIndex - 1] * uint64(firstBase)
-  secondPowers[powerIndex] = secondPowers[powerIndex - 1] * uint64(secondBase)
-
-var slotCount = 8
-while slotCount < queryCount * 4 + 8:
-  slotCount = slotCount * 2
-var slotLengths = newSeq[int](slotCount)
-var slotFirsts = newSeq[uint64](slotCount)
-var slotSeconds = newSeq[uint64](slotCount)
-var slotOccupied = newSeq[bool](slotCount)
-var activeLengths = newSeq[int](maximumLength + 1)
-var firstHashes = newSeq[uint64](1)
-var secondHashes = newSeq[uint64](1)
-```
-
-The table is sized to hold every insertion.
-Power arrays are shared by all words.
-The active length list short-circuits empty lengths.
-
-```nim
-for queryIndex in 0 .. queryCount - 1:
-  let queryWord = queryWords[queryIndex]
-  if queryWord.len == 0:
+  if queryKinds[queryIndex] != 0:
     continue
-  fillHashes(queryWord, firstHashes, secondHashes)
-  if queryKinds[queryIndex] == 0:
-    let wordLength = queryWord.len
-    addPattern(wordLength, firstHashes[wordLength], secondHashes[wordLength], slotLengths, slotFirsts, slotSeconds, slotOccupied)
-    activeLengths[wordLength] = 1
-  else:
-    var foundMatch = false
-    for patternLength in 1 .. queryWord.len:
-      if activeLengths[patternLength] == 0:
-        continue
-      let substringCount = queryWord.len - patternLength
-      for startPos in 0 .. substringCount:
-        let hashOne = firstHashes[startPos + patternLength] - firstHashes[startPos] * firstPowers[patternLength]
-        let hashTwo = secondHashes[startPos + patternLength] - secondHashes[startPos] * secondPowers[patternLength]
-        if patternPresent(patternLength, hashOne, hashTwo, slotLengths, slotFirsts, slotSeconds, slotOccupied):
-          foundMatch = true
-          break
-      if foundMatch:
-        break
-    if foundMatch:
-      appendOutput("YES\n")
+  var node = 0
+  let start = wordStarts[queryIndex]
+  for offset in 0 .. wordLengths[queryIndex] - 1:
+    let letter = int(inputData[start + offset]) - letterBase
+    let nextNode = transitions[node][letter]
+    if nextNode == noNode:
+      transitions[node][letter] = int32(nodeCount)
+      node = nodeCount
+      nodeCount += 1
     else:
-      appendOutput("NO\n")
-
-stdout.write outputBuffer
-outputBuffer.setLen 0
+      node = int(nextNode)
+  if int32(queryIndex) < ownInsertTime[node]:
+    ownInsertTime[node] = int32(queryIndex)
 ```
 
-The first match ends the search for that question.
-Answers go through the block buffer, never one write each.
-The last line is flushed once after the loop.
+`totalInsertedLength` bounds the node count, so every array is sized once. A repeated word ends at the same node and keeps the smaller time.
+
+**Failure links.** A breadth-first pass sets each fallback and fills missing edges.
+
+```nim
+var queue = newSeq[int32](nodeCount)
+var head = 0
+var tail = 0
+for letterIndex in 0 .. alphabetSize - 1:
+  let child = transitions[0][letterIndex]
+  if child == noNode:
+    transitions[0][letterIndex] = 0
+  else:
+    failure[child] = 0
+    queue[tail] = child
+    tail += 1
+
+while head < tail:
+  let node = int(queue[head])
+  head += 1
+  let parent = int(failure[node])
+  var best = ownInsertTime[node]
+  if bestInsertTime[parent] < best:
+    best = bestInsertTime[parent]
+  bestInsertTime[node] = best
+  for letterIndex in 0 .. alphabetSize - 1:
+    let child = transitions[node][letterIndex]
+    if child == noNode:
+      transitions[node][letterIndex] = transitions[parent][letterIndex]
+    else:
+      failure[child] = transitions[parent][letterIndex]
+      queue[tail] = child
+      tail += 1
+```
+
+A parent leaves the queue before its children, so `bestInsertTime[parent]` is ready. Missing edges inherit the fallback edge, which makes every later walk one step per character.
+
+**Question walk.** A question stops at the first node with an earlier insertion.
+
+```nim
+for queryIndex in 0 .. queryCount - 1:
+  if queryKinds[queryIndex] != 1:
+    continue
+  var node = 0
+  var found = false
+  let start = wordStarts[queryIndex]
+  let time = int32(queryIndex)
+  for offset in 0 .. wordLengths[queryIndex] - 1:
+    let letter = int(inputData[start + offset]) - letterBase
+    node = int(transitions[node][letter])
+    if bestInsertTime[node] < time:
+      found = true
+      break
+  if found:
+    appendOutput("YES\n")
+  else:
+    appendOutput("NO\n")
+```
+
+The walk never backtracks. Answers go through the block buffer, never one write each.
 
 ## Complexity
 
-Each question pays one hash scan per active stored length, and the table holds one entry per job.
+Each character of input costs a constant number of array steps, and the automaton holds one node per inserted character.
 
 | phase | time | space |
 |---|---|---|
-| input read | one pass over all words | one array of words |
-| insertion | two prefix evaluations and one table probe | one stored hash |
-| question | active lengths times question length | two prefix arrays |
+| input read | one pass over all words | one input buffer |
+| trie build | one step per inserted character | 26 transitions per node |
+| failure pass | 26 steps per node | two time arrays |
+| questions | one step per question character | block buffer |
 | output | one line per question | block buffer |
-
-A missing length costs a single check.
 
 | measure | Big O |
 |---|---|
-| time | O(sum of question lengths times active lengths) |
-| space | O(total stored jobs plus longest word) |
+| time | O(26 times inserted length plus total length) |
+| space | O(26 times inserted length) |
 
-Checking every job against every substring would take far longer than these table probes.
-
-Grouping jobs by length keeps each question bounded by its own length and the number of active lengths.
+The transition table is the price of the constant-time walk. A sparse trie would save memory but pay a link chase on every character.
