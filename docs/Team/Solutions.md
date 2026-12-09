@@ -1476,7 +1476,7 @@ Snapshot: 2026-12-07 21:51 UTCSnapshot: 2026-12-07 19:29 UTC Â· problems: 1508 Â
 | [ZOO](../../greedy-search-enumeration/ZOO/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [ZSUM](../../number-theory/ZSUM/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [ZZPERM](../../greedy-search-enumeration/ZZPERM/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [ACFRAC](../../greedy-search-enumeration/ACFRAC/README.md) | greedy-search-enumeration | NIM | 2 | 91 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-2 suite; gate PASS 2026-12-09 |
+| [ACFRAC](../../greedy-search-enumeration/ACFRAC/README.md) | greedy-search-enumeration | NIM | 2 | 91 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | big-int fix accepted 36141711 2026-12-09 (judge Nim 2.4.2); int64 36125467 NZEC 2026-12-02 |
 | [ADAJOBS](../../strings-text/ADAJOBS/README.md) | strings-text | NIM | 1 | 48 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest |
 | [ADAMOLD](../../dynamic-programming/ADAMOLD/README.md) | dynamic-programming | NIM | 1 | 499 | 20 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
 | [AKVOD05](../../greedy-search-enumeration/AKVOD05/README.md) | greedy-search-enumeration | NIM | 1 | 94 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
