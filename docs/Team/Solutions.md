@@ -1477,7 +1477,7 @@ Snapshot: 2026-12-07 21:51 UTCSnapshot: 2026-12-07 19:29 UTC Â· problems: 1508 Â
 | [ZSUM](../../number-theory/ZSUM/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [ZZPERM](../../greedy-search-enumeration/ZZPERM/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [ACFRAC](../../greedy-search-enumeration/ACFRAC/README.md) | greedy-search-enumeration | NIM | 2 | 91 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | big-int fix accepted 36141711 2026-12-09 (judge Nim 2.4.2); int64 36125467 NZEC 2026-12-02 |
-| [ADAJOBS](../../strings-text/ADAJOBS/README.md) | strings-text | NIM | 1 | 48 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest |
+| [ADAJOBS](../../strings-text/ADAJOBS/README.md) | strings-text | NIM | 2 | 76 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36141728 2026-12-09; earlier TLE 36125246 was the hash build |
 | [ADAMOLD](../../dynamic-programming/ADAMOLD/README.md) | dynamic-programming | NIM | 1 | 499 | 20 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
 | [AKVOD05](../../greedy-search-enumeration/AKVOD05/README.md) | greedy-search-enumeration | NIM | 1 | 94 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
 | [AMR12I](../../greedy-search-enumeration/AMR12I/README.md) | greedy-search-enumeration | NIM | 1 | 128 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
