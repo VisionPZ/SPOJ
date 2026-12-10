@@ -4,20 +4,16 @@
 
 ## Problem
 
-A large triangle is built from a triangular grid of level N. Count every triangle in the grid, of any size and either orientation.
-
-Input starts with T, the number of test cases. Each of the next T lines holds one level N. Print one count per test case on its own line.
+Count all triangles (of every size and orientation) inside the triangular arrangement of level N. Input is T levels, N up to 10^6; answers fit in 64 bits. Source limit is 500 bytes.
 
 | item | bound |
 |---|---|
-| test cases T | at most 10000 |
-| level N | 1 to 1000000 |
-| answer | fits in a signed 64-bit integer |
-| judge limit | 1000 ms, 1536 MB |
+| test cases T | up to 10000 |
+| level N | 1 to 10^6 |
+| source limit | 500 bytes |
+| judge limit | 1 s, 1536 MB, 500 B source |
 
-The level bound drives the design because no enumeration can touch every small triangle.
-
-Sample input:
+Sample:
 
 ```
 3
@@ -26,7 +22,7 @@ Sample input:
 3
 ```
 
-Sample output:
+Output:
 
 ```
 1
@@ -36,107 +32,48 @@ Sample output:
 
 ## Idea
 
-Add upright and downward triangles as two stacks of bricks, then collapse each stack with one formula. The method is a closed-form count from a quadratic sum. Each test case costs constant time. Enumerating every candidate triangle costs work proportional to N and cannot handle a million levels across thousands of cases. Takeaway: reduce both families to one product before reading the whole grid.
+A level-N triangle contains upward triangles and downward ones. Counting by side length gives
+
+- upward: `sum (N-k+1)(N-k+2)/2` for k = 1..N
+- downward: `sum (N-2k+1)(N-2k+2)/2` for k = 1..N/2
+
+Both sums collapse to the single closed form `floor(N(N+2)(2N+1)/8)`, evaluated directly per case.
 
 ## Why It Works
 
-1. An upright triangle of side s starts at (N-s+1)(N-s+2)/2 positions.
-2. A downward triangle of side s fits only when 2s is at most N, with (N-2s+1)(N-2s+2)/2 positions.
-3. Both position counts are triangular numbers, so their sums have short polynomial forms.
-4. Adding the two forms gives N(N+2)(2N+1)/8, and flooring removes the half-integer part.
+1. An upward triangle of side k has its top corner on one of `(N-k+1)(N-k+2)/2` grid points.
+2. A downward triangle of side k fits only when `N >= 2k`, with `(N-2k+1)(N-2k+2)/2` placements.
+3. The two arithmetic sums simplify exactly to `N(N+2)(2N+1)/8`, rounded down.
+4. `N <= 10^6` makes the product at most about `2 * 10^18`, which fits a signed 64-bit integer.
 
 | term | meaning |
 |---|---|
-| `level` | grid side length from the input |
-| `uprightSpan` | level times level plus two |
-| `doubledLevel` | twice the level plus one |
-| `rawProduct` | numerator before division by eight |
-| `triangleTotal` | floored count written to the output |
-
-Every quantity is computed before the division, so rounding happens exactly once.
-
-The generator traces level 4 as follows:
-
-```
-upright side counts: 10, 6, 3, 1 -> 20
-downward side counts: 6, 1 -> 7
-20 + 7 = 27
-4 * 6 * 9 / 8 = 27
-```
-
-The split confirms that the single closed form equals the sum of both families.
+| `n` | level of the biggest triangle |
+| `n*(n+2)*(2*n+1)/8` | integer division, which is the floor |
 
 ## Code
 
-**Input and scanning.** One pass loads all test levels into a string.
-
 ```nim
-const flushBlockBytes = 1 shl 17
-
-var inputData = ""
-var inputLine = ""
-while readLine(stdin, inputLine):
-  inputData.add inputLine
-  inputData.add '\n'
-
-var scanPos = 0
-
-proc nextInt(data: string, pos: var int): int =
-  while pos < data.len and (data[pos] < '0' or data[pos] > '9'):
-    pos += 1
-  var value = 0
-  while pos < data.len and data[pos] >= '0' and data[pos] <= '9':
-    value = value * 10 + int(data[pos]) - 48
-    pos += 1
-  return value
+import strutils
+let tokens = stdin.readAll.splitWhitespace
+var position = 1
+var output = ""
+for _ in 0 ..< parseInt(tokens[0]):
+  let level = int64(parseInt(tokens[position]))
+  position += 1
+  output.add $((level * (level + 2) * (2 * level + 1)) div 8)
+  output.add '\n'
+stdout.write output
 ```
-
-The scanner skips separators and builds each value digit by digit.
-It visits every input byte once.
-No token array is stored.
-
-**Counting and output.** One product gives each answer, written through the block buffer.
-
-```nim
-var outputBuffer = ""
-
-proc appendOutput(text: string) =
-  outputBuffer.add text
-  if outputBuffer.len >= flushBlockBytes:
-    stdout.write outputBuffer
-    outputBuffer.setLen 0
-
-let caseCount = nextInt(inputData, scanPos)
-for caseIndex in 0 .. caseCount - 1:
-  let level = int64(nextInt(inputData, scanPos))
-  let uprightSpan = level * (level + 2)
-  let doubledLevel = 2 * level + 1
-  let rawProduct = uprightSpan * doubledLevel
-  let triangleTotal = rawProduct div 8
-  appendOutput($triangleTotal)
-  outputBuffer.add '\n'
-
-stdout.write outputBuffer
-outputBuffer.setLen 0
-```
-
-Products stay in int64 because the numerator reaches about two quintillion.
-Floor division by eight matches the half-integer part of the sum.
-The buffer flushes once after the loop.
 
 ## Complexity
 
-The work is one arithmetic evaluation per test case.
-
 | phase | time | space |
 |---|---|---|
-| input read | one pass over input bytes | one input string |
-| counting | constant work per test case | a few integers |
-| output | one line per test case | block buffer |
+| one case | O(1) | O(1) |
+| all cases | O(T) | O(1) |
 
 | measure | Big O |
 |---|---|
 | time | O(T) |
-| space | O(1) besides input |
-
-Enumerating triangles would cost O(N) per case and fail at the upper level bound. The closed form keeps the largest test cases cheap.
+| space | O(1) |
