@@ -21,7 +21,7 @@ Cases are generated, not committed.
 | [Graphs & trees](graphs-trees/README.md) | 216 |
 | [Math & combinatorics](math-combinatorics/README.md) | 199 |
 | [Dynamic programming](dynamic-programming/README.md) | 188 |
-| [Number theory & big integers](number-theory/README.md) | 185 |
+| [Number theory & big integers](number-theory/README.md) | 186 |
 | [Greedy, search & enumeration](greedy-search-enumeration/README.md) | 171 |
 | [Geometry & grids](geometry-grids/README.md) | 123 |
 | [Strings & text](strings-text/README.md) | 100 |

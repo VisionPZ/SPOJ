@@ -1,4 +1,4 @@
-# Number theory & big integers (185)
+# Number theory & big integers (186)
 
 Modular exponentiation costs O(log p) per query. Big-integer limbs make multiplication O(n^1.585) with Karatsuba and most other arithmetic linear in digit count.
 
@@ -9,6 +9,7 @@ Modular exponentiation costs O(log p) per query. Big-integer limbs make multipli
 | [AFS2](AFS2/README.md) | Every divisor contributes once to each later multiple, like counting bricks that each appear in several walls. Rewrite a[n] as a sum over divisors x of x times (floor(n/x) − 1). | O(1) |
 | [AFS3](AFS3/README.md) | Rewrite `S(N)` using all divisors instead of proper divisors. Adding all `i` from `1` to `N` adds `N * (N + 1) / 2`. That total sum equals `sum d * floor(N / d)` over `d = 1..N`. | O(M log M + T_large * N^(1/3) log N) |
 | [AFSK](AFSK/README.md) | Each divisor contributes to many later multiples, like one coin counted in every stack it supports. Rewrite the answer as the sum over d of dᵏ times floor(n/d). | O(1) |
+| [KPEQU](KPEQU/README.md) | Turn `1/N! = 1/X + 1/Y` into divisors of (N!) squared: count them from the prime exponents of N! instead of multiplying the huge number. | O(maxN log log maxN + lines * tau(N) * digits) |
 | [ALICESIE](ALICESIE/README.md) | Numbers above half the limit have no larger multiple nearby, like the top row of a multiplication table. The rest all feed into that top row and get crossed off. | O(T) |
 | [ALMISPY](ALMISPY/README.md) | Picture each triple as one step along a fixed ladder, like climbing stairs where each step is built from the previous one by the same rule. Substituting x = 2a + 1 turns the Pythagorean equation into the negative Pell equation x squared minus 2 c squared equals minus 1. | O(1) |
 | [AMATH](AMATH/README.md) | Think of divisibility as two locks, one for factor 2 and one for factor 5. When n already carries enough of a factor, that lock opens for free. | O(k^2 log 10^k) per case |
