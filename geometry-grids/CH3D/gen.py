@@ -364,7 +364,37 @@ assert abs(brute_answer(circle_points(1.0, 7) +
 assert abs(tetra_answer([(0.0, 0.0, 0.0), (1.0, 0.0, 0.0),
                          (0.0, 1.0, 0.0), (0.0, 0.0, 1.0)])[1] - 1.0 / 6.0) < 1e-12
 
-suite = Suite("CH3D", oracle, ROOT)
+max_input_rng = random.Random(606)
+max_input_cases = []
+for _ in range(100):
+    max_input_cases.append(filled_box((-10.0, -10.0, -10.0),
+                                      (10.0, 10.0, 10.0), 1000, max_input_rng))
+for points in max_input_cases:
+    register(points, (2400.0, 8000.0))
+
+max_output_cases = []
+for index in range(100):
+    radius = q(1.0 + 0.18 * (index % 50))
+    points = [(radius, 0.0, 0.0), (-radius, 0.0, 0.0), (0.0, radius, 0.0),
+              (0.0, -radius, 0.0), (0.0, 0.0, radius), (0.0, 0.0, -radius)]
+    shrink_rng = random.Random(700 + index)
+    while len(points) < 1000:
+        scale = radius * 0.3
+        a = q(shrink_rng.uniform(-scale, scale))
+        b = q(shrink_rng.uniform(-scale, scale))
+        c = q(shrink_rng.uniform(-scale, scale))
+        if abs(a) + abs(b) + abs(c) < radius * 0.8:
+            points.append((a, b, c))
+    register(points, octahedron_answer(radius))
+    max_output_cases.append(points)
+
+MAX_INPUT_TEXT = block(max_input_cases)
+MAX_OUTPUT_TEXT = block(max_output_cases)
+MAX_OUTPUT_EXPECTED = oracle(MAX_OUTPUT_TEXT)
+
+suite = Suite("CH3D", oracle, ROOT, level=2,
+              max_input_bytes=len(MAX_INPUT_TEXT.encode("ascii")),
+              max_output_bytes=len(MAX_OUTPUT_EXPECTED.encode("ascii")))
 suite.sample("""1
 10
 0.00000 0.00000 0.00000
@@ -593,7 +623,7 @@ def random_block(rng, per_seed):
     return block(cases)
 
 
-suite.random_cases(random_block, seeds=16, per_seed=50)
+suite.random_cases(random_block, seeds=32, per_seed=50)
 
 
 def corner_subsets():
@@ -614,31 +644,8 @@ def corner_subsets():
 
 suite.exhaustive_cases(corner_subsets)
 
-max_input_rng = random.Random(606)
-max_input_cases = []
-for _ in range(100):
-    max_input_cases.append(filled_box((-10.0, -10.0, -10.0),
-                                      (10.0, 10.0, 10.0), 1000, max_input_rng))
-for points in max_input_cases:
-    register(points, (2400.0, 8000.0))
-suite.add("08_max_input", "boxes", block(max_input_cases))
-
-max_output_cases = []
-for index in range(100):
-    radius = q(1.0 + 0.18 * (index % 50))
-    points = [(radius, 0.0, 0.0), (-radius, 0.0, 0.0), (0.0, radius, 0.0),
-              (0.0, -radius, 0.0), (0.0, 0.0, radius), (0.0, 0.0, -radius)]
-    shrink_rng = random.Random(700 + index)
-    while len(points) < 1000:
-        scale = radius * 0.3
-        a = q(shrink_rng.uniform(-scale, scale))
-        b = q(shrink_rng.uniform(-scale, scale))
-        c = q(shrink_rng.uniform(-scale, scale))
-        if abs(a) + abs(b) + abs(c) < radius * 0.8:
-            points.append((a, b, c))
-    register(points, octahedron_answer(radius))
-    max_output_cases.append(points)
-suite.add("09_max_output", "octahedra", block(max_output_cases))
+suite.add("08_max_input", "boxes", MAX_INPUT_TEXT)
+suite.add("09_max_output", "octahedra", MAX_OUTPUT_TEXT, expected=MAX_OUTPUT_EXPECTED)
 
 format_case_a = (b"1\r\n10\r\n0 0 0\r\n1 0 0\r\n0 1 0\r\n0 0 1\r\n"
                  b"1 1 0\r\n1 0 1\r\n0 1 1\r\n1 1 1\r\n0.5 0.5 0.5\r\n"
@@ -690,6 +697,37 @@ numeric_cases = [
       q(numeric_rng.uniform(-10, 10))) for _ in range(10)],
 ]
 suite.add_many("12_numeric", [one(points) for points in numeric_cases])
+
+extra_rng = random.Random(909)
+long_cases = [filled_box((-10.0, -10.0, -10.0), (10.0, 10.0, 10.0), 1000, extra_rng)
+              for _ in range(20)]
+for points in long_cases:
+    register(points, (2400.0, 8000.0))
+suite.add("13_long_run", "twenty_boxes", block(long_cases))
+
+extreme_cases = [filled_box((-10.0, -10.0, -10.0), (10.0, 10.0, 10.0), 1000, extra_rng)
+                 for _ in range(30)]
+for points in extreme_cases:
+    register(points, (2400.0, 8000.0))
+suite.add("14_extreme", "combined_maximum", block(extreme_cases))
+
+envelope_cube = pad(cube(0.0, 1.0))
+suite.add("15_envelope", "no_final_newline", block([envelope_cube]).rstrip("\n"), raw=True)
+suite.add("15_envelope", "tabs_crlf", block([envelope_cube]).replace("\n", "\r\n").replace(" ", "\t"),
+          raw=True)
+suite.skip("16_recursion",
+           "the incremental hull stores faces in flat arrays and uses no recursion")
+memory_case = filled_box((-10.0, -10.0, -10.0), (10.0, 10.0, 10.0), 1000, random.Random(1234))
+register(memory_case, (2400.0, 8000.0))
+suite.add("17_memory", "max_points", block([memory_case]))
+suite.add("18_precision", "thin_slab", block([
+    pad(corners((-9.0, -9.0, -0.0003), (9.0, 9.0, 0.0003)))]))
+suite.skip("19_collision",
+           "the hull keeps faces in an array with free slots, not in a hash container")
+trap_points = cube(0.0, 2.0) + [(0.0, 0.0, 1.0), (2.0, 0.0, 1.0),
+                               (0.0, 2.0, 1.0), (2.0, 2.0, 1.0)]
+register(trap_points, (24.0, 8.0))
+suite.add("20_heuristic_trap", "coplanar_face_points", block([trap_points]))
 
 report = suite.write()
 print(f"{report['case_count']} cases across "
