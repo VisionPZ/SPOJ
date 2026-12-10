@@ -1,404 +1,373 @@
 #!/usr/bin/env python3
-import random
 import itertools
-import subprocess
+import random
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
+REPO_ROOT = ROOT.parent.parent
+for candidate in (REPO_ROOT / "skills" / "spoj" / "tools", REPO_ROOT / "bin"):
+    if (candidate / "spoj_hardcases.py").exists():
+        sys.path.insert(0, str(candidate))
+        break
+from spoj_hardcases import Suite
+
+MAX_INPUT_BYTES = 8 * 1024 * 1024
+MAX_OUTPUT_BYTES = 20 * len("30011\n")
+SUITE_BYTE_CAP = 128 * 1024 * 1024
 
 SAMPLE_INPUT = (
     "2\n"
-    "3 2 1 3 3 2\n"
-    "4 4 1 3 3 4 1 2 2 4\n"
+    "3 2\n"
+    "1 3\n"
+    "3 2\n"
+    "4 4\n"
+    "1 3\n"
+    "3 4\n"
+    "1 2\n"
+    "2 4\n"
 )
-SAMPLE_OUTPUT = "3\n4\n"
 
 
-def compute_idom_by_brute(n, edges):
-    """Brute-force: find the immediate dominator of vertex 1 in reverse graph from n."""
-    # Build adjacency lists for forward and reverse
+def reachable_from_one(n, edges):
+    adjacency = [[] for _ in range(n + 1)]
+    for from_planet, to_planet in edges:
+        adjacency[from_planet].append(to_planet)
+    seen = [False] * (n + 1)
+    seen[1] = True
+    stack = [1]
+    while stack:
+        planet = stack.pop()
+        for next_planet in adjacency[planet]:
+            if not seen[next_planet]:
+                seen[next_planet] = True
+                stack.append(next_planet)
+    return seen
+
+
+def answer_for(n, edges):
     forward = [[] for _ in range(n + 1)]
-    reverse = [[] for _ in range(n + 1)]
-    for u, v in edges:
-        forward[u].append(v)
-        reverse[v].append(u)
-
-    # Check all paths from root=n to target=1 in reverse graph
-    # A vertex v dominates target 1 if every path from root=n to target=1 passes through v
-    
-    # First, find all vertices on any path from root to target
-    reachable_from_root = set()
-    stack = [n]
-    reachable_from_root.add(n)
+    predecessor = [[] for _ in range(n + 1)]
+    for from_planet, to_planet in edges:
+        forward[from_planet].append(to_planet)
+        predecessor[to_planet].append(from_planet)
+    reached = reachable_from_one(n, edges)
+    if not reached[n]:
+        return n
+    post_order = []
+    visited = [False] * (n + 1)
+    visited[1] = True
+    stack = [(1, 0)]
     while stack:
-        cur = stack.pop()
-        for nxt in forward[cur]:
-            if nxt not in reachable_from_root:
-                reachable_from_root.add(nxt)
-                stack.append(nxt)
-
-    if 1 not in reachable_from_root:
-        return None  # no path from n to 1
-    
-    # For each candidate vertex v, check if every path from n to 1 goes through v
-    dominators = []
-    for v in range(1, n + 1):
-        if v == 1 or v == n:
-            continue
-        if v not in reachable_from_root:
-            continue
-        # Temporarily remove v and check if 1 is still reachable from n
-        visited = set()
-        stack = [n]
-        visited.add(n)
-        while stack:
-            cur = stack.pop()
-            for nxt in forward[cur]:
-                if nxt == v or nxt in visited:
+        planet, edge_index = stack[-1]
+        if edge_index < len(forward[planet]):
+            next_planet = forward[planet][edge_index]
+            stack[-1] = (planet, edge_index + 1)
+            if not visited[next_planet]:
+                visited[next_planet] = True
+                stack.append((next_planet, 0))
+        else:
+            post_order.append(planet)
+            stack.pop()
+    reverse_post_order = post_order[::-1]
+    universe = {planet for planet in range(1, n + 1) if visited[planet]}
+    dominators = [set() for _ in range(n + 1)]
+    dominators[1] = {1}
+    for planet in reverse_post_order[1:]:
+        dominators[planet] = set(universe)
+    changed = True
+    while changed:
+        changed = False
+        for planet in reverse_post_order[1:]:
+            intersection = None
+            for previous in predecessor[planet]:
+                if not visited[previous]:
                     continue
-                visited.add(nxt)
-                if nxt == 1:
-                    break
-                stack.append(nxt)
-        if 1 not in visited:
-            dominators.append(v)
-    
-    if not dominators:
-        return None
-    
-    # Among dominators, find the one closest to source 1 (highest semi number in reverse DFS)
-    # Closest to 1 = farthest from n = the one with the "least dominance" over others
-    # In dominator tree, the immediate dominator is the one closest to 1
-    # We can find it by finding the vertex that dominates all other dominators
-    for d in dominators[:]:
-        others = [x for x in dominators if x != d]
-        # Check if d dominates all others
-        all_dominated = True
-        for other in others:
-            # Check if every path from n to other goes through d
-            visited = set()
-            stack = [n]
-            visited.add(n)
-            found_other = False
-            while stack:
-                cur = stack.pop()
-                for nxt in forward[cur]:
-                    if nxt == d or nxt in visited:
-                        continue
-                    visited.add(nxt)
-                    if nxt == other:
-                        found_other = True
-                        break
-                    stack.append(nxt)
-            if found_other:
-                all_dominated = False
-                break
-        if not all_dominated:
-            # This d is not the idom, a different one is closer to 1
-            pass
-    # Simplest: the idom of 1 in reverse graph from n is the dominator 
-    # that is "closest" to 1 (i.e., has the fewest other dominators on paths from n)
-    best = None
-    best_distance = 0
-    for d in dominators:
-        # Count how many other dominators are on every path from n to d
-        count = 0
-        for other in dominators:
-            if other == d:
-                continue
-            # Check if other dominates d
-            visited = set()
-            stack = [n]
-            visited.add(n)
-            found_d = False
-            while stack:
-                cur = stack.pop()
-                for nxt in forward[cur]:
-                    if nxt == other or nxt in visited:
-                        continue
-                    visited.add(nxt)
-                    if nxt == d:
-                        found_d = True
-                        break
-                    stack.append(nxt)
-            if not found_d:
-                # Removing other doesn't block path to d, so other doesn't dominate d
-                pass
-            else:
-                count += 1
-        if count > best_distance:
-            best_distance = count
-            best = d
-    return best
+                if intersection is None:
+                    intersection = set(dominators[previous])
+                else:
+                    intersection &= dominators[previous]
+            if intersection is None:
+                intersection = set()
+            intersection.add(planet)
+            if intersection != dominators[planet]:
+                dominators[planet] = intersection
+                changed = True
+    for dominator in dominators[n]:
+        if dominator != 1 and dominators[dominator] == {1, dominator}:
+            return dominator
+    return n
 
 
-def compute_idom_lt(n, edges):
-    """Lengauer-Tarjan dominator tree on reverse graph from n. Find idom of 1.
-    Input edges are in original direction (u->v). We build:
-      revAdj[u] = neighbors reachable from u in the reversed graph (v->u)
-      fwdAdj[u] = neighbors reachable from u in the original graph (u->v)
-    DFS from root=n traverses the reversed graph."""
-    revAdj = [[] for _ in range(n + 1)]
-    fwdAdj = [[] for _ in range(n + 1)]
-    for u, v in edges:
-        revAdj[v].append(u)
-        fwdAdj[u].append(v)
+def brute_answer(n, edges):
+    adjacency = [[] for _ in range(n + 1)]
+    for from_planet, to_planet in edges:
+        adjacency[from_planet].append(to_planet)
+    paths = []
 
-    dfs_num = [0] * (n + 1)
-    dfs_order = [0] * (n + 1)
-    parent = [0] * (n + 1)
-    semi = [0] * (n + 1)
-    ancestor = [0] * (n + 1)
-    label_list = list(range(n + 1))
-    idom_arr = [0] * (n + 1)
-    bucket = [[] for _ in range(n + 1)]
-    counter = 0
+    def walk(planet, path):
+        if planet == n:
+            paths.append(path)
+            return
+        for next_planet in adjacency[planet]:
+            if next_planet not in path:
+                walk(next_planet, path + [next_planet])
 
-    def dfs(v):
-        nonlocal counter
-        counter += 1
-        dfs_num[v] = counter
-        dfs_order[counter] = v
-        semi[v] = counter
-        # Traverse reversed graph: revAdj[v] has incoming neighbors of v in original
-        for nxt in revAdj[v]:
-            if dfs_num[nxt] == 0:
-                parent[nxt] = v
-                dfs(nxt)
-
-    def compress(v):
-        if ancestor[ancestor[v]] != 0:
-            compress(ancestor[v])
-            if semi[label_list[ancestor[v]]] < semi[label_list[v]]:
-                label_list[v] = label_list[ancestor[v]]
-            ancestor[v] = ancestor[ancestor[v]]
-
-    def eval_func(v):
-        if ancestor[v] == 0:
-            return label_list[v]
-        compress(v)
-        anc = ancestor[v]
-        if anc == 0:
-            return label_list[v]
-        if semi[label_list[anc]] >= semi[label_list[v]]:
-            return label_list[v]
-        return label_list[anc]
-
-    def link(v, w):
-        ancestor[w] = v
-
-    dfs(n)
-    for i in range(counter, 1, -1):
-        w = dfs_order[i]
-        for prev_v in fwdAdj[w]:
-            if dfs_num[prev_v] != 0:
-                u = eval_func(prev_v)
-                if semi[u] < semi[w]:
-                    semi[w] = semi[u]
-        bucket[dfs_order[semi[w]]].append(w)
-        for v in bucket[w]:
-            u = eval_func(v)
-            if semi[u] == semi[v]:
-                idom_arr[v] = w
-            else:
-                idom_arr[v] = u
-        bucket[w] = []
-        if parent[w] != 0:
-            link(parent[w], w)
-    for i in range(2, counter + 1):
-        w = dfs_order[i]
-        if idom_arr[w] != dfs_order[semi[w]]:
-            idom_arr[w] = idom_arr[idom_arr[w]]
-    idom_arr[n] = 0
-
-    result = idom_arr[1]
-    if result == 0:
-        result = n
-    return result
+    walk(1, [1])
+    if not paths:
+        return n
+    common = set(paths[0][1:])
+    for path in paths[1:]:
+        common &= set(path[1:])
+    if not common:
+        return n
+    first_path = paths[0]
+    return min(common, key=lambda planet: first_path.index(planet))
 
 
-def make_graph_directed(n, edges):
-    """Convert undirected edges to directed (both directions)."""
-    result = []
-    for u, v in edges:
-        result.append((u, v))
-        result.append((v, u))
-    return result
-
-
-def idom_oracle(n, edges):
-    """Compute the answer: idom of 1 in reverse graph from n.
-    Edges are directed as given."""
-    result = compute_idom_lt(n, edges)
-    return result
-
-
-def cycle(n):
-    return [(i, (i + 1) % n) for i in range(1, n + 1)]
-
-
-def path(n):
-    return [(i, i + 1) for i in range(1, n)]
-
-
-def star(center, leaves):
-    return [(center, leaf) for leaf in leaves]
-
-
-def complete(n):
-    return [(u, v) for u in range(1, n + 1) for v in range(1, n + 1) if u != v]
-
-
-def random_graph(n, m, rng):
-    edges = set()
-    while len(edges) < m:
-        u = rng.randint(1, n)
-        v = rng.randint(1, n)
-        if u != v and (u, v) not in edges:
-            edges.add((u, v))
-    return list(edges)
-
-
-def has_path_from_n_to_1(n, edges):
-    adj = [[] for _ in range(n + 1)]
-    for u, v in edges:
-        adj[u].append(v)
-        adj[v].append(u)
-    visited = set()
-    stack = [n]
-    visited.add(n)
-    while stack:
-        cur = stack.pop()
-        for nxt in adj[cur]:
-            if nxt not in visited:
-                visited.add(nxt)
-                stack.append(nxt)
-    return 1 in visited
-
-
-# Asserts moved to build()
-
-
-def bidirectional_edges(edges):
-    result = []
-    for u, v in edges:
-        result.append((u, v))
-        result.append((v, u))
-    return result
+def oracle(text):
+    tokens = text.split()
+    cursor = 0
+    case_count = int(tokens[cursor])
+    cursor += 1
+    answers = []
+    for _ in range(case_count):
+        planet_count = int(tokens[cursor])
+        connection_count = int(tokens[cursor + 1])
+        cursor += 2
+        edges = []
+        for _ in range(connection_count):
+            edges.append((int(tokens[cursor]), int(tokens[cursor + 1])))
+            cursor += 2
+        answers.append(str(answer_for(planet_count, edges)))
+    return "\n".join(answers) + "\n"
 
 
 def case_text(n, edges):
-    pair_text = " ".join(f"{u} {v}" for u, v in edges)
-    return f"{n} {len(edges)} {pair_text}\n"
+    return f"{n} {len(edges)}\n" + "".join(f"{u} {v}\n" for u, v in edges)
 
 
-def write(name, specs):
-    input_text = str(len(specs)) + "\n" + "".join(case_text(n, e) for n, e, _ in specs)
-    answers = []
-    for n, e, expected in specs:
-        if expected is not None:
-            answers.append(str(expected))
-        else:
-            bi = e  # keep as directed
-            if not has_path_from_n_to_1(n, bi):
-                answers.append(str(n))
+def file_text(cases):
+    return f"{len(cases)}\n" + "".join(case_text(n, edges) for n, edges in cases)
+
+
+def format_answers(answers):
+    return "\n".join(str(answer) for answer in answers) + "\n"
+
+
+def chain_case(n):
+    return n, [(planet, planet + 1) for planet in range(1, n)]
+
+
+def expected_for(n, edges):
+    if n <= 200:
+        return answer_for(n, edges)
+    if (1, n) in set(edges):
+        return n
+    if [to_planet for from_planet, to_planet in edges if from_planet == 1] == [2]:
+        return 2
+    if edges == [(planet, planet + 1) for planet in range(1, n)]:
+        return 2
+    raise ValueError(f"no expected answer rule for n={n}")
+
+
+def answer_n_case(n, m, rng, shape):
+    edge_set = {(1, n)}
+    if shape == "chain":
+        for planet in range(1, n):
+            edge_set.add((planet, planet + 1))
+    elif shape == "star":
+        for planet in range(2, n):
+            edge_set.add((1, planet))
+            edge_set.add((planet, n))
+    elif shape == "layered":
+        width = 100
+        for start in range(2, n, width):
+            for planet in range(start, min(start + width, n)):
+                edge_set.add((start - 1, planet))
+                edge_set.add((planet, n))
+    while len(edge_set) < m:
+        u = rng.randint(1, n)
+        v = rng.randint(1, n)
+        if u != v:
+            edge_set.add((u, v))
+    ordered = [(1, n)] + [edge for edge in edge_set if edge != (1, n)]
+    return n, ordered[:m]
+
+
+def byte_max_case(n, m, rng):
+    edge_set = {(1, n)}
+    low = max(2, n - 20011)
+    while len(edge_set) < m:
+        u = rng.randint(low, n)
+        v = rng.randint(low, n)
+        if u != v:
+            edge_set.add((u, v))
+    ordered = [(1, n)] + [edge for edge in edge_set if edge != (1, n)]
+    return n, ordered[:m]
+
+
+def random_case(rng, n, m):
+    edge_set = set()
+    order = list(range(2, n))
+    rng.shuffle(order)
+    previous = 1
+    for planet in order + [n]:
+        edge_set.add((previous, planet))
+        previous = planet
+    while len(edge_set) < m:
+        u = rng.randint(1, n)
+        v = rng.randint(1, n)
+        if u != v:
+            edge_set.add((u, v))
+    return n, list(edge_set)
+
+
+def has_path(n, edges):
+    return reachable_from_one(n, edges)[n]
+
+
+def chunks(items, size):
+    for start in range(0, len(items), size):
+        yield items[start:start + size]
+
+
+def add_file(cls, cases, label="", seed=""):
+    expected = [expected_for(n, edges) for n, edges in cases]
+    suite.add(cls, label, file_text(cases), seed=seed, expected=format_answers(expected))
+
+
+def add_raw(cls, label, text):
+    suite.add(cls, label, text, raw=True)
+
+
+assert oracle(SAMPLE_INPUT) == "3\n4\n"
+assert answer_for(3, [(1, 3), (3, 2)]) == 3
+assert answer_for(4, [(1, 3), (3, 4), (1, 2), (2, 4)]) == 4
+assert answer_for(4, [(1, 2), (2, 4), (1, 3), (3, 4)]) == 4
+for _ in range(300):
+    _rng = random.Random(9000 + _)
+    _n = _rng.randint(2, 6)
+    _m = _rng.randint(1, _n * (_n - 1))
+    _case = random_case(_rng, _n, _m)
+    assert answer_for(*_case) == brute_answer(*_case), _case
+
+suite = Suite("EN", oracle, ROOT, level=2,
+              max_input_bytes=MAX_INPUT_BYTES, max_output_bytes=MAX_OUTPUT_BYTES,
+              max_total_bytes=SUITE_BYTE_CAP)
+
+rng = random.Random(20261210)
+
+suite.sample(SAMPLE_INPUT)
+
+add_file("02_tiny", [
+    (2, [(1, 2)]),
+    (3, [(1, 2), (2, 3)]),
+    (3, [(1, 3), (3, 2)]),
+    (4, [(1, 3), (3, 4), (1, 2), (2, 4)]),
+    (5, [(1, 2), (2, 3), (3, 4), (4, 5), (1, 5)]),
+])
+
+complete_three = [(u, v) for u in range(1, 4) for v in range(1, 4) if u != v]
+add_file("03_boundary", [
+    (2, [(1, 2)]),
+    (3, complete_three),
+    chain_case(30011),
+    (30011, [(1, 30011)]),
+    (30011, [(1, 30011), (30011, 1)]),
+])
+
+add_file("04_structured", [
+    chain_case(60),
+    (60, [(1, 60)] + [(planet, 60) for planet in range(2, 60)]),
+    (60, [(1, planet) for planet in range(2, 61)] + [(planet, 60) for planet in range(2, 60)]),
+    (50, [(1, 2)] + [(2, planet) for planet in range(3, 51)] + [(planet, 50) for planet in range(3, 50)]),
+    (40, [(1, 40)] + [(planet, planet + 1) for planet in range(1, 40)]),
+])
+
+add_file("05_adversarial", [
+    chain_case(30011),
+    answer_n_case(30011, 100011, rng, "star"),
+    answer_n_case(30011, 100011, rng, "chain"),
+    (120, [(u, v) for u in range(1, 121) for v in range(1, 121) if u != v]),
+    (100, [(1, 100)] + [(planet, 100) for planet in range(2, 100)] + [(1, planet) for planet in range(2, 100)]),
+    (100, [(1, 2)] + [(planet, planet + 1) for planet in range(2, 100)] + [(planet, 100) for planet in range(2, 100)]),
+])
+
+for seed in range(32):
+    seed_rng = random.Random(20260000 + seed * 7919)
+    for file_index in range(10):
+        cases = []
+        for item_index in range(20):
+            if item_index % 5 == 0:
+                n = seed_rng.randint(2, 8)
             else:
-                answers.append(str(idom_oracle(n, bi)))
-    (ROOT / "in").mkdir(exist_ok=True)
-    (ROOT / "out").mkdir(exist_ok=True)
-    (ROOT / "in" / f"{name}.txt").write_text(input_text)
-    (ROOT / "out" / f"{name}.out").write_text("\n".join(answers) + "\n")
+                n = seed_rng.randint(2, 60)
+            m = seed_rng.randint(n - 1, min(n * (n - 1), 3 * n))
+            cases.append(random_case(seed_rng, n, m))
+        add_file("06_random", cases, label=f"s{seed:02d}_{file_index:02d}", seed=seed)
 
+exhaustive_cases = []
+for n in range(2, 5):
+    possible = [(u, v) for u in range(1, n + 1) for v in range(1, n + 1) if u != v]
+    for mask in range(1 << len(possible)):
+        edges = [possible[index] for index in range(len(possible)) if mask >> index & 1]
+        if has_path(n, edges):
+            exhaustive_cases.append((n, edges))
+for chunk_index, chunk in enumerate(chunks(exhaustive_cases, 20)):
+    add_file("07_exhaustive", chunk, label=f"c{chunk_index:03d}")
 
-def cross_check():
-    binary = ROOT / "build" / "solution"
-    if not binary.exists():
-        return
-    rng = random.Random(424242)
-    cases = []
-    for _ in range(100):
-        n = rng.randint(3, 20)
-        m = rng.randint(n - 1, min(n * 2, n * (n - 1)))
-        edges_set = set()
-        # Ensure connectivity from n to 1
-        for i in range(n, 1, -1):
-            u = rng.randint(1, i - 1)
-            edges_set.add((i, u))
-        while len(edges_set) < m:
-            u = rng.randint(1, n)
-            v = rng.randint(1, n)
-            if u != v:
-                edges_set.add((u, v))
-        edges = list(edges_set)
-        cases.append((n, edges))
+add_file("08_max_input", [answer_n_case(30011, 35000, rng, "random") for _ in range(20)])
 
-    payload = str(len(cases)) + "\n" + "".join(case_text(n, e) for n, e in cases)
-    try:
-        result = subprocess.run([str(binary)], input=payload.encode(), stdout=subprocess.PIPE, timeout=10)
-    except subprocess.TimeoutExpired:
-        return
-    got = result.stdout.decode().split()
-    want = [str(idom_oracle(n, e)) for n, e in cases]
-    assert got == want, f"oracle disagrees with solution on random graphs: got={got}, want={want}"
+add_file("09_max_output", [(30011, [(1, 30011)]) for _ in range(20)])
 
+format_base = "2\n3 2\n1 3\n3 2\n4 4\n1 3\n3 4\n1 2\n2 4\n"
+add_raw("10_format", "spare_spaces", " 2 \n 3  2 \n 1  3 \n 3  2 \n 4  4 \n 1  3 \n 3  4 \n 1  2 \n 2  4 \n")
+add_raw("10_format", "blank_lines", "\n2\n\n3 2\n1 3\n\n3 2\n\n4 4\n1 3\n3 4\n1 2\n2 4\n\n")
+add_raw("10_format", "tabs", format_base.replace(" ", "\t"))
+add_raw("10_format", "crlf", format_base.replace("\n", "\r\n"))
+add_raw("10_format", "leading_zeros", "0002\n0003 0002\n0001 0003\n0003 0002\n0004 0004\n0001 0003\n0003 0004\n0001 0002\n0002 0004\n")
+add_raw("10_format", "no_trailing_newline", format_base[:-1])
 
-def build():
-    write("1_sample", [
-        (3, [(1, 3), (3, 2)], 3),
-        (4, [(1, 3), (3, 4), (1, 2), (2, 4)], 4),
-    ])
-    sample_in = (ROOT / "in" / "1_sample.txt").read_text()
-    sample_out = (ROOT / "out" / "1_sample.out").read_text()
-    assert sample_in == SAMPLE_INPUT
-    assert sample_out == SAMPLE_OUTPUT
+state_big = answer_n_case(30011, 15000, rng, "star")
+state_big_two = answer_n_case(30011, 15000, rng, "layered")
+state_small = (4, [(1, 3), (3, 4), (1, 2), (2, 4)])
+state_small_two = (5, [(1, 2), (2, 3), (3, 4), (4, 5), (1, 5)])
+add_file("11_state", [state_big, state_small, state_big_two, state_small_two] * 5)
 
-    write("2_edges", [
-        (2, [(1, 2)], 2),
-        (3, [(1, 2), (2, 3)], 2),
-        (4, [(1, 2), (2, 3), (3, 4)], 2),
-        (5, [(1, 2), (2, 3), (3, 4), (4, 5)], 2),
-        (3, [(1, 2), (1, 3), (3, 2)], 3),
-        (4, [(1, 2), (2, 4), (1, 3), (3, 4)], 4),
-        (4, [(2, 1), (1, 4), (3, 1), (1, 4)], 4),
-        (5, [(1, 2), (1, 3), (3, 5), (2, 5)], 5),
-        (4, [(1, 2), (2, 4), (1, 3), (2, 3)], 2),
-        (4, [(4, 1), (1, 2), (2, 3), (3, 1)], None),
-        (4, [(1, 2), (2, 3), (1, 3), (3, 4)], 3),
-    ])
+add_file("12_numeric", [
+    (30011, [(1, 30011)]),
+    (30011, [(1, 30011), (30011, 1)]),
+    (2, [(1, 2)]),
+    (300, [(u, v) for u in range(1, 301) for v in range(1, 301) if u != v]),
+] + [(30011, [(1, 30011)]) for _ in range(16)])
 
-    write("3_wide", [
-        (5, [(1, 2), (2, 5), (1, 3), (3, 5), (1, 4), (4, 5)], 5),
-        (10, [(1, i) for i in range(2, 11)] + [(i, 10) for i in range(2, 10)], 10),
-        (6, [(1, 2), (2, 3), (3, 6), (1, 4), (4, 5), (5, 6)], 6),
-        (10, [(1, 2), (2, 3), (3, 4), (4, 5), (5, 6), (6, 7), (7, 8), (8, 9), (9, 10)], 2),
-        (7, [(1, 2), (2, 5), (5, 7), (1, 3), (3, 6), (6, 7), (1, 4), (4, 7)], 7),
-    ])
+add_file("13_long_run", [answer_n_case(30011, 35000, rng, "chain") for _ in range(20)])
+add_file("14_extreme", [answer_n_case(30011, 40000, rng, "star") for _ in range(20)])
 
-    rng = random.Random(20261202)
-    for test_name_prefix in ["4_random", "5_io"]:
-        random_seed = 20261202 if test_name_prefix == "4_random" else 20261203
-        rng = random.Random(random_seed)
-        random_specs = []
-        for _ in range(10):
-            n = rng.randint(3, 30)
-            m = rng.randint(n - 1, min(n * 2, n * (n - 1)))
-            edges_set = set()
-            # Ensure n reaches 1
-            for i in range(n, 1, -1):
-                u = rng.randint(1, i - 1)
-                edges_set.add((i, u))
-            while len(edges_set) < m:
-                u = rng.randint(1, n)
-                v = rng.randint(1, n)
-                if u != v:
-                    edges_set.add((u, v))
-            edges = list(edges_set)
-            random_specs.append((n, edges, None))
-        write(test_name_prefix.replace("4_random", "4_random").replace("5_io", "5_io"), random_specs)
+add_raw("15_envelope", "no_trailing_newline", "1\n3 2\n1 3\n3 2")
+add_raw("15_envelope", "tabs", "1\n3\t2\n1\t3\n3\t2\n")
+add_raw("15_envelope", "leading_zeros", "1\n00003 00002\n00001 00003\n00003 00002\n")
+add_raw("15_envelope", "crlf", "1\r\n3 2\r\n1 3\r\n3 2\r\n")
+add_raw("15_envelope", "trailing_spaces", "1\n3 2   \n1 3   \n3 2   \n")
+add_raw("15_envelope", "blank_separators", "1\n\n3 2\n\n1 3\n\n3 2\n")
+add_raw("15_envelope", "huge_token", "1\n" + "0" * 1000 + "3 2\n1 3\n3 2\n")
 
+add_file("16_recursion", [
+    chain_case(30011),
+    (30011, [(planet, planet + 1) for planet in range(1, 20001)] + [(20001, planet) for planet in range(20002, 30011)] + [(planet, 30011) for planet in range(20002, 30011)]),
+])
 
-if __name__ == "__main__":
-    (ROOT / "in").mkdir(exist_ok=True)
-    (ROOT / "out").mkdir(exist_ok=True)
-    build()
-    cross_check()
+add_file("17_memory", [byte_max_case(30011, 100011, rng)])
+
+suite.skip("18_precision", "Every value is an integer planet index and the answer is exact; the statement has no floating-point arithmetic.")
+suite.skip("19_collision", "The solution uses arrays indexed by vertex number and no hash container, so key collisions cannot occur.")
+
+add_file("20_heuristic_trap", [
+    (6, [(1, 2), (2, 3), (3, 6), (1, 4), (4, 3), (4, 5), (5, 6)]),
+    (7, [(1, 2), (2, 3), (3, 7), (1, 4), (4, 5), (5, 7), (4, 3), (2, 6), (6, 7)]),
+    (8, [(1, 2), (2, 8), (1, 3), (3, 4), (4, 8), (3, 5), (5, 6), (6, 8), (5, 7), (7, 8)]),
+])
+
+report = suite.write()
+print(f"{report['case_count']} cases across {len(set(c['class'] for c in report['cases']))} classes")

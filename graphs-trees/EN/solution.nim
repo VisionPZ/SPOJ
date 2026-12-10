@@ -2,14 +2,16 @@
 {.passC: "-O3".}
 
 const firstDigitValue = 48
-const maxVertices = 300
-const maxEdges = 1000
 
 var inputData = ""
-var inputLine = ""
-while readLine(stdin, inputLine):
-  inputData.add inputLine
-  inputData.add '\n'
+var readChunk: array[1 shl 20, char]
+while true:
+  let chunkLength = readBuffer(stdin, addr readChunk[0], readChunk.len)
+  if chunkLength <= 0:
+    break
+  let previousLength = inputData.len
+  inputData.setLen(previousLength + chunkLength)
+  copyMem(addr inputData[previousLength], addr readChunk[0], chunkLength)
 
 proc nextInt(data: string, pos: var int): int =
   while pos < data.len and (data[pos] < '0' or data[pos] > '9'):
@@ -28,15 +30,19 @@ proc appendOutput(text: string) =
 var scanPos = 0
 
 type Graph = object
-  head: array[maxVertices + 1, int]
-  to: array[maxEdges * 2 + 1, int]
-  nxt: array[maxEdges * 2 + 1, int]
+  head: seq[int]
+  to: seq[int]
+  nxt: seq[int]
   edgeCount: int
 
-proc initGraph(g: var Graph) =
+proc initGraph(g: var Graph, vertexCount, edgeCount: int) =
   g.edgeCount = 0
-  for vertex in 0..maxVertices:
+  g.head = newSeq[int](vertexCount + 1)
+  for vertex in 0..vertexCount:
     g.head[vertex] = -1
+  if edgeCount > 0:
+    g.to = newSeq[int](edgeCount)
+    g.nxt = newSeq[int](edgeCount)
 
 proc addEdge(g: var Graph, fromVertex, toVertex: int) =
   let edgeIdx = g.edgeCount
@@ -48,48 +54,66 @@ proc addEdge(g: var Graph, fromVertex, toVertex: int) =
 var reverseGraph: Graph
 var forwardGraph: Graph
 
-var dfsNumber: array[maxVertices + 1, int]
-var dfsOrder: array[maxVertices + 1, int]
-var parent: array[maxVertices + 1, int]
-var semi: array[maxVertices + 1, int]
-var ancestor: array[maxVertices + 1, int]
-var label: array[maxVertices + 1, int]
-var idom: array[maxVertices + 1, int]
-var bucketHead: array[maxVertices + 1, int]
-var bucketNext: array[maxVertices + 1, int]
+var dfsNumber: seq[int]
+var dfsOrder: seq[int]
+var parent: seq[int]
+var semi: seq[int]
+var ancestor: seq[int]
+var label: seq[int]
+var idom: seq[int]
+var bucketHead: seq[int]
+var bucketNext: seq[int]
+var pathNodes: seq[int]
+var dfsVertexStack: seq[int]
+var dfsEdgeStack: seq[int]
 var vertexCount = 0
 var dfsCounter = 0
 
-proc dfs(currentVertex: int) =
+proc dfs(rootVertex: int) =
+  var stackTop = 0
   dfsCounter += 1
-  dfsNumber[currentVertex] = dfsCounter
-  dfsOrder[dfsCounter] = currentVertex
-  semi[currentVertex] = dfsCounter
-  var edgeIdx = reverseGraph.head[currentVertex]
-  while edgeIdx != -1:
-    let nextVertex = reverseGraph.to[edgeIdx]
-    if dfsNumber[nextVertex] == 0:
-      parent[nextVertex] = currentVertex
-      dfs(nextVertex)
-    edgeIdx = reverseGraph.nxt[edgeIdx]
+  dfsNumber[rootVertex] = dfsCounter
+  dfsOrder[dfsCounter] = rootVertex
+  semi[rootVertex] = dfsCounter
+  dfsVertexStack[0] = rootVertex
+  dfsEdgeStack[0] = reverseGraph.head[rootVertex]
+  while stackTop >= 0:
+    let edgeIdx = dfsEdgeStack[stackTop]
+    if edgeIdx != -1:
+      dfsEdgeStack[stackTop] = reverseGraph.nxt[edgeIdx]
+      let nextVertex = reverseGraph.to[edgeIdx]
+      if dfsNumber[nextVertex] == 0:
+        parent[nextVertex] = dfsVertexStack[stackTop]
+        dfsCounter += 1
+        dfsNumber[nextVertex] = dfsCounter
+        dfsOrder[dfsCounter] = nextVertex
+        semi[nextVertex] = dfsCounter
+        stackTop += 1
+        dfsVertexStack[stackTop] = nextVertex
+        dfsEdgeStack[stackTop] = reverseGraph.head[nextVertex]
+    else:
+      stackTop -= 1
 
 proc compress(vertex: int) =
-  if ancestor[ancestor[vertex]] != 0:
-    compress(ancestor[vertex])
-    if semi[label[ancestor[vertex]]] < semi[label[vertex]]:
-      label[vertex] = label[ancestor[vertex]]
-    ancestor[vertex] = ancestor[ancestor[vertex]]
+  var pathTop = 0
+  var current = vertex
+  while ancestor[ancestor[current]] != 0:
+    pathNodes[pathTop] = current
+    pathTop += 1
+    current = ancestor[current]
+  while pathTop > 0:
+    pathTop -= 1
+    let node = pathNodes[pathTop]
+    let parentNode = ancestor[node]
+    if semi[label[parentNode]] < semi[label[node]]:
+      label[node] = label[parentNode]
+    ancestor[node] = ancestor[parentNode]
 
 proc eval(vertex: int): int =
   if ancestor[vertex] == 0:
     return label[vertex]
   compress(vertex)
-  let anc = ancestor[vertex]
-  if anc == 0:
-    return label[vertex]
-  if semi[label[anc]] >= semi[label[vertex]]:
-    return label[vertex]
-  return label[anc]
+  return label[vertex]
 
 proc link(vertex, child: int) =
   ancestor[child] = vertex
@@ -112,9 +136,9 @@ proc computeDominators(rootVertex: int) =
     while edgeIdx != -1:
       let prevVertex = forwardGraph.to[edgeIdx]
       if dfsNumber[prevVertex] != 0:
-        let u = eval(prevVertex)
-        if semi[u] < semi[currentVertex]:
-          semi[currentVertex] = semi[u]
+        let candidate = eval(prevVertex)
+        if semi[candidate] < semi[currentVertex]:
+          semi[currentVertex] = semi[candidate]
       edgeIdx = forwardGraph.nxt[edgeIdx]
     let semiVertex = dfsOrder[semi[currentVertex]]
     bucketNext[currentVertex] = bucketHead[semiVertex]
@@ -122,40 +146,50 @@ proc computeDominators(rootVertex: int) =
     var bucketIdx = bucketHead[currentVertex]
     while bucketIdx != -1:
       let childVertex = bucketIdx
-      let u = eval(childVertex)
-      if semi[childVertex] == semi[u]:
+      let candidate = eval(childVertex)
+      if semi[childVertex] == semi[candidate]:
         idom[childVertex] = currentVertex
       else:
-        idom[childVertex] = u
+        idom[childVertex] = candidate
       bucketIdx = bucketNext[childVertex]
     bucketHead[currentVertex] = -1
     if parent[currentVertex] != 0:
       link(parent[currentVertex], currentVertex)
     idx -= 1
-  for idx in 2..dfsCounter:
-    let w = dfsOrder[idx]
-    if idom[w] != 0 and idom[w] != dfsOrder[semi[w]]:
-      idom[w] = idom[idom[w]]
+  for orderIndex in 2..dfsCounter:
+    let currentVertex = dfsOrder[orderIndex]
+    if idom[currentVertex] != 0 and idom[currentVertex] != dfsOrder[semi[currentVertex]]:
+      idom[currentVertex] = idom[idom[currentVertex]]
   idom[rootVertex] = 0
 
 var caseCount = nextInt(inputData, scanPos)
 for caseIndex in 0..<caseCount:
-  var n = nextInt(inputData, scanPos)
-  var m = nextInt(inputData, scanPos)
-  reverseGraph.initGraph()
-  forwardGraph.initGraph()
-  vertexCount = n
-  for edgeIndex in 0..<m:
-    let u = nextInt(inputData, scanPos)
-    let v = nextInt(inputData, scanPos)
-    reverseGraph.addEdge(v, u)
-    forwardGraph.addEdge(u, v)
-  let rootVertex = n
-  computeDominators(rootVertex)
-  let kashyyykVertex = 1
-  var resultVertex = idom[kashyyykVertex]
+  let planetCount = nextInt(inputData, scanPos)
+  let connectionCount = nextInt(inputData, scanPos)
+  vertexCount = planetCount
+  reverseGraph.initGraph(planetCount, connectionCount)
+  forwardGraph.initGraph(planetCount, connectionCount)
+  for edgeIndex in 0..<connectionCount:
+    let fromPlanet = nextInt(inputData, scanPos)
+    let toPlanet = nextInt(inputData, scanPos)
+    reverseGraph.addEdge(toPlanet, fromPlanet)
+    forwardGraph.addEdge(fromPlanet, toPlanet)
+  dfsNumber = newSeq[int](planetCount + 1)
+  dfsOrder = newSeq[int](planetCount + 1)
+  parent = newSeq[int](planetCount + 1)
+  semi = newSeq[int](planetCount + 1)
+  ancestor = newSeq[int](planetCount + 1)
+  label = newSeq[int](planetCount + 1)
+  idom = newSeq[int](planetCount + 1)
+  bucketHead = newSeq[int](planetCount + 1)
+  bucketNext = newSeq[int](planetCount + 1)
+  pathNodes = newSeq[int](planetCount + 1)
+  dfsVertexStack = newSeq[int](planetCount + 1)
+  dfsEdgeStack = newSeq[int](planetCount + 1)
+  computeDominators(planetCount)
+  var resultVertex = idom[1]
   if resultVertex == 0:
-    resultVertex = n
+    resultVertex = planetCount
   appendOutput($resultVertex)
   outputBuffer.add '\n'
 stdout.write outputBuffer
