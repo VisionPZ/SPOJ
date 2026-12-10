@@ -144,6 +144,7 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [MACHMAY](../../dynamic-programming/MACHMAY/README.md) | dynamic-programming | NIM | 2 | 362 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
 | [MAX2214](../../dynamic-programming/MAX2214/README.md) | dynamic-programming | NIM | 2 | 132 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
 | [MAXISET](../../greedy-search-enumeration/MAXISET/README.md) | greedy-search-enumeration | NIM | 2 | 358 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [MEMDIS](../../data-structures/MEMDIS/README.md) | data-structures | CPP | 2 | 63 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145203 2026-12-10; treap allocator simulation |
 | [MINDIST](../../graphs-trees/MINDIST/README.md) | graphs-trees | NIM | 2 | 71 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
 | [MKTHPATH](../../graphs-trees/MKTHPATH/README.md) | graphs-trees | NIM | 2 | 92 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
 | [MLE](../../geometry-grids/MLE/README.md) | geometry-grids | NIM | 2 | 159 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
@@ -265,6 +266,7 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [AMBM](../../greedy-search-enumeration/AMBM/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [AMOEBA](../../number-theory/AMOEBA/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [AMR10G](../../greedy-search-enumeration/AMR10G/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [AMR11E](../../math-combinatorics/AMR11E/README.md) | math-combinatorics | CPP | 2 | 68 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145302 2026-12-10; n-th number with 3 distinct primes |
 | [AMR12A](../../greedy-search-enumeration/AMR12A/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [AMR12B](../../math-combinatorics/AMR12B/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [AMR12C](../../geometry-grids/AMR12C/README.md) | geometry-grids | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
@@ -281,6 +283,7 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [AMZSEQ](../../dynamic-programming/AMZSEQ/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [ANALYSER](../../basic-implementation/ANALYSER/README.md) | basic-implementation | CPP | 2 | 63 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145218 2026-12-10; cycle acceleration, first try TLE 36145213 |
 | [ANARC09A](../../strings-text/ANARC09A/README.md) | strings-text | CPP | 2 | 67 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145280 2026-12-10; greedy brace flips |
+| [ANARC05B](../../greedy-search-enumeration/ANARC05B/README.md) | greedy-search-enumeration | CPP | 2 | 61 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145291 2026-12-10; merge the two sequences |
 | [ANGELS](../../graphs-trees/ANGELS/README.md) | graphs-trees | C | 0 | 6 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
 | [ANIL_PRO](../../data-structures/ANIL_PRO/README.md) | data-structures | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [AP2](../../math-combinatorics/AP2/README.md) | math-combinatorics | CPP | 2 | 61 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145247 2026-12-10; AP length from the symmetric term sum |
@@ -542,6 +545,7 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [DOJ2](../../dynamic-programming/DOJ2/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [DONALDO](../../greedy-search-enumeration/DONALDO/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [DOSA](../../dynamic-programming/DOSA/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [DOTAA](../../greedy-search-enumeration/DOTAA/README.md) | greedy-search-enumeration | CPP | 2 | 62 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145300 2026-12-10; total hit capacity |
 | [DOUBLEVI](../../greedy-search-enumeration/DOUBLEVI/README.md) | greedy-search-enumeration | CPP | 0 | 9 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
 | [DPRSDCDR](../../basic-implementation/DPRSDCDR/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [DQUERY](../../data-structures/DQUERY/README.md) | data-structures | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
@@ -559,7 +563,7 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [EALP1](../../math-combinatorics/EALP1/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [EASYFACT](../../number-theory/EASYFACT/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [EASYPIE](../../basic-implementation/EASYPIE/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [EASYPROB](../../number-theory/EASYPROB/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [EASYPROB](../../number-theory/EASYPROB/README.md) | number-theory | CPP | 2 | 60 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145297 2026-12-10 as TEXT; judge only accepts plain text |
 | [EDIST](../../dynamic-programming/EDIST/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [EDIT](../../strings-text/EDIT/README.md) | strings-text | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [EDIT1](../../basic-implementation/EDIT1/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
