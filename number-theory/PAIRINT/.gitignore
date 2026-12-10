@@ -1,5 +1,0 @@
-build/
-.nimcache/
-in/
-out/
-got_*.txt

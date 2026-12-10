@@ -6,7 +6,7 @@ Refresh after every batch or gate run: `python3 .spoj/solutions_status.py`. Manu
 
 Related: [Board](Board.md) · [Plan](Plan.md) · [Archive](Archive.md) · [Project](Project.md) · [Research](Research.md)
 
-Snapshot: 2026-12-07 21:51 UTCSnapshot: 2026-12-07 19:29 UTC · problems: 1508 · level 2: 150 · level 1: 72 · legacy: 1286
+Snapshot: 2026-12-10 18:11 UTC · problems: 1511 · level 2: 170 · level 1: 60 · legacy: 1281
 
 ## Legend
 
@@ -135,7 +135,7 @@ Snapshot: 2026-12-07 21:51 UTCSnapshot: 2026-12-07 19:29 UTC · problems: 1508 �
 | [KPARCH](../../strings-text/KPARCH/README.md) | strings-text | NIM | 2 | 202 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
 | [KPEQU](../../number-theory/KPEQU/README.md) | number-theory | CPP | 2 | 77 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145027 2026-12-10; new kit |
 | [KPPOLY](../../geometry-grids/KPPOLY/README.md) | geometry-grids | CPP | 2 | 157 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145017 2026-12-10; new kit |
-| [KPSUM](../../greedy-search-enumeration/KPSUM/README.md) | greedy-search-enumeration | CPP | 2 | 81 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145023 2026-12-10; new kit |
+| [KPSUM](../../math-combinatorics/KPSUM/README.md) | math-combinatorics | CPP | 2 | 81 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145023 2026-12-10; new kit |
 | [KSMALL](../../data-structures/KSMALL/README.md) | data-structures | NIM | 2 | 98 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
 | [LARMY](../../dynamic-programming/LARMY/README.md) | dynamic-programming | NIM | 2 | 161 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
 | [LINE](../../dynamic-programming/LINE/README.md) | dynamic-programming | NIM | 2 | 70 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
@@ -1025,7 +1025,7 @@ Snapshot: 2026-12-07 21:51 UTCSnapshot: 2026-12-07 19:29 UTC · problems: 1508 �
 | [PAINTBLC](../../math-combinatorics/PAINTBLC/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [PAINTBLK](../../math-combinatorics/PAINTBLK/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [PAINTTMP](../../dynamic-programming/PAINTTMP/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [PAIRINT](../../number-theory/PAIRINT/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
+| [PAIRINT](../../greedy-search-enumeration/PAIRINT/README.md) | greedy-search-enumeration | CPP | 2 | 99 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
 | [PALACE](../../math-combinatorics/PALACE/README.md) | math-combinatorics | CPP | 0 | 4 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
 | [PALIN](../../strings-text/PALIN/README.md) | strings-text | NIM | 0 | 7 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [PALSEC](../../dynamic-programming/PALSEC/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
@@ -1552,16 +1552,16 @@ Snapshot: 2026-12-07 21:51 UTCSnapshot: 2026-12-07 19:29 UTC · problems: 1508 �
 | [UFAST](../../dynamic-programming/UFAST/README.md) | dynamic-programming | CPP | 1 | 81 | 0 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36142195 2026-12-10; level-1 manifest |
 | [BLOCK_D](../../greedy-search-enumeration/BLOCK_D/README.md) | greedy-search-enumeration | NIM | 2 | 217 | 32 | PASS | PASS | accepted | todo | done | ACCEPTED | accepted on SPOJ 2026-12-08 |
 | [BOX](../../greedy-search-enumeration/BOX/README.md) | greedy-search-enumeration | NIM | 2 | 143 | 32 | PASS | PASS | accepted | todo | done | ACCEPTED | accepted on SPOJ 2026-12-08 |
-| [HSTRYGV](../../blocked/HSTRYGV/README.md) | blocked | NONE | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | BLOCKED | BLOCKED | blocked: Empty statement; no languages enabled; no solution source |
-| [HSTRYIST](../../blocked/HSTRYIST/README.md) | blocked | NONE | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | BLOCKED | BLOCKED | blocked: Empty statement; no languages enabled; no solution source |
-| [LOVE_STORY](../../blocked/LOVE_STORY/README.md) | blocked | NONE | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | BLOCKED | BLOCKED | blocked: Empty statement; no languages enabled; no solution source |
+| HSTRYGV | blocked | NONE | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | BLOCKED | BLOCKED | blocked: Empty statement; no languages enabled; no solution source |
+| HSTRYIST | blocked | NONE | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | BLOCKED | BLOCKED | blocked: Empty statement; no languages enabled; no solution source |
+| LOVE_STORY | blocked | NONE | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | BLOCKED | BLOCKED | blocked: Empty statement; no languages enabled; no solution source |
 | [MMAHWIRE](../../dynamic-programming/MMAHWIRE/README.md) | dynamic-programming | NIM | 2 | 82 | 32 | PASS | PASS | accepted | todo | done | ACCEPTED | accepted on SPOJ 2026-12-08 |
-| [MUJDLT](../../blocked/MUJDLT/README.md) | blocked | NONE | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | BLOCKED | BLOCKED | blocked: Empty statement; no languages enabled; no solution source |
-| [MUJDOLT](../../blocked/MUJDOLT/README.md) | blocked | NONE | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | BLOCKED | BLOCKED | blocked: Empty statement; no languages enabled; no solution source |
+| MUJDLT | blocked | NONE | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | BLOCKED | BLOCKED | blocked: Empty statement; no languages enabled; no solution source |
+| MUJDOLT | blocked | NONE | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | BLOCKED | BLOCKED | blocked: Empty statement; no languages enabled; no solution source |
 | [PRF0103](../../basic-implementation/PRF0103/README.md) | basic-implementation | NIM | 1 | 74 | 16 | PASS | PASS | wrong answer | blocked | BLOCKED | BLOCKED | level-1 manifest |
 | [RF01C](../../blocked/RF01C/README.md) | blocked | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | wrong answer | todo | BLOCKED | BLOCKED | blocked: Broken judge data: 0 of 42 users accepted globally; 8-line sample has only 4 output lines; author never clarified the accented-letter rule; legacy 5-case kit |
-| [RF114](../../blocked/RF114/README.md) | blocked | NONE | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | BLOCKED | BLOCKED | blocked: Statement has literal placeholder Input/Output/Example; 0 accepts; no solution source |
+| RF114 | blocked | NONE | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | BLOCKED | BLOCKED | blocked: Statement has literal placeholder Input/Output/Example; 0 accepts; no solution source |
 | [RG10_2](../../blocked/RG10_2/README.md) | blocked | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | BLOCKED | BLOCKED | blocked: No languages enabled on SPOJ; submit returns `Wrong problem code!`; legacy 5-case kit |
-| [SAWAE](../../blocked/SAWAE/README.md) | blocked | NONE | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | BLOCKED | BLOCKED | blocked: Empty statement; no languages enabled; no solution source |
+| SAWAE | blocked | NONE | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | BLOCKED | BLOCKED | blocked: Empty statement; no languages enabled; no solution source |
 | [TJANDRA2](../../greedy-search-enumeration/TJANDRA2/README.md) | greedy-search-enumeration | NIM | 2 | 200 | 32 | PASS | PASS | time limit exceeded | todo | BLOCKED | BLOCKED | legal N=999999999999999954 counterexample: exact solution differs; exactness for N>1e12 with unfactorable 2N+1 is unproven |
 | [TRIPPL](../../math-combinatorics/TRIPPL/README.md) | math-combinatorics | NIM | 1 | 156 | 16 | PASS | PASS | wrong answer | blocked | BLOCKED | BLOCKED | level-1 manifest |
