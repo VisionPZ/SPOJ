@@ -1036,7 +1036,7 @@ Snapshot: 2026-12-07 21:51 UTCSnapshot: 2026-12-07 19:29 UTC Â· problems: 1508 Â
 | [PATIOSLB](../../geometry-grids/PATIOSLB/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [PAVEMENT](../../geometry-grids/PAVEMENT/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [PAYING](../../greedy-search-enumeration/PAYING/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [PB](../../number-theory/PB/README.md) | number-theory | NIM | 0 | 4 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
+| [PB](../../number-theory/PB/README.md) | number-theory | CPP | 2 | 383 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145006 2026-12-10 |
 | [PBBN2](../../greedy-search-enumeration/PBBN2/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [PCC15D](../../strings-text/PCC15D/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [PCPC12D](../../greedy-search-enumeration/PCPC12D/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |

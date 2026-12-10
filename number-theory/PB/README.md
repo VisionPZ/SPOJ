@@ -70,81 +70,98 @@ When (n+1) is a multiple of 10007, the answer is 0 because every power of a mult
 ## Code
 
 ```
-const moduloValue = 10007
-const exponentModulus = moduloValue - 1
-const flushBlockBytes = 1 shl 17
+#include <cstdio>
+#include <string>
+
+const int moduloValue = 10007;
+const int exponentModulus = moduloValue - 1;
+const size_t flushBlockBytes = 1u << 17;
 ```
 
 Constants: the prime modulus, Euler's totient for exponent reduction, and the output buffer flush size.
 
 ```
-var inputData = ""
-var inputLine = ""
-while readLine(stdin, inputLine):
-  inputData.add inputLine
-  inputData.add '\n'
+void readInput() {
+    char chunk[1 << 16];
+    size_t got = 0;
+    while ((got = fread(chunk, 1, sizeof(chunk), stdin)) > 0) {
+        inputData.append(chunk, got);
+    }
+}
 ```
 
-Read all input into one string, preserving newlines as case separators.
+Read the whole input once into one string, in 64 KiB chunks.
 
 ```
-var scanPos = 0
-
-proc nextInt(data: string, pos: var int): int =
-  while pos < data.len and (data[pos] < '0' or data[pos] > '9'):
-    pos += 1
-  var value = 0
-  while pos < data.len and data[pos] >= '0' and data[pos] <= '9':
-    value = value * 10 + int(data[pos]) - 48
-    pos += 1
-  return value
+int nextInt() {
+    while (scanPos < inputData.size() && (inputData[scanPos] < '0' || inputData[scanPos] > '9')) {
+        ++scanPos;
+    }
+    int value = 0;
+    while (scanPos < inputData.size() && inputData[scanPos] >= '0' && inputData[scanPos] <= '9') {
+        value = value * 10 + (inputData[scanPos] - '0');
+        ++scanPos;
+    }
+    return value;
+}
 ```
 
 Hand-written integer scanner walks the buffer by index, avoiding allocation per token.
 
 ```
-var outputBuffer = ""
-
-proc appendOutput(text: string) =
-  outputBuffer.add text
-  if outputBuffer.len >= flushBlockBytes:
-    stdout.write outputBuffer
-    outputBuffer.setLen 0
+void appendOutput(int answer) {
+    outputBuffer += std::to_string(answer);
+    outputBuffer += '\n';
+    if (outputBuffer.size() >= flushBlockBytes) {
+        fwrite(outputBuffer.data(), 1, outputBuffer.size(), stdout);
+        outputBuffer.clear();
+    }
+}
 ```
 
 Block output: buffer accumulates output lines and flushes in 128 KiB chunks.
 
 ```
-proc modPow(baseValue, exponentValue, modulusValue: int): int =
-  var resultValue = 1
-  var reducedBase = baseValue mod modulusValue
-  var remaining = exponentValue
-  while remaining > 0:
-    if (remaining and 1) != 0:
-      resultValue = (resultValue * reducedBase) mod modulusValue
-    reducedBase = (reducedBase * reducedBase) mod modulusValue
-    remaining = remaining shr 1
-  return resultValue
+int modPow(int baseValue, int exponentValue, int modulusValue) {
+    int resultValue = 1;
+    int reducedBase = baseValue % modulusValue;
+    int remaining = exponentValue;
+    while (remaining > 0) {
+        if (remaining & 1) {
+            resultValue = resultValue * reducedBase % modulusValue;
+        }
+        reducedBase = reducedBase * reducedBase % modulusValue;
+        remaining >>= 1;
+    }
+    return resultValue;
+}
 ```
 
 Binary exponentiation: square the base, multiply into the result when the current bit is 1. O(log exponent) multiplications of tiny (fits in int) integers.
 
 ```
-let caseCount = nextInt(inputData, scanPos)
-for caseIndex in 0 ..< caseCount:
-  let nValue = nextInt(inputData, scanPos)
-  let baseValue = nValue + 1
-  let reducedBase = baseValue mod moduloValue
-  var answer = 0
-  if reducedBase == 0:
-    answer = 0
-  else:
-    let reducedExponent = (nValue - 1) mod exponentModulus
-    answer = modPow(reducedBase, reducedExponent, moduloValue)
-  appendOutput($answer)
-  appendOutput("\n")
+int solveCase() {
+    int nValue = nextInt();
+    int baseValue = nValue + 1;
+    int reducedBase = baseValue % moduloValue;
+    if (reducedBase == 0) {
+        return 0;
+    }
+    int reducedExponent = (nValue - 1) % exponentModulus;
+    return modPow(reducedBase, reducedExponent, moduloValue);
+}
+```
 
-stdout.write outputBuffer
+```
+int main() {
+    readInput();
+    int caseCount = nextInt();
+    for (int caseIndex = 0; caseIndex < caseCount; ++caseIndex) {
+        appendOutput(solveCase());
+    }
+    fwrite(outputBuffer.data(), 1, outputBuffer.size(), stdout);
+    return 0;
+}
 ```
 
 Per case: compute (n+1) mod 10007, reduce exponent modulo 10006, then raise to power. When (n+1) is a multiple of 10007, answer is 0 directly. Flush remaining buffer at the end.
