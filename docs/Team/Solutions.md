@@ -1533,15 +1533,15 @@ Snapshot: 2026-12-07 21:51 UTCSnapshot: 2026-12-07 19:29 UTC Â· problems: 1508 Â
 | [VPL0_B](../../greedy-search-enumeration/VPL0_B/README.md) | greedy-search-enumeration | NIM | 1 | 58 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
 | [WORDRING](../../greedy-search-enumeration/WORDRING/README.md) | greedy-search-enumeration | NIM | 1 | 101 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
 | [ASSIGN4](../../graphs-trees/ASSIGN4/README.md) | graphs-trees | CPP | 1 | 45 | 0 | PASS | PASS | batch-done | done | READY-L1 | SOLVED (recorded) | level-1 manifest |
-| [BPRED](../../greedy-search-enumeration/BPRED/README.md) | greedy-search-enumeration | CPP | 1 | 134 | 0 | PASS | PASS | batch-done | done | READY-L1 | SOLVED (recorded) | level-1 manifest |
+| [BPRED](../../greedy-search-enumeration/BPRED/README.md) | greedy-search-enumeration | CPP | 2 | 188 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36142273 2026-12-10; earlier WA 36125549 was an older build |
 | [BROUL](../../number-theory/BROUL/README.md) | number-theory | CPP | 2 | 113 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36141722 2026-12-09; earlier WA 36125417 was an older build |
 | [CH3D](../../geometry-grids/CH3D/README.md) | geometry-grids | CPP | 1 | 73 | 0 | PASS | PASS | batch-done | done | READY-L1 | SOLVED (recorded) | level-1 manifest |
 | [CNHARD](../../geometry-grids/CNHARD/README.md) | geometry-grids | C | 1 | 56 | 0 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36142249 2026-12-10; level-1 manifest |
 | [CUBES](../../greedy-search-enumeration/CUBES/README.md) | greedy-search-enumeration | CPP | 2 | 67 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36141835 2026-12-10; earlier TLE 36125615 was a slower build |
 | [DNA](../../strings-text/DNA/README.md) | strings-text | C | 1 | 55 | 0 | PASS | PASS | batch-done | done | READY-L1 | SOLVED (recorded) | level-1 manifest |
-| [EXPAND](../../geometry-grids/EXPAND/README.md) | geometry-grids | NIM | 1 | 80 | 0 | PASS | PASS | batch-done | done | READY-L1 | SOLVED (recorded) | level-1 manifest |
+| [EXPAND](../../geometry-grids/EXPAND/README.md) | geometry-grids | NIM | 1 | 80 | 0 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36142261 2026-12-10; level-1 manifest |
 | [MATSUM](../../data-structures/MATSUM/README.md) | data-structures | CPP | 2 | 81 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36142238 2026-12-10; earlier SIGSEGV 36126095 was an older build |
-| [MOBILE](../../graphs-trees/MOBILE/README.md) | graphs-trees | NIM | 1 | 66 | 18 | PASS | PASS | batch-done | done | READY-L1 | SOLVED (recorded) | level-1 manifest |
+| [MOBILE](../../graphs-trees/MOBILE/README.md) | graphs-trees | NIM | 1 | 66 | 18 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36142222 2026-12-10; level-1 manifest |
 | [PRO](../../data-structures/PRO/README.md) | data-structures | CPP | 1 | 134 | 0 | PASS | PASS | batch-done | done | READY-L1 | SOLVED (recorded) | level-1 manifest |
 | [SUBST1](../../strings-text/SUBST1/README.md) | strings-text | CPP | 1 | 86 | 0 | PASS | PASS | batch-done | done | READY-L1 | SOLVED (recorded) | level-1 manifest |
 | [TFSETS](../../number-theory/TFSETS/README.md) | number-theory | PYTHON3 | 1 | 75 | 0 | PASS | PASS | batch-done | done | READY-L1 | SOLVED (recorded) | level-1 manifest |
