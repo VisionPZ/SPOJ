@@ -77,7 +77,19 @@ def fast_is_mobile(matrix, n):
     return True
 
 
+def valid_matrix(matrix, n):
+    for i in range(n):
+        if matrix[i][i] != 0:
+            return False
+        for j in range(i + 1, n):
+            if matrix[i][j] != matrix[j][i]:
+                return False
+    return True
+
+
 def is_mobile(matrix, n):
+    if not valid_matrix(matrix, n):
+        return False
     verdict = fast_is_mobile(matrix, n)
     if n <= BRUTE_LIMIT:
         assert verdict == brute_is_mobile(matrix, n)
@@ -290,7 +302,8 @@ assert oracle(case_text([[[0]]])) == "true\n"
 assert oracle(case_text([[[0, 1, 1], [1, 0, 2], [1, 2, 0]]])) == "false\n"
 assert oracle(case_text([[[0, 5, 5], [5, 0, 1], [5, 1, 0]]])) == "true\n"
 assert oracle(case_text([[[0, 2], [2, 0]]])) == "true\n"
-assert oracle(case_text([[[4, 7, 7], [7, 5, 7], [7, 7, 9]]])) == "true\n"
+assert oracle(case_text([[[4, 7, 7], [7, 5, 7], [7, 7, 9]]])) == "false\n"
+assert oracle(case_text([[[0, 1], [2, 0]]])) == "false\n"
 assert oracle(case_text([last_triple_false(8)])) == "false\n"
 assert oracle(case_text([chain_matrix(9)])) == "true\n"
 assert oracle(case_text([prefix_matrix(40, 4, random.Random(3))])) == "true\n"
