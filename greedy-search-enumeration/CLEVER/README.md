@@ -11,7 +11,7 @@ Input is t, then t lines with two 6-digit strings. Output one integer per line.
 | item | bound |
 |---|---|
 | queries t | about 1000 |
-| state | 10^6 digit strings times 6 cursor positions |
+| positions | 6 digits (0 to 9) |
 | judge limit | 1 s, 1536 MB, 50000 B source |
 
 Sample:
@@ -29,96 +29,104 @@ Output:
 
 ## Idea
 
-Press keys until the screen matches the password: this is a shortest-path problem on the six million states `(digits, cursor)`. Search from both ends at once, like two search parties walking toward each other: one grows from the starting screen, the other from the six password states (one per cursor), and the answer is the first meeting depth.
+Notice that cursor movements and swaps (`Left`, `Right`, `Swap0`, `Swap1`) only permute the six original positions and determine which original positions the cursor has stood on, whereas `Up` and `Down` only adjust the numeric value of a digit while the cursor is standing on it. Because `Up` and `Down` never interact with swaps or cursor moves, any original digit that the cursor visits at least once can be adjusted directly from its starting value to its target value at the moment of that visit.
 
-Each side keeps its visited set in a shared array tagged with a per-query stamp, so no clearing is needed between queries. The smaller frontier is always the one expanded. A plain search from one side would have to wade through the whole middle of the graph.
+This decouples position permutation from digit adjustment. At startup we run a single breadth-first search over `(permutation, visitedMask, cursor)` using only the four movement and swap keys. Out of the `6! * 64 * 6 = 276,480` theoretical triples, only 5,605 are reachable, and after keeping the minimum cost per `(permutation, visitedMask)` and dropping masks dominated by a superset mask of no greater cost, only 943 patterns remain. Answering a query then scans those 943 patterns in microseconds.
 
 ## Why It Works
 
-1. A state is the six digits plus the cursor, and each key press is one edge.
-2. The password accepts any final cursor, so the target side starts from six states.
-3. Every edge except the clamped no-ops is invertible: Up and Down are inverse, Left and Right are inverse, and the swaps are their own inverse. No-ops are self-loops and never help a shortest path.
-4. Breadth-first layers give exact distances from each side.
-5. When a newly reached state is already on the other side, `depth + 1 + other depth` is the shortest path through that state, and the first such meeting is optimal.
-6. A stamp array makes each query O(1) to reset.
+1. Each of the six initial slots `0..5` ends up at some final position `pos`, described by `perm[pos] = source`.
+2. When the cursor moves to `cursor` or swaps a new slot into `cursor`, the slot currently at `cursor` becomes visited (`mask |= 1 << perm[cursor]`).
+3. A slot `source` whose initial digit differs from its assigned target digit `goal[pos]` must be visited by the cursor at least once; if it is visited, changing its value takes `|start[source] - goal[pos]|` presses of `Up` or `Down`.
+4. If a slot is never visited by the cursor (`(mask >> source) & 1 == 0`), its digit cannot change, so the pattern is valid only when `start[source] == goal[pos]`.
+5. If two masks for the same permutation satisfy `(other & mask) == mask` and `cost(other) <= cost(mask)`, `other` is always at least as permissive and no more expensive, so `mask` can be pruned.
 
 | term | meaning |
 |---|---|
-| `visitStamp` | per-query tag for each of the 6 000 000 states |
-| `visitDistance` | depth reached from the nearest side |
-| `stampForward`, `stampBackward` | the two tags of the current query |
-| `forwardMove`, `backwardMove` | one key press, and its inverse |
+| `perm[pos]` | original index (`0..5`) that lands at final position `pos` |
+| `mask` | 6-bit mask of original indices that the cursor stood on at least once |
+| `visitedCost` | minimum swap + move steps to reach `(perm, mask, cursor)` |
+| `patterns` | the 943 non-dominated `(perm, mask, cost)` triples |
 
-A worked trace on `123456 654321`:
+A worked trace on key cases:
 
-| presses | effect |
-|---|---|
-| 11 | the sample answer |
-| 0 | already equal |
-| 59 | `000000` to `999999`, the widest change |
+| query | presses | breakdown |
+|---|---|---|
+| `123456` to `654321` | 11 | swaps + moves + digit adjustments |
+| `000000` to `900000` | 9 | 0 moves, 9 increments at position 0 |
+| `000000` to `999999` | 59 | 5 right moves + 54 increments |
 
 ## Code
 
-**One press.** The operation switch decodes the cursor digit, applies the key and re-encodes the state. Swap operations are skipped when they change nothing.
+**Precomputing movement and swap patterns.** The breadth-first search explores the four positional operations (`Left`, `Right`, `Swap0`, `Swap1`) starting from the identity permutation with slot 0 visited and the cursor at 0.
 
 ```cpp
-static inline int forwardMove(int state, int operation) {
-  const int digits = state / cursorStates;
-  const int cursor = state - digits * cursorStates;
-  const int digit = (digits / powers[cursor]) % 10;
-  switch (operation) {
-    case 0: {
-      if (cursor == 0) return -1;
-      const int other = digits % 10;
-      if (other == digit) return -1;
-      return stateIndex(digits + (other - digit) * powers[cursor] + (digit - other), cursor);
-    }
-    case 1: {
-      if (cursor == 5) return -1;
-      const int other = (digits / powers[5]) % 10;
-      if (other == digit) return -1;
-      return stateIndex(digits + (other - digit) * powers[cursor] + (digit - other) * powers[5], cursor);
-    }
-```
-
-`-1` marks a move that is a no-op or illegal, so the search never wastes a step on it.
-
-**Two-sided search.** Each round expands the smaller frontier and checks for a meeting.
-
-```cpp
-  while (forwardCount > 0 && backwardCount > 0) {
-    if (forwardCount <= backwardCount) {
-      int nextCount = 0;
-      for (int index = 0; index < forwardCount; index++) {
-        const int state = frontierForward[index];
-        const int base = visitDistance[state] + 1;
-        for (int operation = 0; operation < 6; operation++) {
-          const int target = forwardMove(state, operation);
-          if (target < 0) continue;
-          if (visitStamp[target] == stampBackward) return base + visitDistance[target];
-          if (visitStamp[target] == stampForward) continue;
-          visitStamp[target] = stampForward;
-          visitDistance[target] = static_cast<int16_t>(base);
-          nextForward[nextCount++] = target;
-        }
+  while (head < tail) {
+    const State current = bfsQueue[head++];
+    for (int operation = 0; operation < 4; operation++) {
+      State next = current;
+      next.cost = current.cost + 1;
+      if (operation == 0) {
+        if (next.cursor == 0) continue;
+        next.cursor--;
+        next.mask |= 1 << next.perm[next.cursor];
+      } else if (operation == 1) {
+        if (next.cursor == 5) continue;
+        next.cursor++;
+        next.mask |= 1 << next.perm[next.cursor];
+      } else if (operation == 2) {
+        if (next.cursor == 0) continue;
+        std::swap(next.perm[0], next.perm[next.cursor]);
+        next.mask |= 1 << next.perm[next.cursor];
+      } else {
+        if (next.cursor == 5) continue;
+        std::swap(next.perm[5], next.perm[next.cursor]);
+        next.mask |= 1 << next.perm[next.cursor];
       }
-      memcpy(frontierForward, nextForward, sizeof(int) * nextCount);
-      forwardCount = nextCount;
-    } else {
+      const int code = encodePermutation(next.perm);
+      if (visitedCost[code][next.mask][next.cursor] >= 0) continue;
+      visitedCost[code][next.mask][next.cursor] = next.cost;
+      bfsQueue[tail++] = next;
+    }
+  }
 ```
 
-The backward side uses `backwardMove`, the inverse key press, so its layers are exact distances to the password set.
+Every transition marks the slot sitting under the cursor after the operation as visited.
+
+**Evaluating a query across the 943 patterns.** Each pattern contributes its movement cost plus the absolute digit differences, rejecting unvisited slots whose digit must change.
+
+```cpp
+  int best = 1000000;
+  for (int index = 0; index < patternCount; index++) {
+    const Pattern &entry = patterns[index];
+    int total = entry.cost;
+    if (total >= best) continue;
+    bool feasible = true;
+    for (int position = 0; position < 6; position++) {
+      const int source = entry.perm[position];
+      const int difference = std::abs(startDigits[source] - goalDigits[position]);
+      if (difference > 0 && ((entry.mask >> source) & 1) == 0) {
+        feasible = false;
+        break;
+      }
+      total += difference;
+    }
+    if (feasible && total < best) best = total;
+  }
+```
+
+Because `patternCount` is 943, each query performs at most a few thousand integer operations.
 
 ## Complexity
 
 | phase | time | space |
 |---|---|---|
-| one query | O(reached states) breadth-first | O(6 000 000) shared |
-| all queries | O(t times reached states) | O(6 000 000) |
+| startup pattern BFS | O(5 605) states | O(6! · 64 · 6) |
+| one query | O(943 · 6) | O(1) |
 
 | measure | Big O |
 |---|---|
-| time | O(t · V) worst case, V = 6 000 000 |
-| space | O(V) |
+| time | O(P + t · M), P = 5 605, M = 943 |
+| space | O(6! · 2^6 · 6) |
 
-The meeting in the middle keeps typical searches to a small fraction of the graph, while a one-sided search would touch the whole reachable ball.
+Precomputing the positional patterns once turns a six-million-state search per query into a 943-step loop.
