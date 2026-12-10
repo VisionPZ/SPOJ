@@ -70,8 +70,6 @@ When (n+1) is a multiple of 10007, the answer is 0 because every power of a mult
 ## Code
 
 ```
-import math
-
 const moduloValue = 10007
 const exponentModulus = moduloValue - 1
 const flushBlockBytes = 1 shl 17
