@@ -4,21 +4,18 @@
 
 ## Problem
 
-Collect the most stones on a trip from the first row of a tiled chamber to the last row. From a tile Harry may step to the tile below it or to a diagonal tile in the next row, and he collects the stones on each visited tile.
+A grid of h rows and w columns holds 0 to 100 stones per tile. Starting anywhere in the first row, collect the stones of each visited tile and move down one row at a time to the tile directly below, diagonally left, or diagonally right. Maximize the total.
 
-The input starts with the test count `T`. Each test gives the row count `h` and column count `w`, followed by `h` rows of `w` stone counts. Output one maximum total per test.
+Input is T cases with h w and the grid. Output the best total per case.
 
 | item | bound |
 |---|---|
-| test cases T | 1 to 100 |
-| rows h | 1 to 100 |
-| columns w | 1 to 100 |
+| cases T | 1 to 100 |
+| rows, columns | 1 to 100 |
 | stones per tile | 0 to 100 |
-| judge limit | 1000 ms, 1536 MB |
+| judge limit | 1 s, 1536 MB, 50000 B source |
 
-A trip starts in any column of the first row and ends in any column of the last row.
-
-Sample input:
+Sample:
 
 ```
 1
@@ -31,7 +28,7 @@ Sample input:
 5 2 7 5 1
 ```
 
-Sample output:
+Output:
 
 ```
 32
@@ -39,117 +36,54 @@ Sample output:
 
 ## Idea
 
-Keep only the best total that can reach each tile, like marking the highest score on each step of a staircase. Each tile looks at the three tiles above it and adds its own stones.
-
-The algorithm is row-by-row dynamic programming with two rows of storage. Each tile costs three comparisons and one addition. Enumerating every route would revisit the same tiles many times and grow exponentially.
-
-Two rolling rows hold the whole frontier, so the table never grows beyond one row.
+Row by row, `best[x]` is the largest total ending at column x of the previous row. For each tile, add its stones to the best of the three reachable columns above it. The answer is the largest value in the last row.
 
 ## Why It Works
 
-1. The best route into a tile must come from one of three tiles in the previous row.
-2. The tile's own stones are added after choosing the best predecessor.
-3. Processing rows in order guarantees that all predecessors are already final.
-4. After the last row, the best tile in that row is the best trip total.
-5. Swapping the two rows reuses memory without losing any predecessor values.
+1. Any path enters a tile from directly above, upper left, or upper right, so the recurrence covers every path.
+2. Taking the maximum over those three keeps the best path to each tile.
+3. The first row has no predecessor, so it starts as itself.
+4. The answer is the maximum over the last row because the path may end in any column.
 
 | term | meaning |
 |---|---|
-| `previousRow` | best totals ending on tiles in the row above |
-| `currentRow` | best totals ending on tiles in the current row |
-| `bestAbove` | largest eligible predecessor total |
-| `bestHarvest` | largest total in the final row |
-
-For the sample, the final row of totals is 19, 16, 26, 32, 22, and the largest entry 32 is printed. This matches the sample output.
-
-The last row holds the answer after the sweep finishes.
+| `previous` | best totals of the row above |
+| `row` | best totals of the current row |
+| `answer` | maximum over the last row |
 
 ## Code
 
-**Input and scanner.** The reader loads every token with a hand scanner.
+**One row of the DP.** Each tile extends the best of its three upper neighbours.
 
-```nim
-const flushBlockBytes = 1 shl 17
-
-proc nextInt(data: string, pos: var int): int =
-  while pos < data.len and (data[pos] < '0' or data[pos] > '9'):
-    pos += 1
-  var value = 0
-  while pos < data.len and data[pos] >= '0' and data[pos] <= '9':
-    value = value * 10 + int(data[pos]) - 48
-    pos += 1
-  return value
-
-var inputData = ""
-var inputLine = ""
-while readLine(stdin, inputLine):
-  inputData.add inputLine
-  inputData.add '\n'
-
-var scanPos = 0
-var outputBuffer = ""
-
-proc appendOutput(text: string) =
-  outputBuffer.add text
-  if outputBuffer.len >= flushBlockBytes:
-    stdout.write outputBuffer
-    outputBuffer.setLen 0
+```cpp
+    for (int y = 0; y < height; y++) {
+      for (int x = 0; x < width; x++) {
+        if (std::scanf("%d", &row[x]) != 1) return 0;
+        int best = previous[x];
+        if (x > 0) best = std::max(best, previous[x - 1]);
+        if (x + 1 < width) best = std::max(best, previous[x + 1]);
+        row[x] += best;
+      }
+      for (int x = 0; x < width; x++) previous[x] = row[x];
+    }
 ```
 
-All input arrives in one string.
-The scanner skips spaces and newlines automatically.
-The output buffer flushes large blocks only.
+**The final answer.** The best ending column of the last row.
 
-**Row sweep.** The solver folds each row into the next and keeps two rows.
-
-```nim
-let caseCount = nextInt(inputData, scanPos)
-for caseIndex in 0 .. caseCount - 1:
-  let rowCount = nextInt(inputData, scanPos)
-  let columnCount = nextInt(inputData, scanPos)
-  var previousRow = newSeq[int](columnCount)
-  var currentRow = newSeq[int](columnCount)
-  for rowIndex in 0 .. rowCount - 1:
-    for columnIndex in 0 .. columnCount - 1:
-      let stoneCount = nextInt(inputData, scanPos)
-      var bestAbove = previousRow[columnIndex]
-      if columnIndex > 0 and previousRow[columnIndex - 1] > bestAbove:
-        bestAbove = previousRow[columnIndex - 1]
-      if columnIndex + 1 < columnCount and previousRow[columnIndex + 1] > bestAbove:
-        bestAbove = previousRow[columnIndex + 1]
-      currentRow[columnIndex] = stoneCount + bestAbove
-    swap previousRow, currentRow
-  var bestHarvest = previousRow[0]
-  for columnIndex in 1 .. columnCount - 1:
-    if previousRow[columnIndex] > bestHarvest:
-      bestHarvest = previousRow[columnIndex]
-  appendOutput($bestHarvest)
-  outputBuffer.add '\n'
-
-stdout.write outputBuffer
-outputBuffer.setLen 0
+```cpp
+    int answer = 0;
+    for (int x = 0; x < width; x++) answer = std::max(answer, previous[x]);
+    std::printf("%d\n", answer);
 ```
-
-Boundary columns skip the missing diagonal.
-The swap keeps the previous row available for the next pass.
-Each tile is visited once per test.
 
 ## Complexity
 
-Every tile costs a constant number of operations.
-
 | phase | time | space |
 |---|---|---|
-| input read | one pass over all tokens | one input string |
-| row sweep | three comparisons per tile | two rows of w integers |
-| final scan | one pass over w totals | constant |
-| output | one buffered write | block buffer |
-
-Two rolling rows keep the sweep cheap in memory.
+| one case | O(h w) | O(w) |
+| all cases | O(sum h w) | O(w) |
 
 | measure | Big O |
 |---|---|
-| time | O(T · h · w) |
-| space | O(w) |
-
-A full search of all routes would revisit shared tiles many times. The row sweep settles each tile once.
+| time | linear in the number of tiles |
+| space | two rows |
