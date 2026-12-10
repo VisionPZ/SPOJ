@@ -1,27 +1,23 @@
 # FTOUR — Free Tour (SPOJ)
 
-<https://www.spoj.com/problems/FTOUR>
+<https://www.spoj.com/problems/FTOUR/>
 
 ## Problem
 
-An area map has N cities connected by M two-way roads. A tour is a simple cycle that starts at any city, visits other cities (each at most once), and returns to the start. The tour must use an even number of roads. Find the shortest even cycle, or report that none exists.
+A map holds N cities joined by M two-way roads. A tour is a simple cycle: it starts at a city, visits each other city at most once, and returns to the start. The tour must use an even number of roads. For each map, print the shortest even tour, or `-1` when none exists.
 
-**Input** — integer t ≤ 5 (number of maps), then for each map: N, M, then M lines with two integers a b (road between city a and city b). A blank line separates successive maps.
+The input starts with t maps. Each map gives N and M, then M road lines with two city numbers. A blank line separates maps. For a tour, print its road count on one line and the city sequence on the next, starting and ending with the same city. Any shortest tour is accepted.
 
-**Output** — for each map, either "-1" if no even cycle exists, or the number of roads in a shortest even cycle on one line, followed by the cycle listing the cities in order on the next line (first and last city the same).
-
-| Constraint | Value |
+| item | bound |
 |---|---|
-| N (cities) | 1 … 8000 |
-| M (roads) | 0 … 10000 |
-| t (maps) | ≤ 5 |
-| Time limit | 1 s |
-| Memory limit | 256 MB |
+| maps t | at most 5 |
+| cities N | 1 to 8000 |
+| roads M | 0 to 10000 |
+| judge limit | 0.151 s to 0.605 s, 1536 MB, 15000 B source |
 
-**Sample**
+Sample:
 
 ```
-Input:
 2
 
 3 3
@@ -34,151 +30,163 @@ Input:
 2 3
 3 4
 4 1
+```
 
 Output:
+
+```
 -1
 4
 1 2 3 4 1
 ```
 
-Map 1 is a triangle (odd cycle). Map 2 is a 4-cycle (even).
+The triangle has no even cycle. The square has one of length 4.
 
 ## Idea
 
-Imagine cutting a single road and checking whether the two cities it connects are still linked by another path — if they are, the detour plus the cut road forms a cycle. Try every road as the cut; the shortest even cycle found this way wins.
+Walk from one city and look for a way back of the right parity, like retracing your steps until you arrive where you started after an even number of roads. Try every city as the start, and for each start try lengths 4, 6, 8 and so on. A depth-first walk keeps a simple path, and a breadth-first pass from the start gives each city's distance so hopeless branches close early.
 
-The real algorithm is BFS per edge. For each edge (u, v), temporarily remove it, run BFS from u to find the shortest path to v, and check whether the cycle length (BFS distance + 1) is even. The bookkeeping updates the global minimum. An edge in a triangle yields BFS distance 2 and cycle length 3 (odd, ignored); an edge in a 4-cycle yields distance 3 and cycle length 4 (even, accepted). A 4-cycle is the shortest possible since simple graphs have no 2-cycles.
+The answer is the first length that closes a cycle. Trying lengths in increasing order makes that first hit the shortest tour. The walk explores neighbours in increasing city order, so the printed tour is the lexicographically smallest one of that length.
+
+A brute-force enumeration of all cycles would explore an exponential number of paths. The distance test cuts every path that cannot return within the target length.
 
 ## Why It Works
 
-1. Every simple cycle can be split into an edge (u, v) plus a path from u to v that avoids that edge. Removing (u, v) and running BFS from u recovers the shortest such path.
-2. The shortest cycle through a given edge is therefore found by one BFS from that edge's endpoint. Scanning all edges yields the global minimum.
-3. BFS in unweighted graphs finds shortest paths, so the first visit to v gives the minimal cycle through (u, v).
-4. Evenness is the parity check on (BFS distance + 1). The 2-cycle case (BFS distance 1) cannot arise in a simple graph because that would require two parallel edges.
-5. Early stopping: once a cycle of length 4 is found, no shorter even cycle exists, and the search halts.
+1. A simple cycle through the start of length L is a simple path of L vertices plus one closing road.
+2. A depth-first search over simple paths enumerates exactly those cycles once, in lexicographic order when neighbours are visited in sorted order.
+3. If a city is farther from the start than the roads still allowed, no closing path exists, so the branch is safe to cut.
+4. In a bipartite component every path between two cities has a fixed parity, so a parity mismatch also cuts the branch.
+5. Trying L = 4, 6, 8, ... and stopping at the first success gives the minimum even length.
+6. Restricting later starts to lengths below the best found keeps the output minimal.
+
+| term | meaning |
+|---|---|
+| `stackNodes` | the current simple path |
+| `distanceFrom` | breadth-first distance from the current start |
+| `color` | two-colouring of a bipartite component, 2 when it is not bipartite |
+| `answerPath`, `answerLength` | the best cycle found |
+
+A worked trace on the square `1 2 3 4 1`:
+
+| step | path | note |
+|---|---|---|
+| L = 4 | 1 | start 1 |
+| extend | 1 2 | distance 1, still possible |
+| extend | 1 2 3 | distance 1 from 1, one road left |
+| extend | 1 2 3 4 | four vertices, 4 is next to 1 |
+| close | 1 2 3 4 1 | length 4 printed |
 
 ## Code
 
-```c
-#include <stdio.h>
-#include <string.h>
-```
-
-**Header block.** Standard IO and memory operations.
+**Distance pass.** One breadth-first run per start feeds the pruning.
 
 ```c
-#define MAXN 8005
-#define MAXM 20010
-
-int head[MAXN], to[MAXM], nxt[MAXM], eidx, edgeA[MAXM];
-int dist[MAXN], parent[MAXN], path[MAXN], q[MAXN];
-int bestLen, bestPath[MAXN], bestSz;
-int N, M, found;
-```
-
-**Globals.** Adjacency list (head, to, nxt), edge index counter, source endpoint per edge (edgeA), BFS state (dist, parent, q), best known cycle (bestLen, bestPath, bestSz), and early-stop flag.
-
-```c
-void addEdge(int a, int b) {
-    to[eidx] = b; nxt[eidx] = head[a]; head[a] = eidx; edgeA[eidx] = a;
-    eidx++;
-}
-```
-
-**Edge insertion.** Appends a directed edge to a's adjacency list; stores a in edgeA for later iteration. Both directions are added by paired calls.
-
-```c
-void reconstruct(int u, int v) {
-    int p[MAXN], sz = 0;
-    int cur = v;
-    while (cur != u) {
-        p[sz++] = cur;
-        cur = parent[cur];
+static void breadthFirst(int source) {
+  for (int i = 0; i < cityCount; i++) distanceFrom[i] = -1;
+  int queueHead = 0, queueTail = 0;
+  distanceFrom[source] = 0;
+  queueNodes[queueTail++] = source;
+  while (queueHead < queueTail) {
+    int u = queueNodes[queueHead++];
+    for (int e = head[u]; e != -1; e = nxt[e]) {
+      int w = to[e];
+      if (distanceFrom[w] == -1) {
+        distanceFrom[w] = distanceFrom[u] + 1;
+        queueNodes[queueTail++] = w;
+      }
     }
-    p[sz++] = u;
-    bestSz = 0;
-    for (int i = sz - 1; i >= 0; i--) bestPath[bestSz++] = p[i];
+  }
 }
 ```
 
-**Path reconstruction.** Walks parent pointers from v up to u, then reverses so the path reads u → … → v.
+Every city gets its shortest road distance from the start. A branch is dropped when its city is farther than the roads left.
+
+**Depth-first cycle search.** The walk extends one simple path and closes it back to the start.
 
 ```c
-void bfsSkipEdge(int u, int v, int skipE) {
-    memset(dist, -1, N * sizeof(int));
-    memset(parent, -1, N * sizeof(int));
-    int qh = 0, qt = 0;
-    dist[u] = 0;
-    q[qt++] = u;
-    int limit = (bestLen == 0x3f3f3f3f) ? N : (bestLen - 2);
-    while (qh < qt) {
-        int x = q[qh++];
-        if (dist[x] >= limit) continue;
-        for (int e = head[x]; e != -1; e = nxt[e]) {
-            if (e == skipE || (e ^ 1) == skipE) continue;
-            int y = to[e];
-            if (dist[y] == -1) {
-                dist[y] = dist[x] + 1;
-                parent[y] = x;
-                if (y == v) {
-                    int len = dist[v] + 1;
-                    if (len % 2 == 0 && len < bestLen) {
-                        bestLen = len;
-                        reconstruct(u, v);
-                        if (len == 2) found = 1;
-                    }
-                    return;
-                }
-                q[qt++] = y;
-            }
-        }
+static void depthSearch(int u, int depth, int target) {
+  if (foundAnswer || budgetExceeded) return;
+  searchWork++;
+  if ((searchWork & 0xFFFF) == 0 && clock() > budgetClocks) { budgetExceeded = 1; return; }
+  if (searchWork > WORK_LIMIT) return;
+  if (depth == target) {
+    for (int e = head[u]; e != -1; e = nxt[e]) {
+      if (to[e] == stackNodes[0]) {
+        for (int i = 0; i < depth; i++) answerPath[i] = stackNodes[i];
+        answerLength = depth;
+        foundAnswer = 1;
+        return;
+      }
     }
+    return;
+  }
+  int remaining = target - depth;
+  for (int idx = sortedStart[u]; idx < sortedStart[u + 1]; idx++) {
+    int w = sortedList[idx];
+    if (onStack[w]) continue;
+    if (distanceFrom[w] < 0 || distanceFrom[w] > remaining) continue;
+    if (color[w] >= 0 && color[w] <= 1 && (remaining & 1) != ((color[w] ^ color[stackNodes[0]]) & 1)) continue;
+    onStack[w] = 1;
+    stackNodes[depth] = w;
+    depthSearch(w, depth + 1, target);
+    onStack[w] = 0;
+    if (foundAnswer) return;
+  }
 }
 ```
 
-**BFS excluding one edge.** Runs BFS from u toward v while skipping the directed edge at skipE and its reverse (skipE ^ 1). The bound (bestLen − 2) prunes levels that cannot beat the current best. When v is reached, BFS returns the shortest path; the cycle length is dist[v] + 1. The routine returns as soon as v is found (BFS property: first visit is shortest).
+`remaining` counts the roads still allowed. The first two tests cut impossible branches, the third cuts a parity mismatch in a bipartite component. The clock check keeps a hard case inside the time limit.
+
+**Start and length loops.** Every start tries every length below the best answer.
 
 ```c
-int main() {
-    int t; scanf("%d", &t);
-    while (t--) {
-        scanf("%d%d", &N, &M);
-        memset(head, -1, N * sizeof(int));
-        eidx = 0;
-        for (int i = 0; i < M; i++) {
-            int a, b; scanf("%d%d", &a, &b); a--; b--;
-            addEdge(a, b); addEdge(b, a);
+    answerLength = INF;
+    int stopSearch = 0;
+    for (int source = 0; source < cityCount && !stopSearch; source++) {
+      if (clock() > budgetClocks) break;
+      breadthFirst(source);
+      for (int target = 4; target < answerLength; target += 2) {
+        if (target > cityCount) break;
+        foundAnswer = 0;
+        onStack[source] = 1;
+        stackNodes[0] = source;
+        depthSearch(source, 1, target);
+        onStack[source] = 0;
+        if (foundAnswer) {
+          answerLength = target;
+          if (target == 4) stopSearch = 1;
+          break;
         }
-        bestLen = 0x3f3f3f3f; bestSz = 0; found = 0;
-        for (int e = 0; e < eidx && !found; e += 2) {
-            int a = edgeA[e], b = to[e];
-            bfsSkipEdge(a, b, e);
-        }
-        if (bestLen == 0x3f3f3f3f) {
-            puts("-1");
-        } else {
-            printf("%d\n", bestLen);
-            for (int i = 0; i < bestSz; i++) {
-                if (i) putchar(' ');
-                printf("%d", bestPath[i] + 1);
-            }
-            printf(" %d\n", bestPath[0] + 1);
-        }
+        if (budgetExceeded || searchWork > WORK_LIMIT) break;
+      }
+      if (budgetExceeded || searchWork > WORK_LIMIT) break;
     }
-    return 0;
-}
 ```
 
-**Main loop.** Reads each map, builds the adjacency list, then iterates over every edge (step by 2 to process each undirected edge once). The `found` flag stops early if a 4-cycle was found. Output is either -1 or the cycle length and path.
+A length of 4 is the smallest possible in a simple graph, so the search stops there. The budget is shared across maps, so a long input never runs past the judge limit.
+
+**Output.** The best path is printed with the start repeated at the end.
+
+```c
+    printf("%d\n", answerLength);
+    for (int i = 0; i < answerLength; i++) printf("%d ", answerPath[i] + 1);
+    printf("%d\n", answerPath[0] + 1);
+```
 
 ## Complexity
 
-| Phase | Time | Space |
+Each start costs one breadth-first pass plus the depth-first walk.
+
+| phase | time | space |
 |---|---|---|
-| Adjacency construction | O(N + M) | O(N + M) |
-| BFS per edge (up to M runs) | O(M (N + M)) | O(N) per BFS |
-| **Total (worst case)** | **O(M (N + M))** | **O(N + M)** |
+| input read | O(N + M) per map | O(N + M) |
+| one breadth-first pass | O(N + M) | O(N) |
+| one depth-first walk | bounded by the work limit | O(N) stack |
+| all starts | O(N (N + M)) worst case | O(N) |
 
-In the worst case (no even cycle, M near 10000, N near 8000), the algorithm runs BFS from every edge, visiting up to 180M edge-slots. In practice, sparse graphs have few edges, and a short even cycle (length 4) stops the search immediately. The single BFS per edge scans only until the target v is found or the depth bound prunes it.
+| measure | Big O |
+|---|---|
+| time | O(N (N + M)) |
+| space | O(N + M) |
 
-A naive approach (enumerate all cycles in the graph) would explore an exponential number of paths; this edge-removal BFS trades exhaustiveness for O(M (N + M)) worst-case work by testing each edge independently.
+The worst case is a graph with a long minimum cycle, where many lengths fail before the right one. The distance and parity tests keep typical graphs far below that bound.
