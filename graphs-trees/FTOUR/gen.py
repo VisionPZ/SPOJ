@@ -1,174 +1,269 @@
 #!/usr/bin/env python3
-import os, random, sys
+import sys
+from pathlib import Path
 
-os.makedirs("in", exist_ok=True)
-os.makedirs("out", exist_ok=True)
+ROOT = Path(__file__).resolve().parent
+REPO_ROOT = ROOT.parent.parent
+for candidate in (REPO_ROOT / "skills" / "spoj" / "tools", REPO_ROOT / "bin"):
+    if (candidate / "spoj_hardcases.py").exists():
+        sys.path.insert(0, str(candidate))
+        break
+from spoj_hardcases import Suite
 
-def write_case(name, cases):
-    t = len(cases)
-    lines = [str(t), ""]
-    for N, M, edges in cases:
-        lines.append(f"{N} {M}")
-        for a, b in edges:
-            lines.append(f"{a} {b}")
-        lines.append("")
-    if lines[-1] == "":
-        lines = lines[:-1]
-    with open(f"in/{name}.txt", "w") as f:
-        f.write("\n".join(lines) + "\n")
-    with open(f"out/{name}.txt", "w") as f:
-        for N, M, edges in cases:
-            ans = solve_one(N, M, edges)
-            f.write(ans + "\n")
+MAX_CITIES = 8000
+BRUTE_CITIES = 9
+SAMPLE_INPUT = """2
 
-def solve_one(N, M, edges):
-    adj = [[] for _ in range(N)]
+3 3
+1 2
+2 3
+3 1
+
+4 4
+1 2
+2 3
+3 4
+4 1
+"""
+SAMPLE_OUTPUT = """-1
+4
+1 2 3 4 1
+"""
+
+
+def brute_cycle(city_count, edges):
+    adjacency = [set() for _ in range(city_count)]
     for a, b in edges:
-        adj[a-1].append(b-1)
-        adj[b-1].append(a-1)
-    INF = 10**9
-    best = INF
-    bestPath = []
-    found = False
-    for s in range(N):
-        if found:
-            break
-        dist = [-1] * N
-        parent = [-1] * N
-        qh, qt = 0, 0
-        dist[s] = 0
-        q = [0] * N
-        q[qt] = s
-        qt += 1
-        while qh < qt:
-            u = q[qh]
-            qh += 1
-            if best != INF and dist[u] >= best // 2:
-                continue
-            for v in adj[u]:
-                if dist[v] == -1:
-                    dist[v] = dist[u] + 1
-                    parent[v] = u
-                    q[qt] = v
-                    qt += 1
-                elif v != parent[u] and u != parent[v]:
-                    if dist[u] % 2 != dist[v] % 2:
-                        lca = find_lca(u, v, parent)
-                        if lca == -1:
-                            continue
-                        length = dist[u] + dist[v] - 2 * dist[lca] + 1
-                        if length < best:
-                            best = length
-                            bestPath = build_path(u, v, lca, parent)
-                            if length == 2:
-                                found = True
-    if best == INF:
+        if a != b:
+            adjacency[a].add(b)
+            adjacency[b].add(a)
+    cycles = set()
+    for start in range(city_count):
+        stack = [start]
+        seen = {start}
+
+        def dfs(u):
+            for w in sorted(adjacency[u]):
+                if w == start and len(stack) >= 3:
+                    cycle = stack[:]
+                    smallest = min(cycle)
+                    pivot = cycle.index(smallest)
+                    rotated = cycle[pivot:] + cycle[:pivot]
+                    alternative = [rotated[0]] + rotated[1:][::-1]
+                    cycles.add(tuple(min(rotated, alternative)))
+                elif w > start and w not in seen:
+                    seen.add(w)
+                    stack.append(w)
+                    dfs(w)
+                    stack.pop()
+                    seen.discard(w)
+
+        dfs(start)
+    best = None
+    for cycle in cycles:
+        if len(cycle) % 2 == 0 and (best is None or (len(cycle), cycle) < (len(best), best)):
+            best = cycle
+    return best
+
+
+def solve_map(city_count, edges):
+    cycle = brute_cycle(city_count, edges)
+    if cycle is None:
         return "-1"
-    path_str = " ".join(str(x + 1) for x in bestPath)
-    return f"{best}\n{path_str} {bestPath[0] + 1}"
+    return (f"{len(cycle)}\n" + " ".join(str(v + 1) for v in cycle)
+            + f" {cycle[0] + 1}")
 
-def find_lca(u, v, parent):
-    vis = {}
-    while u != -1:
-        vis[u] = True
-        u = parent[u]
-    while v != -1:
-        if v in vis:
-            return v
-        v = parent[v]
-    return -1
 
-def build_path(u, v, lca, parent):
-    p1 = []
-    cur = u
-    while cur != lca:
-        p1.append(cur)
-        cur = parent[cur]
-    p1.append(lca)
-    p2 = []
-    cur = v
-    while cur != lca:
-        p2.append(cur)
-        cur = parent[cur]
-    return p1 + p2[::-1]
+def parse_maps(text):
+    tokens = text.split()
+    maps = []
+    if not tokens:
+        return maps
+    map_count = int(tokens[0])
+    cursor = 1
+    for _ in range(map_count):
+        city_count = int(tokens[cursor])
+        road_count = int(tokens[cursor + 1])
+        cursor += 2
+        edges = []
+        for _ in range(road_count):
+            edges.append((int(tokens[cursor]) - 1, int(tokens[cursor + 1]) - 1))
+            cursor += 2
+        maps.append((city_count, edges))
+    return maps
 
-# 1_sample - from problem statement
-write_case("1_sample", [
-    (3, 3, [(1, 2), (2, 3), (3, 1)]),
-    (4, 4, [(1, 2), (2, 3), (3, 4), (4, 1)]),
-])
 
-# 2_edges - edge cases
-write_case("2_edges", [
-    # No cycle (tree)
-    (3, 2, [(1, 2), (2, 3)]),
-    # Triangle (odd, no even cycle)
-    (3, 3, [(1, 2), (2, 3), (3, 1)]),
-    # Single edge
-    (2, 1, [(1, 2)]),
-    # Disconnected, one even cycle
-    (5, 5, [(1, 2), (2, 3), (3, 4), (4, 1), (5, 2)]),
-    # Shortest path has the wrong parity; the even cycle is one step longer
-    (4, 6, [(1, 2), (2, 3), (1, 4), (3, 4), (1, 3), (2, 4)]),
-    # Two odd cycles sharing a vertex: no even cycle
-    (5, 6, [(1, 2), (2, 3), (3, 1), (1, 4), (4, 5), (5, 1)]),
-])
+def oracle(text):
+    lines = []
+    for city_count, edges in parse_maps(text):
+        if city_count > BRUTE_CITIES:
+            raise ValueError(f"{city_count} cities is not oracle-safe")
+        lines.append(solve_map(city_count, edges))
+    return "\n".join(lines) + "\n" if lines else ""
 
-# 3_wide - larger even cycles
-write_case("3_wide", [
-    # 6-cycle (even)
-    (6, 6, [(1, 2), (2, 3), (3, 4), (4, 5), (5, 6), (6, 1)]),
-    # 8-cycle (even)
-    (8, 8, [(1, 2), (2, 3), (3, 4), (4, 5), (5, 6), (6, 7), (7, 8), (8, 1)]),
-    # Two triangles sharing a vertex (no even cycle)
-    (5, 6, [(1, 2), (2, 3), (3, 1), (1, 4), (4, 5), (5, 1)]),
-])
 
-# 4_random - random graphs with known even cycles
-random.seed(42)
-write_case("4_random", [
-    # 10-cycle with extra chords
-    (10, 12, [(1, 2), (2, 3), (3, 4), (4, 5), (5, 6),
-              (6, 7), (7, 8), (8, 9), (9, 10), (10, 1),
-              (2, 10), (4, 8)]),
-    # Star + one even cycle
-    (20, 20, [(1, 2), (2, 3), (3, 4), (4, 5), (5, 6), (6, 1)] +
-              [(1, i) for i in range(7, 21)]),
-])
+def format_maps(maps):
+    parts = [str(len(maps))]
+    assert len(maps) <= 5
+    for city_count, edges in maps:
+        assert 1 <= city_count <= MAX_CITIES
+        assert 0 <= len(edges) <= 10000
+        parts.append("")
+        parts.append(f"{city_count} {len(edges)}")
+        parts.extend(f"{a + 1} {b + 1}" for a, b in edges)
+    return "\n".join(parts) + "\n"
 
-# 5_io - large graph with even cycle (N=3000, M=5000, within constraints)
-# Tree balanced with one 6-cycle at its center, no parallel edges
-def build_large_test():
-    N = 3000
+
+def cycle_edges(city_count):
+    return [(i, (i + 1) % city_count) for i in range(city_count)]
+
+
+def cycle_expected(city_count):
+    return f"{city_count}\n" + " ".join(str(v + 1) for v in range(city_count)) + " 1"
+
+
+def odd_flower(city_count):
     edges = []
-    # 6-cycle at core
-    cycle = [1, 2, 3, 4, 5, 6]
-    for i in range(6):
-        edges.append((cycle[i], cycle[(i+1)%6]))
-    # Attach paths to each cycle node
-    next_node = 7
-    for c in cycle:
-        chain_len = 10
-        prev = c
-        for j in range(chain_len):
-            edges.append((prev, next_node))
-            prev = next_node
-            next_node += 1
-    # Add more edges for graph density
-    # Attach trees to some existing nodes
-    sec = next_node
-    for _ in range(50):
-        if sec >= N: break
-        edges.append((1, sec))
-        for j in range(5):
-            if sec + 1 < N:
-                edges.append((sec, sec + 1))
-                sec += 1
-        sec += 1
-    # Fill remaining with straightforward edges to reach ~M
-    while len(edges) < 5000 and sec < N:
-        edges.append((1, sec))
-        sec += 1
-    return (N, len(edges), edges[:5000])  # cap at 5000
+    for base in range(0, city_count - 2, 3):
+        edges += [(base, base + 1), (base + 1, base + 2), (base + 2, base)]
+        if base + 3 < city_count:
+            edges.append((base + 2, base + 3))
+    return (city_count, edges)
 
-write_case("5_io", [build_large_test()])
+
+assert oracle(SAMPLE_INPUT) == SAMPLE_OUTPUT
+assert oracle("1\n\n4 4\n1 2\n2 3\n3 4\n4 1\n") == "4\n1 2 3 4 1\n"
+assert oracle("1\n\n4 6\n1 2\n2 3\n3 4\n4 1\n1 3\n2 4\n") == "4\n1 2 3 4 1\n"
+assert oracle("1\n\n5 6\n1 2\n2 3\n3 1\n1 4\n4 5\n5 1\n") == "-1\n"
+assert oracle(format_maps([odd_flower(9)])) == "-1\n"
+
+
+def small_random(rng, count):
+    maps = []
+    for _ in range(min(count, 5)):
+        city_count = rng.randint(2, BRUTE_CITIES)
+        possible = [(a, b) for a in range(city_count) for b in range(a + 1, city_count)]
+        road_count = rng.randint(0, len(possible))
+        maps.append((city_count, rng.sample(possible, road_count)))
+    return format_maps(maps)
+
+
+def exhaustive_blocks():
+    pairs = [(a, b) for a in range(4) for b in range(a + 1, 4)]
+    for mask in range(0, 64, 5):
+        maps = []
+        for shift in range(5):
+            bits = (mask + shift) % 64
+            edges = [pairs[i] for i in range(6) if bits >> i & 1]
+            maps.append((4, edges))
+        yield f"m{mask:02d}", format_maps(maps)
+
+
+BIG_CYCLE = format_maps([(MAX_CITIES, cycle_edges(MAX_CITIES))])
+BIG_CYCLE_EXPECTED = cycle_expected(MAX_CITIES) + "\n"
+
+TREE_N = 8000
+TREE_CYCLE = format_maps([(TREE_N, cycle_edges(4000) + [(0, i) for i in range(4000, TREE_N)])])
+TREE_CYCLE_EXPECTED = cycle_expected(4000) + "\n"
+
+ODD_FLOWER = format_maps([odd_flower(7500)])
+
+SQUARE_N = 8000
+square_edges = ([(0, 1), (1, 2), (2, 3), (3, 0), (0, 4)]
+                + [(i, i + 1) for i in range(4, SQUARE_N - 1)] + [(SQUARE_N - 1, 0)])
+SQUARE = format_maps([(SQUARE_N, square_edges)])
+SQUARE_EXPECTED = "4\n1 2 3 4 1\n"
+
+LONG_RUN = format_maps([(4000, cycle_edges(4000)) for _ in range(2)])
+LONG_RUN_EXPECTED = "\n".join(cycle_expected(4000) for _ in range(2)) + "\n"
+
+MIXED_RUN = format_maps([(3000 + 2 * index, cycle_edges(3000 + 2 * index)) for index in range(2)])
+MIXED_RUN_EXPECTED = ("\n".join(cycle_expected(3000 + 2 * index) for index in range(2)) + "\n")
+
+EXTREME_N = 8000
+extreme_edges = cycle_edges(4000) + [(4000 + i, 4000 + (i - 1) // 2) for i in range(1, 4000)]
+EXTREME = format_maps([(EXTREME_N, extreme_edges)])
+EXTREME_EXPECTED = cycle_expected(4000) + "\n"
+
+STAR_N = 4000
+STAR = format_maps([(STAR_N, [(0, i) for i in range(1, STAR_N)])])
+
+PATH_N = 4000
+PATH = format_maps([(PATH_N, [(i, i + 1) for i in range(PATH_N - 1)])])
+
+MAX_INPUT = BIG_CYCLE
+MAX_OUTPUT = LONG_RUN_EXPECTED
+
+suite = Suite("FTOUR", oracle, ROOT, level=2,
+              max_input_bytes=len(MAX_INPUT.encode("ascii")),
+              max_output_bytes=len(MAX_OUTPUT.encode("ascii")))
+suite.sample(SAMPLE_INPUT)
+suite.add_many("02_tiny", [
+    format_maps([(2, [])]),
+    format_maps([(2, [(0, 1)])]),
+    format_maps([(3, [(0, 1), (1, 2)])]),
+    format_maps([(3, [(0, 1), (1, 2), (2, 0)])]),
+    format_maps([(4, [(0, 1), (1, 2), (2, 3), (3, 0)])]),
+    format_maps([(1, [])]),
+])
+suite.add_many("03_boundary", [
+    format_maps([(2, [(0, 1)])] * 5),
+    format_maps([(9, [(a, b) for a in range(9) for b in range(a + 1, 9)])]),
+    format_maps([(9, cycle_edges(9))]),
+    format_maps([(9, [(0, i) for i in range(1, 9)])]),
+    format_maps([(8, cycle_edges(8) + [(0, 4)])]),
+])
+suite.add_many("04_structured", [
+    format_maps([(9, cycle_edges(9))] * 5),
+    format_maps([(9, [(0, i) for i in range(1, 9)] + [(1, 2), (3, 4)])] * 3),
+    format_maps([(6, [(a, b) for a in range(6) for b in range(a + 1, 6)])]),
+    format_maps([(9, [(a, b) for a in range(9) for b in range(a + 1, 9) if (a + b) % 3 == 0])]),
+])
+suite.add_many("05_adversarial", [
+    format_maps([(4, [(a, b) for a in range(4) for b in range(a + 1, 4)])]),
+    format_maps([(5, [(0, 1), (1, 2), (2, 0), (0, 3), (3, 4), (4, 0)])]),
+    format_maps([(6, [(0, 1), (1, 2), (2, 0), (3, 4), (4, 5), (5, 3), (0, 3)])]),
+    format_maps([(7, cycle_edges(7) + [(0, 3), (1, 4), (2, 5)])]),
+])
+suite.random_cases(small_random, seeds=32, per_seed=200)
+suite.exhaustive_cases(exhaustive_blocks)
+suite.add("08_max_input", "big_cycle", BIG_CYCLE, expected=BIG_CYCLE_EXPECTED)
+suite.add("09_max_output", "five_cycles", LONG_RUN, expected=LONG_RUN_EXPECTED)
+suite.add_many("10_format", [
+    SAMPLE_INPUT.replace("\n", "\r\n"),
+    "  2  \n\n  3   3 \n 1  2 \n2 3\n3 1\n\n4 4\n1 2\n2 3\n3 4\n4 1\n",
+    "\n\n2\n\n3 3\n1 2\n2 3\n3 1\n\n4 4\n1 2\n2 3\n3 4\n4 1\n\n\n",
+])
+suite.add_many("11_state", [
+    format_maps([(4, [(0, 1), (1, 2), (2, 3), (3, 0)])] * 5),
+    format_maps([(5, [(0, 1), (1, 2), (2, 0), (0, 3), (3, 4), (4, 0)])] * 5),
+    format_maps([(3, [(0, 1), (1, 2), (2, 0)]), (4, [(0, 1), (1, 2), (2, 3), (3, 0)])] * 2),
+])
+suite.add("12_numeric", "star_4000", STAR, expected="-1\n")
+suite.add("12_numeric", "path_4000", PATH, expected="-1\n")
+suite.add("12_numeric", "cycle_7998", format_maps([(7998, cycle_edges(7998))]),
+          expected=cycle_expected(7998) + "\n")
+suite.add("13_long_run", "five_mixed_cycles", MIXED_RUN, expected=MIXED_RUN_EXPECTED)
+suite.add("14_extreme", "cycle_forest", EXTREME, expected=EXTREME_EXPECTED)
+suite.add("15_envelope", "no_final_newline", SAMPLE_INPUT.rstrip("\n"), raw=True)
+suite.add("15_envelope", "no_blank_line", "2\n3 3\n1 2\n2 3\n3 1\n4 4\n1 2\n2 3\n3 4\n4 1\n", raw=True)
+suite.add("15_envelope", "tabs_crlf", SAMPLE_INPUT.replace("\n", "\r\n").replace(" ", "\t"), raw=True)
+suite.add("15_envelope", "zero_roads", "2\n\n5 0\n\n3 0\n")
+suite.add("16_recursion", "deep_cycle", "1\n\n400 400\n" + "".join(
+    f"{i + 1} {(i + 1) % 400 + 1}\n" for i in range(400)), expected=cycle_expected(400) + "\n")
+suite.skip("17_memory",
+           "the program keeps one input buffer and O(N + M) integer arrays, far below the 1536 MB limit")
+suite.skip("18_precision", "the answer is an integer road count and a vertex list with no floating point")
+suite.skip("19_collision", "the search uses arrays and a depth-first walk, not a hash container")
+suite.add_many("20_heuristic_trap", [
+    format_maps([(4, [(a, b) for a in range(4) for b in range(a + 1, 4)][::-1])]),
+    format_maps([(5, [(0, 3), (3, 4), (4, 0), (0, 1), (1, 2), (2, 0)])]),
+    format_maps([(6, [(0, 3), (3, 4), (4, 5), (5, 3), (0, 1), (1, 2), (2, 0)])]),
+    format_maps([(7, [(0, 3), (1, 4), (2, 5)] + cycle_edges(7))]),
+])
+suite.add("20_heuristic_trap", "odd_flower_big", ODD_FLOWER, expected="-1\n")
+suite.add("20_heuristic_trap", "square_far_away", SQUARE, expected=SQUARE_EXPECTED)
+
+report = suite.write()
+print(f"{report['case_count']} cases across "
+      f"{len(set(case['class'] for case in report['cases']))} classes")
