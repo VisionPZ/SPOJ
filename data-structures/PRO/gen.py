@@ -174,19 +174,49 @@ def exhaustive_blocks():
             yield label, make_input([list(first), list(second)])
 
 
+MAX_INPUT_BYTES = 8025005
+MAX_OUTPUT_BYTES = 11
+
+
 def max_input_text():
     rng = random.Random(20261203)
-    days = []
-    for _ in range(5000):
-        days.append([rng.randint(1, 1000000) for _ in range(200)])
+    prices = []
+    for _ in range(1000000):
+        if rng.random() < 0.4:
+            prices.append(1000000)
+        else:
+            prices.append(rng.randint(100000, 999999))
+    days = [prices[start:start + 200] for start in range(0, 1000000, 200)]
     return make_input(days)
+
+
+def max_memory_text():
+    rng = random.Random(7717)
+    days = []
+    for _ in range(10):
+        days.append([rng.randint(1, 1000000) for _ in range(100000)])
+    return make_input(days)
+
+
+def extreme_text():
+    return make_input([[1, 1000000] * 100 for _ in range(5000)])
+
+
+ENVELOPE_CRLF = (
+    "\r\n5\r\n\t3  0001 2 3   \r\n2\t1 1\r\n4 10 05 5 00001\r\n0\r\n1 2")
+ENVELOPE_ZEROS = (
+    "2\n"
+    "0000000000000000000000000000000000000000000000000000000000000002 1 1000000\n"
+    "0002 5 6")
 
 
 def ladder(repetitions, low_price, high_price):
     return make_input([[low_price, high_price]] * repetitions)
 
 
-suite = Suite("PRO", oracle, ROOT)
+suite = Suite("PRO", oracle, ROOT, level=2,
+              max_input_bytes=MAX_INPUT_BYTES,
+              max_output_bytes=MAX_OUTPUT_BYTES)
 suite.sample(SAMPLE)
 
 suite.add_many("02_tiny", [
@@ -231,7 +261,7 @@ suite.add_many("05_adversarial", [
     make_input(([[1, 2, 3, 4], [], [100, 200]]) * 700),
 ])
 
-suite.random_cases(make_random_block, seeds=16, per_seed=200)
+suite.random_cases(make_random_block, seeds=32, per_seed=200)
 suite.exhaustive_cases(exhaustive_blocks)
 
 suite.add("08_max_input", "max", max_input_text())
@@ -258,6 +288,17 @@ suite.add_many("12_numeric", [
     ladder(4500, 1, 1000000),
     make_input([[1, 1000000] * 5000] * 100),
 ])
+
+suite.add("13_long_run", "max_repeat", make_input([[2, 999998]] * 5000))
+suite.add("14_extreme", "all_max", extreme_text())
+suite.add("15_envelope", "crlf_tabs_zeros", ENVELOPE_CRLF, raw=True)
+suite.add("15_envelope", "leading_zero_token", ENVELOPE_ZEROS, raw=True)
+suite.add("17_memory", "max_live_heap", max_memory_text())
+
+suite.skip("16_recursion", "the program is iterative: the box is handled by two heaps and a count array, so call depth never grows with the input")
+suite.skip("18_precision", "every value is an integer and the prize is an exact integer difference, so the statement has no rounding at all")
+suite.skip("19_collision", "the box uses a min-heap, a max-heap and a direct price count array, so the statement never asks for a hash container")
+suite.skip("20_heuristic_trap", "the two heaps always return the true cheapest and dearest receipt, so the statement has no greedy or approximate choice to trap")
 
 report = suite.write()
 print(f"{report['case_count']} cases across {len(set(c['class'] for c in report['cases']))} classes")
