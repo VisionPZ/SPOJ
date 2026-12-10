@@ -83,6 +83,7 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [BORING2](../../number-theory/BORING2/README.md) | number-theory | NIM | 2 | 98 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
 | [BUNNIES](../../dynamic-programming/BUNNIES/README.md) | dynamic-programming | NIM | 2 | 514 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
 | [CADYDIST](../../greedy-search-enumeration/CADYDIST/README.md) | greedy-search-enumeration | NIM | 2 | 66 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT | fixed locally; level-2 gate current; resubmit to update online verdict |
+| [CAKE](../../geometry-grids/CAKE/README.md) | geometry-grids | CPP | 2 | 91 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145189 2026-12-10; branch and bound on layers |
 | [CAKE2](../../geometry-grids/CAKE2/README.md) | geometry-grids | NIM | 2 | 91 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
 | [CARDFLIP](../../data-structures/CARDFLIP/README.md) | data-structures | NIM | 2 | 70 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
 | [CCOST](../../geometry-grids/CCOST/README.md) | geometry-grids | NIM | 2 | 96 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
@@ -1022,6 +1023,7 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [ONP](../../strings-text/ONP/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [OPNDYSTF](../../math-combinatorics/OPNDYSTF/README.md) | math-combinatorics | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [OPTM](../../graphs-trees/OPTM/README.md) | graphs-trees | CPP | 0 | 5 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
+| [OPTSUB](../../graphs-trees/OPTSUB/README.md) | graphs-trees | CPP | 2 | 66 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145195 2026-12-10; tree DP on grid points |
 | [ORDERS](../../data-structures/ORDERS/README.md) | data-structures | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [ORDSUM23](../../dynamic-programming/ORDSUM23/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [ORIGLIFE](../../graphs-trees/ORIGLIFE/README.md) | graphs-trees | CPP | 0 | 405 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
