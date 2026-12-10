@@ -1543,7 +1543,7 @@ Snapshot: 2026-12-07 21:51 UTCSnapshot: 2026-12-07 19:29 UTC Â· problems: 1508 Â
 | [MATSUM](../../data-structures/MATSUM/README.md) | data-structures | CPP | 2 | 81 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36142238 2026-12-10; earlier SIGSEGV 36126095 was an older build |
 | [MOBILE](../../graphs-trees/MOBILE/README.md) | graphs-trees | NIM | 1 | 66 | 18 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36142222 2026-12-10; level-1 manifest |
 | [PRO](../../data-structures/PRO/README.md) | data-structures | CPP | 1 | 134 | 0 | PASS | PASS | batch-done | done | READY-L1 | SOLVED (recorded) | level-1 manifest |
-| [SUBST1](../../strings-text/SUBST1/README.md) | strings-text | CPP | 1 | 86 | 0 | PASS | PASS | batch-done | done | READY-L1 | SOLVED (recorded) | level-1 manifest |
+| [SUBST1](../../strings-text/SUBST1/README.md) | strings-text | CPP | 2 | 109 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36142304 2026-12-10; earlier TLE 36125272 was an older build |
 | [TFSETS](../../number-theory/TFSETS/README.md) | number-theory | PYTHON3 | 1 | 75 | 0 | PASS | PASS | batch-done | done | READY-L1 | SOLVED (recorded) | level-1 manifest |
 | [TRIOPT](../../greedy-search-enumeration/TRIOPT/README.md) | greedy-search-enumeration | CPP | 1 | 48 | 0 | PASS | PASS | batch-done | done | READY-L1 | SOLVED (recorded) | level-1 manifest |
 | [UFAST](../../graphs-trees/UFAST/README.md) | graphs-trees | CPP | 1 | 81 | 0 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36142195 2026-12-10; level-1 manifest |
