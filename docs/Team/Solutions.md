@@ -292,6 +292,7 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [AR2SUM](../../basic-implementation/AR2SUM/README.md) | basic-implementation | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [ARBOOK2](../../basic-implementation/ARBOOK2/README.md) | basic-implementation | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [ARCHPLG](../../geometry-grids/ARCHPLG/README.md) | geometry-grids | CPP | 0 | 8 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
+| [ARCTAN](../../greedy-search-enumeration/ARCTAN/README.md) | greedy-search-enumeration | CPP | 2 | 74 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145065 2026-12-10; new kit, 216 byte source |
 | [AREMPLOYEE](../../basic-implementation/AREMPLOYEE/README.md) | basic-implementation | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [ARITH](../../number-theory/ARITH/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [ARMY](../../greedy-search-enumeration/ARMY/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
