@@ -1112,6 +1112,7 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [POWPOW](../../math-combinatorics/POWPOW/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [POWPOW2](../../math-combinatorics/POWPOW2/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [PPAANNDD](../../greedy-search-enumeration/PPAANNDD/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [PPATH](../../graphs-trees/PPATH/README.md) | graphs-trees | CPP | 2 | 73 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145275 2026-12-10; BFS over 4-digit primes |
 | [PRANAVHPTC](../../basic-implementation/PRANAVHPTC/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [PRETILE](../../strings-text/PRETILE/README.md) | strings-text | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [PRF00](../../basic-implementation/PRF00/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
