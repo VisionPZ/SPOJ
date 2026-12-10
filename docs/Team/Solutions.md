@@ -1130,6 +1130,7 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [PROFF](../../basic-implementation/PROFF/README.md) | basic-implementation | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [PROPKEY](../../geometry-grids/PROPKEY/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [PSTRING](../../strings-text/PSTRING/README.md) | strings-text | CPP | 0 | 5 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
+| [PT07X](../../graphs-trees/PT07X/README.md) | graphs-trees | NIM | 2 | 138 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145037 2026-12-10; new kit |
 | [PT07Y](../../graphs-trees/PT07Y/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [PT07Z](../../graphs-trees/PT07Z/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [PTIME](../../number-theory/PTIME/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
