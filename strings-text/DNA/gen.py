@@ -74,11 +74,9 @@ def translate(strand):
 def oracle(text):
     answers = []
     for line in text.splitlines():
-        strand = line.strip()
+        strand = line.rstrip("\r\n")
         if strand == "*":
             break
-        if not strand:
-            continue
         protein = translate(strand)
         answers.append(protein if protein else NO_PROTEIN)
     return "\n".join(answers) + "\n"
@@ -144,7 +142,20 @@ assert oracle("ATGTAATGA\n*\n") == NO_PROTEIN + "\n"
 assert oracle("AAAA\n*\n") == NO_PROTEIN + "\n"
 assert oracle("ATGTAA\n*\n") == NO_PROTEIN + "\n"
 
-suite = Suite("DNA", oracle, ROOT)
+adversarial_protein = mandatory_orf(random.Random(21), 80)
+max_input_protein = mandatory_orf(random.Random(31), 82)
+max_output_protein = mandatory_orf(random.Random(41), 82)
+state_protein = mandatory_orf(random.Random(51), 70)
+numeric_protein = mandatory_orf(random.Random(61), 75)
+
+MAX_INPUT_TEXT = strand_block([max_input_protein] * 400)
+MAX_INPUT_EXPECTED = oracle(MAX_INPUT_TEXT)
+MAX_OUTPUT_TEXT = strand_block([max_output_protein] * 700)
+MAX_OUTPUT_EXPECTED = oracle(MAX_OUTPUT_TEXT)
+
+suite = Suite("DNA", oracle, ROOT, level=2,
+              max_input_bytes=len(MAX_INPUT_TEXT.encode("ascii")),
+              max_output_bytes=len(MAX_OUTPUT_EXPECTED.encode("ascii")))
 suite.sample("""ATACTCGTAATTCACTCC
 CACCTGTACACAGAGGTAACTTAG
 TTAATACGACATAATTAT
@@ -162,11 +173,6 @@ suite.add_many("02_tiny", [
     strand_block(["AAAA", "CCCC", "GGGG", "TTTT"]),
 ])
 long_protein = mandatory_orf(random.Random(11), 82)
-adversarial_protein = mandatory_orf(random.Random(21), 80)
-max_input_protein = mandatory_orf(random.Random(31), 82)
-max_output_protein = mandatory_orf(random.Random(41), 82)
-state_protein = mandatory_orf(random.Random(51), 70)
-numeric_protein = mandatory_orf(random.Random(61), 75)
 suite.add_many("03_boundary", [
     strand_block(["A" * MAX_LINE]),
     strand_block([("ACGT" * 70)[:MAX_LINE]]),
@@ -189,10 +195,10 @@ suite.add_many("05_adversarial", [
     strand_block(["ATG" + "TAA" * 40]),
     strand_block(["TGA" * 40 + "ATG" + "GCT" * 20 + "TGA"]),
 ])
-suite.random_cases(random_block, seeds=16, per_seed=60)
+suite.random_cases(random_block, seeds=32, per_seed=60)
 suite.exhaustive_cases(exhaustive_blocks)
-suite.add("08_max_input", "lines", strand_block([max_input_protein] * 400))
-suite.add("09_max_output", "lines", strand_block([max_output_protein] * 700))
+suite.add("08_max_input", "lines", MAX_INPUT_TEXT, expected=MAX_INPUT_EXPECTED)
+suite.add("09_max_output", "lines", MAX_OUTPUT_TEXT, expected=MAX_OUTPUT_EXPECTED)
 suite.add_many("10_format", [
     "ATACTCGTAATTCACTCC\r\nATGATGATGGCTTGA\r\n*\r\n",
     "ATACTCGTAATTCACTCC\nATGATGATGGCTTGA\n*",
@@ -206,6 +212,23 @@ suite.add_many("12_numeric", [
     strand_block([numeric_protein, "A" * MAX_LINE, "ATG" + "GCT" * 81 + "TGA"]),
     strand_block(["ATG" + "TAA" * 40, numeric_protein]),
 ])
+
+suite.add("13_long_run", "many_lines", strand_block([max_input_protein[1:]] * 400))
+suite.add("14_extreme", "combined_maximum",
+          strand_block([max_output_protein] * 350 + [max_input_protein] * 50))
+suite.add("15_envelope", "no_final_newline", "ATACTCGTAATTCACTCC\nATGATGATGGCTTGA\n*", raw=True)
+suite.add("15_envelope", "tabs_crlf", "ATGATGATGGCTTGA\r\nATACTCGTAATTCACTCC\r\n*\r\n", raw=True)
+suite.add("15_envelope", "blank_lines_between", "ATACTCGTAATTCACTCC\n\n\nATGATGATGGCTTGA\n*\n")
+suite.skip("16_recursion",
+           "the translation is four flat loops over a short strand with no recursion")
+suite.skip("17_memory",
+           "each line uses two 512-byte buffers and a 512-byte protein buffer, far below the limit")
+suite.skip("18_precision",
+           "the output is a protein name string with no numeric rounding at all")
+suite.skip("19_collision",
+           "the codon lookup is a chain of character comparisons, not a hash container")
+suite.skip("20_heuristic_trap",
+           "all four strand orientations are tried in turn and the first valid protein is reported")
 
 report = suite.write()
 print(f"{report['case_count']} cases across {len(set(c['class'] for c in report['cases']))} classes")

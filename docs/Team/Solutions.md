@@ -1538,7 +1538,7 @@ Snapshot: 2026-12-07 21:51 UTCSnapshot: 2026-12-07 19:29 UTC Â· problems: 1508 Â
 | [CH3D](../../geometry-grids/CH3D/README.md) | geometry-grids | CPP | 1 | 73 | 0 | PASS | PASS | batch-done | done | READY-L1 | SOLVED (recorded) | level-1 manifest |
 | [CNHARD](../../geometry-grids/CNHARD/README.md) | geometry-grids | C | 1 | 56 | 0 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36142249 2026-12-10; level-1 manifest |
 | [CUBES](../../greedy-search-enumeration/CUBES/README.md) | greedy-search-enumeration | CPP | 2 | 67 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36141835 2026-12-10; earlier TLE 36125615 was a slower build |
-| [DNA](../../strings-text/DNA/README.md) | strings-text | C | 1 | 55 | 0 | PASS | PASS | batch-done | done | READY-L1 | SOLVED (recorded) | level-1 manifest |
+| [DNA](../../strings-text/DNA/README.md) | strings-text | C | 2 | 76 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36142314 2026-12-10; earlier WA 36125251 was an older build |
 | [EXPAND](../../geometry-grids/EXPAND/README.md) | geometry-grids | NIM | 1 | 80 | 0 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36142261 2026-12-10; level-1 manifest |
 | [MATSUM](../../data-structures/MATSUM/README.md) | data-structures | CPP | 2 | 81 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36142238 2026-12-10; earlier SIGSEGV 36126095 was an older build |
 | [MOBILE](../../graphs-trees/MOBILE/README.md) | graphs-trees | NIM | 1 | 66 | 18 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36142222 2026-12-10; level-1 manifest |
