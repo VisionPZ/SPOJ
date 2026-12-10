@@ -4,145 +4,93 @@
 
 ## Problem
 
-Each of D distinct CDs goes to exactly one of N nephews. Count the number of ways to give them all away.
-
-Input has many lines. Each line holds two integers N and D: the number of nephews and the number of CDs. Input ends with a line containing `0 0`. For each line, output N^D on its own line.
+Count how many ways D distinct CDs can be handed out to N nephews when each CD goes to exactly one nephew and a nephew may receive none. Input is many lines of `N D`, ended by `0 0`; print N^D for each line, because every CD chooses among the same N nephews independently.
 
 | Item | Bound |
 |---|---|
 | N, number of nephews | 1 to 1000 |
 | D, number of CDs | 0 to 2500 |
-| Input cases | at least 1, terminated by `0 0` |
-| Judge limits | 10 s, 1536 MB, 50000 B source |
+| Input cases | unbounded, terminated by `0 0` |
+| Judge limits | 1 s, 1536 MB, 512 B source |
 
 Sample:
 
 ```
 Input:
-2 2
-3 4
+1 20
+3 10
 0 0
 
 Output:
-4
-81
+1
+59049
 ```
 
 ## Idea
 
-Each CD picks one nephew independently. With N nephews and D CDs, the number of ways is N × N × ... × N (D times) = N^D.
+Think of each CD as a ball and each nephew as a labelled box. Every ball picks one box on its own, so the total is N × N × … × N, D times: N^D.
 
-When D is 0 there are no CDs to give, so exactly one way: everyone gets nothing. When both N and D are 0 the input ends.
+The largest answer, 1000^2500, has 7501 digits, so no 64-bit integer can hold it. The program keeps a big number as limbs in base 10^9 (each limb is nine decimal digits) and multiplies by N once per CD. That costs O(D × M) limb operations for a case with M limbs, where M grows by about one limb per nine result digits.
 
-The exponent N^D grows enormous: 1000^2500 has 7500 decimal digits. A big integer class with base-10^9 digits stores each number and computes the power through exponentiation by squaring.
+Exponentiation by squaring would use fewer multiplications for huge D, but each of its multiplications is full-size times full-size. Multiplying by a single small N stays linear in the limb count, which wins at D ≤ 2500. The 512-byte source cap also rewards the short loop.
 
 ## Why It Works
 
-1. **Product rule for independent choices.** Each CD faces the same N options, and choices for different CDs do not affect each other. The total is the product of N repeated D times.
-2. **Big integer arithmetic.** A digit in base 10^9 holds up to 999,999,999. Multiplying two base-10^9 numbers uses standard long multiplication: each pair of digits multiplies and carries into the next position. The result needs at most (digitsPerNumber1 + digitsPerNumber2) digits.
-3. **Binary exponentiation.** Compute N^D by repeated squaring: N, N^2, N^4, ... combine the squares whose bit in D is set. This takes O(log D) multiplications instead of O(D).
+1. **Independent choices.** Each CD faces the same N nephews and does not affect the others, so the product rule gives N^D.
+2. **Base 10^9 limbs.** A limb holds 0 to 999,999,999. Multiplying a limb by N ≤ 1000 and adding a carry stays below 10^9 × 10^3 + 10^9, which fits a 64-bit integer.
+3. **Carry propagation.** After each limb the remainder stays in the limb and the quotient moves to the next one. A final carry becomes a new most significant limb.
+4. **Printing.** The top limb prints with `%d`; every lower limb prints with `%09d`, so inner zeros keep their nine positions.
 
 Worked example, N = 3, D = 4:
 
-| Step | Action | Value |
+| Step | Limbs (least significant first) | Value |
 |---|---|---|
-| Start | result = 1, base = 3, exp = 4 (binary 100) | |
-| exp & 1 = 0 | skip multiply | |
-| | square: base = 9, exp = 2 (binary 10) | |
-| exp & 1 = 0 | skip multiply | |
-| | square: base = 81, exp = 1 (binary 1) | |
-| exp & 1 = 1 | result = 1 × 81 = 81 | |
-| | square: base = 6561, exp = 0 | 3^4 = 81 |
+| Start | 1 | 1 |
+| ×3 | 3 | 3 |
+| ×3 | 9 | 9 |
+| ×3 | 27 | 27 |
+| ×3 | 81 | 81 |
 
 ## Code
 
-```cpp
-struct BigInt {
-  std::vector<digit> parts;
-```
-
-A big integer storing digits in base 10^9. `parts[0]` is the least significant digit. `isZero()` checks whether the single digit is 0.
+The whole program is 448 bytes, under the judge's 512-byte source cap.
 
 ```cpp
-  BigInt multiply(const BigInt &other) const {
-    size_t na = parts.size(), nb = other.parts.size();
-    std::vector<unsigned long long> temp(na + nb, 0);
-    for (size_t i = 0; i < na; i++) {
-      unsigned long long carry = 0;
-      digit aVal = parts[i];
-      for (size_t j = 0; j < nb; j++) {
-        unsigned long long prod = temp[i + j] + static_cast<unsigned long long>(aVal) * other.parts[j] + carry;
-        temp[i + j] = prod % base;
-        carry = prod / base;
-      }
-      if (carry > 0) {
-        temp[i + nb] += carry;
-      }
-    }
-    while (temp.size() > 1 && temp.back() == 0) temp.pop_back();
-    BigInt result;
-    result.parts.resize(temp.size());
-    for (size_t i = 0; i < temp.size(); i++) result.parts[i] = static_cast<digit>(temp[i]);
-    return result;
-  }
+int parts[840],nephewCount,cdCount,partCount;
+int main(){
+while(~scanf("%d%d",&nephewCount,&cdCount)&&(nephewCount|cdCount)){
 ```
 
-Standard long multiplication. Each digit of the left operand multiplies every digit of the right operand. `unsigned long long` (64-bit) holds the intermediate product since base = 10^9 and two such digits multiply to at most 10^18, well within 64-bit range.
+`parts` holds the limbs of the current answer, least significant first. 840 limbs cover 7501 digits with room to spare. `~scanf(...)` is false only at end of file, and `nephewCount|cdCount` is zero only on the `0 0` terminator, so a missing terminator still ends the loop.
 
 ```cpp
-  BigInt powerSmall(int exp) const {
-    BigInt result(1);
-    BigInt baseVal = *this;
-    while (exp > 0) {
-      if (exp & 1) result = result.multiply(baseVal);
-      baseVal = baseVal.multiply(baseVal);
-      exp >>= 1;
-    }
-    return result;
-  }
+parts[0]=partCount=1;
+while(cdCount--){
+long long carry=0;
+for(int i=0;i<partCount;i++){
+carry+=1LL*parts[i]*nephewCount;
+parts[i]=carry%1000000000;
+carry/=1000000000;
+}
+if(carry)parts[partCount++]=carry;
+}
 ```
 
-Exponentiation by squaring. Doubles the exponent each iteration, combining result with the current square when the bit is 1. At most 2 × log2(D) multiplications.
+Each pass multiplies the whole number by N. The 64-bit `carry` collects the limb product plus the previous carry, stores the low nine digits, and keeps the rest. The loop runs D times, and D = 0 leaves the answer at 1.
 
 ```cpp
-  std::string toString() const {
-    std::string result;
-    for (int i = static_cast<int>(parts.size()) - 1; i >= 0; i--) {
-      char buf[12];
-      if (i == static_cast<int>(parts.size()) - 1)
-        std::snprintf(buf, sizeof(buf), "%u", parts[i]);
-      else
-        std::snprintf(buf, sizeof(buf), "%09u", parts[i]);
-      result.append(buf);
-    }
-    return result;
-  }
+printf("%d",parts[--partCount]);
+while(partCount--)printf("%09d",parts[partCount]);
+puts("");
 ```
 
-Prints the most significant digit without leading zeros, then every following digit padded to 9 digit positions.
-
-```cpp
-  int n = nextInt(inputData, scanPos);
-  int d = nextInt(inputData, scanPos);
-  if (n < 0 || d < 0) break;
-  if (n == 0 && d == 0) break;
-  if (d == 0) {
-    appendBigInt(outBuf, BigInt(1));
-  } else {
-    BigInt baseVal(static_cast<unsigned long long>(n));
-    BigInt result = baseVal.powerSmall(d);
-    appendBigInt(outBuf, result);
-  }
-```
-
-Main loop: read each (N, D) pair until `0 0`. When D is 0, output 1 directly. Otherwise compute N^D and append the result to the output buffer.
+`--partCount` moves from the count to the top index and prints it bare. The second loop walks down; the test `partCount--` stops at index 0, and each lower limb prints zero-padded to nine digits.
 
 ## Complexity
 
 | Phase | Time | Space |
 |---|---|---|
-| Read input | O(total input size) | O(input size for buffer) |
-| Power computation | O(D × (log N)^2) per case | O(number of digits in result) |
-| Total output | O(total output size) | O(flush block size, 128 KiB) |
+| Read and multiply | O(D × M) per case | O(M) limbs |
+| Print | O(M × 9) digits | O(1) beyond the limbs |
 
-Overall: O(totalDigits) time and space. The number of output digits reaches 7500 for 1000^2500. Binary exponentiation multiplies log2(D) ≈ 12 times for D = 2500, each multiplication on growing digit vectors. The naive loop (multiply by N, D times) would need 2500 multiplications instead of 12.
+Overall: O(D × M) time per case with M ≤ 834 limbs, and O(M) space. A case at the statement maximum touches about two million limb operations, well inside the 1-second limit.
