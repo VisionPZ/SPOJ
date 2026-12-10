@@ -6,7 +6,7 @@ Refresh after every batch or gate run: `python3 .spoj/solutions_status.py`. Manu
 
 Related: [Board](Board.md) · [Plan](Plan.md) · [Archive](Archive.md) · [Project](Project.md) · [Research](Research.md)
 
-Snapshot: 2026-12-10 18:11 UTC · problems: 1511 · level 2: 170 · level 1: 60 · legacy: 1281
+Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 · legacy: 1281
 
 ## Legend
 
