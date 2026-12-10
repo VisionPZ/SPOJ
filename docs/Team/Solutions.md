@@ -278,6 +278,7 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [AMSCO2](../../strings-text/AMSCO2/README.md) | strings-text | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [AMZRCK](../../dynamic-programming/AMZRCK/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [AMZSEQ](../../dynamic-programming/AMZSEQ/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [ANALYSER](../../basic-implementation/ANALYSER/README.md) | basic-implementation | CPP | 2 | 63 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145218 2026-12-10; cycle acceleration, first try TLE 36145213 |
 | [ANGELS](../../graphs-trees/ANGELS/README.md) | graphs-trees | C | 0 | 6 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
 | [ANIL_PRO](../../data-structures/ANIL_PRO/README.md) | data-structures | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [APRIME](../../greedy-search-enumeration/APRIME/README.md) | greedy-search-enumeration | CPP | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
