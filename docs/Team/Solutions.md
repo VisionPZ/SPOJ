@@ -626,7 +626,7 @@ Snapshot: 2026-12-07 21:51 UTCSnapshot: 2026-12-07 19:29 UTC Â· problems: 1508 Â
 | [FRACTION](../../data-structures/FRACTION/README.md) | data-structures | CPP | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [FREQUENT](../../graphs-trees/FREQUENT/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [FSHEEP](../../geometry-grids/FSHEEP/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [FTOUR](../../graphs-trees/FTOUR/README.md) | graphs-trees | C | 0 | 5 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
+| [FTOUR](../../graphs-trees/FTOUR/README.md) | graphs-trees | C | 2 | 89 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36142033 2026-12-10; Itai-Rodeh bound plus exact DFS refinement |
 | [FUCT_FOR_ARROW](../../geometry-grids/FUCT_FOR_ARROW/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [FUCT_FOR_EXPONEN](../../number-theory/FUCT_FOR_EXPONEN/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [FUCT_FOR_FACFOR](../../number-theory/FUCT_FOR_FACFOR/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
