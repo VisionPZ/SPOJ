@@ -75,74 +75,72 @@ For shape `[3, 2, 1, 1]`, the DP states after each row are `{0: 1, 1: 1, 2: 1, 4
 
 **Mask tables for each row width.** Built once at startup.
 
-```python
-def build_row_masks(max_width):
-    tables = []
-    for width in range(max_width + 1):
-        tables.append([mask for mask in range(1 << width) if not (mask & (mask << 1))])
-    return tables
-
-
-ROW_MASKS = build_row_masks(11)
+```cpp
+  for (int width = 0; width <= maxWidth; width++) {
+    for (int mask = 0; mask < (1 << width); mask++) {
+      if ((mask & (mask << 1)) == 0) allowedMasks[width].push_back(mask);
+    }
+  }
 ```
 
 Width 11 is the largest staircase row because 3^10 = 59 049 and 3^11 = 177 147. The mask check `mask & (mask << 1)` removes every mask with two adjacent bits.
 
-**Count one shape.** Row-by-row DP with a dictionary of masks and ways.
+**Count one shape.** Row-by-row DP over a vector of masks and ways.
 
-```python
-def count_shape(rows):
-    if not rows:
-        return 1
-    states = {0: 1}
-    for width in rows:
-        allowed = ROW_MASKS[width]
-        next_states = {}
-        for previous, ways in states.items():
-            for current in allowed:
-                if previous & current == 0:
-                    next_states[current] = next_states.get(current, 0) + ways
-        states = next_states
-    return sum(states.values())
+```cpp
+static int64_t countShape(const std::vector<int>& rows) {
+  if (rows.empty()) return 1;
+  static std::vector<int64_t> current, following;
+  current.assign(1 << rows[0], 0);
+  for (int mask : allowedMasks[rows[0]]) current[mask] = 1;
+  for (size_t rowIndex = 1; rowIndex < rows.size(); rowIndex++) {
+    int width = rows[rowIndex];
+    following.assign(1 << width, 0);
+    for (int mask : allowedMasks[width]) {
+      int64_t total = 0;
+      for (int previous : allowedMasks[rows[rowIndex - 1]]) {
+        if (previous & mask) continue;
+        total += current[previous];
+      }
+      following[mask] = total % modulus;
+    }
+    current.swap(following);
+  }
+  int64_t total = 0;
+  for (size_t index = 0; index < current.size(); index++) total += current[index];
+  return total % modulus;
+}
 ```
 
-The loop runs once per row, not once per number. The result is cached by shape, so each of the 101 shapes is counted once.
+The loop runs once per row, not once per number, and the modulo keeps the values small. The result is cached by shape, so each of the 101 shapes is counted once.
 
 **Sweep n once.** Update the staircase, move one unit of frequency from the old shape to the new one, and answer when n is queried.
 
-```python
-    for value in range(1, max_value + 1):
-        core = value
-        row = 0
-        column = 0
-        while core % 2 == 0:
-            core //= 2
-            row += 1
-        while core % 3 == 0:
-            core //= 3
-            column += 1
-        rows = rows_of_core.get(core)
-        if rows is None:
-            rows = []
-            rows_of_core[core] = rows
-        old_shape = tuple(rows)
-        while len(rows) <= row:
-            rows.append(0)
-        rows[row] = column + 1
-        new_shape = tuple(rows)
-        shape_usage[old_shape] -= 1
-        if new_shape in shape_usage:
-            shape_usage[new_shape] += 1
-        else:
-            shape_usage[new_shape] = 1
-            shape_counts[new_shape] = count_shape(rows)
-        if next_index < len(pending_values) and value == pending_values[next_index]:
-            product = 1
-            for shape, usage in shape_usage.items():
-                if usage:
-                    product = product * pow(shape_counts[shape], usage, MODULUS) % MODULUS
-            answers[value] = product
-            next_index += 1
+```cpp
+  for (int number = 1; number <= maxInput; number++) {
+    int core = number;
+    int row = 0, column = 0;
+    while (core % 2 == 0) { core /= 2; row++; }
+    while (core % 3 == 0) { core /= 3; column++; }
+    std::vector<int>& rows = rowsOfCore[core];
+    std::vector<int> before(rows);
+    int oldId = shapeId(before);
+    while ((int)rows.size() <= row) rows.push_back(0);
+    rows[row] = column + 1;
+    int newId = shapeId(rows);
+    shapeUsage[oldId] -= 1;
+    shapeUsage[newId] += 1;
+    if (nextQuery < sortedQueries.size() && number == sortedQueries[nextQuery]) {
+      int64_t product = 1;
+      for (size_t id = 0; id < shapeUsage.size(); id++) {
+        if (shapeUsage[id] > 0) {
+          product = product * powerMod(shapeCounts[id], shapeUsage[id]) % modulus;
+        }
+      }
+      answers[number] = product;
+      nextQuery++;
+    }
+  }
 ```
 
 `rows[row] = column + 1` is exact: when `value` is the new cell of its chain, the cell `value / 3` already sits at column `column - 1`. Queries are sorted once, so each answer is built only at its own n.

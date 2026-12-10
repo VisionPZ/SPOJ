@@ -135,7 +135,13 @@ near_max = [MAX_N] + list(range(99501, 100000))
 ranked_output = sorted(range(1, MAX_N + 1), key=lambda value: ANSWERS[value],
                        reverse=True)[:MAX_T]
 
-suite = Suite("TFSETS", oracle, ROOT)
+MAX_INPUT_TEXT = case_block([MAX_N] * MAX_T)
+MAX_OUTPUT_TEXT = case_block(ranked_output)
+MAX_OUTPUT_EXPECTED = oracle(MAX_OUTPUT_TEXT)
+
+suite = Suite("TFSETS", oracle, ROOT, level=2,
+              max_input_bytes=len(MAX_INPUT_TEXT.encode("ascii")),
+              max_output_bytes=len(MAX_OUTPUT_EXPECTED.encode("ascii")))
 suite.sample(SAMPLE_INPUT)
 suite.add_many("02_tiny", [
     case_block([1]),
@@ -192,7 +198,7 @@ def random_block(generator, count):
     return case_block(values)
 
 
-suite.random_cases(random_block, seeds=16, per_seed=100)
+suite.random_cases(random_block, seeds=32, per_seed=100)
 
 
 def exhaustive_blocks():
@@ -202,8 +208,8 @@ def exhaustive_blocks():
 
 
 suite.exhaustive_cases(exhaustive_blocks)
-suite.add("08_max_input", "max_cases", case_block([MAX_N] * MAX_T))
-suite.add("09_max_output", "top_answers", case_block(ranked_output))
+suite.add("08_max_input", "max_cases", MAX_INPUT_TEXT)
+suite.add("09_max_output", "top_answers", MAX_OUTPUT_TEXT, expected=MAX_OUTPUT_EXPECTED)
 suite.add_many("10_format", [
     "5\n  3\n1  \n\t10\n20\n39\n",
     "5\n3\r\n1\r\n10\r\n20\r\n39\r\n",
@@ -224,6 +230,24 @@ suite.add_many("12_numeric", [
     case_block([value * value for value in range(1, 32)] + [MAX_N]),
     case_block(list(range(99990, 100001))),
 ])
+
+suite.add("13_long_run", "many_max", case_block([MAX_N - (index % 7) for index in range(MAX_T)]))
+suite.add("14_extreme", "combined_maximum",
+          case_block([MAX_N - 1 - (index % 3) for index in range(MAX_T)]))
+suite.add("15_envelope", "no_final_newline", "3\n1\n10\n100", raw=True)
+suite.add("15_envelope", "crlf", "3\r\n1\r\n10\r\n100\r\n", raw=True)
+suite.add("15_envelope", "tabs_spaces", " 3 \n\t1\t\n 10 \n 100\n")
+suite.add("15_envelope", "leading_zeros", "3\n00001\n00010\n00100\n")
+suite.skip("16_recursion",
+           "the per-shape count is a row-by-row mask dynamic program with no recursion")
+suite.skip("17_memory",
+           "the tables are one megabyte of mask lists and a hundred shape counts, far below the limit")
+suite.skip("18_precision",
+           "all arithmetic is exact modular multiplication and exponentiation of integers")
+suite.skip("19_collision",
+           "shapes are keys of an ordered map compared element by element, not a hash container")
+suite.skip("20_heuristic_trap",
+           "the staircase count enumerates every valid mask row by row, so no greedy choice exists")
 
 report = suite.write()
 print(f"{report['case_count']} cases across "
