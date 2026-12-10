@@ -24,12 +24,12 @@ def contact_radius(center_radius, ball_radius, degrees):
     angle = math.radians(degrees)
     sine = math.sin(angle)
     cosine = math.cos(angle)
-    ratio = center_radius / ball_radius
-    radial_spin = 2.5 * ratio * sine
-    vertical_spin = 1.0 + ratio * (1.0 + 2.5 * sine * sine) / cosine
-    cross_product = radial_spin * sine - vertical_spin * cosine
-    vector_length = math.hypot(radial_spin, vertical_spin)
-    return ball_radius * abs(cross_product) / vector_length
+    radial_component = 2.5 * center_radius * sine * cosine
+    axial_component = -center_radius * (1.0 + 2.5 * sine * sine) - cosine
+    cosine_theta = (radial_component * cosine - axial_component * sine) / math.hypot(
+        radial_component, axial_component)
+    sine_theta = math.sqrt(max(0.0, 1.0 - cosine_theta * cosine_theta))
+    return ball_radius * sine_theta
 
 
 def oracle(text):
@@ -48,10 +48,10 @@ def write_triples(triples):
 
 
 assert oracle("220000 100 29\n") == "46\n"
-assert oracle("1001 1000 45\n") == "376\n"
-assert oracle("1001 1000 30\n") == "595\n"
+assert oracle("1001 1000 45\n") == "275\n"
+assert oracle("1001 1000 30\n") == "444\n"
 assert oracle("1000000 1 89\n") == "0\n"
-assert oracle("200 100 30\n") == "53\n"
+assert oracle("200 100 30\n") == "44\n"
 
 
 def random_block(rng, count):
