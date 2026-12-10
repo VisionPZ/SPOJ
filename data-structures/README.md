@@ -1,4 +1,4 @@
-# Data structures, bits & simulation (78)
+# Data structures, bits & simulation (79)
 
 Segment trees and Fenwick trees answer each update in O(log n). Bit packing divides a boolean sweep by 64. The rest is fixed-size simulation with constant cost per step.
 
@@ -50,6 +50,7 @@ Segment trees and Fenwick trees answer each update in O(log n). Bit packing divi
 | [LWAR](LWAR/README.md) | Peel two bits at a time from the binary ship description. A leading `0` keeps the bomb index equal to the ship number. A leading `11` flips the remaining bits (bitwise complement). A leading `10` emits two `1` bits and recurses on the rest. | O(N) per case |
 | [MATRIOSH](MATRIOSH/README.md) | A matrioshka is a bracket-matching problem with a size constraint. | Time |
 | [MATRIX](MATRIX/README.md) | Fix two rows and read every column between them as one number, like checking fence posts while walking once along a fence. | O(M²N) |
+| [MATRIX2](MATRIX2/README.md) | Pair every A × B window with the smallest C × D window strictly inside it. Prefix sums give both window sums, then a monotonic deque in each direction keeps the inner minimum in view, like a queue ordered by height. | O(NM) per case |
 | [MATSUM](MATSUM/README.md) | Track every cell's contribution through a grid of nested BITs, like marking a map cell and having every address book that covers it update its own total in 10 steps. | Time |
 | [MAX10](MAX10/README.md) | Keep a running champion, like a scoreboard that only changes for a new high score. Start the champion at zero. Read each value and replace the champion only when the value is larger. | O(1) |
 | [MOZSAHF](MOZSAHF/README.md) | Adding Sharmeen to her friends is like adding yourself to a queue before splitting it into two equal lines. The split exists when n + 1 is even, which happens exactly when n is odd. The program reads one integer and tests parity with `mod`. The test costs one operation after parsing. Building the two teams would cost O(n) work per case. Parity settles the answer without enumerating anyone. | O(n) |
