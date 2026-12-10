@@ -1,8 +1,6 @@
 {.push checks: off.}
 {.passC: "-O3".}
 
-import math
-
 const moduloValue = 10007
 const exponentModulus = moduloValue - 1
 const flushBlockBytes = 1 shl 17
