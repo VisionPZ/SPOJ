@@ -147,7 +147,18 @@ def exhaustive_blocks():
             yield f"ternary_l{length}_{start:03d}", case_file(group)
 
 
-suite = Suite("SUBST1", oracle, ROOT)
+max_input = random_texts(random.Random(908070), MAX_CASES, MAX_LENGTH, MAX_LENGTH, UPPER)
+max_output = random_texts(random.Random(807060), MAX_CASES, MAX_LENGTH, MAX_LENGTH, UPPER)
+MAX_INPUT = case_file(max_input)
+MAX_OUTPUT = case_file(max_output)
+MAX_OUTPUT_EXPECTED = oracle(MAX_OUTPUT)
+PRINTABLE = "".join(chr(code) for code in range(33, 127))
+MAX_MEMORY = case_file([PRINTABLE * (MAX_LENGTH // len(PRINTABLE) + 1),
+                        PRINTABLE[::-1] * (MAX_LENGTH // len(PRINTABLE) + 1)])
+
+suite = Suite("SUBST1", oracle, ROOT, level=2,
+              max_input_bytes=len(MAX_INPUT.encode("latin-1")),
+              max_output_bytes=len(MAX_OUTPUT_EXPECTED.encode("ascii")))
 suite.sample("2\nCCCCC\nABABA\n")
 
 suite.add_many("02_tiny", [
@@ -195,14 +206,14 @@ suite.add_many("05_adversarial", [
     case_file(binary_max),
 ])
 
-suite.random_cases(random_block, seeds=16, per_seed=20)
+suite.random_cases(random_block, seeds=32, per_seed=20)
 suite.exhaustive_cases(exhaustive_blocks)
 
 max_input = random_texts(random.Random(908070), MAX_CASES, MAX_LENGTH, MAX_LENGTH, UPPER)
-suite.add("08_max_input", "random", case_file(max_input))
+suite.add("08_max_input", "random", MAX_INPUT)
 
 max_output = random_texts(random.Random(807060), MAX_CASES, MAX_LENGTH, MAX_LENGTH, UPPER)
-suite.add("09_max_output", "random", case_file(max_output))
+suite.add("09_max_output", "random", MAX_OUTPUT, expected=MAX_OUTPUT_EXPECTED)
 
 suite.add_many("10_format", [
     "2\r\nCCCCC\r\nABABA\r\n",
@@ -228,6 +239,25 @@ suite.add_many("12_numeric", [
     case_file(["".join(numeric_rng.choice(UPPER) for _ in range(MAX_LENGTH)) for _ in range(2)]),
     case_file(["Z" * MAX_LENGTH, "ZY" * (MAX_LENGTH // 2)]),
 ])
+
+suite.add("13_long_run", "twenty_max", case_file(
+    [("ABCDEFGHIJKLMNOPQRSTUVWXYZ" * (MAX_LENGTH // 26 + 1))[:MAX_LENGTH]] * MAX_CASES))
+suite.add("14_extreme", "combined_maximum", case_file(
+    [("AB" * (MAX_LENGTH // 2)) if index % 2 == 0 else (UPPER * (MAX_LENGTH // 26 + 1))[:MAX_LENGTH]
+     for index in range(MAX_CASES)]))
+suite.add("15_envelope", "no_final_newline", "2\nCCCCC\nABABA", raw=True)
+suite.add("15_envelope", "huge_single_token", "1\n" + "A" * MAX_LENGTH, raw=True)
+suite.add("15_envelope", "tabs_crlf", "2\r\nABABA\r\nCCCCC\r\n", raw=True)
+suite.add("15_envelope", "leading_spaces", " 2\n  CCCCC\n  ABABA\n")
+suite.skip("16_recursion",
+           "the suffix automaton is built by an iterative extend loop with no recursion")
+suite.add("17_memory", "printable_alphabet", MAX_MEMORY)
+suite.skip("18_precision",
+           "the answer is an exact 64-bit integer count of substrings with no floating point")
+suite.skip("19_collision",
+           "transitions are a flat indexed array, not a hash container, so no key set can collide")
+suite.skip("20_heuristic_trap",
+           "the automaton counts every distinct substring exactly, so there is no greedy choice to trap")
 
 report = suite.write()
 print(f"{report['case_count']} cases across {len(set(case['class'] for case in report['cases']))} classes")
