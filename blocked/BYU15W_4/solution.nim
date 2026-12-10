@@ -6,6 +6,9 @@ import math
 const flushBlockBytes = 1 shl 17
 const firstDigitValue = 48
 const dpCutoff = 128
+const dpLimitCap = 2048
+var dpLimit = dpCutoff
+var caseBudgetMs = 250.0
 const gridPoints = 2401
 const halfScaleCount = 8.5
 
@@ -283,6 +286,20 @@ proc quadWeights(coord: float64, limit: int, idxs: var array[3, int], weights: v
   weights[1] = 1.0 - d * d
   weights[2] = 0.5 * d * (d + 1.0)
 
+proc chooseDpLimit(hitProb: float64, armyA: int, armyB: int) =
+  let largest = if armyA > armyB: armyA else: armyB
+  let costScale = 4.3e-6 * sqrt(hitProb / 0.5)
+  dpLimit = dpCutoff
+  var candidate = dpLimitCap
+  while candidate > dpCutoff:
+    let cost = costScale * float64(candidate) * float64(candidate) * float64(candidate)
+    if cost <= caseBudgetMs:
+      dpLimit = candidate
+      break
+    candidate = candidate div 2
+  if dpLimit > largest:
+    dpLimit = largest
+
 proc solveCase(hitProb: float64, armyA: int, armyB: int): array[3, float64] =
   if hitProb >= 1.0 - 1e-12:
     if armyA > armyB:
@@ -291,7 +308,8 @@ proc solveCase(hitProb: float64, armyA: int, armyB: int): array[3, float64] =
       return [0.0, 1.0, 0.0]
     return [0.0, 0.0, 1.0]
 
-  if armyA <= dpCutoff and armyB <= dpCutoff:
+  chooseDpLimit(hitProb, armyA, armyB)
+  if armyA <= dpLimit and armyB <= dpLimit:
     let table = buildExactDp(hitProb, armyA, armyB)
     let idx = armyA * table.stride + armyB
     return [table.winA[idx], table.winB[idx], table.draw[idx]]
@@ -513,6 +531,11 @@ proc solveCase(hitProb: float64, armyA: int, armyB: int): array[3, float64] =
   return [winA, winB, draw]
 
 let testCount = nextInt(inputData, scanPos)
+caseBudgetMs = 400.0 / float64(if testCount > 0: testCount else: 1)
+if caseBudgetMs > 250.0:
+  caseBudgetMs = 250.0
+if caseBudgetMs < 20.0:
+  caseBudgetMs = 20.0
 for testIndex in 0 .. testCount - 1:
   let hitProb = nextFloat(inputData, scanPos)
   let armyA = nextInt(inputData, scanPos)
