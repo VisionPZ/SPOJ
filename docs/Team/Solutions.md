@@ -133,6 +133,7 @@ Snapshot: 2026-12-07 21:51 UTCSnapshot: 2026-12-07 19:29 UTC Â· problems: 1508 Â
 | [KNIGHTS](../../greedy-search-enumeration/KNIGHTS/README.md) | greedy-search-enumeration | NIM | 2 | 146 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
 | [KOPC12G](../../greedy-search-enumeration/KOPC12G/README.md) | greedy-search-enumeration | NIM | 2 | 69 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
 | [KPARCH](../../greedy-search-enumeration/KPARCH/README.md) | greedy-search-enumeration | NIM | 2 | 202 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [KPPOLY](../../geometry-grids/KPPOLY/README.md) | geometry-grids | CPP | 2 | 157 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145017 2026-12-10; new kit |
 | [KSMALL](../../greedy-search-enumeration/KSMALL/README.md) | greedy-search-enumeration | NIM | 2 | 98 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
 | [LARMY](../../dynamic-programming/LARMY/README.md) | dynamic-programming | NIM | 2 | 161 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
 | [LINE](../../greedy-search-enumeration/LINE/README.md) | greedy-search-enumeration | NIM | 2 | 70 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
