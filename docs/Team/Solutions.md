@@ -601,6 +601,7 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [FARMER](../../dynamic-programming/FARMER/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [FASHION](../../greedy-search-enumeration/FASHION/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
 | [FAVDICE](../../math-combinatorics/FAVDICE/README.md) | math-combinatorics | CPP | 0 | 5 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
+| [FENCE1](../../geometry-grids/FENCE1/README.md) | geometry-grids | CPP | 2 | 69 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145267 2026-12-10; semicircle area L^2/(2 pi) |
 | [FBTOURS](../../graphs-trees/FBTOURS/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [FBWHEELS](../../strings-text/FBWHEELS/README.md) | strings-text | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [FCTORISE](../../number-theory/FCTORISE/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
@@ -696,6 +697,7 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [GEOPROB](../../number-theory/GEOPROB/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [GETBACK](../../greedy-search-enumeration/GETBACK/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [GHALIBC](../../number-theory/GHALIBC/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [GIRLSNBS](../../math-combinatorics/GIRLSNBS/README.md) | math-combinatorics | CPP | 2 | 66 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145260 2026-12-10; balancing formula |
 | [GIRTH](../../graphs-trees/GIRTH/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [GIWED](../../graphs-trees/GIWED/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [GLASNICI](../../greedy-search-enumeration/GLASNICI/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
