@@ -115,38 +115,38 @@ void solveSystem()
 Gauss–Jordan elimination with partial pivoting. For each column `col`: find the row with the largest absolute value in column `col` among rows `col..n-1`, swap it to the pivot position, normalize the pivot row, then eliminate column `col` from every other row. Columns whose pivot falls below `epsilon` are skipped (the system is well-posed, so this never skips a needed pivot on valid inputs).
 
 ```cpp
-if (strcmp(labels[i], "end") == 0) {
-  matrix[i][i] = 1.0;
-  matrix[i][instructionCount] = (strcmp(labels[i], targetLabel) == 0) ? 1.0 : 0.0;
+      if (strcmp(labels[i], "end") == 0) {
+        matrix[i][i] = 1.0;
+        matrix[i][instructionCount] = (strcmp(labels[i], targetLabel) == 0) ? 1.0 : 0.0;
 ```
 
 `end` row: `E[i] = [s_i == L]`. Nothing runs after `end`, so it is counted once and then stops.
 
 ```cpp
-} else if (strcmp(labels[i], "start") == 0) {
-  matrix[i][i] = 1.0;
-  if (i + 1 < instructionCount) matrix[i][i + 1] = -1.0;
-  matrix[i][instructionCount] = (strcmp(labels[i], targetLabel) == 0) ? 1.0 : 0.0;
+      } else if (strcmp(labels[i], "start") == 0) {
+        matrix[i][i] = 1.0;
+        if (i + 1 < instructionCount) matrix[i][i + 1] = -1.0;
+        matrix[i][instructionCount] = (strcmp(labels[i], targetLabel) == 0) ? 1.0 : 0.0;
 ```
 
 `start` row: `E[i] - E[i+1] = [s_i == L]`. Start always runs the next instruction.
 
 ```cpp
-} else {
-  matrix[i][i] = 1.0;
-  int branchIndex = findLineByLabel(branchLabels[i]);
-  if (branchIndex >= 0) matrix[i][branchIndex] -= branchProb;
-  if (i + 1 < instructionCount) matrix[i][i + 1] -= 1.0 - branchProb;
-  matrix[i][instructionCount] = (strcmp(labels[i], targetLabel) == 0) ? 1.0 : 0.0;
+      } else {
+        matrix[i][i] = 1.0;
+        int branchIndex = findLineByLabel(branchLabels[i]);
+        if (branchIndex >= 0) matrix[i][branchIndex] -= branchProb;
+        if (i + 1 < instructionCount) matrix[i][i + 1] -= 1.0 - branchProb;
+        matrix[i][instructionCount] = (strcmp(labels[i], targetLabel) == 0) ? 1.0 : 0.0;
 ```
 
 General instruction: `E[i] - P E[b_i] - (1-P) E[i+1] = [s_i == L]`. Subtract the two successor coefficients; if they land on the same column (branch target equals next), the subtraction accumulates.
 
 ```cpp
-int startIndex = findLineByLabel("start");
-int targetIndex = findLineByLabel(targetLabel);
-double result = 0.0;
-if (startIndex >= 0 && targetIndex >= 0) result = answer[startIndex];
+    int startIndex = findLineByLabel("start");
+    int targetIndex = findLineByLabel(targetLabel);
+    double result = 0.0;
+    if (startIndex >= 0 && targetIndex >= 0) result = answer[startIndex];
 ```
 
 Control starts at the `start` line, so its expected count is the answer. `E` at the target line would be the count from the moment that line is reached, which is larger when the label can be skipped. The target's row is read only to confirm the label exists; an unknown label prints 0.00000 instead of reading out of bounds.
