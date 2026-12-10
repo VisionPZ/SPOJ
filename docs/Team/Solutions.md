@@ -1532,7 +1532,7 @@ Snapshot: 2026-12-07 21:51 UTCSnapshot: 2026-12-07 19:29 UTC Â· problems: 1508 Â
 | [VECTAR11](../../greedy-search-enumeration/VECTAR11/README.md) | greedy-search-enumeration | NIM | 1 | 67 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
 | [VPL0_B](../../greedy-search-enumeration/VPL0_B/README.md) | greedy-search-enumeration | NIM | 1 | 58 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
 | [WORDRING](../../greedy-search-enumeration/WORDRING/README.md) | greedy-search-enumeration | NIM | 1 | 101 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
-| [ASSIGN4](../../graphs-trees/ASSIGN4/README.md) | graphs-trees | CPP | 1 | 45 | 0 | PASS | PASS | batch-done | done | READY-L1 | SOLVED (recorded) | level-1 manifest |
+| [ASSIGN4](../../graphs-trees/ASSIGN4/README.md) | graphs-trees | CPP | 2 | 69 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36142311 2026-12-10; earlier WA 36125300 was an older build |
 | [BPRED](../../greedy-search-enumeration/BPRED/README.md) | greedy-search-enumeration | CPP | 2 | 188 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36142273 2026-12-10; earlier WA 36125549 was an older build |
 | [BROUL](../../number-theory/BROUL/README.md) | number-theory | CPP | 2 | 113 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36141722 2026-12-09; earlier WA 36125417 was an older build |
 | [CH3D](../../geometry-grids/CH3D/README.md) | geometry-grids | CPP | 1 | 73 | 0 | PASS | PASS | batch-done | done | READY-L1 | SOLVED (recorded) | level-1 manifest |
