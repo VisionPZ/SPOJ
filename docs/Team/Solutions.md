@@ -404,6 +404,7 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [CFATHER](../../greedy-search-enumeration/CFATHER/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [CFRAC](../../number-theory/CFRAC/README.md) | number-theory | CPP | 0 | 5 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
 | [CFRAC2](../../strings-text/CFRAC2/README.md) | strings-text | CPP | 0 | 5 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
+| [CHAIN](../../data-structures/CHAIN/README.md) | data-structures | CPP | 2 | 74 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145121 2026-12-10; weighted union-find mod 3 |
 | [CHASE](../../geometry-grids/CHASE/README.md) | geometry-grids | CPP | 0 | 5 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
 | [CHASE1](../../graphs-trees/CHASE1/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [CHEATCON](../../strings-text/CHEATCON/README.md) | strings-text | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
