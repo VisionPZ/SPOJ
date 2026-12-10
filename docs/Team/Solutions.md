@@ -280,6 +280,7 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [AMZRCK](../../dynamic-programming/AMZRCK/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [AMZSEQ](../../dynamic-programming/AMZSEQ/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [ANALYSER](../../basic-implementation/ANALYSER/README.md) | basic-implementation | CPP | 2 | 63 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145218 2026-12-10; cycle acceleration, first try TLE 36145213 |
+| [ANARC09A](../../strings-text/ANARC09A/README.md) | strings-text | CPP | 2 | 67 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145280 2026-12-10; greedy brace flips |
 | [ANGELS](../../graphs-trees/ANGELS/README.md) | graphs-trees | C | 0 | 6 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
 | [ANIL_PRO](../../data-structures/ANIL_PRO/README.md) | data-structures | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [AP2](../../math-combinatorics/AP2/README.md) | math-combinatorics | CPP | 2 | 61 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145247 2026-12-10; AP length from the symmetric term sum |
