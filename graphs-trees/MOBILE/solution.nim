@@ -53,6 +53,14 @@ while true:
     distances.setLen(cellCount)
   for cellIndex in 0 .. cellCount - 1:
     distances[cellIndex] = nextInt(inputData, scanPos)
+  var isUltrametric = true
+  for rowIndex in 0 .. matrixSize - 1:
+    let rowOffset = rowIndex * matrixSize
+    if distances[rowOffset + rowIndex] != 0:
+      isUltrametric = false
+    for colIndex in rowIndex + 1 .. matrixSize - 1:
+      if distances[rowOffset + colIndex] != distances[colIndex * matrixSize + rowIndex]:
+        isUltrametric = false
   for rowIndex in 0 .. matrixSize - 1:
     let rowOffset = rowIndex * matrixSize
     for colIndex in rowIndex + 1 .. matrixSize - 1:
@@ -106,7 +114,6 @@ while true:
     edgeNext[freeEdge] = edgeHead[vertex]
     edgeHead[vertex] = freeEdge
     freeEdge += 1
-  var isUltrametric = true
   for source in 0 .. matrixSize - 1:
     if not isUltrametric:
       break

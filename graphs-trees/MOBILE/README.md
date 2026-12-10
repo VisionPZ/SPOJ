@@ -10,7 +10,7 @@ Input holds several matrices back to back. Each matrix starts with its size n on
 
 Output is one line per matrix, `true` if a mobile exists, `false` otherwise.
 
-A table describes a mobile exactly when it is an **ultrametric**: for every three CDs, the two largest of their three heights are equal. The diagonal is a CD's height above itself. It carries no information and the program does not read it.
+A table describes a mobile exactly when it is a distance table at all - symmetric, with a zero diagonal, since a CD's height above itself is zero - and is an **ultrametric**: for every three CDs, the two largest of their three heights are equal. The program checks the diagonal and the symmetry first and reports `false` when either fails.
 
 The table lists every bound the statement gives.
 
@@ -19,7 +19,7 @@ The table lists every bound the statement gives.
 | Matrices per file | several, ended by a 0 size |
 | Matrix size n | 1 to 2048 |
 | Height entries | 1 to 2047 |
-| Diagonal entries | present, ignored |
+| Diagonal entries | present; must be 0 |
 | Time limit | 3.545 s |
 | Memory limit | 1536 MB |
 | Source limit | 50000 B |
@@ -46,7 +46,7 @@ Sample, verbatim from the statement:
 0
 ```
 
-The three answers are `true`, `false`, `false`. The last matrix fails on CDs 1, 2 and 3: their heights are 1, 1 and 2, and the two largest differ.
+The three answers are `true`, `false`, `false`. The last matrix already fails on its diagonal, which holds 1s and a 2; CDs 1, 2 and 3 also have heights 1, 1 and 2, whose two largest differ.
 
 ## Idea
 
@@ -58,7 +58,7 @@ The work is n² steps for the tree, n² steps for the path check and n² cells t
 
 ## Why It Works
 
-1. In a rooted tree, three leaves have three lowest common ancestors, and two of those nodes are the same. So the two largest of the three heights are equal, and the rule above is necessary.
+1. A real table is symmetric with a zero diagonal, and in a rooted tree three leaves have three lowest common ancestors with two of those nodes the same. So the two largest of the three heights are equal, and the rule above is necessary.
 2. The same rule is a strong triangle inequality: D[i][j] ≤ max(D[i][k], D[k][j]) for every CD k. Chaining it along a route i = v0, v1, ..., vm = j gives D[i][j] ≤ the largest edge on that route.
 3. A minimum spanning tree realizes the cheapest route. The largest edge on its path from i to j is the smallest bottleneck any route can offer.
 4. Points 2 and 3 fix the test. A realizable matrix passes it, because no route beats the direct pair. A matrix that passes it obeys the rule of point 1, so it is realizable.
@@ -126,7 +126,7 @@ proc appendOutput(text: string) =
     flushBuffer()
 ```
 
-Load one matrix into a flat array and copy the upper triangle onto the lower one. The height of a pair is symmetric, so one copy makes every later step read a single index.
+Load one matrix into a flat array. Reject it when the diagonal is not zero or when it is not symmetric, then copy the upper triangle onto the lower one: the height of a pair is symmetric, so one copy makes every later step read a single index.
 
 ```nim
   let matrixSize = nextInt(inputData, scanPos)
@@ -137,6 +137,14 @@ Load one matrix into a flat array and copy the upper triangle onto the lower one
     distances.setLen(cellCount)
   for cellIndex in 0 .. cellCount - 1:
     distances[cellIndex] = nextInt(inputData, scanPos)
+  var isUltrametric = true
+  for rowIndex in 0 .. matrixSize - 1:
+    let rowOffset = rowIndex * matrixSize
+    if distances[rowOffset + rowIndex] != 0:
+      isUltrametric = false
+    for colIndex in rowIndex + 1 .. matrixSize - 1:
+      if distances[rowOffset + colIndex] != distances[colIndex * matrixSize + rowIndex]:
+        isUltrametric = false
   for rowIndex in 0 .. matrixSize - 1:
     let rowOffset = rowIndex * matrixSize
     for colIndex in rowIndex + 1 .. matrixSize - 1:
@@ -186,7 +194,6 @@ Store the tree as flat edge lists. Each tree edge becomes two directed edges, an
 Compare every pair with its tree path. One walk per source carries the running maximum on a stack of at most n entries. A single mismatch ends the matrix early.
 
 ```nim
-  var isUltrametric = true
   for source in 0 .. matrixSize - 1:
     if not isUltrametric:
       break
@@ -234,7 +241,7 @@ Each phase touches the matrix a fixed number of times.
 
 | Phase | Time | Space |
 |---|---|---|
-| Read and mirror | O(n²) | O(n²) |
+| Read, validate and mirror | O(n²) | O(n²) |
 | Build tree | O(n²) | O(n) |
 | Compare all pairs | O(n²) | O(n) |
 | Answer | O(1) | O(1) |
