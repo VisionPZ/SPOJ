@@ -9,7 +9,7 @@ static const int maxCells = 225;
 static const int maxComponents = 225;
 static const int maxNodes = 2 * maxComponents + 3;
 static const int maxEdgeEntries = 8192;
-static const int maxHeapEntries = 8192;
+static const int maxHeapEntries = 1 << 16;
 static const int flushBlockBytes = 1 << 17;
 static const int largeCapacity = 1 << 20;
 static const int64_t walkPenalty = 1000000000LL;
@@ -35,8 +35,6 @@ static int heapSize;
 static int64_t distance[maxNodes];
 static int64_t potential[maxNodes];
 static int parentEdge[maxNodes];
-static int currentArc[maxNodes];
-static uint8_t inStack[maxNodes];
 
 static std::vector<char> inputData;
 static size_t scanPos;
@@ -111,31 +109,6 @@ static void heapPop(int64_t &distanceResult, int &nodeResult) {
     }
 }
 
-static int64_t augmentBlocking(int nodeIndex, int64_t limit, int sinkNode, int64_t &pushedCost) {
-    if (nodeIndex == sinkNode) return limit;
-    inStack[nodeIndex] = 1;
-    int64_t pushedTotal = 0;
-    for (int edgeIndex = currentArc[nodeIndex]; edgeIndex != -1; edgeIndex = nextEdge[edgeIndex]) {
-        currentArc[nodeIndex] = edgeIndex;
-        int toNode = edgeDestination[edgeIndex];
-        if (edgeCapacity[edgeIndex] <= 0) continue;
-        if (potential[nodeIndex] + edgeCost[edgeIndex] != potential[toNode]) continue;
-        if (inStack[toNode]) continue;
-        int64_t remaining = limit - pushedTotal;
-        int64_t pushed = augmentBlocking(toNode, remaining < edgeCapacity[edgeIndex] ? remaining : int64_t(edgeCapacity[edgeIndex]), sinkNode, pushedCost);
-        if (pushed > 0) {
-            edgeCapacity[edgeIndex] -= int(pushed);
-            edgeCapacity[edgeIndex ^ 1] += int(pushed);
-            pushedCost += pushed * edgeCost[edgeIndex];
-            pushedTotal += pushed;
-            if (pushedTotal == limit) break;
-        }
-    }
-    if (pushedTotal == 0) return 0;
-    inStack[nodeIndex] = 0;
-    return pushedTotal;
-}
-
 static int64_t cheapestFlow(int sourceNode, int sinkNode, int nodeCount) {
     for (int nodeIndex = 0; nodeIndex < nodeCount; nodeIndex += 1) {
         potential[nodeIndex] = 0;
@@ -170,15 +143,13 @@ static int64_t cheapestFlow(int sourceNode, int sinkNode, int nodeCount) {
         for (int nodeIndex = 0; nodeIndex < nodeCount; nodeIndex += 1) {
             if (distance[nodeIndex] < largeDistance) potential[nodeIndex] += distance[nodeIndex];
         }
-        for (int nodeIndex = 0; nodeIndex < nodeCount; nodeIndex += 1) {
-            currentArc[nodeIndex] = headEdge[nodeIndex];
-            inStack[nodeIndex] = 0;
-        }
-        while (true) {
-            int64_t pushedCost = 0;
-            int64_t pushed = augmentBlocking(sourceNode, largeCapacity, sinkNode, pushedCost);
-            if (pushed == 0) break;
-            totalCost += pushedCost;
+        int currentNode = sinkNode;
+        while (currentNode != sourceNode) {
+            int edgeIndex = parentEdge[currentNode];
+            edgeCapacity[edgeIndex] -= 1;
+            edgeCapacity[edgeIndex ^ 1] += 1;
+            totalCost += edgeCost[edgeIndex];
+            currentNode = edgeDestination[edgeIndex ^ 1];
         }
     }
     return totalCost;

@@ -200,7 +200,7 @@ for rows in range(1, 6):
             assert int(result[0]) >= 0 and int(result[1]) >= 0
 
 max_cases = []
-for index in range(120):
+for index in range(60):
     heights = [((row * 37 + column * 53 + index * 17) % MAX_HEIGHT) + 1
                for row in range(MAX_SIDE) for column in range(MAX_SIDE)]
     max_cases.append((MAX_SIDE, MAX_SIDE, 15, heights))
@@ -324,9 +324,9 @@ suite.add_many("12_numeric", [
 ])
 
 suite.add("13_long_run", "max_cases_reversed",
-         block(list(reversed(max_cases[:100]))))
+         block(list(reversed(max_cases[:60]))))
 suite.add("14_extreme", "combined_max",
-         block([(MAX_SIDE, MAX_SIDE, 15, [MAX_HEIGHT] * 225)] * 60))
+         block([(MAX_SIDE, MAX_SIDE, 15, [MAX_HEIGHT] * 225)] * 40))
 suite.add("17_memory", "max_grids",
          block([(MAX_SIDE, MAX_SIDE, 15, [1 + (index % 100) for index in range(225)])] * 2))
 

@@ -42,7 +42,7 @@ Sample output:
 
 Merge equal-height neighbors into flat plateaus first, then cover the plateaus with downhill walks. Think of crossing names off a list: one walk can cross off a whole downhill chain, and a cable car starts a fresh chain.
 
-Every walkable step goes strictly downhill after contraction, so the plateaus form a directed acyclic graph. The program builds a min-cost flow network with one unit of demand per plateau, plus a shared hub that charges `walkPenalty` for each new walk. A binary-heap Dijkstra with Johnson potentials finds each cheapest path length, then one blocking-flow pass drains every path of that length along tight edges. The penalty makes walk count the first thing minimized and total height drop the second. A naive search over routes grows exponentially, while this network solves each case in polynomial time.
+Every walkable step goes strictly downhill after contraction, so the plateaus form a directed acyclic graph. The program builds a min-cost flow network with one unit of demand per plateau, plus a shared hub that charges `walkPenalty` for each new walk. A binary-heap Dijkstra with Johnson potentials finds the cheapest augmenting path, and one unit of flow is pushed along it. The penalty makes walk count the first thing minimized and total height drop the second. A naive search over routes grows exponentially, while this network solves each case in polynomial time.
 
 ## Why It Works
 
@@ -85,7 +85,7 @@ static const int maxCells = 225;
 static const int maxComponents = 225;
 static const int maxNodes = 2 * maxComponents + 3;
 static const int maxEdgeEntries = 8192;
-static const int maxHeapEntries = 8192;
+static const int maxHeapEntries = 1 << 16;
 static const int flushBlockBytes = 1 << 17;
 static const int largeCapacity = 1 << 20;
 static const int64_t walkPenalty = 1000000000LL;
@@ -111,11 +111,12 @@ static int heapSize;
 static int64_t distance[maxNodes];
 static int64_t potential[maxNodes];
 static int parentEdge[maxNodes];
-static int currentArc[maxNodes];
-static uint8_t inStack[maxNodes];
 
 static std::vector<char> inputData;
 static size_t scanPos;
+
+static char outputBuffer[flushBlockBytes];
+static int outputLength;
 ```
 
 `edgeAdded` keeps one directed downhill edge per plateau pair, and `nextEdge` links each node's flat edge list.
@@ -246,34 +247,9 @@ static void heapPop(int64_t &distanceResult, int &nodeResult) {
 
 The heap stores distance and node in parallel arrays, and the pop repairs the root in one downward pass.
 
-**Successive shortest paths with blocking flow.** Each round runs Dijkstra on reduced costs, shifts the potentials, then drains every tight path at once with one blocking-flow pass over a current-arc graph.
+**Successive shortest paths.** Each round runs Dijkstra on reduced costs, shifts the potentials, and pushes one unit along the cheapest path.
 
 ```cpp
-static int64_t augmentBlocking(int nodeIndex, int64_t limit, int sinkNode, int64_t &pushedCost) {
-    if (nodeIndex == sinkNode) return limit;
-    inStack[nodeIndex] = 1;
-    int64_t pushedTotal = 0;
-    for (int edgeIndex = currentArc[nodeIndex]; edgeIndex != -1; edgeIndex = nextEdge[edgeIndex]) {
-        currentArc[nodeIndex] = edgeIndex;
-        int toNode = edgeDestination[edgeIndex];
-        if (edgeCapacity[edgeIndex] <= 0) continue;
-        if (potential[nodeIndex] + edgeCost[edgeIndex] != potential[toNode]) continue;
-        if (inStack[toNode]) continue;
-        int64_t remaining = limit - pushedTotal;
-        int64_t pushed = augmentBlocking(toNode, remaining < edgeCapacity[edgeIndex] ? remaining : int64_t(edgeCapacity[edgeIndex]), sinkNode, pushedCost);
-        if (pushed > 0) {
-            edgeCapacity[edgeIndex] -= int(pushed);
-            edgeCapacity[edgeIndex ^ 1] += int(pushed);
-            pushedCost += pushed * edgeCost[edgeIndex];
-            pushedTotal += pushed;
-            if (pushedTotal == limit) break;
-        }
-    }
-    if (pushedTotal == 0) return 0;
-    inStack[nodeIndex] = 0;
-    return pushedTotal;
-}
-
 static int64_t cheapestFlow(int sourceNode, int sinkNode, int nodeCount) {
     for (int nodeIndex = 0; nodeIndex < nodeCount; nodeIndex += 1) {
         potential[nodeIndex] = 0;
@@ -308,22 +284,20 @@ static int64_t cheapestFlow(int sourceNode, int sinkNode, int nodeCount) {
         for (int nodeIndex = 0; nodeIndex < nodeCount; nodeIndex += 1) {
             if (distance[nodeIndex] < largeDistance) potential[nodeIndex] += distance[nodeIndex];
         }
-        for (int nodeIndex = 0; nodeIndex < nodeCount; nodeIndex += 1) {
-            currentArc[nodeIndex] = headEdge[nodeIndex];
-            inStack[nodeIndex] = 0;
-        }
-        while (true) {
-            int64_t pushedCost = 0;
-            int64_t pushed = augmentBlocking(sourceNode, largeCapacity, sinkNode, pushedCost);
-            if (pushed == 0) break;
-            totalCost += pushedCost;
+        int currentNode = sinkNode;
+        while (currentNode != sourceNode) {
+            int edgeIndex = parentEdge[currentNode];
+            edgeCapacity[edgeIndex] -= 1;
+            edgeCapacity[edgeIndex ^ 1] += 1;
+            totalCost += edgeCost[edgeIndex];
+            currentNode = edgeDestination[edgeIndex ^ 1];
         }
     }
     return totalCost;
 }
 ```
 
-The pass keeps a per-node current arc and an on-stack flag, pushes flow only along tight edges where `potential[u] + edgeCost[e] == potential[v]`, and leaves a node marked dead for the phase once it cannot reach the sink. All paths of the same reduced cost drain in one traversal instead of one Dijkstra each.
+Every augmentation raises the flow by one, and each plateau edge carries at most one unit, so at most one round per plateau runs.
 
 **Plateau contraction.** A breadth-first walk labels each equal-height region with one component id.
 
@@ -466,7 +440,7 @@ Each case has at most 225 cells and 225 plateaus. One Dijkstra round drains all 
 |---|---|---|
 | input read | one pass over the byte stream | one input buffer |
 | plateau contraction | one BFS over grid cells | component and queue arrays |
-| min-cost flow | one Dijkstra per distinct path cost, plus a blocking-flow pass per phase | flat adjacency, heap and current-arc arrays |
+| min-cost flow | one Dijkstra and one augmentation per plateau, O(K E log K) | flat adjacency and heap arrays |
 | output | one line per case | 128 KiB block buffer |
 
 | measure | Big O |
