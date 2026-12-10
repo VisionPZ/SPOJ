@@ -202,7 +202,13 @@ for _ in range(100):
     brute = brute_small([case])
     assert fast == brute, f"oracle mismatch {fast!r} {brute!r}"
 
-suite = Suite("ASSIGN4", solve, ROOT)
+MAX_INPUT = block([balanced_case(random.Random(500 + seed), 200, 200, 200, 1, 10000) for seed in range(10)])
+MAX_OUTPUT = block([(1, 1, [1], [1], [[10000]])] * 10)
+MAX_OUTPUT_EXPECTED = solve(MAX_OUTPUT)
+
+suite = Suite("ASSIGN4", solve, ROOT, level=2,
+              max_input_bytes=len(MAX_INPUT.encode("ascii")),
+              max_output_bytes=len(MAX_OUTPUT_EXPECTED.encode("ascii")))
 suite.sample(SAMPLE_IN)
 suite.add_many("02_tiny", [
     block([(1, 1, [1], [1], [[7]])]),
@@ -225,10 +231,10 @@ structured = [
 suite.add_many("04_structured", [block(structured), block(structured * 3), block(structured[::-1])])
 big = [balanced_case(random.Random(seed), 200, 200, 200, 1, 10000) for seed in range(10)]
 suite.add("05_adversarial", "truncation", block(big))
-suite.random_cases(random_block, seeds=16, per_seed=200)
+suite.random_cases(random_block, seeds=32, per_seed=200)
 suite.exhaustive_cases(exhaustive_blocks)
-suite.add("08_max_input", "ten_cases", block([balanced_case(random.Random(500 + seed), 200, 200, 200, 1, 10000) for seed in range(10)]))
-suite.add("09_max_output", "ten_cases", block([(1, 1, [1], [1], [[10000]])] * 10))
+suite.add("08_max_input", "ten_cases", MAX_INPUT)
+suite.add("09_max_output", "ten_cases", MAX_OUTPUT, expected=MAX_OUTPUT_EXPECTED)
 suite.add_many("10_format", [
     SAMPLE_IN.replace("\n", "\r\n"),
     "2\n\n3 4\n3 6 7\n2 5 1 8\n1 2 3 4\n8 7 6 5\n9 12 10 11\n\n4 4\n1 3 5 7\n2 4 2 8\n1 4 7 3\n4 7 5 3\n5 7 8 3\n5 3 6 8\n",
@@ -244,6 +250,25 @@ suite.add_many("12_numeric", [
     block([(200, 200, [1] * 200, [1] * 200, [[9999 + (i + j) % 2 for j in range(200)] for i in range(200)])]),
     block([(2, 1, [15000, 15000], [30000], [[10000], [9999]])]),
 ])
+
+long_run = [balanced_case(random.Random(900 + index), 120, 120, 120, 1, 10000) for index in range(5)]
+suite.add("13_long_run", "five_cases", block(long_run))
+extreme = [balanced_case(random.Random(700 + index), 200, 200, 200, 1, 10000) for index in range(2)]
+suite.add("14_extreme", "combined_maximum", block(extreme))
+suite.add("15_envelope", "no_final_newline", SAMPLE_IN.rstrip("\n"), raw=True)
+suite.add("15_envelope", "tabs_crlf", SAMPLE_IN.replace("\n", "\r\n").replace(" ", "\t"), raw=True)
+suite.add("15_envelope", "leading_spaces", " 1\n 1 1\n 30000\n 30000\n 10000\n")
+suite.skip("16_recursion",
+           "the flow solver is an iterative Dijkstra loop with no recursive structure")
+suite.add("17_memory", "dense_costs", block([
+    (200, 200, [15000] * 200, [15000] * 200,
+     [[10000 - (i + j) % 100 for j in range(200)] for i in range(200)])]))
+suite.add("18_precision", "maximum_total", block([
+    (200, 200, [29999] * 200, [29999] * 200, [[9999] * 200 for _ in range(200)])]))
+suite.skip("19_collision",
+           "the flow graph is an adjacency list of vectors, not a hash container")
+suite.add("20_heuristic_trap", "greedy_is_wrong", block([
+    (2, 2, [1, 1], [1, 1], [[1, 2], [1, 100]])]))
 
 report = suite.write()
 print(f"{report['case_count']} cases across {len(set(c['class'] for c in report['cases']))} classes")

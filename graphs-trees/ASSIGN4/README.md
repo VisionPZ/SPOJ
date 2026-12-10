@@ -100,7 +100,7 @@ Standard headers: `cstdio` for fast `fread` and `fwrite`, `vector` for the adjac
 
 ```cpp
 int main() {
-  static char buf[1 << 20];
+  static char buf[1 << 23];
   size_t len = fread(buf, 1, sizeof buf, stdin);
   int pos = 0;
   auto nextInt = [&]() {
