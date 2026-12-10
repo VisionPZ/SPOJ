@@ -759,6 +759,7 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [HS12HDPW](../../strings-text/HS12HDPW/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [HS12MBR](../../geometry-grids/HS12MBR/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [HUBULLU](../../math-combinatorics/HUBULLU/README.md) | math-combinatorics | PYTHON3 | 0 | 5 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
+| [HPYNOS](../../math-combinatorics/HPYNOS/README.md) | math-combinatorics | CPP | 2 | 89 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145281 2026-12-10; happy number iteration |
 | [IAPCR2C](../../basic-implementation/IAPCR2C/README.md) | basic-implementation | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [IAPCR2E](../../math-combinatorics/IAPCR2E/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [IAPCR2F](../../graphs-trees/IAPCR2F/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
@@ -994,6 +995,7 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [MYHEAD](../../basic-implementation/MYHEAD/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [M_SEQ](../../math-combinatorics/M_SEQ/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [NAIVELOK](../../dynamic-programming/NAIVELOK/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [NAKANJ](../../graphs-trees/NAKANJ/README.md) | graphs-trees | CPP | 2 | 121 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145282 2026-12-10; BFS knight moves |
 | [NAPTIME](../../dynamic-programming/NAPTIME/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [NAUGHTY](../../greedy-search-enumeration/NAUGHTY/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [NCOPRIME](../../graphs-trees/NCOPRIME/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
