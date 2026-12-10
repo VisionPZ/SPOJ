@@ -600,7 +600,7 @@ Snapshot: 2026-12-07 21:51 UTCSnapshot: 2026-12-07 19:29 UTC Â· problems: 1508 Â
 | [FINAL7](../../graphs-trees/FINAL7/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [FINFRAC](../../greedy-search-enumeration/FINFRAC/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [FINGP](../../greedy-search-enumeration/FINGP/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [FIRM](../../number-theory/FIRM/README.md) | number-theory | CPP | 0 | 5 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
+| [FIRM](../../number-theory/FIRM/README.md) | number-theory | CPP | 2 | 191 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36125435 2026-12-02; level-2 suite 2026-12-10 |
 | [FISHER](../../graphs-trees/FISHER/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [FIZBBZIF](../../strings-text/FIZBBZIF/README.md) | strings-text | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [FIZZFIZZ](../../strings-text/FIZZFIZZ/README.md) | strings-text | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
