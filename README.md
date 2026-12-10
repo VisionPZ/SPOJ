@@ -17,13 +17,15 @@ Cases are generated, not committed.
 
 | Category | Problems |
 |---|---|
-| [Strings & text](strings-text/README.md) | 134 |
-| [Geometry & grids](geometry-grids/README.md) | 131 |
-| [Graphs & trees](graphs-trees/README.md) | 124 |
-| [Dynamic programming](dynamic-programming/README.md) | 109 |
-| [Number theory & big integers](number-theory/README.md) | 152 |
-| [Greedy, search & enumeration](greedy-search-enumeration/README.md) | 781 |
-| [Data structures, bits & simulation](data-structures/README.md) | 79 |
+| [Basic implementation](basic-implementation/README.md) | 229 |
+| [Graphs & trees](graphs-trees/README.md) | 216 |
+| [Math & combinatorics](math-combinatorics/README.md) | 199 |
+| [Dynamic programming](dynamic-programming/README.md) | 188 |
+| [Number theory & big integers](number-theory/README.md) | 185 |
+| [Greedy, search & enumeration](greedy-search-enumeration/README.md) | 171 |
+| [Geometry & grids](geometry-grids/README.md) | 123 |
+| [Strings & text](strings-text/README.md) | 100 |
+| [Data structures, bits & simulation](data-structures/README.md) | 99 |
 | [Blocked problems](blocked/README.md) | 11 |
 | [Difficult problems](difficult/README.md) | 0 |
 
