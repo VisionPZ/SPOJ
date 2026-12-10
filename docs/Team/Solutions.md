@@ -54,675 +54,676 @@ Snapshot: 2026-12-07 21:51 UTCSnapshot: 2026-12-07 19:29 UTC Â· problems: 1508 Â
 
 | code | category | lang | lvl | cases | seeds | local | gate | online | record | state | final | notes |
 |---|---|---|---:|---:|---:|---|---|---|---|---|---|---|
-| [ADABANKET](../../greedy-search-enumeration/ADABANKET/README.md) | greedy-search-enumeration | NIM | 2 | 118 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [ADACROP](../../greedy-search-enumeration/ADACROP/README.md) | greedy-search-enumeration | NIM | 2 | 108 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [ADADIGIT](../../number-theory/ADADIGIT/README.md) | number-theory | NIM | 2 | 336 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [ADABANKET](../../graphs-trees/ADABANKET/README.md) | graphs-trees | NIM | 2 | 118 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [ADACROP](../../data-structures/ADACROP/README.md) | data-structures | NIM | 2 | 108 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [ADADIGIT](../../greedy-search-enumeration/ADADIGIT/README.md) | greedy-search-enumeration | NIM | 2 | 336 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
 | [ADAFTBLL](../../graphs-trees/ADAFTBLL/README.md) | graphs-trees | NIM | 2 | 95 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [ADAFUROW](../../greedy-search-enumeration/ADAFUROW/README.md) | greedy-search-enumeration | NIM | 2 | 105 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [ADAHLIA](../../greedy-search-enumeration/ADAHLIA/README.md) | greedy-search-enumeration | CPP | 2 | 157 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [ADAFUROW](../../data-structures/ADAFUROW/README.md) | data-structures | NIM | 2 | 105 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [ADAHLIA](../../data-structures/ADAHLIA/README.md) | data-structures | CPP | 2 | 157 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
 | [ADAKOHL](../../geometry-grids/ADAKOHL/README.md) | geometry-grids | NIM | 2 | 101 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [ADALEMON](../../greedy-search-enumeration/ADALEMON/README.md) | greedy-search-enumeration | NIM | 2 | 88 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [ADALEMON](../../graphs-trees/ADALEMON/README.md) | graphs-trees | NIM | 2 | 88 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
 | [ADAQUBIC](../../dynamic-programming/ADAQUBIC/README.md) | dynamic-programming | CPP | 2 | 78 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [ADAROADS](../../greedy-search-enumeration/ADAROADS/README.md) | greedy-search-enumeration | NIM | 2 | 152 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [ADASQR](../../greedy-search-enumeration/ADASQR/README.md) | greedy-search-enumeration | NIM | 2 | 131 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [ADATOMEL](../../greedy-search-enumeration/ADATOMEL/README.md) | greedy-search-enumeration | CPP | 2 | 89 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [AFS3](../../geometry-grids/AFS3/README.md) | geometry-grids | CPP | 2 | 73 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [AHOCUR](../../greedy-search-enumeration/AHOCUR/README.md) | greedy-search-enumeration | NIM | 2 | 106 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [ADAROADS](../../graphs-trees/ADAROADS/README.md) | graphs-trees | NIM | 2 | 152 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [ADASQR](../../data-structures/ADASQR/README.md) | data-structures | NIM | 2 | 131 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [ADATOMEL](../../graphs-trees/ADATOMEL/README.md) | graphs-trees | CPP | 2 | 89 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [AFS3](../../number-theory/AFS3/README.md) | number-theory | CPP | 2 | 73 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [AHOCUR](../../strings-text/AHOCUR/README.md) | strings-text | NIM | 2 | 106 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
 | [ALIEN3](../../greedy-search-enumeration/ALIEN3/README.md) | greedy-search-enumeration | NIM | 2 | 271 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [AR2015PC](../../greedy-search-enumeration/AR2015PC/README.md) | greedy-search-enumeration | NIM | 2 | 83 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [AR2015PF](../../greedy-search-enumeration/AR2015PF/README.md) | greedy-search-enumeration | NIM | 2 | 183 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [BASECONV](../../greedy-search-enumeration/BASECONV/README.md) | greedy-search-enumeration | NIM | 2 | 86 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [AR2015PC](../../graphs-trees/AR2015PC/README.md) | graphs-trees | NIM | 2 | 83 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [AR2015PF](../../dynamic-programming/AR2015PF/README.md) | dynamic-programming | NIM | 2 | 183 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [BASECONV](../../number-theory/BASECONV/README.md) | number-theory | NIM | 2 | 86 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
 | [BEANGAME](../../dynamic-programming/BEANGAME/README.md) | dynamic-programming | NIM | 2 | 136 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [BGSHOOT](../../greedy-search-enumeration/BGSHOOT/README.md) | greedy-search-enumeration | NIM | 2 | 180 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [BGSHOOT](../../data-structures/BGSHOOT/README.md) | data-structures | NIM | 2 | 180 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
 | [BLACJACK](../../greedy-search-enumeration/BLACJACK/README.md) | greedy-search-enumeration | NIM | 2 | 315 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [BLCATS](../../greedy-search-enumeration/BLCATS/README.md) | greedy-search-enumeration | NIM | 2 | 399 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [BLCATS](../../math-combinatorics/BLCATS/README.md) | math-combinatorics | NIM | 2 | 399 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
 | [BNMT](../../greedy-search-enumeration/BNMT/README.md) | greedy-search-enumeration | CPP | 2 | 244 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [BNWNIM](../../greedy-search-enumeration/BNWNIM/README.md) | greedy-search-enumeration | NIM | 2 | 112 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [BOBALLS](../../greedy-search-enumeration/BOBALLS/README.md) | greedy-search-enumeration | NIM | 2 | 207 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [BORING](../../greedy-search-enumeration/BORING/README.md) | greedy-search-enumeration | NIM | 2 | 412 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [BORING2](../../greedy-search-enumeration/BORING2/README.md) | greedy-search-enumeration | NIM | 2 | 98 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [BUNNIES](../../greedy-search-enumeration/BUNNIES/README.md) | greedy-search-enumeration | NIM | 2 | 514 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [BNWNIM](../../math-combinatorics/BNWNIM/README.md) | math-combinatorics | NIM | 2 | 112 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [BOBALLS](../../dynamic-programming/BOBALLS/README.md) | dynamic-programming | NIM | 2 | 207 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [BORING](../../number-theory/BORING/README.md) | number-theory | NIM | 2 | 412 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [BORING2](../../number-theory/BORING2/README.md) | number-theory | NIM | 2 | 98 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [BUNNIES](../../dynamic-programming/BUNNIES/README.md) | dynamic-programming | NIM | 2 | 514 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
 | [CADYDIST](../../greedy-search-enumeration/CADYDIST/README.md) | greedy-search-enumeration | NIM | 2 | 66 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT | fixed locally; level-2 gate current; resubmit to update online verdict |
-| [CAKE2](../../greedy-search-enumeration/CAKE2/README.md) | greedy-search-enumeration | NIM | 2 | 91 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [CARDFLIP](../../graphs-trees/CARDFLIP/README.md) | graphs-trees | NIM | 2 | 70 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [CCOST](../../greedy-search-enumeration/CCOST/README.md) | greedy-search-enumeration | NIM | 2 | 96 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [CEOI08A](../../greedy-search-enumeration/CEOI08A/README.md) | greedy-search-enumeration | NIM | 2 | 89 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [CERC07C](../../greedy-search-enumeration/CERC07C/README.md) | greedy-search-enumeration | NIM | 2 | 164 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [CERC07L](../../greedy-search-enumeration/CERC07L/README.md) | greedy-search-enumeration | NIM | 2 | 78 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [CERC07S](../../greedy-search-enumeration/CERC07S/README.md) | greedy-search-enumeration | NIM | 2 | 204 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [CERC07W](../../greedy-search-enumeration/CERC07W/README.md) | greedy-search-enumeration | NIM | 2 | 80 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [CAKE2](../../geometry-grids/CAKE2/README.md) | geometry-grids | NIM | 2 | 91 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [CARDFLIP](../../data-structures/CARDFLIP/README.md) | data-structures | NIM | 2 | 70 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [CCOST](../../geometry-grids/CCOST/README.md) | geometry-grids | NIM | 2 | 96 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [CEOI08A](../../geometry-grids/CEOI08A/README.md) | geometry-grids | NIM | 2 | 89 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [CERC07C](../../geometry-grids/CERC07C/README.md) | geometry-grids | NIM | 2 | 164 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [CERC07L](../../graphs-trees/CERC07L/README.md) | graphs-trees | NIM | 2 | 78 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [CERC07S](../../data-structures/CERC07S/README.md) | data-structures | NIM | 2 | 204 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [CERC07W](../../geometry-grids/CERC07W/README.md) | geometry-grids | NIM | 2 | 80 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
 | [CHI_ROOT](../../number-theory/CHI_ROOT/README.md) | number-theory | NIM | 2 | 61 | 32 | PASS | PASS | 9.99 | todo | READY-L2 | READY TO SUBMIT | online rechecked 2026-12-07 19:29, partial score 9.99 |
 | [CHI_SIN](../../number-theory/CHI_SIN/README.md) | number-theory | NIM | 2 | 62 | 32 | PASS | PASS | 9.99 | todo | READY-L2 | READY TO SUBMIT | online rechecked 2026-12-07 19:29, partial score 9.99 |
-| [CINECOVI](../../greedy-search-enumeration/CINECOVI/README.md) | greedy-search-enumeration | NIM | 2 | 87 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [CIRCLE_H](../../greedy-search-enumeration/CIRCLE_H/README.md) | greedy-search-enumeration | NIM | 2 | 98 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [COCONUTS](../../greedy-search-enumeration/COCONUTS/README.md) | greedy-search-enumeration | NIM | 2 | 148 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [CINECOVI](../../basic-implementation/CINECOVI/README.md) | basic-implementation | NIM | 2 | 87 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [CIRCLE_H](../../number-theory/CIRCLE_H/README.md) | number-theory | NIM | 2 | 98 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [COCONUTS](../../graphs-trees/COCONUTS/README.md) | graphs-trees | NIM | 2 | 148 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
 | [CODEM4](../../dynamic-programming/CODEM4/README.md) | dynamic-programming | NIM | 2 | 93 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
 | [CODING2](../../greedy-search-enumeration/CODING2/README.md) | greedy-search-enumeration | NIM | 2 | 106 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT | fixed locally; level-2 gate current; resubmit to update online verdict |
-| [COLORCAT](../../greedy-search-enumeration/COLORCAT/README.md) | greedy-search-enumeration | NIM | 2 | 170 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [COLORCAT](../../math-combinatorics/COLORCAT/README.md) | math-combinatorics | NIM | 2 | 170 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
 | [COLOR_CC](../../greedy-search-enumeration/COLOR_CC/README.md) | greedy-search-enumeration | NIM | 2 | 289 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [COT5](../../greedy-search-enumeration/COT5/README.md) | greedy-search-enumeration | NIM | 2 | 88 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [CPAIR2](../../greedy-search-enumeration/CPAIR2/README.md) | greedy-search-enumeration | NIM | 2 | 193 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT | ready with caveat: max-size pair counts use analytic constructions; large random counts only at moderate size |
-| [CS345A1](../../greedy-search-enumeration/CS345A1/README.md) | greedy-search-enumeration | NIM | 2 | 143 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [CVXPOLY](../../greedy-search-enumeration/CVXPOLY/README.md) | greedy-search-enumeration | NIM | 2 | 223 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT | ready with caveat: 100-point maxima are convex-position sets; arbitrary point sets tested at small/medium size |
-| [DELIVER](../../greedy-search-enumeration/DELIVER/README.md) | greedy-search-enumeration | NIM | 2 | 191 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT | ready with caveat: 08 is a diagonal line; dense random 100-farm graphs are not at 1e6 coordinates |
-| [DELTACA2](../../greedy-search-enumeration/DELTACA2/README.md) | greedy-search-enumeration | NIM | 2 | 118 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT | ready with caveat: the oracle shares orbit-base math with the solution; only small d is brute-force checked |
-| [DELTACAT](../../greedy-search-enumeration/DELTACAT/README.md) | greedy-search-enumeration | NIM | 2 | 118 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT | ready with caveat: oracle shares orbit math; large-d huge-n combinations are sampled, not exhaustive |
-| [DETER3](../../greedy-search-enumeration/DETER3/README.md) | greedy-search-enumeration | NIM | 2 | 316 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT | ready with caveat: max-entry matrices are tested at smaller counts than the 3 MB max block |
-| [DEXTER](../../greedy-search-enumeration/DEXTER/README.md) | greedy-search-enumeration | NIM | 2 | 153 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT | ready with caveat: solution uses doubles; values within ~1e-9 of a rounding boundary could differ |
+| [COT5](../../data-structures/COT5/README.md) | data-structures | NIM | 2 | 88 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [CPAIR2](../../data-structures/CPAIR2/README.md) | data-structures | NIM | 2 | 193 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT | ready with caveat: max-size pair counts use analytic constructions; large random counts only at moderate size |
+| [CS345A1](../../geometry-grids/CS345A1/README.md) | geometry-grids | NIM | 2 | 143 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [CVXPOLY](../../geometry-grids/CVXPOLY/README.md) | geometry-grids | NIM | 2 | 223 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT | ready with caveat: 100-point maxima are convex-position sets; arbitrary point sets tested at small/medium size |
+| [DELIVER](../../graphs-trees/DELIVER/README.md) | graphs-trees | NIM | 2 | 191 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT | ready with caveat: 08 is a diagonal line; dense random 100-farm graphs are not at 1e6 coordinates |
+| [DELTACA2](../../number-theory/DELTACA2/README.md) | number-theory | NIM | 2 | 118 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT | ready with caveat: the oracle shares orbit-base math with the solution; only small d is brute-force checked |
+| [DELTACAT](../../number-theory/DELTACAT/README.md) | number-theory | NIM | 2 | 118 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT | ready with caveat: oracle shares orbit math; large-d huge-n combinations are sampled, not exhaustive |
+| [DETER3](../../number-theory/DETER3/README.md) | number-theory | NIM | 2 | 316 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT | ready with caveat: max-entry matrices are tested at smaller counts than the 3 MB max block |
+| [DEXTER](../../math-combinatorics/DEXTER/README.md) | math-combinatorics | NIM | 2 | 153 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT | ready with caveat: solution uses doubles; values within ~1e-9 of a rounding boundary could differ |
 | [EMO](../../strings-text/EMO/README.md) | strings-text | NIM | 2 | 92 | 32 | PASS | PASS | accepted | todo | READY-L2 | READY TO SUBMIT | accepted on recheck 2026-12-07 20:37 |
-| [EQU2](../../greedy-search-enumeration/EQU2/README.md) | greedy-search-enumeration | NIM | 2 | 66 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [EQU2](../../number-theory/EQU2/README.md) | number-theory | NIM | 2 | 66 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
 | [FACTMODP](../../number-theory/FACTMODP/README.md) | number-theory | CPP | 2 | 101 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
 | [FCATTLE](../../greedy-search-enumeration/FCATTLE/README.md) | greedy-search-enumeration | NIM | 2 | 180 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT | ready with caveat: heavy random 200x200 A=25 is not in the suite; 08/14 use known-answer constructions |
-| [FN16MARS](../../greedy-search-enumeration/FN16MARS/README.md) | greedy-search-enumeration | NIM | 2 | 191 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [FN16RIVER](../../greedy-search-enumeration/FN16RIVER/README.md) | greedy-search-enumeration | NIM | 2 | 99 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [FOREST2](../../greedy-search-enumeration/FOREST2/README.md) | greedy-search-enumeration | NIM | 2 | 84 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [FOXWOLF](../../greedy-search-enumeration/FOXWOLF/README.md) | greedy-search-enumeration | NIM | 2 | 125 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [FRNDS](../../greedy-search-enumeration/FRNDS/README.md) | greedy-search-enumeration | NIM | 2 | 80 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT | fixed locally; level-2 gate current; resubmit to update online verdict |
-| [GEN](../../greedy-search-enumeration/GEN/README.md) | greedy-search-enumeration | NIM | 2 | 107 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [GIVEAWAY](../../graphs-trees/GIVEAWAY/README.md) | graphs-trees | NIM | 2 | 89 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [GSS4](../../graphs-trees/GSS4/README.md) | graphs-trees | NIM | 2 | 81 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [HANOICAL](../../greedy-search-enumeration/HANOICAL/README.md) | greedy-search-enumeration | NIM | 2 | 84 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [HHAND](../../greedy-search-enumeration/HHAND/README.md) | greedy-search-enumeration | NIM | 2 | 98 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [FN16MARS](../../data-structures/FN16MARS/README.md) | data-structures | NIM | 2 | 191 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [FN16RIVER](../../graphs-trees/FN16RIVER/README.md) | graphs-trees | NIM | 2 | 99 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [FOREST2](../../geometry-grids/FOREST2/README.md) | geometry-grids | NIM | 2 | 84 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [FOXWOLF](../../dynamic-programming/FOXWOLF/README.md) | dynamic-programming | NIM | 2 | 125 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [FRNDS](../../math-combinatorics/FRNDS/README.md) | math-combinatorics | NIM | 2 | 80 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT | fixed locally; level-2 gate current; resubmit to update online verdict |
+| [GEN](../../strings-text/GEN/README.md) | strings-text | NIM | 2 | 107 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [GIVEAWAY](../../data-structures/GIVEAWAY/README.md) | data-structures | NIM | 2 | 89 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [GSS4](../../data-structures/GSS4/README.md) | data-structures | NIM | 2 | 81 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [HANOICAL](../../math-combinatorics/HANOICAL/README.md) | math-combinatorics | NIM | 2 | 84 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [HHAND](../../graphs-trees/HHAND/README.md) | graphs-trees | NIM | 2 | 98 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
 | [IITWPC4I](../../graphs-trees/IITWPC4I/README.md) | graphs-trees | NIM | 2 | 75 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [INBOX](../../greedy-search-enumeration/INBOX/README.md) | greedy-search-enumeration | NIM | 2 | 882 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT | ready with caveat: statement does not bound case count; the 2.4 KB target is generated, not proven maximum |
-| [ININT](../../greedy-search-enumeration/ININT/README.md) | greedy-search-enumeration | NIM | 2 | 96 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [IOPC1206](../../greedy-search-enumeration/IOPC1206/README.md) | greedy-search-enumeration | NIM | 2 | 122 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [IRECSQRT](../../greedy-search-enumeration/IRECSQRT/README.md) | greedy-search-enumeration | NIM | 2 | 72 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [KDOMINO](../../greedy-search-enumeration/KDOMINO/README.md) | greedy-search-enumeration | NIM | 2 | 196 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [KEQ](../../greedy-search-enumeration/KEQ/README.md) | greedy-search-enumeration | NIM | 2 | 78 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [KNIGHTS](../../greedy-search-enumeration/KNIGHTS/README.md) | greedy-search-enumeration | NIM | 2 | 146 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [KOPC12G](../../greedy-search-enumeration/KOPC12G/README.md) | greedy-search-enumeration | NIM | 2 | 69 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [KPARCH](../../greedy-search-enumeration/KPARCH/README.md) | greedy-search-enumeration | NIM | 2 | 202 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [INBOX](../../dynamic-programming/INBOX/README.md) | dynamic-programming | NIM | 2 | 882 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT | ready with caveat: statement does not bound case count; the 2.4 KB target is generated, not proven maximum |
+| [ININT](../../dynamic-programming/ININT/README.md) | dynamic-programming | NIM | 2 | 96 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [IOPC1206](../../number-theory/IOPC1206/README.md) | number-theory | NIM | 2 | 122 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [IRECSQRT](../../math-combinatorics/IRECSQRT/README.md) | math-combinatorics | NIM | 2 | 72 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [KDOMINO](../../data-structures/KDOMINO/README.md) | data-structures | NIM | 2 | 196 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [KEQ](../../number-theory/KEQ/README.md) | number-theory | NIM | 2 | 78 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [KNIGHTS](../../graphs-trees/KNIGHTS/README.md) | graphs-trees | NIM | 2 | 146 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [KOPC12G](../../data-structures/KOPC12G/README.md) | data-structures | NIM | 2 | 69 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [KPARCH](../../strings-text/KPARCH/README.md) | strings-text | NIM | 2 | 202 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [KPEQU](../../number-theory/KPEQU/README.md) | number-theory | CPP | 2 | 77 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145027 2026-12-10; new kit |
 | [KPPOLY](../../geometry-grids/KPPOLY/README.md) | geometry-grids | CPP | 2 | 157 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145017 2026-12-10; new kit |
 | [KPSUM](../../greedy-search-enumeration/KPSUM/README.md) | greedy-search-enumeration | CPP | 2 | 81 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145023 2026-12-10; new kit |
-| [KSMALL](../../greedy-search-enumeration/KSMALL/README.md) | greedy-search-enumeration | NIM | 2 | 98 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [KSMALL](../../data-structures/KSMALL/README.md) | data-structures | NIM | 2 | 98 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
 | [LARMY](../../dynamic-programming/LARMY/README.md) | dynamic-programming | NIM | 2 | 161 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [LINE](../../greedy-search-enumeration/LINE/README.md) | greedy-search-enumeration | NIM | 2 | 70 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [LINE](../../dynamic-programming/LINE/README.md) | dynamic-programming | NIM | 2 | 70 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
 | [LISTREE](../../graphs-trees/LISTREE/README.md) | graphs-trees | NIM | 2 | 79 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [MACHMAY](../../greedy-search-enumeration/MACHMAY/README.md) | greedy-search-enumeration | NIM | 2 | 362 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [MAX2214](../../greedy-search-enumeration/MAX2214/README.md) | greedy-search-enumeration | NIM | 2 | 132 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [MACHMAY](../../dynamic-programming/MACHMAY/README.md) | dynamic-programming | NIM | 2 | 362 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [MAX2214](../../dynamic-programming/MAX2214/README.md) | dynamic-programming | NIM | 2 | 132 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
 | [MAXISET](../../greedy-search-enumeration/MAXISET/README.md) | greedy-search-enumeration | NIM | 2 | 358 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [MINDIST](../../greedy-search-enumeration/MINDIST/README.md) | greedy-search-enumeration | NIM | 2 | 71 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [MKTHPATH](../../greedy-search-enumeration/MKTHPATH/README.md) | greedy-search-enumeration | NIM | 2 | 92 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [MLE](../../greedy-search-enumeration/MLE/README.md) | greedy-search-enumeration | NIM | 2 | 159 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [MONKK](../../greedy-search-enumeration/MONKK/README.md) | greedy-search-enumeration | NIM | 2 | 96 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [MOZSACL](../../strings-text/MOZSACL/README.md) | strings-text | NIM | 2 | 182 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [MPART](../../greedy-search-enumeration/MPART/README.md) | greedy-search-enumeration | NIM | 2 | 117 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [NCKLCE](../../greedy-search-enumeration/NCKLCE/README.md) | greedy-search-enumeration | NIM | 2 | 84 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [NTICKETS](../../greedy-search-enumeration/NTICKETS/README.md) | greedy-search-enumeration | NIM | 2 | 86 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [OGLEDALA](../../greedy-search-enumeration/OGLEDALA/README.md) | greedy-search-enumeration | NIM | 2 | 131 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [OVERLAP](../../greedy-search-enumeration/OVERLAP/README.md) | greedy-search-enumeration | NIM | 2 | 109 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [PARTY2](../../greedy-search-enumeration/PARTY2/README.md) | greedy-search-enumeration | NIM | 2 | 116 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [PERIOD5](../../number-theory/PERIOD5/README.md) | number-theory | CPP | 2 | 75 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [PERMTGEN](../../greedy-search-enumeration/PERMTGEN/README.md) | greedy-search-enumeration | NIM | 2 | 121 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [PETYABRO](../../greedy-search-enumeration/PETYABRO/README.md) | greedy-search-enumeration | NIM | 2 | 124 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [PHONELIN](../../greedy-search-enumeration/PHONELIN/README.md) | greedy-search-enumeration | NIM | 2 | 71 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [PIB](../../greedy-search-enumeration/PIB/README.md) | greedy-search-enumeration | NIM | 2 | 71 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [PIBO2](../../greedy-search-enumeration/PIBO2/README.md) | greedy-search-enumeration | NIM | 2 | 119 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [PK11F](../../greedy-search-enumeration/PK11F/README.md) | greedy-search-enumeration | NIM | 2 | 98 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [POLYMUL](../../greedy-search-enumeration/POLYMUL/README.md) | greedy-search-enumeration | NIM | 2 | 97 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [PRENDON](../../greedy-search-enumeration/PRENDON/README.md) | greedy-search-enumeration | NIM | 2 | 76 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [PUTIN](../../greedy-search-enumeration/PUTIN/README.md) | greedy-search-enumeration | NIM | 2 | 75 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [QSTABLE](../../greedy-search-enumeration/QSTABLE/README.md) | greedy-search-enumeration | NIM | 2 | 86 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [MINDIST](../../graphs-trees/MINDIST/README.md) | graphs-trees | NIM | 2 | 71 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [MKTHPATH](../../graphs-trees/MKTHPATH/README.md) | graphs-trees | NIM | 2 | 92 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [MLE](../../geometry-grids/MLE/README.md) | geometry-grids | NIM | 2 | 159 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [MONKK](../../data-structures/MONKK/README.md) | data-structures | NIM | 2 | 96 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [MOZSACL](../../number-theory/MOZSACL/README.md) | number-theory | NIM | 2 | 182 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [MPART](../../graphs-trees/MPART/README.md) | graphs-trees | NIM | 2 | 117 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [NCKLCE](../../data-structures/NCKLCE/README.md) | data-structures | NIM | 2 | 84 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [NTICKETS](../../graphs-trees/NTICKETS/README.md) | graphs-trees | NIM | 2 | 86 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [OGLEDALA](../../data-structures/OGLEDALA/README.md) | data-structures | NIM | 2 | 131 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [OVERLAP](../../geometry-grids/OVERLAP/README.md) | geometry-grids | NIM | 2 | 109 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [PARTY2](../../number-theory/PARTY2/README.md) | number-theory | NIM | 2 | 116 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [PERIOD5](../../math-combinatorics/PERIOD5/README.md) | math-combinatorics | CPP | 2 | 75 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [PERMTGEN](../../data-structures/PERMTGEN/README.md) | data-structures | NIM | 2 | 121 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [PETYABRO](../../graphs-trees/PETYABRO/README.md) | graphs-trees | NIM | 2 | 124 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [PHONELIN](../../graphs-trees/PHONELIN/README.md) | graphs-trees | NIM | 2 | 71 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [PIB](../../math-combinatorics/PIB/README.md) | math-combinatorics | NIM | 2 | 71 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [PIBO2](../../math-combinatorics/PIBO2/README.md) | math-combinatorics | NIM | 2 | 119 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [PK11F](../../strings-text/PK11F/README.md) | strings-text | NIM | 2 | 98 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [POLYMUL](../../math-combinatorics/POLYMUL/README.md) | math-combinatorics | NIM | 2 | 97 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [PRENDON](../../graphs-trees/PRENDON/README.md) | graphs-trees | NIM | 2 | 76 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [PUTIN](../../math-combinatorics/PUTIN/README.md) | math-combinatorics | NIM | 2 | 75 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [QSTABLE](../../graphs-trees/QSTABLE/README.md) | graphs-trees | NIM | 2 | 86 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
 | [QTDIVIDE](../../greedy-search-enumeration/QTDIVIDE/README.md) | greedy-search-enumeration | NIM | 2 | 104 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
 | [QTREE4](../../graphs-trees/QTREE4/README.md) | graphs-trees | NIM | 2 | 95 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
 | [QTREE5](../../graphs-trees/QTREE5/README.md) | graphs-trees | NIM | 2 | 183 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [RECTANGL](../../greedy-search-enumeration/RECTANGL/README.md) | greedy-search-enumeration | NIM | 2 | 201 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [REMGAME](../../graphs-trees/REMGAME/README.md) | graphs-trees | NIM | 2 | 119 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [RETDIG](../../greedy-search-enumeration/RETDIG/README.md) | greedy-search-enumeration | NIM | 2 | 168 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [ROIM](../../greedy-search-enumeration/ROIM/README.md) | greedy-search-enumeration | NIM | 2 | 73 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [RPLM](../../greedy-search-enumeration/RPLM/README.md) | greedy-search-enumeration | NIM | 2 | 127 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [SBW](../../greedy-search-enumeration/SBW/README.md) | greedy-search-enumeration | NIM | 2 | 75 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [SDGAME](../../greedy-search-enumeration/SDGAME/README.md) | greedy-search-enumeration | NIM | 2 | 100 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [SDGAME2](../../greedy-search-enumeration/SDGAME2/README.md) | greedy-search-enumeration | NIM | 2 | 102 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [SEGFAULT](../../greedy-search-enumeration/SEGFAULT/README.md) | greedy-search-enumeration | NIM | 2 | 119 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [RECTANGL](../../geometry-grids/RECTANGL/README.md) | geometry-grids | NIM | 2 | 201 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [REMGAME](../../dynamic-programming/REMGAME/README.md) | dynamic-programming | NIM | 2 | 119 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [RETDIG](../../dynamic-programming/RETDIG/README.md) | dynamic-programming | NIM | 2 | 168 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [ROIM](../../graphs-trees/ROIM/README.md) | graphs-trees | NIM | 2 | 73 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [RPLM](../../graphs-trees/RPLM/README.md) | graphs-trees | NIM | 2 | 127 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [SBW](../../data-structures/SBW/README.md) | data-structures | NIM | 2 | 75 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [SDGAME](../../data-structures/SDGAME/README.md) | data-structures | NIM | 2 | 100 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [SDGAME2](../../data-structures/SDGAME2/README.md) | data-structures | NIM | 2 | 102 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [SEGFAULT](../../graphs-trees/SEGFAULT/README.md) | graphs-trees | NIM | 2 | 119 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
 | [SEQ5](../../greedy-search-enumeration/SEQ5/README.md) | greedy-search-enumeration | NIM | 2 | 311 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT | fixed locally; level-2 gate current; resubmit to update online verdict |
 | [SHOOTING](../../greedy-search-enumeration/SHOOTING/README.md) | greedy-search-enumeration | CPP | 2 | 554 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [SOCCERCH](../../greedy-search-enumeration/SOCCERCH/README.md) | greedy-search-enumeration | NIM | 2 | 168 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [SORTOUT](../../greedy-search-enumeration/SORTOUT/README.md) | greedy-search-enumeration | NIM | 2 | 66 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT | fixed locally; level-2 gate current; resubmit to update online verdict |
-| [SPACESHIP](../../greedy-search-enumeration/SPACESHIP/README.md) | greedy-search-enumeration | NIM | 2 | 113 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [SPP2](../../greedy-search-enumeration/SPP2/README.md) | greedy-search-enumeration | NIM | 2 | 152 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [STRINGQ](../../greedy-search-enumeration/STRINGQ/README.md) | greedy-search-enumeration | NIM | 2 | 99 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [STUN](../../greedy-search-enumeration/STUN/README.md) | greedy-search-enumeration | NIM | 2 | 99 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [SUMPRIM2](../../greedy-search-enumeration/SUMPRIM2/README.md) | greedy-search-enumeration | CPP | 2 | 131 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [TETRIS3D](../../greedy-search-enumeration/TETRIS3D/README.md) | greedy-search-enumeration | NIM | 2 | 106 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [TLE](../../greedy-search-enumeration/TLE/README.md) | greedy-search-enumeration | NIM | 2 | 104 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [TMB](../../greedy-search-enumeration/TMB/README.md) | greedy-search-enumeration | NIM | 2 | 104 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [TOPOLAND](../../greedy-search-enumeration/TOPOLAND/README.md) | greedy-search-enumeration | NIM | 2 | 94 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT | fixed locally; level-2 gate current; resubmit to update online verdict |
-| [TPORT](../../greedy-search-enumeration/TPORT/README.md) | greedy-search-enumeration | NIM | 2 | 108 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [TRANSP1](../../greedy-search-enumeration/TRANSP1/README.md) | greedy-search-enumeration | NIM | 2 | 113 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT | ready with caveat: middle budgets M=4..56 are not represented; exact oracles cover M<=3 and M>=N-3 |
-| [TREEOI14](../../greedy-search-enumeration/TREEOI14/README.md) | greedy-search-enumeration | NIM | 2 | 175 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT | ready with caveat: worst loaded run 201 ms vs 206 ms limit; best-of-3 gate passes |
-| [ULASER](../../greedy-search-enumeration/ULASER/README.md) | greedy-search-enumeration | NIM | 2 | 1327 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT | ready with caveat: the oracle mirrors the same reflection model |
-| [UNTITLE1](../../greedy-search-enumeration/UNTITLE1/README.md) | greedy-search-enumeration | NIM | 2 | 109 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [UNTITLED](../../greedy-search-enumeration/UNTITLED/README.md) | greedy-search-enumeration | CPP | 2 | 100 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT | ready with caveat: max-input expected output is empty; printing is covered by the 400k-line output case |
-| [VENOM](../../greedy-search-enumeration/VENOM/README.md) | greedy-search-enumeration | NIM | 2 | 66 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [VORONOI](../../greedy-search-enumeration/VORONOI/README.md) | greedy-search-enumeration | CPP | 2 | 71 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT | ready with caveat: last judge verdict NZEC; off-spec letters or short rows can still crash |
-| [VPL0_C](../../greedy-search-enumeration/VPL0_C/README.md) | greedy-search-enumeration | NIM | 2 | 90 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [WILD](../../greedy-search-enumeration/WILD/README.md) | greedy-search-enumeration | NIM | 2 | 579 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT | ready with caveat: large random cases are restricted to all-b or all-c equal families |
-| [WITTYBOY](../../greedy-search-enumeration/WITTYBOY/README.md) | greedy-search-enumeration | NIM | 2 | 96 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT | ready with caveat: Previous-button semantics follow the accepted forum model |
+| [SOCCERCH](../../graphs-trees/SOCCERCH/README.md) | graphs-trees | NIM | 2 | 168 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [SORTOUT](../../strings-text/SORTOUT/README.md) | strings-text | NIM | 2 | 66 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT | fixed locally; level-2 gate current; resubmit to update online verdict |
+| [SPACESHIP](../../dynamic-programming/SPACESHIP/README.md) | dynamic-programming | NIM | 2 | 113 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [SPP2](../../dynamic-programming/SPP2/README.md) | dynamic-programming | NIM | 2 | 152 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [STRINGQ](../../math-combinatorics/STRINGQ/README.md) | math-combinatorics | NIM | 2 | 99 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [STUN](../../basic-implementation/STUN/README.md) | basic-implementation | NIM | 2 | 99 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [SUMPRIM2](../../number-theory/SUMPRIM2/README.md) | number-theory | CPP | 2 | 131 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [TETRIS3D](../../data-structures/TETRIS3D/README.md) | data-structures | NIM | 2 | 106 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [TLE](../../dynamic-programming/TLE/README.md) | dynamic-programming | NIM | 2 | 104 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [TMB](../../math-combinatorics/TMB/README.md) | math-combinatorics | NIM | 2 | 104 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [TOPOLAND](../../data-structures/TOPOLAND/README.md) | data-structures | NIM | 2 | 94 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT | fixed locally; level-2 gate current; resubmit to update online verdict |
+| [TPORT](../../math-combinatorics/TPORT/README.md) | math-combinatorics | NIM | 2 | 108 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [TRANSP1](../../graphs-trees/TRANSP1/README.md) | graphs-trees | NIM | 2 | 113 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT | ready with caveat: middle budgets M=4..56 are not represented; exact oracles cover M<=3 and M>=N-3 |
+| [TREEOI14](../../data-structures/TREEOI14/README.md) | data-structures | NIM | 2 | 175 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT | ready with caveat: worst loaded run 201 ms vs 206 ms limit; best-of-3 gate passes |
+| [ULASER](../../geometry-grids/ULASER/README.md) | geometry-grids | NIM | 2 | 1327 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT | ready with caveat: the oracle mirrors the same reflection model |
+| [UNTITLE1](../../data-structures/UNTITLE1/README.md) | data-structures | NIM | 2 | 109 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [UNTITLED](../../strings-text/UNTITLED/README.md) | strings-text | CPP | 2 | 100 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT | ready with caveat: max-input expected output is empty; printing is covered by the 400k-line output case |
+| [VENOM](../../math-combinatorics/VENOM/README.md) | math-combinatorics | NIM | 2 | 66 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [VORONOI](../../geometry-grids/VORONOI/README.md) | geometry-grids | CPP | 2 | 71 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT | ready with caveat: last judge verdict NZEC; off-spec letters or short rows can still crash |
+| [VPL0_C](../../number-theory/VPL0_C/README.md) | number-theory | NIM | 2 | 90 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
+| [WILD](../../math-combinatorics/WILD/README.md) | math-combinatorics | NIM | 2 | 579 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT | ready with caveat: large random cases are restricted to all-b or all-c equal families |
+| [WITTYBOY](../../dynamic-programming/WITTYBOY/README.md) | dynamic-programming | NIM | 2 | 96 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT | ready with caveat: Previous-button semantics follow the accepted forum model |
 | [YOSSY](../../greedy-search-enumeration/YOSSY/README.md) | greedy-search-enumeration | NIM | 2 | 326 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT | ready with caveat: mixed food-limited cases are oracle-verified only at n<=18 |
-| [ZZPERM2](../../greedy-search-enumeration/ZZPERM2/README.md) | greedy-search-enumeration | NIM | 2 | 101 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT | ready with caveat: large generated words use at most five distinct letters |
-| [AARTDARK](../../geometry-grids/AARTDARK/README.md) | geometry-grids | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [ZZPERM2](../../math-combinatorics/ZZPERM2/README.md) | math-combinatorics | NIM | 2 | 101 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT | ready with caveat: large generated words use at most five distinct letters |
+| [AARTDARK](../../basic-implementation/AARTDARK/README.md) | basic-implementation | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [ABNDNTNM](../../number-theory/ABNDNTNM/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [ABSHIP](../../greedy-search-enumeration/ABSHIP/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [ABSP1](../../greedy-search-enumeration/ABSP1/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [ABSHIP](../../math-combinatorics/ABSHIP/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [ABSP1](../../math-combinatorics/ABSP1/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [ABWORDS](../../strings-text/ABWORDS/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [ACMAKER](../../dynamic-programming/ACMAKER/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [ACMT](../../greedy-search-enumeration/ACMT/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [ACMT](../../math-combinatorics/ACMT/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [ACODE](../../dynamic-programming/ACODE/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [ACPC10A](../../number-theory/ACPC10A/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [ACPC10A](../../basic-implementation/ACPC10A/README.md) | basic-implementation | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [ACS](../../data-structures/ACS/README.md) | data-structures | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [ACT](../../data-structures/ACT/README.md) | data-structures | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [ACT](../../basic-implementation/ACT/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [ADABASH](../../graphs-trees/ADABASH/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [ADABEHIVE](../../geometry-grids/ADABEHIVE/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [ADABEHIVE](../../data-structures/ADABEHIVE/README.md) | data-structures | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [ADABRANC](../../graphs-trees/ADABRANC/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [ADACHES2](../../dynamic-programming/ADACHES2/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [ADACHESS](../../greedy-search-enumeration/ADACHESS/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [ADACITRS](../../greedy-search-enumeration/ADACITRS/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [ADACHESS](../../graphs-trees/ADACHESS/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [ADACITRS](../../graphs-trees/ADACITRS/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [ADACUT](../../greedy-search-enumeration/ADACUT/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [ADADIG](../../number-theory/ADADIG/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [ADAFIMBR](../../greedy-search-enumeration/ADAFIMBR/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [ADADIG](../../math-combinatorics/ADADIG/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [ADAFIMBR](../../math-combinatorics/ADAFIMBR/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [ADAFRIEN](../../greedy-search-enumeration/ADAFRIEN/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [ADAGRAFT](../../greedy-search-enumeration/ADAGRAFT/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [ADAHOSE](../../greedy-search-enumeration/ADAHOSE/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [ADAGRAFT](../../graphs-trees/ADAGRAFT/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [ADAHOSE](../../graphs-trees/ADAHOSE/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [ADAPHONE](../../graphs-trees/ADAPHONE/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [ADAPLNTS](../../greedy-search-enumeration/ADAPLNTS/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [ADASALE](../../greedy-search-enumeration/ADASALE/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [ADAPLNTS](../../graphs-trees/ADAPLNTS/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [ADASALE](../../dynamic-programming/ADASALE/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [ADASEQEN](../../dynamic-programming/ADASEQEN/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [ADASTRNG](../../strings-text/ADASTRNG/README.md) | strings-text | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [ADASUM](../../number-theory/ADASUM/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [ADATREE](../../greedy-search-enumeration/ADATREE/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [ADAUSORT](../../greedy-search-enumeration/ADAUSORT/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [ADDEVENA](../../number-theory/ADDEVENA/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [ADDEVENB](../../number-theory/ADDEVENB/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [ADDREV](../../strings-text/ADDREV/README.md) | strings-text | NIM | 0 | 4 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [AE00](../../geometry-grids/AE00/README.md) | geometry-grids | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [AFS](../../greedy-search-enumeration/AFS/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [AFS2](../../greedy-search-enumeration/AFS2/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [AFSK](../../greedy-search-enumeration/AFSK/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [ADASUM](../../math-combinatorics/ADASUM/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [ADATREE](../../data-structures/ADATREE/README.md) | data-structures | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [ADAUSORT](../../basic-implementation/ADAUSORT/README.md) | basic-implementation | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [ADDEVENA](../../basic-implementation/ADDEVENA/README.md) | basic-implementation | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [ADDEVENB](../../greedy-search-enumeration/ADDEVENB/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [ADDREV](../../basic-implementation/ADDREV/README.md) | basic-implementation | NIM | 0 | 4 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [AE00](../../math-combinatorics/AE00/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [AFS](../../number-theory/AFS/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [AFS2](../../number-theory/AFS2/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [AFSK](../../number-theory/AFSK/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [AGGRCOW](../../greedy-search-enumeration/AGGRCOW/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [AGPC01D](../../strings-text/AGPC01D/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [AGPC01F](../../graphs-trees/AGPC01F/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [AGPC01D](../../basic-implementation/AGPC01D/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [AGPC01F](../../basic-implementation/AGPC01F/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [AIBOHP](../../dynamic-programming/AIBOHP/README.md) | dynamic-programming | CPP | 0 | 21 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
 | [AIOPBINA](../../greedy-search-enumeration/AIOPBINA/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [AKVOD06](../../greedy-search-enumeration/AKVOD06/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [ALCATRAZ1](../../number-theory/ALCATRAZ1/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [ALEAVE](../../greedy-search-enumeration/ALEAVE/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [AKVOD06](../../math-combinatorics/AKVOD06/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [ALCATRAZ1](../../basic-implementation/ALCATRAZ1/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [ALEAVE](../../basic-implementation/ALEAVE/README.md) | basic-implementation | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [ALGOUPT09](../../strings-text/ALGOUPT09/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [ALIBB](../../dynamic-programming/ALIBB/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [ALICEBOB](../../geometry-grids/ALICEBOB/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [ALICESIE](../../greedy-search-enumeration/ALICESIE/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [ALIEN2](../../greedy-search-enumeration/ALIEN2/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [ALICESIE](../../number-theory/ALICESIE/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [ALIEN2](../../dynamic-programming/ALIEN2/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [ALIENCLK](../../geometry-grids/ALIENCLK/README.md) | geometry-grids | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [ALIENS](../../geometry-grids/ALIENS/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [ALMISPY](../../greedy-search-enumeration/ALMISPY/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [ALMISPY](../../number-theory/ALMISPY/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [ALTARS](../../geometry-grids/ALTARS/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [ALTSEQ](../../dynamic-programming/ALTSEQ/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [AMATH](../../greedy-search-enumeration/AMATH/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [AMATH](../../number-theory/AMATH/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [AMBM](../../greedy-search-enumeration/AMBM/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [AMOEBA](../../greedy-search-enumeration/AMOEBA/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [AMOEBA](../../number-theory/AMOEBA/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [AMR10G](../../greedy-search-enumeration/AMR10G/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [AMR12A](../../greedy-search-enumeration/AMR12A/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [AMR12B](../../greedy-search-enumeration/AMR12B/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [AMR12C](../../greedy-search-enumeration/AMR12C/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [AMR12D](../../greedy-search-enumeration/AMR12D/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [AMR12E](../../greedy-search-enumeration/AMR12E/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [AMR12F](../../greedy-search-enumeration/AMR12F/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [AMR12B](../../math-combinatorics/AMR12B/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [AMR12C](../../geometry-grids/AMR12C/README.md) | geometry-grids | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [AMR12D](../../strings-text/AMR12D/README.md) | strings-text | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [AMR12E](../../dynamic-programming/AMR12E/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [AMR12F](../../math-combinatorics/AMR12F/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [AMR12G](../../greedy-search-enumeration/AMR12G/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [AMR12H](../../greedy-search-enumeration/AMR12H/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [AMR12J](../../greedy-search-enumeration/AMR12J/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [AMR12K](../../greedy-search-enumeration/AMR12K/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [AMSCO1](../../greedy-search-enumeration/AMSCO1/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [AMSCO2](../../greedy-search-enumeration/AMSCO2/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [AMZRCK](../../greedy-search-enumeration/AMZRCK/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [AMZSEQ](../../greedy-search-enumeration/AMZSEQ/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [AMR12H](../../math-combinatorics/AMR12H/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [AMR12J](../../geometry-grids/AMR12J/README.md) | geometry-grids | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [AMR12K](../../math-combinatorics/AMR12K/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [AMSCO1](../../strings-text/AMSCO1/README.md) | strings-text | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [AMSCO2](../../strings-text/AMSCO2/README.md) | strings-text | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [AMZRCK](../../dynamic-programming/AMZRCK/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [AMZSEQ](../../dynamic-programming/AMZSEQ/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [ANGELS](../../graphs-trees/ANGELS/README.md) | graphs-trees | C | 0 | 6 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
-| [ANIL_PRO](../../greedy-search-enumeration/ANIL_PRO/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [APRIME](../../number-theory/APRIME/README.md) | number-theory | CPP | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [ANIL_PRO](../../data-structures/ANIL_PRO/README.md) | data-structures | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [APRIME](../../greedy-search-enumeration/APRIME/README.md) | greedy-search-enumeration | CPP | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [APS](../../number-theory/APS/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [AR1NHAPINMANG](../../data-structures/AR1NHAPINMANG/README.md) | data-structures | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [AR2015PE](../../greedy-search-enumeration/AR2015PE/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [AR2015PH](../../greedy-search-enumeration/AR2015PH/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [AR2AVG](../../data-structures/AR2AVG/README.md) | data-structures | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [AR2BOOK](../../data-structures/AR2BOOK/README.md) | data-structures | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [AR2EMPLOYEES](../../data-structures/AR2EMPLOYEES/README.md) | data-structures | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [AR2MAX](../../data-structures/AR2MAX/README.md) | data-structures | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [AR2MIN](../../data-structures/AR2MIN/README.md) | data-structures | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [AR2SUM](../../data-structures/AR2SUM/README.md) | data-structures | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [ARBOOK2](../../data-structures/ARBOOK2/README.md) | data-structures | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [AR1NHAPINMANG](../../basic-implementation/AR1NHAPINMANG/README.md) | basic-implementation | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [AR2015PE](../../math-combinatorics/AR2015PE/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [AR2015PH](../../math-combinatorics/AR2015PH/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [AR2AVG](../../basic-implementation/AR2AVG/README.md) | basic-implementation | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [AR2BOOK](../../basic-implementation/AR2BOOK/README.md) | basic-implementation | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [AR2EMPLOYEES](../../basic-implementation/AR2EMPLOYEES/README.md) | basic-implementation | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [AR2MAX](../../basic-implementation/AR2MAX/README.md) | basic-implementation | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [AR2MIN](../../basic-implementation/AR2MIN/README.md) | basic-implementation | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [AR2SUM](../../basic-implementation/AR2SUM/README.md) | basic-implementation | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [ARBOOK2](../../basic-implementation/ARBOOK2/README.md) | basic-implementation | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [ARCHPLG](../../geometry-grids/ARCHPLG/README.md) | geometry-grids | CPP | 0 | 8 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
-| [AREMPLOYEE](../../data-structures/AREMPLOYEE/README.md) | data-structures | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [AREMPLOYEE](../../basic-implementation/AREMPLOYEE/README.md) | basic-implementation | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [ARITH](../../number-theory/ARITH/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [ARMY](../../greedy-search-enumeration/ARMY/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [AROAD](../../graphs-trees/AROAD/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [AROUND](../../graphs-trees/AROUND/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [ARRANGE](../../greedy-search-enumeration/ARRANGE/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [ASCIRC](../../strings-text/ASCIRC/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [ASCIRC](../../data-structures/ASCIRC/README.md) | data-structures | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [ASSIGN](../../dynamic-programming/ASSIGN/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [ASUMHARD](../../greedy-search-enumeration/ASUMHARD/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [ASUMHARD](../../math-combinatorics/ASUMHARD/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [ATMS](../../number-theory/ATMS/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [ATOMS](../../number-theory/ATOMS/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [AVRG](../../number-theory/AVRG/README.md) | number-theory | PYTHON3 | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [AWESOMECHILDHOOD](../../greedy-search-enumeration/AWESOMECHILDHOOD/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [A_W_S_N](../../greedy-search-enumeration/A_W_S_N/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [ATOMS](../../basic-implementation/ATOMS/README.md) | basic-implementation | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [AVRG](../../basic-implementation/AVRG/README.md) | basic-implementation | PYTHON3 | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [AWESOMECHILDHOOD](../../basic-implementation/AWESOMECHILDHOOD/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [A_W_S_N](../../dynamic-programming/A_W_S_N/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [BABTWR](../../dynamic-programming/BABTWR/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [BAC](../../geometry-grids/BAC/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [BACKPACK](../../greedy-search-enumeration/BACKPACK/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [BACTERIA](../../data-structures/BACTERIA/README.md) | data-structures | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [BALIFE](../../greedy-search-enumeration/BALIFE/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [BACKPACK](../../dynamic-programming/BACKPACK/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [BACTERIA](../../basic-implementation/BACTERIA/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [BALIFE](../../math-combinatorics/BALIFE/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [BALL1](../../geometry-grids/BALL1/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [BALLLSTA](../../greedy-search-enumeration/BALLLSTA/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [BASE](../../data-structures/BASE/README.md) | data-structures | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
-| [BASICSUM](../../greedy-search-enumeration/BASICSUM/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [BALLLSTA](../../dynamic-programming/BALLLSTA/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [BASE](../../basic-implementation/BASE/README.md) | basic-implementation | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
+| [BASICSUM](../../basic-implementation/BASICSUM/README.md) | basic-implementation | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [BAT1](../../dynamic-programming/BAT1/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [BAT2](../../dynamic-programming/BAT2/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [BAT3](../../dynamic-programming/BAT3/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [BBM](../../greedy-search-enumeration/BBM/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [BBM](../../math-combinatorics/BBM/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [BEADS](../../strings-text/BEADS/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [BENEFACT](../../graphs-trees/BENEFACT/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [BFTRI](../../greedy-search-enumeration/BFTRI/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [BFTRI](../../basic-implementation/BFTRI/README.md) | basic-implementation | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [BIA](../../graphs-trees/BIA/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [BICYCLE](../../graphs-trees/BICYCLE/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [BILLI](../../greedy-search-enumeration/BILLI/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [BILLI](../../strings-text/BILLI/README.md) | strings-text | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [BILLIARD](../../geometry-grids/BILLIARD/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [BINGO](../../number-theory/BINGO/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [BINSTIRL](../../number-theory/BINSTIRL/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [BIPCSMR16](../../dynamic-programming/BIPCSMR16/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [BINGO](../../strings-text/BINGO/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [BINSTIRL](../../math-combinatorics/BINSTIRL/README.md) | math-combinatorics | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [BIPCSMR16](../../math-combinatorics/BIPCSMR16/README.md) | math-combinatorics | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [BIRTHDAY](../../greedy-search-enumeration/BIRTHDAY/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
-| [BISHOPS](../../dynamic-programming/BISHOPS/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [BIT2](../../greedy-search-enumeration/BIT2/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [BITMAP](../../geometry-grids/BITMAP/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [BISHOPS](../../number-theory/BISHOPS/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [BIT2](../../number-theory/BIT2/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [BITMAP](../../graphs-trees/BITMAP/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [BITPLAY](../../number-theory/BITPLAY/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [BLHETA](../../strings-text/BLHETA/README.md) | strings-text | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [BLINNET](../../graphs-trees/BLINNET/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [BLOCKS](../../dynamic-programming/BLOCKS/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [BLSUMSEQ](../../greedy-search-enumeration/BLSUMSEQ/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [BMJ](../../greedy-search-enumeration/BMJ/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [BLOCKS](../../graphs-trees/BLOCKS/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [BLSUMSEQ](../../dynamic-programming/BLSUMSEQ/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [BMJ](../../geometry-grids/BMJ/README.md) | geometry-grids | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [BOILING](../../greedy-search-enumeration/BOILING/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [BOKAM143SOU](../../greedy-search-enumeration/BOKAM143SOU/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [BOKAM143SOU](../../dynamic-programming/BOKAM143SOU/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [BONFIRE](../../geometry-grids/BONFIRE/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [BOOK](../../greedy-search-enumeration/BOOK/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [BOOKS1](../../dynamic-programming/BOOKS1/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [BOSIS2022](../../number-theory/BOSIS2022/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [BOXD](../../greedy-search-enumeration/BOXD/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [BOXES](../../dynamic-programming/BOXES/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [BOXLINGS](../../greedy-search-enumeration/BOXLINGS/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [BOOK](../../basic-implementation/BOOK/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [BOOKS1](../../greedy-search-enumeration/BOOKS1/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [BOSIS2022](../../dynamic-programming/BOSIS2022/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [BOXD](../../graphs-trees/BOXD/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [BOXES](../../greedy-search-enumeration/BOXES/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [BOXLINGS](../../geometry-grids/BOXLINGS/README.md) | geometry-grids | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [BRCKTS](../../data-structures/BRCKTS/README.md) | data-structures | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [BRDGHRD](../../graphs-trees/BRDGHRD/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [BRDGS](../../greedy-search-enumeration/BRDGS/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [BREAK](../../greedy-search-enumeration/BREAK/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [BRICKS](../../strings-text/BRICKS/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [BRKDB](../../strings-text/BRKDB/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [BRLRIDER](../../greedy-search-enumeration/BRLRIDER/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [BRDGHRD](../../dynamic-programming/BRDGHRD/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [BRDGS](../../graphs-trees/BRDGS/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [BREAK](../../graphs-trees/BREAK/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [BRICKS](../../data-structures/BRICKS/README.md) | data-structures | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [BRKDB](../../basic-implementation/BRKDB/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [BRLRIDER](../../geometry-grids/BRLRIDER/README.md) | geometry-grids | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [BROKEN](../../greedy-search-enumeration/BROKEN/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [BROW](../../geometry-grids/BROW/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [BSCXOR](../../strings-text/BSCXOR/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [BROW](../../greedy-search-enumeration/BROW/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [BSCXOR](../../basic-implementation/BSCXOR/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [BSHEEP](../../geometry-grids/BSHEEP/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [BSHIP](../../greedy-search-enumeration/BSHIP/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [BSPRIME](../../greedy-search-enumeration/BSPRIME/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [BSHIP](../../math-combinatorics/BSHIP/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [BSPRIME](../../number-theory/BSPRIME/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [BTCK](../../greedy-search-enumeration/BTCK/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [BTOUR](../../graphs-trees/BTOUR/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [BTTNS](../../greedy-search-enumeration/BTTNS/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [BUET19A](../../greedy-search-enumeration/BUET19A/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [BTTNS](../../number-theory/BTTNS/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [BUET19A](../../basic-implementation/BUET19A/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [BUET19B](../../number-theory/BUET19B/README.md) | number-theory | NIM | 0 | 8 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [BUET19C](../../data-structures/BUET19C/README.md) | data-structures | NIM | 0 | 8 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [BUGLIFE](../../graphs-trees/BUGLIFE/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [BUILD](../../greedy-search-enumeration/BUILD/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [BULK](../../geometry-grids/BULK/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [BUNDLE](../../dynamic-programming/BUNDLE/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [BUS](../../dynamic-programming/BUS/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [BUZZ](../../greedy-search-enumeration/BUZZ/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [BYTESE1](../../greedy-search-enumeration/BYTESE1/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [BUS](../../math-combinatorics/BUS/README.md) | math-combinatorics | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [BUZZ](../../graphs-trees/BUZZ/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [BYTESE1](../../graphs-trees/BYTESE1/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [BYTESE2](../../greedy-search-enumeration/BYTESE2/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [BYTESH1](../../greedy-search-enumeration/BYTESH1/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [BYTESM1](../../greedy-search-enumeration/BYTESM1/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [BYTESH1](../../dynamic-programming/BYTESH1/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [BYTESM1](../../number-theory/BYTESM1/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [BYTESM2](../../dynamic-programming/BYTESM2/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [BYU15W_2](../../greedy-search-enumeration/BYU15W_2/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [CABLETV](../../graphs-trees/CABLETV/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [CALENTAMIENTO](../../number-theory/CALENTAMIENTO/README.md) | number-theory | CPP | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [CALLS](../../dynamic-programming/CALLS/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [CALENTAMIENTO](../../basic-implementation/CALENTAMIENTO/README.md) | basic-implementation | CPP | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [CALLS](../../graphs-trees/CALLS/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [CANDY](../../greedy-search-enumeration/CANDY/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [CANDY2](../../greedy-search-enumeration/CANDY2/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [CANDY4](../../greedy-search-enumeration/CANDY4/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [CANTON](../../number-theory/CANTON/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [CAPRICA](../../greedy-search-enumeration/CAPRICA/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [CANDY4](../../math-combinatorics/CANDY4/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [CANTON](../../math-combinatorics/CANTON/README.md) | math-combinatorics | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [CAPRICA](../../graphs-trees/CAPRICA/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [CARINA](../../greedy-search-enumeration/CARINA/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [CATER](../../graphs-trees/CATER/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [CATHETEN](../../greedy-search-enumeration/CATHETEN/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [CATHETEN](../../number-theory/CATHETEN/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [CATM](../../graphs-trees/CATM/README.md) | graphs-trees | CPP | 0 | 5 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
 | [CAVE](../../graphs-trees/CAVE/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [CBANK](../../number-theory/CBANK/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [CDOWN](../../greedy-search-enumeration/CDOWN/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [CERC07B](../../graphs-trees/CERC07B/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [CERC07H](../../greedy-search-enumeration/CERC07H/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [CBANK](../../math-combinatorics/CBANK/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [CDOWN](../../graphs-trees/CDOWN/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [CERC07B](../../greedy-search-enumeration/CERC07B/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [CERC07H](../../graphs-trees/CERC07H/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [CERC07K](../../graphs-trees/CERC07K/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [CERC07N](../../greedy-search-enumeration/CERC07N/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [CERC07P](../../greedy-search-enumeration/CERC07P/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [CERC07R](../../greedy-search-enumeration/CERC07R/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [CERC07N](../../number-theory/CERC07N/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [CERC07P](../../geometry-grids/CERC07P/README.md) | geometry-grids | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [CERC07R](../../basic-implementation/CERC07R/README.md) | basic-implementation | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [CFATHER](../../greedy-search-enumeration/CFATHER/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [CFRAC](../../number-theory/CFRAC/README.md) | number-theory | CPP | 0 | 5 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
-| [CFRAC2](../../number-theory/CFRAC2/README.md) | number-theory | CPP | 0 | 5 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
+| [CFRAC2](../../strings-text/CFRAC2/README.md) | strings-text | CPP | 0 | 5 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
 | [CHASE](../../geometry-grids/CHASE/README.md) | geometry-grids | CPP | 0 | 5 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
 | [CHASE1](../../graphs-trees/CHASE1/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [CHEATCON](../../greedy-search-enumeration/CHEATCON/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [CHEESE](../../greedy-search-enumeration/CHEESE/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [CHEATCON](../../strings-text/CHEATCON/README.md) | strings-text | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [CHEESE](../../strings-text/CHEESE/README.md) | strings-text | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [CHICAGO](../../graphs-trees/CHICAGO/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [CHITEST1](../../greedy-search-enumeration/CHITEST1/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [CHI_ATAN](../../greedy-search-enumeration/CHI_ATAN/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [CHI_BINARY](../../geometry-grids/CHI_BINARY/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [CHITEST1](../../basic-implementation/CHITEST1/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [CHI_ATAN](../../number-theory/CHI_ATAN/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [CHI_BINARY](../../number-theory/CHI_BINARY/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [CHI_EXP](../../number-theory/CHI_EXP/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [CHI_LOG](../../greedy-search-enumeration/CHI_LOG/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [CHI_NATURAL](../../greedy-search-enumeration/CHI_NATURAL/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [CHOCOLA](../../geometry-grids/CHOCOLA/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [CHOTU](../../greedy-search-enumeration/CHOTU/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [CHTCHTCHEAT](../../geometry-grids/CHTCHTCHEAT/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [CIRCLES](../../greedy-search-enumeration/CIRCLES/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [CIRCLE_E](../../greedy-search-enumeration/CIRCLE_E/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [CISTFILL](../../geometry-grids/CISTFILL/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [CHI_LOG](../../math-combinatorics/CHI_LOG/README.md) | math-combinatorics | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [CHI_NATURAL](../../number-theory/CHI_NATURAL/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [CHOCOLA](../../greedy-search-enumeration/CHOCOLA/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [CHOTU](../../geometry-grids/CHOTU/README.md) | geometry-grids | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [CHTCHTCHEAT](../../strings-text/CHTCHTCHEAT/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [CIRCLES](../../geometry-grids/CIRCLES/README.md) | geometry-grids | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [CIRCLE_E](../../geometry-grids/CIRCLE_E/README.md) | geometry-grids | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [CISTFILL](../../greedy-search-enumeration/CISTFILL/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [CLEANRBT](../../graphs-trees/CLEANRBT/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [CLK](../../greedy-search-enumeration/CLK/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [CLONE](../../greedy-search-enumeration/CLONE/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [CLTZ](../../data-structures/CLTZ/README.md) | data-structures | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [CLK](../../dynamic-programming/CLK/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [CLONE](../../data-structures/CLONE/README.md) | data-structures | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [CLTZ](../../number-theory/CLTZ/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [CMEXPR](../../strings-text/CMEXPR/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [CMPLS](../../strings-text/CMPLS/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [CMPLS](../../math-combinatorics/CMPLS/README.md) | math-combinatorics | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [CNEASY](../../geometry-grids/CNEASY/README.md) | geometry-grids | C | 0 | 5 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
-| [CNTDO](../../greedy-search-enumeration/CNTDO/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [CNTPATHS](../../greedy-search-enumeration/CNTPATHS/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [CNTPRIME](../../graphs-trees/CNTPRIME/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [CODE1](../../strings-text/CODE1/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [CODWRECK4](../../greedy-search-enumeration/CODWRECK4/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [COINS](../../number-theory/COINS/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [CNTDO](../../basic-implementation/CNTDO/README.md) | basic-implementation | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [CNTPATHS](../../dynamic-programming/CNTPATHS/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [CNTPRIME](../../data-structures/CNTPRIME/README.md) | data-structures | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [CODE1](../../number-theory/CODE1/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [CODWRECK4](../../strings-text/CODWRECK4/README.md) | strings-text | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [COINS](../../dynamic-programming/COINS/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [COMCB](../../greedy-search-enumeration/COMCB/README.md) | greedy-search-enumeration | C | 0 | 5 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
 | [COMDIV](../../number-theory/COMDIV/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [COMMEDIA](../../greedy-search-enumeration/COMMEDIA/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [COMPANYS](../../greedy-search-enumeration/COMPANYS/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [COMPLEX2](../../greedy-search-enumeration/COMPLEX2/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [COMMEDIA](../../math-combinatorics/COMMEDIA/README.md) | math-combinatorics | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [COMPANYS](../../graphs-trees/COMPANYS/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [COMPLEX2](../../math-combinatorics/COMPLEX2/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [CONDUIT](../../geometry-grids/CONDUIT/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [CONGRAPH](../../graphs-trees/CONGRAPH/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [CONNECT](../../graphs-trees/CONNECT/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [CONTCITY](../../greedy-search-enumeration/CONTCITY/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [CONTCITY](../../graphs-trees/CONTCITY/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [CONTPACK](../../greedy-search-enumeration/CONTPACK/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [COOLNUMS](../../greedy-search-enumeration/COOLNUMS/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [COOLNUMS](../../dynamic-programming/COOLNUMS/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [COPER](../../data-structures/COPER/README.md) | data-structures | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [CORNET](../../graphs-trees/CORNET/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [COUINF](../../strings-text/COUINF/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [COUINF](../../basic-implementation/COUINF/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [COUNT](../../dynamic-programming/COUNT/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [COURIER](../../graphs-trees/COURIER/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [COVER](../../graphs-trees/COVER/README.md) | graphs-trees | CPP | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [COWCAR](../../greedy-search-enumeration/COWCAR/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [CPOD1](../../greedy-search-enumeration/CPOD1/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [CPTTRN1](../../geometry-grids/CPTTRN1/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [CPTTRN2](../../geometry-grids/CPTTRN2/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [CPTTRN3](../../geometry-grids/CPTTRN3/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [CPTTRN4](../../geometry-grids/CPTTRN4/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [CPTTRN5](../../geometry-grids/CPTTRN5/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [CPTTRN6](../../geometry-grids/CPTTRN6/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [CPTTRN7](../../geometry-grids/CPTTRN7/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [CPTTRN8](../../strings-text/CPTTRN8/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [CRAN01](../../greedy-search-enumeration/CRAN01/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [CRAN02](../../number-theory/CRAN02/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [CRAN04](../../greedy-search-enumeration/CRAN04/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [CRAZYSK](../../greedy-search-enumeration/CRAZYSK/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [CRDS](../../greedy-search-enumeration/CRDS/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [CRNVALEN](../../greedy-search-enumeration/CRNVALEN/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [CPOD1](../../basic-implementation/CPOD1/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [CPTTRN1](../../basic-implementation/CPTTRN1/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [CPTTRN2](../../basic-implementation/CPTTRN2/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [CPTTRN3](../../basic-implementation/CPTTRN3/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [CPTTRN4](../../basic-implementation/CPTTRN4/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [CPTTRN5](../../basic-implementation/CPTTRN5/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [CPTTRN6](../../basic-implementation/CPTTRN6/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [CPTTRN7](../../basic-implementation/CPTTRN7/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [CPTTRN8](../../basic-implementation/CPTTRN8/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [CRAN01](../../geometry-grids/CRAN01/README.md) | geometry-grids | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [CRAN02](../../data-structures/CRAN02/README.md) | data-structures | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [CRAN04](../../math-combinatorics/CRAN04/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [CRAZYSK](../../math-combinatorics/CRAZYSK/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [CRDS](../../math-combinatorics/CRDS/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [CRNVALEN](../../math-combinatorics/CRNVALEN/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [CRSCNTRY](../../dynamic-programming/CRSCNTRY/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [CRYPTO](../../greedy-search-enumeration/CRYPTO/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [CRYPTO](../../number-theory/CRYPTO/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [CRYPTO1](../../number-theory/CRYPTO1/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [CRYPTO2](../../strings-text/CRYPTO2/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [CRYPTO3](../../strings-text/CRYPTO3/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [CRYPTO2](../../basic-implementation/CRYPTO2/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [CRYPTO3](../../number-theory/CRYPTO3/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [CRYPTO4](../../strings-text/CRYPTO4/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [CSETB](../../data-structures/CSETB/README.md) | data-structures | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [CSLIKAR](../../greedy-search-enumeration/CSLIKAR/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [CSETB](../../number-theory/CSETB/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [CSLIKAR](../../graphs-trees/CSLIKAR/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [CSTREET](../../graphs-trees/CSTREET/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [CSUBSEQS](../../dynamic-programming/CSUBSEQS/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [CTAIN](../../greedy-search-enumeration/CTAIN/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [CTGAME](../../dynamic-programming/CTGAME/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [CTAIN](../../graphs-trees/CTAIN/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [CTGAME](../../data-structures/CTGAME/README.md) | data-structures | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [CTRICK](../../data-structures/CTRICK/README.md) | data-structures | CPP | 0 | 5 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
 | [CUBERT](../../number-theory/CUBERT/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [CUBNUM](../../dynamic-programming/CUBNUM/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [CUTOUT](../../geometry-grids/CUTOUT/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [CUTSQRS](../../geometry-grids/CUTSQRS/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [CUTOUT](../../data-structures/CUTOUT/README.md) | data-structures | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [CUTSQRS](../../math-combinatorics/CUTSQRS/README.md) | math-combinatorics | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [CWC2015](../../greedy-search-enumeration/CWC2015/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [CYLINDER](../../number-theory/CYLINDER/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [CYLINDER](../../geometry-grids/CYLINDER/README.md) | geometry-grids | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [CZ_PROB1](../../number-theory/CZ_PROB1/README.md) | number-theory | CPP | 0 | 5 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
-| [DANCE](../../number-theory/DANCE/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [DCEPC14A](../../greedy-search-enumeration/DCEPC14A/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [DCEPC14C](../../greedy-search-enumeration/DCEPC14C/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [DCEPC14D](../../greedy-search-enumeration/DCEPC14D/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [DCEPC14F](../../greedy-search-enumeration/DCEPC14F/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [DCEPC14G](../../greedy-search-enumeration/DCEPC14G/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [DCEPC14H](../../greedy-search-enumeration/DCEPC14H/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [DCEPCA01](../../greedy-search-enumeration/DCEPCA01/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [DCEPCA02](../../greedy-search-enumeration/DCEPCA02/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [DANCE](../../math-combinatorics/DANCE/README.md) | math-combinatorics | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [DCEPC14A](../../data-structures/DCEPC14A/README.md) | data-structures | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [DCEPC14C](../../math-combinatorics/DCEPC14C/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [DCEPC14D](../../math-combinatorics/DCEPC14D/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [DCEPC14F](../../dynamic-programming/DCEPC14F/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [DCEPC14G](../../math-combinatorics/DCEPC14G/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [DCEPC14H](../../graphs-trees/DCEPC14H/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [DCEPCA01](../../math-combinatorics/DCEPCA01/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [DCEPCA02](../../geometry-grids/DCEPCA02/README.md) | geometry-grids | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [DCEPCA03](../../number-theory/DCEPCA03/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [DCEPCA04](../../greedy-search-enumeration/DCEPCA04/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [DCEPCA06](../../greedy-search-enumeration/DCEPCA06/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [DCEPCA08](../../greedy-search-enumeration/DCEPCA08/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [DCEPCA09](../../greedy-search-enumeration/DCEPCA09/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [DCEPCA10](../../greedy-search-enumeration/DCEPCA10/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [DCEPCA04](../../dynamic-programming/DCEPCA04/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [DCEPCA06](../../dynamic-programming/DCEPCA06/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [DCEPCA08](../../number-theory/DCEPCA08/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [DCEPCA09](../../data-structures/DCEPCA09/README.md) | data-structures | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [DCEPCA10](../../basic-implementation/DCEPCA10/README.md) | basic-implementation | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [DCP](../../number-theory/DCP/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [DEADFR](../../number-theory/DEADFR/README.md) | number-theory | CPP | 0 | 5 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
-| [DEC123](../../greedy-search-enumeration/DEC123/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [DEC123](../../math-combinatorics/DEC123/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [DECORATE](../../geometry-grids/DECORATE/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [DELCOMM](../../strings-text/DELCOMM/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [DERP](../../greedy-search-enumeration/DERP/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [DFLOOR](../../data-structures/DFLOOR/README.md) | data-structures | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [DHRODD](../../geometry-grids/DHRODD/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [DHRODDMX](../../strings-text/DHRODDMX/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [DERP](../../geometry-grids/DERP/README.md) | geometry-grids | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [DFLOOR](../../greedy-search-enumeration/DFLOOR/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [DHRODD](../../basic-implementation/DHRODD/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [DHRODDMX](../../basic-implementation/DHRODDMX/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [DICE1](../../graphs-trees/DICE1/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [DIG](../../greedy-search-enumeration/DIG/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [DIGCNT](../../greedy-search-enumeration/DIGCNT/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [DIG](../../math-combinatorics/DIG/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [DIGCNT](../../number-theory/DIGCNT/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [DIRVS](../../geometry-grids/DIRVS/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [DISCRT](../../greedy-search-enumeration/DISCRT/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [DISCRT](../../number-theory/DISCRT/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [DISUBSTR](../../strings-text/DISUBSTR/README.md) | strings-text | CPP | 0 | 5 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
 | [DIV](../../number-theory/DIV/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [DIV15](../../number-theory/DIV15/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [DIV2](../../number-theory/DIV2/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [DIVPALI](../../number-theory/DIVPALI/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [DIVSUM](../../number-theory/DIVSUM/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [DIXIE001](../../greedy-search-enumeration/DIXIE001/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [DNEQ](../../greedy-search-enumeration/DNEQ/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [DIXIE001](../../strings-text/DIXIE001/README.md) | strings-text | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [DNEQ](../../basic-implementation/DNEQ/README.md) | basic-implementation | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [DOCTOR](../../greedy-search-enumeration/DOCTOR/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [DOJ1](../../greedy-search-enumeration/DOJ1/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [DOJ2](../../greedy-search-enumeration/DOJ2/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [DOJ1](../../dynamic-programming/DOJ1/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [DOJ2](../../dynamic-programming/DOJ2/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [DONALDO](../../greedy-search-enumeration/DONALDO/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [DOSA](../../greedy-search-enumeration/DOSA/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [DOUBLEVI](../../geometry-grids/DOUBLEVI/README.md) | geometry-grids | CPP | 0 | 9 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
-| [DPRSDCDR](../../strings-text/DPRSDCDR/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [DOSA](../../dynamic-programming/DOSA/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [DOUBLEVI](../../greedy-search-enumeration/DOUBLEVI/README.md) | greedy-search-enumeration | CPP | 0 | 9 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
+| [DPRSDCDR](../../basic-implementation/DPRSDCDR/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [DQUERY](../../data-structures/DQUERY/README.md) | data-structures | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [DRAGONCU](../../greedy-search-enumeration/DRAGONCU/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [DRNTEAGL](../../geometry-grids/DRNTEAGL/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [DRSTWN](../../data-structures/DRSTWN/README.md) | data-structures | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [DRUIDEOI](../../greedy-search-enumeration/DRUIDEOI/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [DRUNK](../../greedy-search-enumeration/DRUNK/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [DRAGONCU](../../math-combinatorics/DRAGONCU/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [DRNTEAGL](../../basic-implementation/DRNTEAGL/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [DRSTWN](../../basic-implementation/DRSTWN/README.md) | basic-implementation | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [DRUIDEOI](../../data-structures/DRUIDEOI/README.md) | data-structures | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [DRUNK](../../dynamic-programming/DRUNK/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [DSUBSEQ](../../dynamic-programming/DSUBSEQ/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [DUKKAR](../../greedy-search-enumeration/DUKKAR/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [DUKKAR2](../../greedy-search-enumeration/DUKKAR2/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [DURIN](../../greedy-search-enumeration/DURIN/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [DWARFLOG](../../greedy-search-enumeration/DWARFLOG/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [DUKKAR](../../math-combinatorics/DUKKAR/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [DUKKAR2](../../math-combinatorics/DUKKAR2/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [DURIN](../../strings-text/DURIN/README.md) | strings-text | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [DWARFLOG](../../data-structures/DWARFLOG/README.md) | data-structures | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [DYZIO](../../strings-text/DYZIO/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [EALP1](../../greedy-search-enumeration/EALP1/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [EALP1](../../math-combinatorics/EALP1/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [EASYFACT](../../number-theory/EASYFACT/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [EASYPIE](../../greedy-search-enumeration/EASYPIE/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [EASYPROB](../../greedy-search-enumeration/EASYPROB/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [EASYPIE](../../basic-implementation/EASYPIE/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [EASYPROB](../../number-theory/EASYPROB/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [EDIST](../../dynamic-programming/EDIST/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [EDIT](../../strings-text/EDIT/README.md) | strings-text | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [EDIT1](../../strings-text/EDIT1/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [EDIT2](../../strings-text/EDIT2/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [EDUPT08](../../data-structures/EDUPT08/README.md) | data-structures | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [EDUPT27](../../greedy-search-enumeration/EDUPT27/README.md) | greedy-search-enumeration | NIM | 0 | 6 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [EDIT1](../../basic-implementation/EDIT1/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [EDIT2](../../dynamic-programming/EDIT2/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [EDUPT08](../../basic-implementation/EDUPT08/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [EDUPT27](../../data-structures/EDUPT27/README.md) | data-structures | NIM | 0 | 6 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [EDUPT49](../../data-structures/EDUPT49/README.md) | data-structures | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [EDUPT52](../../greedy-search-enumeration/EDUPT52/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [EDUPT52](../../data-structures/EDUPT52/README.md) | data-structures | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [EIGHTS](../../number-theory/EIGHTS/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
 | [EIUASSEMBLY](../../greedy-search-enumeration/EIUASSEMBLY/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [EKO](../../greedy-search-enumeration/EKO/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [ELECTRO](../../greedy-search-enumeration/ELECTRO/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [ELECTRO](../../geometry-grids/ELECTRO/README.md) | geometry-grids | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [EMPODIA](../../data-structures/EMPODIA/README.md) | data-structures | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [EMPTY](../../geometry-grids/EMPTY/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [EMTY2](../../greedy-search-enumeration/EMTY2/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [EMTY2](../../strings-text/EMTY2/README.md) | strings-text | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [EN](../../graphs-trees/EN/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
-| [ENCAROC](../../strings-text/ENCAROC/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [ENCAROC](../../basic-implementation/ENCAROC/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [ENGCD](../../number-theory/ENGCD/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [ENLCD](../../greedy-search-enumeration/ENLCD/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [ENLCD](../../number-theory/ENLCD/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [ENPRIME](../../number-theory/ENPRIME/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [EOPERA](../../greedy-search-enumeration/EOPERA/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [EOWAMRT](../../greedy-search-enumeration/EOWAMRT/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [EOWAMRT](../../graphs-trees/EOWAMRT/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [EPTT](../../greedy-search-enumeration/EPTT/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [EPURSE](../../greedy-search-enumeration/EPURSE/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [EPURSE](../../dynamic-programming/EPURSE/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [EQBOX](../../geometry-grids/EQBOX/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [EQDIV](../../geometry-grids/EQDIV/README.md) | geometry-grids | C | 0 | 9 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
+| [EQDIV](../../graphs-trees/EQDIV/README.md) | graphs-trees | C | 0 | 9 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
 | [ETF](../../number-theory/ETF/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [EUROPEAN](../../greedy-search-enumeration/EUROPEAN/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [EVENEGG](../../greedy-search-enumeration/EVENEGG/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [EXCHNG](../../dynamic-programming/EXCHNG/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [EXPECT](../../greedy-search-enumeration/EXPECT/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [EVENEGG](../../basic-implementation/EVENEGG/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [EXCHNG](../../data-structures/EXCHNG/README.md) | data-structures | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [EXPECT](../../basic-implementation/EXPECT/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [EXPEDI](../../greedy-search-enumeration/EXPEDI/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [EXPLOSN](../../graphs-trees/EXPLOSN/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [EXPR1](../../strings-text/EXPR1/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [EXPRESS](../../greedy-search-enumeration/EXPRESS/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [FACENEMY](../../greedy-search-enumeration/FACENEMY/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [FACTMULN](../../greedy-search-enumeration/FACTMULN/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [FACTMULO](../../greedy-search-enumeration/FACTMULO/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [FACTMULP](../../greedy-search-enumeration/FACTMULP/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [FAMILY](../../number-theory/FAMILY/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [EXPR1](../../dynamic-programming/EXPR1/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [EXPRESS](../../strings-text/EXPRESS/README.md) | strings-text | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [FACENEMY](../../geometry-grids/FACENEMY/README.md) | geometry-grids | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [FACTMULN](../../number-theory/FACTMULN/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [FACTMULO](../../number-theory/FACTMULO/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [FACTMULP](../../number-theory/FACTMULP/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [FAMILY](../../dynamic-programming/FAMILY/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [FARIDA](../../dynamic-programming/FARIDA/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [FARMER](../../dynamic-programming/FARMER/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [FASHION](../../greedy-search-enumeration/FASHION/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
-| [FAVDICE](../../greedy-search-enumeration/FAVDICE/README.md) | greedy-search-enumeration | CPP | 0 | 5 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
-| [FBTOURS](../../greedy-search-enumeration/FBTOURS/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [FBWHEELS](../../greedy-search-enumeration/FBWHEELS/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [FAVDICE](../../math-combinatorics/FAVDICE/README.md) | math-combinatorics | CPP | 0 | 5 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
+| [FBTOURS](../../graphs-trees/FBTOURS/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [FBWHEELS](../../strings-text/FBWHEELS/README.md) | strings-text | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [FCTORISE](../../number-theory/FCTORISE/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [FCTRL](../../number-theory/FCTRL/README.md) | number-theory | NIM | 0 | 4 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [FCTRL2](../../number-theory/FCTRL2/README.md) | number-theory | NIM | 0 | 4 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [FCTRL4](../../greedy-search-enumeration/FCTRL4/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [FFROG](../../greedy-search-enumeration/FFROG/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [FCTRL4](../../number-theory/FCTRL4/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [FFROG](../../math-combinatorics/FFROG/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [FIBOSUM](../../number-theory/FIBOSUM/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [FINAL1](../../greedy-search-enumeration/FINAL1/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [FINAL6](../../number-theory/FINAL6/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [FINAL7](../../graphs-trees/FINAL7/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [FINFRAC](../../greedy-search-enumeration/FINFRAC/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [FINGP](../../greedy-search-enumeration/FINGP/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [FIRM](../../number-theory/FIRM/README.md) | number-theory | CPP | 2 | 191 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36125435 2026-12-02; level-2 suite 2026-12-10 |
+| [FINAL6](../../strings-text/FINAL6/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [FINAL7](../../math-combinatorics/FINAL7/README.md) | math-combinatorics | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [FINFRAC](../../number-theory/FINFRAC/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [FINGP](../../strings-text/FINGP/README.md) | strings-text | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [FIRM](../../math-combinatorics/FIRM/README.md) | math-combinatorics | CPP | 2 | 191 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36125435 2026-12-02; level-2 suite 2026-12-10 |
 | [FISHER](../../graphs-trees/FISHER/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [FIZBBZIF](../../strings-text/FIZBBZIF/README.md) | strings-text | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [FIZZFIZZ](../../strings-text/FIZZFIZZ/README.md) | strings-text | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [FLATAND](../../greedy-search-enumeration/FLATAND/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [FIZZFIZZ](../../basic-implementation/FIZZFIZZ/README.md) | basic-implementation | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [FLATAND](../../geometry-grids/FLATAND/README.md) | geometry-grids | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [FLBRKLIN](../../geometry-grids/FLBRKLIN/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [FN16ASGN](../../greedy-search-enumeration/FN16ASGN/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [FN16BASE](../../greedy-search-enumeration/FN16BASE/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [FN16CEIL](../../greedy-search-enumeration/FN16CEIL/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [FN16ASGN](../../graphs-trees/FN16ASGN/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [FN16BASE](../../number-theory/FN16BASE/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [FN16CEIL](../../graphs-trees/FN16CEIL/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [FN16CLK](../../greedy-search-enumeration/FN16CLK/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [FN16DIET](../../greedy-search-enumeration/FN16DIET/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [FN16OIL](../../greedy-search-enumeration/FN16OIL/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [FN16OIL](../../geometry-grids/FN16OIL/README.md) | geometry-grids | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [FN16QUOT](../../greedy-search-enumeration/FN16QUOT/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [FN16ROAD](../../greedy-search-enumeration/FN16ROAD/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [FN16ROAD](../../math-combinatorics/FN16ROAD/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [FN16SWAP](../../greedy-search-enumeration/FN16SWAP/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [FNDMSNG](../../greedy-search-enumeration/FNDMSNG/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [FNDMSNG1](../../greedy-search-enumeration/FNDMSNG1/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [FONTSIZE](../../number-theory/FONTSIZE/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [FNDMSNG](../../basic-implementation/FNDMSNG/README.md) | basic-implementation | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [FNDMSNG1](../../basic-implementation/FNDMSNG1/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [FONTSIZE](../../greedy-search-enumeration/FONTSIZE/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [FOOL](../../dynamic-programming/FOOL/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [FOOTBALL](../../geometry-grids/FOOTBALL/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [FOXLINGS](../../data-structures/FOXLINGS/README.md) | data-structures | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [FOOTBALL](../../math-combinatorics/FOOTBALL/README.md) | math-combinatorics | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [FOXLINGS](../../graphs-trees/FOXLINGS/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [FPOLICE](../../dynamic-programming/FPOLICE/README.md) | dynamic-programming | CPP | 0 | 5 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
 | [FR104](../../strings-text/FR104/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [FRACTION](../../data-structures/FRACTION/README.md) | data-structures | CPP | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [FREQUENT](../../graphs-trees/FREQUENT/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [FRACTION](../../number-theory/FRACTION/README.md) | number-theory | CPP | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [FREQUENT](../../data-structures/FREQUENT/README.md) | data-structures | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [FSHEEP](../../geometry-grids/FSHEEP/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [FTOUR](../../graphs-trees/FTOUR/README.md) | graphs-trees | C | 2 | 89 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36142033 2026-12-10; Itai-Rodeh bound plus exact DFS refinement |
-| [FUCT_FOR_ARROW](../../geometry-grids/FUCT_FOR_ARROW/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [FUCT_FOR_ARROW](../../basic-implementation/FUCT_FOR_ARROW/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [FUCT_FOR_EXPONEN](../../number-theory/FUCT_FOR_EXPONEN/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [FUCT_FOR_FACFOR](../../number-theory/FUCT_FOR_FACFOR/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [FUCT_FOR_FATNUM](../../number-theory/FUCT_FOR_FATNUM/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [FUCT_FOR_FNPN](../../geometry-grids/FUCT_FOR_FNPN/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [FUCT_FOR_INVPYRA](../../geometry-grids/FUCT_FOR_INVPYRA/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [FUCT_FOR_PALIN](../../strings-text/FUCT_FOR_PALIN/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [FUCT_FOR_FATNUM](../../greedy-search-enumeration/FUCT_FOR_FATNUM/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [FUCT_FOR_FNPN](../../basic-implementation/FUCT_FOR_FNPN/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [FUCT_FOR_INVPYRA](../../basic-implementation/FUCT_FOR_INVPYRA/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [FUCT_FOR_PALIN](../../basic-implementation/FUCT_FOR_PALIN/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [FUCT_FOR_PRIME](../../number-theory/FUCT_FOR_PRIME/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [FUCT_FOR_PYRAMID](../../geometry-grids/FUCT_FOR_PYRAMID/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [FUCT_FOR_PYRAMID](../../basic-implementation/FUCT_FOR_PYRAMID/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [FUCT_FOR_REFRAC](../../number-theory/FUCT_FOR_REFRAC/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [FUCT_FOR_RHOMBUS](../../geometry-grids/FUCT_FOR_RHOMBUS/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [FUCT_FOR_SUM2DIG](../../number-theory/FUCT_FOR_SUM2DIG/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [FUCT_FOR_TRINUM](../../number-theory/FUCT_FOR_TRINUM/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [FUCT_IF_CHECKNUM](../../greedy-search-enumeration/FUCT_IF_CHECKNUM/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [FUCT_IF_CHKDATE](../../greedy-search-enumeration/FUCT_IF_CHKDATE/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [FUCT_IF_CIRCLE](../../geometry-grids/FUCT_IF_CIRCLE/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [FUCT_IF_COMPARE](../../greedy-search-enumeration/FUCT_IF_COMPARE/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [FUCT_IF_CYLINDER](../../geometry-grids/FUCT_IF_CYLINDER/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [FUCT_IF_DIVIDE](../../greedy-search-enumeration/FUCT_IF_DIVIDE/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [FUCT_IF_RECT](../../geometry-grids/FUCT_IF_RECT/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [FUCT_IF_SEC2TIME](../../number-theory/FUCT_IF_SEC2TIME/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [FUCT_IF_SQRT](../../number-theory/FUCT_IF_SQRT/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [FUCT_IF_SQUARE](../../geometry-grids/FUCT_IF_SQUARE/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [FUCT_IF_TRI](../../greedy-search-enumeration/FUCT_IF_TRI/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [FUKU11G](../../greedy-search-enumeration/FUKU11G/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [FUNMODSEQ](../../greedy-search-enumeration/FUNMODSEQ/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [FUNNUMS](../../greedy-search-enumeration/FUNNUMS/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [FUSC](../../graphs-trees/FUSC/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [FUSION](../../greedy-search-enumeration/FUSION/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [FWFUNC](../../greedy-search-enumeration/FWFUNC/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [FUCT_FOR_RHOMBUS](../../basic-implementation/FUCT_FOR_RHOMBUS/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [FUCT_FOR_SUM2DIG](../../basic-implementation/FUCT_FOR_SUM2DIG/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [FUCT_FOR_TRINUM](../../basic-implementation/FUCT_FOR_TRINUM/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [FUCT_IF_CHECKNUM](../../basic-implementation/FUCT_IF_CHECKNUM/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [FUCT_IF_CHKDATE](../../basic-implementation/FUCT_IF_CHKDATE/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [FUCT_IF_CIRCLE](../../basic-implementation/FUCT_IF_CIRCLE/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [FUCT_IF_COMPARE](../../basic-implementation/FUCT_IF_COMPARE/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [FUCT_IF_CYLINDER](../../basic-implementation/FUCT_IF_CYLINDER/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [FUCT_IF_DIVIDE](../../basic-implementation/FUCT_IF_DIVIDE/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [FUCT_IF_RECT](../../basic-implementation/FUCT_IF_RECT/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [FUCT_IF_SEC2TIME](../../basic-implementation/FUCT_IF_SEC2TIME/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [FUCT_IF_SQRT](../../greedy-search-enumeration/FUCT_IF_SQRT/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [FUCT_IF_SQUARE](../../basic-implementation/FUCT_IF_SQUARE/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [FUCT_IF_TRI](../../basic-implementation/FUCT_IF_TRI/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [FUKU11G](../../dynamic-programming/FUKU11G/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [FUNMODSEQ](../../number-theory/FUNMODSEQ/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [FUNNUMS](../../math-combinatorics/FUNNUMS/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [FUSC](../../math-combinatorics/FUSC/README.md) | math-combinatorics | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [FUSION](../../geometry-grids/FUSION/README.md) | geometry-grids | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [FWFUNC](../../number-theory/FWFUNC/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [G10181](../../strings-text/G10181/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [G10182](../../strings-text/G10182/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [G10183](../../number-theory/G10183/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [G10184](../../number-theory/G10184/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [G10184](../../basic-implementation/G10184/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [G10185](../../number-theory/G10185/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [G10_11](../../geometry-grids/G10_11/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [G10_2](../../strings-text/G10_2/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [G11](../../strings-text/G11/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [G11181](../../strings-text/G11181/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [G10_11](../../math-combinatorics/G10_11/README.md) | math-combinatorics | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [G10_2](../../basic-implementation/G10_2/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [G11](../../data-structures/G11/README.md) | data-structures | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [G11181](../../basic-implementation/G11181/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [G11183](../../data-structures/G11183/README.md) | data-structures | NIM | 0 | 12 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [G11_2](../../geometry-grids/G11_2/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [G11_2](../../graphs-trees/G11_2/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [GAME](../../graphs-trees/GAME/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [GAMEFIL](../../greedy-search-enumeration/GAMEFIL/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [GAMETIME](../../greedy-search-enumeration/GAMETIME/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [GANNHAT](../../greedy-search-enumeration/GANNHAT/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [GCD2](../../greedy-search-enumeration/GCD2/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [GAMETIME](../../graphs-trees/GAMETIME/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [GANNHAT](../../geometry-grids/GANNHAT/README.md) | geometry-grids | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [GCD2](../../number-theory/GCD2/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [GCJ1C09A](../../greedy-search-enumeration/GCJ1C09A/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [GCJ1C09B](../../greedy-search-enumeration/GCJ1C09B/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [GCJ1C09C](../../greedy-search-enumeration/GCJ1C09C/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [GCJPURE](../../greedy-search-enumeration/GCJPURE/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [GCJ1C09B](../../geometry-grids/GCJ1C09B/README.md) | geometry-grids | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [GCJ1C09C](../../dynamic-programming/GCJ1C09C/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [GCJPURE](../../dynamic-programming/GCJPURE/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [GDGALKN](../../geometry-grids/GDGALKN/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [GEOM](../../geometry-grids/GEOM/README.md) | geometry-grids | CPP | 0 | 5 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
-| [GEOPROB](../../geometry-grids/GEOPROB/README.md) | geometry-grids | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [GEOPROB](../../number-theory/GEOPROB/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [GETBACK](../../greedy-search-enumeration/GETBACK/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [GHALIBC](../../greedy-search-enumeration/GHALIBC/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [GIRTH](../../geometry-grids/GIRTH/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [GIWED](../../greedy-search-enumeration/GIWED/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [GHALIBC](../../number-theory/GHALIBC/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [GIRTH](../../graphs-trees/GIRTH/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [GIWED](../../graphs-trees/GIWED/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [GLASNICI](../../greedy-search-enumeration/GLASNICI/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [GLGRID](../../greedy-search-enumeration/GLGRID/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [GLGRID](../../number-theory/GLGRID/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [GLUE](../../geometry-grids/GLUE/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [GNY07C](../../greedy-search-enumeration/GNY07C/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [GNY07D](../../greedy-search-enumeration/GNY07D/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [GNY07C](../../strings-text/GNY07C/README.md) | strings-text | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [GNY07D](../../strings-text/GNY07D/README.md) | strings-text | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [GNY07E](../../greedy-search-enumeration/GNY07E/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [GNY07F](../../greedy-search-enumeration/GNY07F/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [GNY07G](../../greedy-search-enumeration/GNY07G/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [GNY07F](../../basic-implementation/GNY07F/README.md) | basic-implementation | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [GNY07G](../../geometry-grids/GNY07G/README.md) | geometry-grids | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [GNY07H](../../dynamic-programming/GNY07H/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [GNY07I](../../greedy-search-enumeration/GNY07I/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [GOPI_SW](../../greedy-search-enumeration/GOPI_SW/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [GRAPHCUT](../../greedy-search-enumeration/GRAPHCUT/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [GRC](../../greedy-search-enumeration/GRC/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [GNY07I](../../geometry-grids/GNY07I/README.md) | geometry-grids | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [GOPI_SW](../../math-combinatorics/GOPI_SW/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [GRAPHCUT](../../graphs-trees/GRAPHCUT/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [GRC](../../geometry-grids/GRC/README.md) | geometry-grids | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [GREED](../../graphs-trees/GREED/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [GRIDFLIP](../../greedy-search-enumeration/GRIDFLIP/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [GROCERY](../../greedy-search-enumeration/GROCERY/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [GSHOP](../../greedy-search-enumeration/GSHOP/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [GSS1](../../data-structures/GSS1/README.md) | data-structures | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
-| [GSS2](../../graphs-trees/GSS2/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [GSS3](../../graphs-trees/GSS3/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [GSS5](../../graphs-trees/GSS5/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [GSWORDS](../../greedy-search-enumeration/GSWORDS/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [GSS2](../../data-structures/GSS2/README.md) | data-structures | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [GSS3](../../data-structures/GSS3/README.md) | data-structures | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [GSS5](../../data-structures/GSS5/README.md) | data-structures | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [GSWORDS](../../dynamic-programming/GSWORDS/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [GUESSING](../../greedy-search-enumeration/GUESSING/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [HALLOW](../../greedy-search-enumeration/HALLOW/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [HAN01](../../data-structures/HAN01/README.md) | data-structures | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [HANGLET](../../dynamic-programming/HANGLET/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [HALLOW](../../math-combinatorics/HALLOW/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [HAN01](../../math-combinatorics/HAN01/README.md) | math-combinatorics | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [HANGLET](../../data-structures/HANGLET/README.md) | data-structures | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [HANGOVER](../../greedy-search-enumeration/HANGOVER/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [HANOI07](../../number-theory/HANOI07/README.md) | number-theory | CPP | 0 | 5 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
-| [HAP01](../../greedy-search-enumeration/HAP01/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [HARDP](../../greedy-search-enumeration/HARDP/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [HANOI07](../../dynamic-programming/HANOI07/README.md) | dynamic-programming | CPP | 0 | 5 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
+| [HAP01](../../number-theory/HAP01/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [HARDP](../../math-combinatorics/HARDP/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [HARDQ](../../geometry-grids/HARDQ/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [HAREFOX](../../number-theory/HAREFOX/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [HAREFOX](../../math-combinatorics/HAREFOX/README.md) | math-combinatorics | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [HASANCIRCLE](../../geometry-grids/HASANCIRCLE/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [HASANSM](../../greedy-search-enumeration/HASANSM/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [HASHIT](../../data-structures/HASHIT/README.md) | data-structures | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [HAYBALE](../../data-structures/HAYBALE/README.md) | data-structures | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [HELP](../../graphs-trees/HELP/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [HELP](../../dynamic-programming/HELP/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [HELPBOB](../../dynamic-programming/HELPBOB/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [HELPR2D2](../../data-structures/HELPR2D2/README.md) | data-structures | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [HEXAGON](../../greedy-search-enumeration/HEXAGON/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
@@ -731,812 +732,812 @@ Snapshot: 2026-12-07 21:51 UTCSnapshot: 2026-12-07 19:29 UTC Â· problems: 1508 Â
 | [HIGHWAYS](../../graphs-trees/HIGHWAYS/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [HIKE](../../graphs-trees/HIKE/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [HISTOGRA](../../data-structures/HISTOGRA/README.md) | data-structures | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [HITOMISS](../../geometry-grids/HITOMISS/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [HITOMISS](../../basic-implementation/HITOMISS/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [HKNAP](../../dynamic-programming/HKNAP/README.md) | dynamic-programming | CPP | 0 | 8 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
-| [HLP_RAMS](../../greedy-search-enumeration/HLP_RAMS/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [HLP_RAMS](../../math-combinatorics/HLP_RAMS/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [HMRO](../../graphs-trees/HMRO/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [HOLIDAY1](../../number-theory/HOLIDAY1/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [HOLIDAY2](../../number-theory/HOLIDAY2/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [HORRIBLE](../../data-structures/HORRIBLE/README.md) | data-structures | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [HOSPITAL](../../data-structures/HOSPITAL/README.md) | data-structures | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [HOSPITAL](../../greedy-search-enumeration/HOSPITAL/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [HOTLINE](../../strings-text/HOTLINE/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [HS12HDPW](../../strings-text/HS12HDPW/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [HS12MBR](../../geometry-grids/HS12MBR/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [HUBULLU](../../greedy-search-enumeration/HUBULLU/README.md) | greedy-search-enumeration | PYTHON3 | 0 | 5 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
-| [IAPCR2C](../../greedy-search-enumeration/IAPCR2C/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [IAPCR2E](../../greedy-search-enumeration/IAPCR2E/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [IAPCR2F](../../greedy-search-enumeration/IAPCR2F/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [HUBULLU](../../math-combinatorics/HUBULLU/README.md) | math-combinatorics | PYTHON3 | 0 | 5 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
+| [IAPCR2C](../../basic-implementation/IAPCR2C/README.md) | basic-implementation | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [IAPCR2E](../../math-combinatorics/IAPCR2E/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [IAPCR2F](../../graphs-trees/IAPCR2F/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [ICERINK](../../graphs-trees/ICERINK/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [ICODER](../../greedy-search-enumeration/ICODER/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [IDC1948](../../greedy-search-enumeration/IDC1948/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [IE5](../../greedy-search-enumeration/IE5/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [ICODER](../../number-theory/ICODER/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [IDC1948](../../number-theory/IDC1948/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [IE5](../../math-combinatorics/IE5/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [IGARB](../../number-theory/IGARB/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [IIC12345545](../../greedy-search-enumeration/IIC12345545/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [IITWPC4A](../../greedy-search-enumeration/IITWPC4A/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [IITWPC4B](../../greedy-search-enumeration/IITWPC4B/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [IITWPC4C](../../greedy-search-enumeration/IITWPC4C/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [IITWPC4D](../../graphs-trees/IITWPC4D/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [IITWPC4E](../../graphs-trees/IITWPC4E/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [IITWPC4F](../../greedy-search-enumeration/IITWPC4F/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [IITWPC4G](../../greedy-search-enumeration/IITWPC4G/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [IITWPC4H](../../greedy-search-enumeration/IITWPC4H/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [IIC12345545](../../basic-implementation/IIC12345545/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [IITWPC4A](../../strings-text/IITWPC4A/README.md) | strings-text | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [IITWPC4B](../../math-combinatorics/IITWPC4B/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [IITWPC4C](../../geometry-grids/IITWPC4C/README.md) | geometry-grids | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [IITWPC4D](../../data-structures/IITWPC4D/README.md) | data-structures | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [IITWPC4E](../../geometry-grids/IITWPC4E/README.md) | geometry-grids | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [IITWPC4F](../../math-combinatorics/IITWPC4F/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [IITWPC4G](../../dynamic-programming/IITWPC4G/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [IITWPC4H](../../strings-text/IITWPC4H/README.md) | strings-text | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [IITWPC4J](../../dynamic-programming/IITWPC4J/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [IITWPC4K](../../greedy-search-enumeration/IITWPC4K/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [IITWPC4L](../../greedy-search-enumeration/IITWPC4L/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [IITWPC4K](../../graphs-trees/IITWPC4K/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [IITWPC4L](../../graphs-trees/IITWPC4L/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [IKEYB](../../dynamic-programming/IKEYB/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [ILLUM](../../greedy-search-enumeration/ILLUM/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [ILOVEYOU](../../strings-text/ILOVEYOU/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [ILLUM](../../geometry-grids/ILLUM/README.md) | geometry-grids | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [ILOVEYOU](../../basic-implementation/ILOVEYOU/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [IM](../../graphs-trees/IM/README.md) | graphs-trees | CPP | 0 | 5 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
 | [IMAGE](../../geometry-grids/IMAGE/README.md) | geometry-grids | CPP | 0 | 5 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
-| [IMGPROJ](../../greedy-search-enumeration/IMGPROJ/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [IMGPROJ](../../data-structures/IMGPROJ/README.md) | data-structures | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [IMP](../../number-theory/IMP/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [IMPORT](../../graphs-trees/IMPORT/README.md) | graphs-trees | NIM | 0 | 16 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
-| [IMPORT1](../../greedy-search-enumeration/IMPORT1/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [IMPORT1](../../graphs-trees/IMPORT1/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [INCARDS](../../graphs-trees/INCARDS/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [INCDSEQ](../../greedy-search-enumeration/INCDSEQ/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [INCR](../../dynamic-programming/INCR/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [INCDSEQ](../../dynamic-programming/INCDSEQ/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [INCR](../../math-combinatorics/INCR/README.md) | math-combinatorics | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [INCSEQ](../../dynamic-programming/INCSEQ/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [INDEXGEN](../../strings-text/INDEXGEN/README.md) | strings-text | CPP | 0 | 4 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
-| [INGRED](../../dynamic-programming/INGRED/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [INGRED](../../graphs-trees/INGRED/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [INS14A](../../greedy-search-enumeration/INS14A/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [INS14B](../../greedy-search-enumeration/INS14B/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [INS14B](../../number-theory/INS14B/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [INTERVAL](../../greedy-search-enumeration/INTERVAL/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [INTEST](../../greedy-search-enumeration/INTEST/README.md) | greedy-search-enumeration | NIM | 0 | 6 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [INUMBER](../../dynamic-programming/INUMBER/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [INTEST](../../basic-implementation/INTEST/README.md) | basic-implementation | NIM | 0 | 6 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [INUMBER](../../graphs-trees/INUMBER/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [INVCNT](../../data-structures/INVCNT/README.md) | data-structures | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [INVENT](../../data-structures/INVENT/README.md) | data-structures | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [IOPC1202](../../greedy-search-enumeration/IOPC1202/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [IOPC1203](../../greedy-search-enumeration/IOPC1203/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [IOPC1205](../../greedy-search-enumeration/IOPC1205/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [IOPC1207](../../greedy-search-enumeration/IOPC1207/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [ISRANK](../../greedy-search-enumeration/ISRANK/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [IVAN](../../graphs-trees/IVAN/README.md) | graphs-trees | CPP | 0 | 5 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
+| [INVENT](../../graphs-trees/INVENT/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [IOPC1202](../../math-combinatorics/IOPC1202/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [IOPC1203](../../dynamic-programming/IOPC1203/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [IOPC1205](../../math-combinatorics/IOPC1205/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [IOPC1207](../../data-structures/IOPC1207/README.md) | data-structures | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [ISRANK](../../data-structures/ISRANK/README.md) | data-structures | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [IVAN](../../dynamic-programming/IVAN/README.md) | dynamic-programming | CPP | 0 | 5 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
 | [IZHONYT](../../greedy-search-enumeration/IZHONYT/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [JARJAR](../../dynamic-programming/JARJAR/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [JASIEK](../../geometry-grids/JASIEK/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [JAVAC](../../strings-text/JAVAC/README.md) | strings-text | NIM | 0 | 4 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
-| [JAZZYJOB](../../greedy-search-enumeration/JAZZYJOB/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [JEWELS](../../strings-text/JEWELS/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [JOKER1](../../greedy-search-enumeration/JOKER1/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [JAZZYJOB](../../graphs-trees/JAZZYJOB/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [JEWELS](../../dynamic-programming/JEWELS/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [JOKER1](../../math-combinatorics/JOKER1/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [JRIDE](../../dynamic-programming/JRIDE/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [JULKA](../../number-theory/JULKA/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [KAMOL](../../strings-text/KAMOL/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [KAYKAY](../../greedy-search-enumeration/KAYKAY/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [KIT](../../greedy-search-enumeration/KIT/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [KMSL4B](../../number-theory/KMSL4B/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [KAMOL](../../basic-implementation/KAMOL/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [KAYKAY](../../graphs-trees/KAYKAY/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [KIT](../../strings-text/KIT/README.md) | strings-text | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [KMSL4B](../../math-combinatorics/KMSL4B/README.md) | math-combinatorics | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [KNAPSACK](../../dynamic-programming/KNAPSACK/README.md) | dynamic-programming | NIM | 0 | 6 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [KNGCHECK](../../greedy-search-enumeration/KNGCHECK/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [KNGCHECK](../../basic-implementation/KNGCHECK/README.md) | basic-implementation | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [KNMD](../../greedy-search-enumeration/KNMD/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [KNMOVE](../../greedy-search-enumeration/KNMOVE/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [KOPC12A](../../greedy-search-enumeration/KOPC12A/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [KOPC12B](../../greedy-search-enumeration/KOPC12B/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [KOPC12D](../../greedy-search-enumeration/KOPC12D/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [KNMOVE](../../graphs-trees/KNMOVE/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [KOPC12A](../../math-combinatorics/KOPC12A/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [KOPC12B](../../math-combinatorics/KOPC12B/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [KOPC12D](../../math-combinatorics/KOPC12D/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [KOPC12H](../../dynamic-programming/KOPC12H/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [KOZE](../../graphs-trees/KOZE/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [KPMATRIX](../../dynamic-programming/KPMATRIX/README.md) | dynamic-programming | CPP | 0 | 10 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
-| [KPMAZE](../../dynamic-programming/KPMAZE/README.md) | dynamic-programming | CPP | 0 | 43 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
-| [KPSORT](../../greedy-search-enumeration/KPSORT/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [KQUERYO](../../greedy-search-enumeration/KQUERYO/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [KROW](../../greedy-search-enumeration/KROW/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [KURUK14](../../greedy-search-enumeration/KURUK14/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [KVAR](../../data-structures/KVAR/README.md) | data-structures | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [KPMATRIX](../../data-structures/KPMATRIX/README.md) | data-structures | CPP | 0 | 10 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
+| [KPMAZE](../../graphs-trees/KPMAZE/README.md) | graphs-trees | CPP | 0 | 43 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
+| [KPSORT](../../math-combinatorics/KPSORT/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [KQUERYO](../../data-structures/KQUERYO/README.md) | data-structures | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [KROW](../../basic-implementation/KROW/README.md) | basic-implementation | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [KURUK14](../../math-combinatorics/KURUK14/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [KVAR](../../math-combinatorics/KVAR/README.md) | math-combinatorics | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [LABYR1](../../graphs-trees/LABYR1/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [LABYR2](../../greedy-search-enumeration/LABYR2/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [LAI1819ESUMDIV](../../number-theory/LAI1819ESUMDIV/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [LANDPLAN](../../geometry-grids/LANDPLAN/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [LANDSCAP](../../geometry-grids/LANDSCAP/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [LARGE](../../greedy-search-enumeration/LARGE/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [LABYR2](../../basic-implementation/LABYR2/README.md) | basic-implementation | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [LAI1819ESUMDIV](../../basic-implementation/LAI1819ESUMDIV/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [LANDPLAN](../../basic-implementation/LANDPLAN/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [LANDSCAP](../../dynamic-programming/LANDSCAP/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [LARGE](../../math-combinatorics/LARGE/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [LASTDIG](../../number-theory/LASTDIG/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [LAWRENCE](../../greedy-search-enumeration/LAWRENCE/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [LAWRENCE](../../dynamic-programming/LAWRENCE/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [LAZYCOWS](../../dynamic-programming/LAZYCOWS/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [LAZYPROG](../../dynamic-programming/LAZYPROG/README.md) | dynamic-programming | CPP | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [LCMP](../../greedy-search-enumeration/LCMP/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [LAZYPROG](../../greedy-search-enumeration/LAZYPROG/README.md) | greedy-search-enumeration | CPP | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [LCMP](../../number-theory/LCMP/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [LFBKE](../../number-theory/LFBKE/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [LIAR](../../greedy-search-enumeration/LIAR/README.md) | greedy-search-enumeration | CPP | 0 | 15 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
-| [LIFEGAME](../../greedy-search-enumeration/LIFEGAME/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [LIFERACE](../../greedy-search-enumeration/LIFERACE/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [LIFTS](../../graphs-trees/LIFTS/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [LIFEGAME](../../dynamic-programming/LIFEGAME/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [LIFERACE](../../math-combinatorics/LIFERACE/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [LIFTS](../../number-theory/LIFTS/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [LISA](../../dynamic-programming/LISA/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [LITELANG](../../dynamic-programming/LITELANG/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [LITELANG](../../greedy-search-enumeration/LITELANG/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [LITEPIPE](../../geometry-grids/LITEPIPE/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [LOCKER](../../greedy-search-enumeration/LOCKER/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [LOGIC](../../greedy-search-enumeration/LOGIC/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [LOCKER](../../math-combinatorics/LOCKER/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [LOGIC](../../graphs-trees/LOGIC/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [LOGIC2](../../greedy-search-enumeration/LOGIC2/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [LONER](../../data-structures/LONER/README.md) | data-structures | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [LONER](../../math-combinatorics/LONER/README.md) | math-combinatorics | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [LONGCS](../../strings-text/LONGCS/README.md) | strings-text | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [LOOPEXP](../../number-theory/LOOPEXP/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [LOOPEXP](../../math-combinatorics/LOOPEXP/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [LOVEBIRDS](../../dynamic-programming/LOVEBIRDS/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [LOVINGPW](../../greedy-search-enumeration/LOVINGPW/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [LPERMUT](../../data-structures/LPERMUT/README.md) | data-structures | CPP | 0 | 15 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
-| [LSORT](../../data-structures/LSORT/README.md) | data-structures | CPP | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [LWAR](../../data-structures/LWAR/README.md) | data-structures | PYTHON3 | 0 | 0 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
-| [M00PAIR](../../dynamic-programming/M00PAIR/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [M1101](../../strings-text/M1101/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [LOVINGPW](../../number-theory/LOVINGPW/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [LPERMUT](../../greedy-search-enumeration/LPERMUT/README.md) | greedy-search-enumeration | CPP | 0 | 15 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
+| [LSORT](../../dynamic-programming/LSORT/README.md) | dynamic-programming | CPP | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [LWAR](../../math-combinatorics/LWAR/README.md) | math-combinatorics | PYTHON3 | 0 | 0 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
+| [M00PAIR](../../math-combinatorics/M00PAIR/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [M1101](../../basic-implementation/M1101/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [MADN](../../greedy-search-enumeration/MADN/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [MAGIC4](../../greedy-search-enumeration/MAGIC4/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [MAGIC4](../../number-theory/MAGIC4/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [MAKESUM](../../greedy-search-enumeration/MAKESUM/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [MANGOES](../../greedy-search-enumeration/MANGOES/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [MANGOES](../../number-theory/MANGOES/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [MANIP001](../../strings-text/MANIP001/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [MAP](../../geometry-grids/MAP/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [MARBLES](../../number-theory/MARBLES/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [MAP](../../dynamic-programming/MAP/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [MARBLES](../../math-combinatorics/MARBLES/README.md) | math-combinatorics | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [MARKUP](../../strings-text/MARKUP/README.md) | strings-text | CPP | 0 | 5 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
 | [MARTIAN](../../dynamic-programming/MARTIAN/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [MATCHSTR](../../strings-text/MATCHSTR/README.md) | strings-text | NIM | 0 | 6 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [MATH1](../../number-theory/MATH1/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [MATHEXAM](../../greedy-search-enumeration/MATHEXAM/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [MATH1](../../math-combinatorics/MATH1/README.md) | math-combinatorics | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [MATHEXAM](../../graphs-trees/MATHEXAM/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [MATRIOSH](../../data-structures/MATRIOSH/README.md) | data-structures | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
-| [MATRIX](../../data-structures/MATRIX/README.md) | data-structures | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [MAWORK](../../greedy-search-enumeration/MAWORK/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [MAX10](../../data-structures/MAX10/README.md) | data-structures | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [MAXIMUS](../../number-theory/MAXIMUS/README.md) | number-theory | PYTHON3 | 0 | 5 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
-| [MAXROO](../../greedy-search-enumeration/MAXROO/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [MATRIX](../../dynamic-programming/MATRIX/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [MAWORK](../../graphs-trees/MAWORK/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [MAX10](../../basic-implementation/MAX10/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [MAXIMUS](../../math-combinatorics/MAXIMUS/README.md) | math-combinatorics | PYTHON3 | 0 | 5 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
+| [MAXROO](../../basic-implementation/MAXROO/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [MAX_NUM](../../greedy-search-enumeration/MAX_NUM/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [MAYA](../../strings-text/MAYA/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [MAYA](../../number-theory/MAYA/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [MAYACAL](../../number-theory/MAYACAL/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [MAZE](../../geometry-grids/MAZE/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [MAZE](../../dynamic-programming/MAZE/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [MBEEWALK](../../dynamic-programming/MBEEWALK/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [MCIRGAME](../../dynamic-programming/MCIRGAME/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [MCIRGAME](../../math-combinatorics/MCIRGAME/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [MCITYHAL](../../greedy-search-enumeration/MCITYHAL/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [MCLEAN](../../greedy-search-enumeration/MCLEAN/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [MCLEAN](../../graphs-trees/MCLEAN/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [MCLONUM](../../greedy-search-enumeration/MCLONUM/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [MCONSTR](../../greedy-search-enumeration/MCONSTR/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [MCONVERT](../../greedy-search-enumeration/MCONVERT/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [MCQUERY](../../greedy-search-enumeration/MCQUERY/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [MDIGITS](../../greedy-search-enumeration/MDIGITS/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [MCONSTR](../../dynamic-programming/MCONSTR/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [MCONVERT](../../number-theory/MCONVERT/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [MCQUERY](../../graphs-trees/MCQUERY/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [MDIGITS](../../math-combinatorics/MDIGITS/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [MDIGITS1](../../greedy-search-enumeration/MDIGITS1/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [MDOLLS](../../greedy-search-enumeration/MDOLLS/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [MDOLLS](../../dynamic-programming/MDOLLS/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [MDST](../../graphs-trees/MDST/README.md) | graphs-trees | CPP | 0 | 5 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
-| [MEANARR](../../greedy-search-enumeration/MEANARR/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [MEANSTRIC](../../strings-text/MEANSTRIC/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [MELE2](../../greedy-search-enumeration/MELE2/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [MEANARR](../../data-structures/MEANARR/README.md) | data-structures | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [MEANSTRIC](../../basic-implementation/MEANSTRIC/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [MELE2](../../number-theory/MELE2/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [MENU](../../dynamic-programming/MENU/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [MENUTOUR](../../geometry-grids/MENUTOUR/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [MINCOUNT](../../greedy-search-enumeration/MINCOUNT/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
-| [MINI](../../greedy-search-enumeration/MINI/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [MENUTOUR](../../dynamic-programming/MENUTOUR/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [MINCOUNT](../../math-combinatorics/MINCOUNT/README.md) | math-combinatorics | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
+| [MINI](../../math-combinatorics/MINI/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [MINIMAX](../../dynamic-programming/MINIMAX/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [MINUS](../../greedy-search-enumeration/MINUS/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [MINUS](../../dynamic-programming/MINUS/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [MINVEST](../../dynamic-programming/MINVEST/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [MIXTURES](../../dynamic-programming/MIXTURES/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [MJOURNEY](../../greedy-search-enumeration/MJOURNEY/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [MKTHNUM](../../graphs-trees/MKTHNUM/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [MKTHNUM](../../data-structures/MKTHNUM/README.md) | data-structures | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [MLAND](../../graphs-trees/MLAND/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [MLLOVE](../../greedy-search-enumeration/MLLOVE/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [MLLOVE](../../number-theory/MLLOVE/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [MMATRIX](../../greedy-search-enumeration/MMATRIX/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [MMCUT](../../greedy-search-enumeration/MMCUT/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [MMFBTEAM](../../greedy-search-enumeration/MMFBTEAM/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [MMCUT](../../graphs-trees/MMCUT/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [MMFBTEAM](../../math-combinatorics/MMFBTEAM/README.md) | math-combinatorics | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [MMFSUNDARAM](../../number-theory/MMFSUNDARAM/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [MMFTEAM](../../greedy-search-enumeration/MMFTEAM/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [MMFTEAM](../../math-combinatorics/MMFTEAM/README.md) | math-combinatorics | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [MMIND](../../greedy-search-enumeration/MMIND/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [MMINPER](../../greedy-search-enumeration/MMINPER/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [MMMAGIC4](../../greedy-search-enumeration/MMMAGIC4/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [MMMAGIC5](../../greedy-search-enumeration/MMMAGIC5/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [MMMAGIC6](../../greedy-search-enumeration/MMMAGIC6/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [MMMGAME](../../greedy-search-enumeration/MMMGAME/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [MMOD29](../../greedy-search-enumeration/MMOD29/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [MOHIB](../../greedy-search-enumeration/MOHIB/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [MOMOS](../../greedy-search-enumeration/MOMOS/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [MMMAGIC4](../../math-combinatorics/MMMAGIC4/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [MMMAGIC5](../../math-combinatorics/MMMAGIC5/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [MMMAGIC6](../../math-combinatorics/MMMAGIC6/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [MMMGAME](../../math-combinatorics/MMMGAME/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [MMOD29](../../number-theory/MMOD29/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [MOHIB](../../math-combinatorics/MOHIB/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [MOMOS](../../number-theory/MOMOS/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [MONODIG](../../greedy-search-enumeration/MONODIG/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [MORSE](../../strings-text/MORSE/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [MOULDS](../../geometry-grids/MOULDS/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [MOVES000](../../greedy-search-enumeration/MOVES000/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [MOVES000](../../data-structures/MOVES000/README.md) | data-structures | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [MOWGLI](../../dynamic-programming/MOWGLI/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [MOZESLS](../../strings-text/MOZESLS/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [MOZGEOL](../../geometry-grids/MOZGEOL/README.md) | geometry-grids | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [MOZMCAN](../../strings-text/MOZMCAN/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [MOZMSLM](../../strings-text/MOZMSLM/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [MOZMSLM](../../dynamic-programming/MOZMSLM/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [MOZMSLS](../../strings-text/MOZMSLS/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [MOZMTF](../../greedy-search-enumeration/MOZMTF/README.md) | greedy-search-enumeration | NIM | 0 | 7 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [MOZPAS](../../strings-text/MOZPAS/README.md) | strings-text | NIM | 0 | 20 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [MOZSABN](../../number-theory/MOZSABN/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [MOZSACP](../../strings-text/MOZSACP/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [MOZSAD](../../strings-text/MOZSAD/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [MOZSAEA](../../strings-text/MOZSAEA/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [MOZSAEO](../../number-theory/MOZSAEO/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [MOZSAHF](../../data-structures/MOZSAHF/README.md) | data-structures | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [MOZSAHTF](../../graphs-trees/MOZSAHTF/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [MOZSALY](../../number-theory/MOZSALY/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [MOZSAM](../../greedy-search-enumeration/MOZSAM/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [MOZSAMSA](../../dynamic-programming/MOZSAMSA/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [MOZSAO](../../greedy-search-enumeration/MOZSAO/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [MOZSAP](../../strings-text/MOZSAP/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [MOZSAPAR](../../data-structures/MOZSAPAR/README.md) | data-structures | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [MOZSAS](../../greedy-search-enumeration/MOZSAS/README.md) | greedy-search-enumeration | NIM | 0 | 7 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [MOZSASN](../../strings-text/MOZSASN/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [MOZSATC](../../strings-text/MOZSATC/README.md) | strings-text | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [MOZSATD](../../greedy-search-enumeration/MOZSATD/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [MOZSATDOW](../../number-theory/MOZSATDOW/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [MOZSATLA](../../data-structures/MOZSATLA/README.md) | data-structures | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [MOZSATSK](../../strings-text/MOZSATSK/README.md) | strings-text | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [MOZPAS](../../greedy-search-enumeration/MOZPAS/README.md) | greedy-search-enumeration | NIM | 0 | 20 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [MOZSABN](../../basic-implementation/MOZSABN/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [MOZSACP](../../basic-implementation/MOZSACP/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [MOZSAD](../../basic-implementation/MOZSAD/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [MOZSAEA](../../basic-implementation/MOZSAEA/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [MOZSAEO](../../basic-implementation/MOZSAEO/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [MOZSAHF](../../basic-implementation/MOZSAHF/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [MOZSAHTF](../../math-combinatorics/MOZSAHTF/README.md) | math-combinatorics | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [MOZSALY](../../basic-implementation/MOZSALY/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [MOZSAM](../../basic-implementation/MOZSAM/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [MOZSAMSA](../../basic-implementation/MOZSAMSA/README.md) | basic-implementation | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [MOZSAO](../../basic-implementation/MOZSAO/README.md) | basic-implementation | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [MOZSAP](../../basic-implementation/MOZSAP/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [MOZSAPAR](../../greedy-search-enumeration/MOZSAPAR/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [MOZSAS](../../basic-implementation/MOZSAS/README.md) | basic-implementation | NIM | 0 | 7 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [MOZSASN](../../basic-implementation/MOZSASN/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [MOZSATC](../../greedy-search-enumeration/MOZSATC/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [MOZSATD](../../basic-implementation/MOZSATD/README.md) | basic-implementation | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [MOZSATDOW](../../basic-implementation/MOZSATDOW/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [MOZSATLA](../../greedy-search-enumeration/MOZSATLA/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [MOZSATSK](../../graphs-trees/MOZSATSK/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [MOZSLM](../../strings-text/MOZSLM/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [MOZTAIP](../../greedy-search-enumeration/MOZTAIP/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [MOZVAPA](../../data-structures/MOZVAPA/README.md) | data-structures | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [MPOLEVAL](../../greedy-search-enumeration/MPOLEVAL/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [MPOLGRID](../../greedy-search-enumeration/MPOLGRID/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [MPOLSTAR](../../greedy-search-enumeration/MPOLSTAR/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [MPRIME1](../../greedy-search-enumeration/MPRIME1/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [MRECAMAN](../../greedy-search-enumeration/MRECAMAN/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [MRECTCNT](../../greedy-search-enumeration/MRECTCNT/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [MOZTAIP](../../basic-implementation/MOZTAIP/README.md) | basic-implementation | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [MOZVAPA](../../strings-text/MOZVAPA/README.md) | strings-text | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [MPOLEVAL](../../number-theory/MPOLEVAL/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [MPOLGRID](../../geometry-grids/MPOLGRID/README.md) | geometry-grids | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [MPOLSTAR](../../geometry-grids/MPOLSTAR/README.md) | geometry-grids | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [MPRIME1](../../number-theory/MPRIME1/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [MRECAMAN](../../basic-implementation/MRECAMAN/README.md) | basic-implementation | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [MRECTCNT](../../number-theory/MRECTCNT/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [MSCHED](../../greedy-search-enumeration/MSCHED/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [MST1](../../dynamic-programming/MST1/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [MSTICK](../../greedy-search-enumeration/MSTICK/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [MSTS](../../graphs-trees/MSTS/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [MTREE](../../graphs-trees/MTREE/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [MTREECOL](../../greedy-search-enumeration/MTREECOL/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [MTRGAME](../../greedy-search-enumeration/MTRGAME/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [MTRIAREA](../../greedy-search-enumeration/MTRIAREA/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [MTRGAME](../../math-combinatorics/MTRGAME/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [MTRIAREA](../../geometry-grids/MTRIAREA/README.md) | geometry-grids | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [MTWALK](../../graphs-trees/MTWALK/README.md) | graphs-trees | CPP | 0 | 9 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
-| [MUJDONLT](../../strings-text/MUJDONLT/README.md) | strings-text | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [MUJEO](../../number-theory/MUJEO/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [MUJDONLT](../../number-theory/MUJDONLT/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [MUJEO](../../math-combinatorics/MUJEO/README.md) | math-combinatorics | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [MUJGEO](../../geometry-grids/MUJGEO/README.md) | geometry-grids | NIM | 0 | 7 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [MUL](../../number-theory/MUL/README.md) | number-theory | NIM | 0 | 4 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [MUL2COM](../../greedy-search-enumeration/MUL2COM/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [MULTII](../../greedy-search-enumeration/MULTII/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [MUL2COM](../../number-theory/MUL2COM/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [MULTII](../../graphs-trees/MULTII/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [MULTIPLY](../../number-theory/MULTIPLY/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [MUSKET](../../dynamic-programming/MUSKET/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [MWORDS](../../strings-text/MWORDS/README.md) | strings-text | CPP | 0 | 9 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
+| [MWORDS](../../math-combinatorics/MWORDS/README.md) | math-combinatorics | CPP | 0 | 9 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
 | [MXSBMTRX](../../greedy-search-enumeration/MXSBMTRX/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [MYHEAD](../../greedy-search-enumeration/MYHEAD/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [M_SEQ](../../greedy-search-enumeration/M_SEQ/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [NAIVELOK](../../greedy-search-enumeration/NAIVELOK/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [MYHEAD](../../basic-implementation/MYHEAD/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [M_SEQ](../../math-combinatorics/M_SEQ/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [NAIVELOK](../../dynamic-programming/NAIVELOK/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [NAPTIME](../../dynamic-programming/NAPTIME/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [NAUGHTY](../../greedy-search-enumeration/NAUGHTY/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [NCOPRIME](../../greedy-search-enumeration/NCOPRIME/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [NCOPRIME](../../graphs-trees/NCOPRIME/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [NDIV](../../number-theory/NDIV/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [NDS](../../data-structures/NDS/README.md) | data-structures | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [NECKLACE](../../dynamic-programming/NECKLACE/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [NDS](../../dynamic-programming/NDS/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [NECKLACE](../../graphs-trees/NECKLACE/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [NEG2](../../number-theory/NEG2/README.md) | number-theory | CPP | 0 | 69 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
 | [NETADMIN](../../graphs-trees/NETADMIN/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [NGM](../../greedy-search-enumeration/NGM/README.md) | greedy-search-enumeration | NIM | 0 | 9 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
+| [NGM](../../math-combinatorics/NGM/README.md) | math-combinatorics | NIM | 0 | 9 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
 | [NHAY](../../strings-text/NHAY/README.md) | strings-text | NIM | 0 | 4 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [NICEDAY](../../data-structures/NICEDAY/README.md) | data-structures | CPP | 0 | 5 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
-| [NIT241A](../../strings-text/NIT241A/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [NIT241A](../../basic-implementation/NIT241A/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [NITTROAD](../../graphs-trees/NITTROAD/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [NJEG1](../../dynamic-programming/NJEG1/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [NKDIV](../../number-theory/NKDIV/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [NJEG1](../../math-combinatorics/NJEG1/README.md) | math-combinatorics | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [NKDIV](../../math-combinatorics/NKDIV/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [NOTATRI](../../greedy-search-enumeration/NOTATRI/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [NR1](../../number-theory/NR1/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [NSTEPS](../../geometry-grids/NSTEPS/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
-| [NSYSTEM](../../greedy-search-enumeration/NSYSTEM/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [NTG](../../greedy-search-enumeration/NTG/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [NTHPRIME](../../greedy-search-enumeration/NTHPRIME/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [NR1](../../math-combinatorics/NR1/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [NSTEPS](../../basic-implementation/NSTEPS/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
+| [NSYSTEM](../../basic-implementation/NSYSTEM/README.md) | basic-implementation | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [NTG](../../number-theory/NTG/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [NTHPRIME](../../number-theory/NTHPRIME/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [NUM06](../../number-theory/NUM06/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [NUM08](../../number-theory/NUM08/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [NUMPDROM](../../number-theory/NUMPDROM/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [NUMQDW](../../strings-text/NUMQDW/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [NUMTH02](../../greedy-search-enumeration/NUMTH02/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [ODWS](../../greedy-search-enumeration/ODWS/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [NUMPDROM](../../basic-implementation/NUMPDROM/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [NUMQDW](../../dynamic-programming/NUMQDW/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [NUMTH02](../../number-theory/NUMTH02/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [ODWS](../../strings-text/ODWS/README.md) | strings-text | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [OFBEAT](../../graphs-trees/OFBEAT/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [OFORTUNE](../../greedy-search-enumeration/OFORTUNE/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [OILCOMP](../../greedy-search-enumeration/OILCOMP/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [OLOLO](../../data-structures/OLOLO/README.md) | data-structures | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [OMWG](../../graphs-trees/OMWG/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [ONEINSTR](../../greedy-search-enumeration/ONEINSTR/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [OFORTUNE](../../basic-implementation/OFORTUNE/README.md) | basic-implementation | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [OILCOMP](../../graphs-trees/OILCOMP/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [OLOLO](../../number-theory/OLOLO/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [OMWG](../../math-combinatorics/OMWG/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [ONEINSTR](../../data-structures/ONEINSTR/README.md) | data-structures | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [ONEZERO](../../graphs-trees/ONEZERO/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [ONP](../../strings-text/ONP/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [OPNDYSTF](../../greedy-search-enumeration/OPNDYSTF/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [OPNDYSTF](../../math-combinatorics/OPNDYSTF/README.md) | math-combinatorics | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [OPTM](../../graphs-trees/OPTM/README.md) | graphs-trees | CPP | 0 | 5 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
-| [ORDERS](../../dynamic-programming/ORDERS/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [ORDSUM23](../../greedy-search-enumeration/ORDSUM23/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [ORDERS](../../data-structures/ORDERS/README.md) | data-structures | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [ORDSUM23](../../dynamic-programming/ORDSUM23/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [ORIGLIFE](../../graphs-trees/ORIGLIFE/README.md) | graphs-trees | CPP | 0 | 405 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
-| [OTOY1](../../greedy-search-enumeration/OTOY1/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [OTOY1](../../number-theory/OTOY1/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [OVISOD](../../number-theory/OVISOD/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [P3FIFELE](../../greedy-search-enumeration/P3FIFELE/README.md) | greedy-search-enumeration | NIM | 0 | 9 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [PAINTBLC](../../greedy-search-enumeration/PAINTBLC/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [PAINTBLK](../../greedy-search-enumeration/PAINTBLK/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [P3FIFELE](../../basic-implementation/P3FIFELE/README.md) | basic-implementation | NIM | 0 | 9 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [PAINTBLC](../../math-combinatorics/PAINTBLC/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [PAINTBLK](../../math-combinatorics/PAINTBLK/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [PAINTTMP](../../dynamic-programming/PAINTTMP/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [PAIRINT](../../number-theory/PAIRINT/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
-| [PALACE](../../number-theory/PALACE/README.md) | number-theory | CPP | 0 | 4 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
+| [PALACE](../../math-combinatorics/PALACE/README.md) | math-combinatorics | CPP | 0 | 4 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
 | [PALIN](../../strings-text/PALIN/README.md) | strings-text | NIM | 0 | 7 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [PALSEC](../../strings-text/PALSEC/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [PANANDDA](../../greedy-search-enumeration/PANANDDA/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [PALSEC](../../dynamic-programming/PALSEC/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [PANANDDA](../../dynamic-programming/PANANDDA/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [PANIC](../../graphs-trees/PANIC/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [PAREN](../../greedy-search-enumeration/PAREN/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [PAREN](../../dynamic-programming/PAREN/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [PARTIT](../../dynamic-programming/PARTIT/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [PARTPALI](../../strings-text/PARTPALI/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [PARTPALI](../../dynamic-programming/PARTPALI/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [PARTSUM](../../data-structures/PARTSUM/README.md) | data-structures | CPP | 0 | 5 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
 | [PARTY](../../dynamic-programming/PARTY/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [PATIOSLB](../../geometry-grids/PATIOSLB/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [PAVEMENT](../../geometry-grids/PAVEMENT/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [PAYING](../../greedy-search-enumeration/PAYING/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [PB](../../number-theory/PB/README.md) | number-theory | CPP | 2 | 383 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145006 2026-12-10 |
-| [PBBN2](../../greedy-search-enumeration/PBBN2/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [PCC15D](../../strings-text/PCC15D/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [PCPC12D](../../greedy-search-enumeration/PCPC12D/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [PCPC12E](../../greedy-search-enumeration/PCPC12E/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [PCPC12F](../../greedy-search-enumeration/PCPC12F/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [PCROSS1](../../strings-text/PCROSS1/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [PCROSS2](../../geometry-grids/PCROSS2/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [PDECODE](../../greedy-search-enumeration/PDECODE/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [PATIOSLB](../../greedy-search-enumeration/PATIOSLB/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [PAVEMENT](../../dynamic-programming/PAVEMENT/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [PAYING](../../number-theory/PAYING/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [PB](../../math-combinatorics/PB/README.md) | math-combinatorics | CPP | 2 | 383 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145006 2026-12-10 |
+| [PBBN2](../../number-theory/PBBN2/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [PCC15D](../../basic-implementation/PCC15D/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [PCPC12D](../../strings-text/PCPC12D/README.md) | strings-text | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [PCPC12E](../../graphs-trees/PCPC12E/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [PCPC12F](../../math-combinatorics/PCPC12F/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [PCROSS1](../../basic-implementation/PCROSS1/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [PCROSS2](../../basic-implementation/PCROSS2/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [PDECODE](../../math-combinatorics/PDECODE/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [PERIOD](../../strings-text/PERIOD/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [PERMUT1](../../greedy-search-enumeration/PERMUT1/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [PERMUT2](../../data-structures/PERMUT2/README.md) | data-structures | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [PERMUT3](../../greedy-search-enumeration/PERMUT3/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [PFORLOOP](../../greedy-search-enumeration/PFORLOOP/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [PG10181](../../strings-text/PG10181/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [PGAME](../../greedy-search-enumeration/PGAME/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [PERMUT1](../../dynamic-programming/PERMUT1/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [PERMUT2](../../basic-implementation/PERMUT2/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [PERMUT3](../../dynamic-programming/PERMUT3/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [PFORLOOP](../../basic-implementation/PFORLOOP/README.md) | basic-implementation | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [PG10181](../../basic-implementation/PG10181/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [PGAME](../../math-combinatorics/PGAME/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [PHDISP](../../geometry-grids/PHDISP/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [PHIDIAS](../../geometry-grids/PHIDIAS/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [PHONY](../../greedy-search-enumeration/PHONY/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [PHIDIAS](../../dynamic-programming/PHIDIAS/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [PHONY](../../number-theory/PHONY/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [PHRASES](../../strings-text/PHRASES/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [PICAD](../../geometry-grids/PICAD/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [PICAD](../../greedy-search-enumeration/PICAD/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [PIGBANK](../../dynamic-programming/PIGBANK/README.md) | dynamic-programming | NIM | 0 | 15 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [PIHEX2](../../greedy-search-enumeration/PIHEX2/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [PIHEX2](../../math-combinatorics/PIHEX2/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [PIHU1](../../greedy-search-enumeration/PIHU1/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [PIR](../../geometry-grids/PIR/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [PITPAIR](../../number-theory/PITPAIR/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [PK11E](../../greedy-search-enumeration/PK11E/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [PK11E](../../math-combinatorics/PK11E/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [PLATON](../../greedy-search-enumeration/PLATON/README.md) | greedy-search-enumeration | CPP | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [PLD](../../greedy-search-enumeration/PLD/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [PLD](../../strings-text/PLD/README.md) | strings-text | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [PLHOP](../../graphs-trees/PLHOP/README.md) | graphs-trees | CPP | 0 | 7 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
-| [PLONK](../../geometry-grids/PLONK/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [PLSEARCH](../../greedy-search-enumeration/PLSEARCH/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [PLONK](../../greedy-search-enumeration/PLONK/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [PLSEARCH](../../geometry-grids/PLSEARCH/README.md) | geometry-grids | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [PNTBYNUM](../../greedy-search-enumeration/PNTBYNUM/README.md) | greedy-search-enumeration | CPP | 0 | 5 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
-| [POKER](../../greedy-search-enumeration/POKER/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [POLEVAL](../../greedy-search-enumeration/POLEVAL/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [POLTOPOL](../../greedy-search-enumeration/POLTOPOL/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [POKER](../../basic-implementation/POKER/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [POLEVAL](../../basic-implementation/POLEVAL/README.md) | basic-implementation | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [POLTOPOL](../../math-combinatorics/POLTOPOL/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [POLY1](../../geometry-grids/POLY1/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [POLYCODE](../../geometry-grids/POLYCODE/README.md) | geometry-grids | PYTHON3 | 0 | 6 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
-| [POLYEQ](../../geometry-grids/POLYEQ/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [POLYGAME](../../geometry-grids/POLYGAME/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [POLYSSQ](../../greedy-search-enumeration/POLYSSQ/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [POLYEQ](../../math-combinatorics/POLYEQ/README.md) | math-combinatorics | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [POLYGAME](../../math-combinatorics/POLYGAME/README.md) | math-combinatorics | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [POLYSSQ](../../geometry-grids/POLYSSQ/README.md) | geometry-grids | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [PON](../../number-theory/PON/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [PONDO1](../../greedy-search-enumeration/PONDO1/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [PONDO2](../../greedy-search-enumeration/PONDO2/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [PONDO1](../../basic-implementation/PONDO1/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [PONDO2](../../basic-implementation/PONDO2/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [PONDO3](../../greedy-search-enumeration/PONDO3/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [PONDO4](../../greedy-search-enumeration/PONDO4/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [PONDORO](../../greedy-search-enumeration/PONDORO/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [PONY5](../../greedy-search-enumeration/PONY5/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [POSAO](../../greedy-search-enumeration/POSAO/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [POSTERS](../../geometry-grids/POSTERS/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [PONY5](../../number-theory/PONY5/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [POSAO](../../math-combinatorics/POSAO/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [POSTERS](../../data-structures/POSTERS/README.md) | data-structures | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [POTHOLE](../../graphs-trees/POTHOLE/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [POUPT15](../../data-structures/POUPT15/README.md) | data-structures | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [POUR1](../../number-theory/POUR1/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [POWERCAR](../../greedy-search-enumeration/POWERCAR/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [POWERPHI](../../greedy-search-enumeration/POWERPHI/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [POWERCAR](../../dynamic-programming/POWERCAR/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [POWERPHI](../../math-combinatorics/POWERPHI/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [POWFIB](../../number-theory/POWFIB/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [POWPOW](../../greedy-search-enumeration/POWPOW/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [POWPOW2](../../greedy-search-enumeration/POWPOW2/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [POWPOW](../../math-combinatorics/POWPOW/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [POWPOW2](../../math-combinatorics/POWPOW2/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [PPAANNDD](../../greedy-search-enumeration/PPAANNDD/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [PRANAVHPTC](../../greedy-search-enumeration/PRANAVHPTC/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [PRETILE](../../greedy-search-enumeration/PRETILE/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [PRF00](../../strings-text/PRF00/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [PRF0101](../../number-theory/PRF0101/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [PRF0102](../../number-theory/PRF0102/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [PRF01IF01](../../greedy-search-enumeration/PRF01IF01/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [PRF01IF02](../../greedy-search-enumeration/PRF01IF02/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [PRF01IF03](../../greedy-search-enumeration/PRF01IF03/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [PRF01IF04](../../greedy-search-enumeration/PRF01IF04/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [PRF02LOOP01](../../greedy-search-enumeration/PRF02LOOP01/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [PRF02LOOP02](../../greedy-search-enumeration/PRF02LOOP02/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [PRF02LOOP03](../../greedy-search-enumeration/PRF02LOOP03/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [PRF02LOOP04](../../greedy-search-enumeration/PRF02LOOP04/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [PRF03ARRAY0101](../../data-structures/PRF03ARRAY0101/README.md) | data-structures | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [PRF03ARRAY0102](../../data-structures/PRF03ARRAY0102/README.md) | data-structures | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [PRF03ARRAY0103](../../data-structures/PRF03ARRAY0103/README.md) | data-structures | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [PRF03ARRAY0104](../../data-structures/PRF03ARRAY0104/README.md) | data-structures | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [PRF04STRING01](../../strings-text/PRF04STRING01/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [PRF04STRING02](../../strings-text/PRF04STRING02/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [PRF04STRING03](../../strings-text/PRF04STRING03/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [PRANAVHPTC](../../basic-implementation/PRANAVHPTC/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [PRETILE](../../strings-text/PRETILE/README.md) | strings-text | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [PRF00](../../basic-implementation/PRF00/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [PRF0101](../../basic-implementation/PRF0101/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [PRF0102](../../basic-implementation/PRF0102/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [PRF01IF01](../../basic-implementation/PRF01IF01/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [PRF01IF02](../../basic-implementation/PRF01IF02/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [PRF01IF03](../../basic-implementation/PRF01IF03/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [PRF01IF04](../../basic-implementation/PRF01IF04/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [PRF02LOOP01](../../basic-implementation/PRF02LOOP01/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [PRF02LOOP02](../../basic-implementation/PRF02LOOP02/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [PRF02LOOP03](../../basic-implementation/PRF02LOOP03/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [PRF02LOOP04](../../basic-implementation/PRF02LOOP04/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [PRF03ARRAY0101](../../basic-implementation/PRF03ARRAY0101/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [PRF03ARRAY0102](../../basic-implementation/PRF03ARRAY0102/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [PRF03ARRAY0103](../../basic-implementation/PRF03ARRAY0103/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [PRF03ARRAY0104](../../basic-implementation/PRF03ARRAY0104/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [PRF04STRING01](../../basic-implementation/PRF04STRING01/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [PRF04STRING02](../../basic-implementation/PRF04STRING02/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [PRF04STRING03](../../basic-implementation/PRF04STRING03/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [PRF04STRING04](../../strings-text/PRF04STRING04/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [PRF04STRING05](../../strings-text/PRF04STRING05/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [PRHYME](../../greedy-search-enumeration/PRHYME/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [PRF04STRING05](../../basic-implementation/PRF04STRING05/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [PRHYME](../../strings-text/PRHYME/README.md) | strings-text | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [PRIME1](../../number-theory/PRIME1/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [PRIMIT](../../graphs-trees/PRIMIT/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [PRINT](../../number-theory/PRINT/README.md) | number-theory | CPP | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [PRIONPRI](../../number-theory/PRIONPRI/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [PRLGAME2](../../greedy-search-enumeration/PRLGAME2/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [PRMLX](../../greedy-search-enumeration/PRMLX/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [PROFF](../../greedy-search-enumeration/PROFF/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [PRLGAME2](../../math-combinatorics/PRLGAME2/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [PRMLX](../../math-combinatorics/PRMLX/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [PROFF](../../basic-implementation/PROFF/README.md) | basic-implementation | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [PROPKEY](../../geometry-grids/PROPKEY/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [PSTRING](../../dynamic-programming/PSTRING/README.md) | dynamic-programming | CPP | 0 | 5 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
+| [PSTRING](../../strings-text/PSTRING/README.md) | strings-text | CPP | 0 | 5 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
 | [PT07Y](../../graphs-trees/PT07Y/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [PT07Z](../../graphs-trees/PT07Z/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [PTIME](../../number-theory/PTIME/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [PUCMM223](../../greedy-search-enumeration/PUCMM223/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [QKP](../../greedy-search-enumeration/QKP/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [QTGIFT1](../../greedy-search-enumeration/QTGIFT1/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [PUCMM223](../../graphs-trees/PUCMM223/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [QKP](../../basic-implementation/QKP/README.md) | basic-implementation | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [QTGIFT1](../../dynamic-programming/QTGIFT1/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [QTREE](../../graphs-trees/QTREE/README.md) | graphs-trees | CPP | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [QTREE2](../../graphs-trees/QTREE2/README.md) | graphs-trees | CPP | 0 | 5 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
-| [QUADAREA](../../greedy-search-enumeration/QUADAREA/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [QUADEQ](../../number-theory/QUADEQ/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [QUADAREA](../../geometry-grids/QUADAREA/README.md) | geometry-grids | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [QUADEQ](../../basic-implementation/QUADEQ/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [QUEST4](../../graphs-trees/QUEST4/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [QUEST5](../../graphs-trees/QUEST5/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [QUILT](../../geometry-grids/QUILT/README.md) | geometry-grids | NIM | 0 | 7 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
-| [RABBIT1](../../greedy-search-enumeration/RABBIT1/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [QUEST5](../../greedy-search-enumeration/QUEST5/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [QUILT](../../strings-text/QUILT/README.md) | strings-text | NIM | 0 | 7 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
+| [RABBIT1](../../number-theory/RABBIT1/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [RAHIA](../../greedy-search-enumeration/RAHIA/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [RAIL](../../greedy-search-enumeration/RAIL/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [RAIL](../../graphs-trees/RAIL/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [RAILROAD](../../graphs-trees/RAILROAD/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [RAIN1](../../geometry-grids/RAIN1/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [RAIN3](../../dynamic-programming/RAIN3/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [RANGESUM](../../graphs-trees/RANGESUM/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [RANGZER2](../../greedy-search-enumeration/RANGZER2/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [RAIN3](../../greedy-search-enumeration/RAIN3/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [RANGESUM](../../data-structures/RANGESUM/README.md) | data-structures | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [RANGZER2](../../number-theory/RANGZER2/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [RATTERN](../../dynamic-programming/RATTERN/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [RCKTFUEL](../../greedy-search-enumeration/RCKTFUEL/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [RDRUG](../../greedy-search-enumeration/RDRUG/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [RE1](../../greedy-search-enumeration/RE1/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [REBOUND](../../greedy-search-enumeration/REBOUND/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [RCKTFUEL](../../math-combinatorics/RCKTFUEL/README.md) | math-combinatorics | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [RDRUG](../../graphs-trees/RDRUG/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [RE1](../../dynamic-programming/RE1/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [REBOUND](../../geometry-grids/REBOUND/README.md) | geometry-grids | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [RECTNG1](../../geometry-grids/RECTNG1/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [REDCROSS](../../greedy-search-enumeration/REDCROSS/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [REDIRECT](../../strings-text/REDIRECT/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [RELATS1](../../data-structures/RELATS1/README.md) | data-structures | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [RELINETS](../../data-structures/RELINETS/README.md) | data-structures | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [RENT](../../greedy-search-enumeration/RENT/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [REDCROSS](../../geometry-grids/REDCROSS/README.md) | geometry-grids | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [REDIRECT](../../graphs-trees/REDIRECT/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [RELATS1](../../graphs-trees/RELATS1/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [RELINETS](../../graphs-trees/RELINETS/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [RENT](../../dynamic-programming/RENT/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [REPEATS](../../strings-text/REPEATS/README.md) | strings-text | CPP | 0 | 5 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
-| [RESIST](../../greedy-search-enumeration/RESIST/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [RETO2](../../greedy-search-enumeration/RETO2/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [RETO3](../../geometry-grids/RETO3/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [RETO4](../../geometry-grids/RETO4/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [RETO5](../../greedy-search-enumeration/RETO5/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [RETO6](../../greedy-search-enumeration/RETO6/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [RETO7](../../greedy-search-enumeration/RETO7/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [RETOCALENTAMIENT](../../greedy-search-enumeration/RETOCALENTAMIENT/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [RESIST](../../math-combinatorics/RESIST/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [RETO2](../../basic-implementation/RETO2/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [RETO3](../../basic-implementation/RETO3/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [RETO4](../../greedy-search-enumeration/RETO4/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [RETO5](../../basic-implementation/RETO5/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [RETO6](../../basic-implementation/RETO6/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [RETO7](../../math-combinatorics/RETO7/README.md) | math-combinatorics | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [RETOCALENTAMIENT](../../basic-implementation/RETOCALENTAMIENT/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [RETOCALENTAMIENTO](../../greedy-search-enumeration/RETOCALENTAMIENTO/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [RF101](../../greedy-search-enumeration/RF101/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [RF102](../../geometry-grids/RF102/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [RF103](../../greedy-search-enumeration/RF103/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [RF105](../../greedy-search-enumeration/RF105/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [RF111](../../greedy-search-enumeration/RF111/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [RF112](../../greedy-search-enumeration/RF112/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [RF113](../../greedy-search-enumeration/RF113/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [RF101](../../basic-implementation/RF101/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [RF102](../../number-theory/RF102/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [RF103](../../strings-text/RF103/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [RF105](../../basic-implementation/RF105/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [RF111](../../basic-implementation/RF111/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [RF112](../../basic-implementation/RF112/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [RF113](../../basic-implementation/RF113/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [RG10](../../number-theory/RG10/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [RG102](../../data-structures/RG102/README.md) | data-structures | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [RG11](../../greedy-search-enumeration/RG11/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [RG102](../../basic-implementation/RG102/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [RG11](../../basic-implementation/RG11/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [RG11_2](../../strings-text/RG11_2/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [RHOMBS](../../geometry-grids/RHOMBS/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [RIOI_3_2](../../greedy-search-enumeration/RIOI_3_2/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [RKS](../../greedy-search-enumeration/RKS/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [RLCAT](../../greedy-search-enumeration/RLCAT/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [RLCIPHER](../../greedy-search-enumeration/RLCIPHER/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [RLTHREE](../../number-theory/RLTHREE/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [RNG](../../greedy-search-enumeration/RNG/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [RNUMBER](../../number-theory/RNUMBER/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [RIOI_3_2](../../math-combinatorics/RIOI_3_2/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [RKS](../../data-structures/RKS/README.md) | data-structures | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [RLCAT](../../dynamic-programming/RLCAT/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [RLCIPHER](../../number-theory/RLCIPHER/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [RLTHREE](../../math-combinatorics/RLTHREE/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [RNG](../../math-combinatorics/RNG/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [RNUMBER](../../dynamic-programming/RNUMBER/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [ROADNET](../../graphs-trees/ROADNET/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [ROADS](../../graphs-trees/ROADS/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [ROCK](../../data-structures/ROCK/README.md) | data-structures | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [ROCK](../../dynamic-programming/ROCK/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [ROCKETS](../../geometry-grids/ROCKETS/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [ROMAN](../../strings-text/ROMAN/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [ROMANRDS](../../greedy-search-enumeration/ROMANRDS/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [ROOBOT](../../greedy-search-enumeration/ROOBOT/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [ROT](../../greedy-search-enumeration/ROT/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [RP](../../greedy-search-enumeration/RP/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [RPGAMES](../../dynamic-programming/RPGAMES/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [RPLL](../../greedy-search-enumeration/RPLL/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [RPLN](../../graphs-trees/RPLN/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [ROMANRDS](../../graphs-trees/ROMANRDS/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [ROOBOT](../../dynamic-programming/ROOBOT/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [ROT](../../graphs-trees/ROT/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [RP](../../graphs-trees/RP/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [RPGAMES](../../greedy-search-enumeration/RPGAMES/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [RPLL](../../geometry-grids/RPLL/README.md) | geometry-grids | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [RPLN](../../data-structures/RPLN/README.md) | data-structures | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [RPNEVAL](../../strings-text/RPNEVAL/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [RPS](../../greedy-search-enumeration/RPS/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [RROOT](../../geometry-grids/RROOT/README.md) | geometry-grids | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [RRSCHED](../../greedy-search-enumeration/RRSCHED/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [RPS](../../basic-implementation/RPS/README.md) | basic-implementation | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [RROOT](../../math-combinatorics/RROOT/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [RRSCHED](../../basic-implementation/RRSCHED/README.md) | basic-implementation | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [RUNAWAY](../../geometry-grids/RUNAWAY/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [SAFECRAC](../../graphs-trees/SAFECRAC/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [SAFECRAC](../../dynamic-programming/SAFECRAC/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [SAM](../../greedy-search-enumeration/SAM/README.md) | greedy-search-enumeration | CPP | 0 | 9 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
-| [SAMER08F](../../geometry-grids/SAMER08F/README.md) | geometry-grids | CPP | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [SAMER08F](../../math-combinatorics/SAMER08F/README.md) | math-combinatorics | CPP | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [SBANK](../../strings-text/SBANK/README.md) | strings-text | NIM | 0 | 4 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [SBSTR1](../../strings-text/SBSTR1/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [SC1](../../greedy-search-enumeration/SC1/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [SCALE](../../greedy-search-enumeration/SCALE/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [SCALES](../../number-theory/SCALES/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [SCANNER](../../data-structures/SCANNER/README.md) | data-structures | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [SCCCER](../../greedy-search-enumeration/SCCCER/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [SCIENCE](../../greedy-search-enumeration/SCIENCE/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [SCITIES](../../dynamic-programming/SCITIES/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [SCALE](../../number-theory/SCALE/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [SCALES](../../dynamic-programming/SCALES/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [SCANNER](../../greedy-search-enumeration/SCANNER/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [SCCCER](../../dynamic-programming/SCCCER/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [SCIENCE](../../graphs-trees/SCIENCE/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [SCITIES](../../graphs-trees/SCITIES/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [SCRAPER](../../graphs-trees/SCRAPER/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [SCUBADIV](../../dynamic-programming/SCUBADIV/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [SCYPHER](../../strings-text/SCYPHER/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [SDF4A](../../greedy-search-enumeration/SDF4A/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [SDF4A](../../graphs-trees/SDF4A/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [SDF4B](../../greedy-search-enumeration/SDF4B/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [SDF4C](../../greedy-search-enumeration/SDF4C/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [SDF4D](../../greedy-search-enumeration/SDF4D/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [SDF4E](../../greedy-search-enumeration/SDF4E/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [SDF4F](../../greedy-search-enumeration/SDF4F/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [SEC01](../../strings-text/SEC01/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [SECLAZY](../../greedy-search-enumeration/SECLAZY/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [SECSYS](../../data-structures/SECSYS/README.md) | data-structures | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [SDF4C](../../math-combinatorics/SDF4C/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [SDF4D](../../basic-implementation/SDF4D/README.md) | basic-implementation | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [SDF4E](../../graphs-trees/SDF4E/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [SDF4F](../../graphs-trees/SDF4F/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [SEC01](../../basic-implementation/SEC01/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [SECLAZY](../../basic-implementation/SECLAZY/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [SECSYS](../../basic-implementation/SECSYS/README.md) | basic-implementation | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [SEGSI](../../strings-text/SEGSI/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [SEGSQRSS](../../graphs-trees/SEGSQRSS/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [SEGSQRSS](../../data-structures/SEGSQRSS/README.md) | data-structures | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [SEGVIS](../../geometry-grids/SEGVIS/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [SELFDESN](../../greedy-search-enumeration/SELFDESN/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [SEQ](../../number-theory/SEQ/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [SEQAGAIN](../../greedy-search-enumeration/SEQAGAIN/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [SEQPAR](../../dynamic-programming/SEQPAR/README.md) | dynamic-programming | CPP | 0 | 5 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
+| [SELFDESN](../../number-theory/SELFDESN/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [SEQ](../../dynamic-programming/SEQ/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [SEQAGAIN](../../math-combinatorics/SEQAGAIN/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [SEQPAR](../../greedy-search-enumeration/SEQPAR/README.md) | greedy-search-enumeration | CPP | 0 | 5 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
 | [SEQUENCE](../../strings-text/SEQUENCE/README.md) | strings-text | CPP | 0 | 6 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
-| [SERI07](../../strings-text/SERI07/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [SERI07](../../number-theory/SERI07/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [SERVERS](../../graphs-trees/SERVERS/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [SERVICE](../../dynamic-programming/SERVICE/README.md) | dynamic-programming | CPP | 0 | 5 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
 | [SETCOV](../../greedy-search-enumeration/SETCOV/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [SGAME](../../greedy-search-enumeration/SGAME/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [SHADDAYS](../../data-structures/SHADDAYS/README.md) | data-structures | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [SHAHBG](../../greedy-search-enumeration/SHAHBG/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [SHAKTI](../../greedy-search-enumeration/SHAKTI/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [SGAME](../../graphs-trees/SGAME/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [SHADDAYS](../../basic-implementation/SHADDAYS/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [SHAHBG](../../basic-implementation/SHAHBG/README.md) | basic-implementation | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [SHAKTI](../../math-combinatorics/SHAKTI/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [SHAMAN](../../geometry-grids/SHAMAN/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [SHAMIM9](../../number-theory/SHAMIM9/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [SHEEPNAM](../../greedy-search-enumeration/SHEEPNAM/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [SHAMIM9](../../basic-implementation/SHAMIM9/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [SHEEPNAM](../../graphs-trees/SHEEPNAM/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [SHOCCUR](../../strings-text/SHOCCUR/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [SHOP](../../greedy-search-enumeration/SHOP/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [SHORTCUT](../../dynamic-programming/SHORTCUT/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [SHOP](../../graphs-trees/SHOP/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [SHORTCUT](../../geometry-grids/SHORTCUT/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [SHPATH](../../graphs-trees/SHPATH/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [SHUB1307](../../dynamic-programming/SHUB1307/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [SICRANO](../../greedy-search-enumeration/SICRANO/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [SICT1000](../../greedy-search-enumeration/SICT1000/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [SICRANO](../../geometry-grids/SICRANO/README.md) | geometry-grids | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [SICT1000](../../basic-implementation/SICT1000/README.md) | basic-implementation | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [SIMPACR](../../strings-text/SIMPACR/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [SIMPLFYIT](../../strings-text/SIMPLFYIT/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [SIMPLPRBLM](../../greedy-search-enumeration/SIMPLPRBLM/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [SIOENES](../../number-theory/SIOENES/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [SIOKULE](../../greedy-search-enumeration/SIOKULE/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [SIS110G401](../../number-theory/SIS110G401/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [SIS2002BO1](../../number-theory/SIS2002BO1/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [SKIVALL](../../greedy-search-enumeration/SKIVALL/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [SLEEP](../../greedy-search-enumeration/SLEEP/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [SLSL](../../geometry-grids/SLSL/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [SIOKULE](../../math-combinatorics/SIOKULE/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [SIS110G401](../../basic-implementation/SIS110G401/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [SIS2002BO1](../../math-combinatorics/SIS2002BO1/README.md) | math-combinatorics | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [SKIVALL](../../dynamic-programming/SKIVALL/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [SLEEP](../../geometry-grids/SLEEP/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [SLSL](../../number-theory/SLSL/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [SMILEY1807](../../dynamic-programming/SMILEY1807/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [SMPCIRC](../../dynamic-programming/SMPCIRC/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [SMPCPH1](../../geometry-grids/SMPCPH1/README.md) | geometry-grids | NIM | 0 | 12 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [SMPDIV](../../number-theory/SMPDIV/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [SMPSEQ3](../../strings-text/SMPSEQ3/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [SMPSEQ4](../../strings-text/SMPSEQ4/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [SMPSEQ5](../../strings-text/SMPSEQ5/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [SMPSEQ6](../../strings-text/SMPSEQ6/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [SMPSEQ7](../../strings-text/SMPSEQ7/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [SMPSEQ8](../../greedy-search-enumeration/SMPSEQ8/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [SMPSEQ9](../../greedy-search-enumeration/SMPSEQ9/README.md) | greedy-search-enumeration | NIM | 0 | 14 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [SMPSUM](../../geometry-grids/SMPSUM/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [SMPWOW](../../strings-text/SMPWOW/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [SMPCIRC](../../geometry-grids/SMPCIRC/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [SMPCPH1](../../strings-text/SMPCPH1/README.md) | strings-text | NIM | 0 | 12 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [SMPDIV](../../basic-implementation/SMPDIV/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [SMPSEQ3](../../basic-implementation/SMPSEQ3/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [SMPSEQ4](../../basic-implementation/SMPSEQ4/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [SMPSEQ5](../../basic-implementation/SMPSEQ5/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [SMPSEQ6](../../basic-implementation/SMPSEQ6/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [SMPSEQ7](../../basic-implementation/SMPSEQ7/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [SMPSEQ8](../../basic-implementation/SMPSEQ8/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [SMPSEQ9](../../basic-implementation/SMPSEQ9/README.md) | basic-implementation | NIM | 0 | 14 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [SMPSUM](../../basic-implementation/SMPSUM/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [SMPWOW](../../basic-implementation/SMPWOW/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [SNGINT](../../greedy-search-enumeration/SNGINT/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [SNGMSG](../../greedy-search-enumeration/SNGMSG/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [SNGMSG](../../basic-implementation/SNGMSG/README.md) | basic-implementation | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [SOLDIER](../../greedy-search-enumeration/SOLDIER/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [SOLIT](../../dynamic-programming/SOLIT/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [SOPARADE](../../data-structures/SOPARADE/README.md) | data-structures | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [SORTBIT](../../greedy-search-enumeration/SORTBIT/README.md) | greedy-search-enumeration | CPP | 0 | 5 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
-| [SORTING](../../strings-text/SORTING/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [SPACESET](../../greedy-search-enumeration/SPACESET/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [SPEC_SET](../../greedy-search-enumeration/SPEC_SET/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [SPIN](../../data-structures/SPIN/README.md) | data-structures | CPP | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [SPIRALGR](../../greedy-search-enumeration/SPIRALGR/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [SOLIT](../../greedy-search-enumeration/SOLIT/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [SOPARADE](../../graphs-trees/SOPARADE/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [SORTBIT](../../math-combinatorics/SORTBIT/README.md) | math-combinatorics | CPP | 0 | 5 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
+| [SORTING](../../basic-implementation/SORTING/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [SPACESET](../../math-combinatorics/SPACESET/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [SPEC_SET](../../math-combinatorics/SPEC_SET/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [SPIN](../../math-combinatorics/SPIN/README.md) | math-combinatorics | CPP | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [SPIRALGR](../../graphs-trees/SPIRALGR/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [SPLIT](../../graphs-trees/SPLIT/README.md) | graphs-trees | NIM | 0 | 14 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
-| [SPLITS](../../greedy-search-enumeration/SPLITS/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [SPP](../../greedy-search-enumeration/SPP/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [SPLITS](../../data-structures/SPLITS/README.md) | data-structures | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [SPP](../../dynamic-programming/SPP/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [SPRING](../../greedy-search-enumeration/SPRING/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [SPTTRN1](../../geometry-grids/SPTTRN1/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [SPTTRN2](../../geometry-grids/SPTTRN2/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [SPTTRN3](../../strings-text/SPTTRN3/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [SPTTRN4](../../strings-text/SPTTRN4/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [SQCOUNT](../../greedy-search-enumeration/SQCOUNT/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [SQDANCE](../../data-structures/SQDANCE/README.md) | data-structures | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [SQRBR](../../data-structures/SQRBR/README.md) | data-structures | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [SPTTRN2](../../basic-implementation/SPTTRN2/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [SPTTRN3](../../basic-implementation/SPTTRN3/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [SPTTRN4](../../basic-implementation/SPTTRN4/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [SQCOUNT](../../math-combinatorics/SQCOUNT/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [SQDANCE](../../graphs-trees/SQDANCE/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [SQRBR](../../dynamic-programming/SQRBR/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [SQRMINSUM](../../greedy-search-enumeration/SQRMINSUM/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [SQRROOT](../../number-theory/SQRROOT/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [SRTMACH](../../greedy-search-enumeration/SRTMACH/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [STABLEMP](../../strings-text/STABLEMP/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [SRTMACH](../../math-combinatorics/SRTMACH/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [STABLEMP](../../greedy-search-enumeration/STABLEMP/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [STAMPS](../../greedy-search-enumeration/STAMPS/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [STARJUST](../../strings-text/STARJUST/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [STAVATAR](../../greedy-search-enumeration/STAVATAR/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [STEAD](../../greedy-search-enumeration/STEAD/README.md) | greedy-search-enumeration | CPP | 0 | 5 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
+| [STARJUST](../../basic-implementation/STARJUST/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [STAVATAR](../../data-structures/STAVATAR/README.md) | data-structures | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [STEAD](../../graphs-trees/STEAD/README.md) | graphs-trees | CPP | 0 | 5 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
 | [STEVE](../../dynamic-programming/STEVE/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [STONE](../../geometry-grids/STONE/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [STORE](../../geometry-grids/STORE/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [STPAR](../../greedy-search-enumeration/STPAR/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [STRHH](../../strings-text/STRHH/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [STORE](../../graphs-trees/STORE/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [STPAR](../../data-structures/STPAR/README.md) | data-structures | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [STRHH](../../basic-implementation/STRHH/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [STRMATCH](../../strings-text/STRMATCH/README.md) | strings-text | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [STROOQ](../../geometry-grids/STROOQ/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [STROOQ](../../number-theory/STROOQ/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [SUBS](../../strings-text/SUBS/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [SUBXOR](../../greedy-search-enumeration/SUBXOR/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [SUBXOR](../../data-structures/SUBXOR/README.md) | data-structures | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [SUDOGOB](../../greedy-search-enumeration/SUDOGOB/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [SUDOKU](../../geometry-grids/SUDOKU/README.md) | geometry-grids | CPP | 0 | 5 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
+| [SUDOKU](../../greedy-search-enumeration/SUDOKU/README.md) | greedy-search-enumeration | CPP | 0 | 5 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
 | [SUFFIX](../../number-theory/SUFFIX/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [SUM1SEQ](../../greedy-search-enumeration/SUM1SEQ/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [SUMFOUR](../../data-structures/SUMFOUR/README.md) | data-structures | CPP | 0 | 6 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
+| [SUMFOUR](../../greedy-search-enumeration/SUMFOUR/README.md) | greedy-search-enumeration | CPP | 0 | 6 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
 | [SUMITR](../../dynamic-programming/SUMITR/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [SUMSCALC](../../number-theory/SUMSCALC/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [SUMSUMS](../../greedy-search-enumeration/SUMSUMS/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [SUMUNZ](../../number-theory/SUMUNZ/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [SUMSCALC](../../math-combinatorics/SUMSCALC/README.md) | math-combinatorics | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [SUMSUMS](../../math-combinatorics/SUMSUMS/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [SUMUNZ](../../basic-implementation/SUMUNZ/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [SUPPER](../../dynamic-programming/SUPPER/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [SUSY](../../greedy-search-enumeration/SUSY/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [SUSY](../../graphs-trees/SUSY/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [SWAPS](../../data-structures/SWAPS/README.md) | data-structures | CPP | 0 | 10 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
-| [SWTHIN](../../number-theory/SWTHIN/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [SWTHIN](../../geometry-grids/SWTHIN/README.md) | geometry-grids | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [TAKIN](../../greedy-search-enumeration/TAKIN/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [TAMADOM](../../number-theory/TAMADOM/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [TAUT](../../data-structures/TAUT/README.md) | data-structures | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [TAXI](../../graphs-trees/TAXI/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [TCNUMFL](../../strings-text/TCNUMFL/README.md) | strings-text | CPP | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [TCOUNT2](../../greedy-search-enumeration/TCOUNT2/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [TCOUNT3](../../greedy-search-enumeration/TCOUNT3/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [TCNUMFL](../../number-theory/TCNUMFL/README.md) | number-theory | CPP | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [TCOUNT2](../../math-combinatorics/TCOUNT2/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [TCOUNT3](../../math-combinatorics/TCOUNT3/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [TCUTTER](../../geometry-grids/TCUTTER/README.md) | geometry-grids | CPP | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [TDPRIMES](../../number-theory/TDPRIMES/README.md) | number-theory | NIM | 0 | 2 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [TEM](../../dynamic-programming/TEM/README.md) | dynamic-programming | CPP | 0 | 10 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
-| [TEST](../../greedy-search-enumeration/TEST/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [TESTINT](../../greedy-search-enumeration/TESTINT/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [TEST](../../basic-implementation/TEST/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [TESTINT](../../basic-implementation/TESTINT/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [TESTPASS](../../strings-text/TESTPASS/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [TESTSTRX](../../number-theory/TESTSTRX/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [TETRA](../../number-theory/TETRA/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [TESTSTRX](../../basic-implementation/TESTSTRX/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [TETRA](../../geometry-grids/TETRA/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [TFOSS](../../geometry-grids/TFOSS/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [TFRIENDS](../../greedy-search-enumeration/TFRIENDS/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [THEATRE](../../greedy-search-enumeration/THEATRE/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [THR18A](../../greedy-search-enumeration/THR18A/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [THR18B](../../greedy-search-enumeration/THR18B/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [THREECOL](../../dynamic-programming/THREECOL/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [TIEBRKR](../../greedy-search-enumeration/TIEBRKR/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [TFRIENDS](../../graphs-trees/TFRIENDS/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [THEATRE](../../data-structures/THEATRE/README.md) | data-structures | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [THR18A](../../basic-implementation/THR18A/README.md) | basic-implementation | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [THR18B](../../basic-implementation/THR18B/README.md) | basic-implementation | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [THREECOL](../../graphs-trees/THREECOL/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [TIEBRKR](../../basic-implementation/TIEBRKR/README.md) | basic-implementation | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [TILING](../../greedy-search-enumeration/TILING/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [TIMORSE](../../strings-text/TIMORSE/README.md) | strings-text | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [TIMORSE](../../basic-implementation/TIMORSE/README.md) | basic-implementation | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [TJANDRAS](../../greedy-search-enumeration/TJANDRAS/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [TKV1000](../../greedy-search-enumeration/TKV1000/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [TLIGHTS](../../greedy-search-enumeration/TLIGHTS/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [TLIGHTS](../../graphs-trees/TLIGHTS/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [TOANDFRO](../../strings-text/TOANDFRO/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [TOE1](../../greedy-search-enumeration/TOE1/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
-| [TOE2](../../greedy-search-enumeration/TOE2/README.md) | greedy-search-enumeration | C | 0 | 5 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
+| [TOE1](../../basic-implementation/TOE1/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
+| [TOE2](../../basic-implementation/TOE2/README.md) | basic-implementation | C | 0 | 5 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
 | [TOUR](../../graphs-trees/TOUR/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [TOURS](../../graphs-trees/TOURS/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [TPERML](../../greedy-search-enumeration/TPERML/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [TRANCLS](../../greedy-search-enumeration/TRANCLS/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [TRANK](../../graphs-trees/TRANK/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [TPERML](../../math-combinatorics/TPERML/README.md) | math-combinatorics | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [TRANCLS](../../graphs-trees/TRANCLS/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [TRANK](../../greedy-search-enumeration/TRANK/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [TRANS](../../dynamic-programming/TRANS/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [TRANSL](../../strings-text/TRANSL/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [TRANSL](../../greedy-search-enumeration/TRANSL/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [TRANSMIT](../../geometry-grids/TRANSMIT/README.md) | geometry-grids | CPP | 0 | 11 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
-| [TRANSP](../../greedy-search-enumeration/TRANSP/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [TRANSP2](../../greedy-search-enumeration/TRANSP2/README.md) | greedy-search-enumeration | CPP | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [TRCSTRPR](../../strings-text/TRCSTRPR/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [TRANSP](../../math-combinatorics/TRANSP/README.md) | math-combinatorics | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [TRANSP2](../../math-combinatorics/TRANSP2/README.md) | math-combinatorics | CPP | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [TRCSTRPR](../../number-theory/TRCSTRPR/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [TREASURY](../../graphs-trees/TREASURY/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [TRECOUNT](../../greedy-search-enumeration/TRECOUNT/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [TREE](../../graphs-trees/TREE/README.md) | graphs-trees | PYTHON3 | 0 | 5 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
-| [TREE1](../../dynamic-programming/TREE1/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [TREE2](../../dynamic-programming/TREE2/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [TREEII](../../greedy-search-enumeration/TREEII/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [TREENUM2](../../greedy-search-enumeration/TREENUM2/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [TRECOUNT](../../dynamic-programming/TRECOUNT/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [TREE](../../math-combinatorics/TREE/README.md) | math-combinatorics | PYTHON3 | 0 | 5 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
+| [TREE1](../../math-combinatorics/TREE1/README.md) | math-combinatorics | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [TREE2](../../math-combinatorics/TREE2/README.md) | math-combinatorics | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [TREEII](../../math-combinatorics/TREEII/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [TREENUM2](../../number-theory/TREENUM2/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [TREEORD](../../graphs-trees/TREEORD/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [TRIALDIV](../../number-theory/TRIALDIV/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [TRICENTR](../../geometry-grids/TRICENTR/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [TRICOUNT](../../greedy-search-enumeration/TRICOUNT/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [TRIOMINO](../../greedy-search-enumeration/TRIOMINO/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [TRICOUNT](../../math-combinatorics/TRICOUNT/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [TRIOMINO](../../math-combinatorics/TRIOMINO/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [TRIP](../../dynamic-programming/TRIP/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [TRIPART](../../geometry-grids/TRIPART/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [TROLLS](../../greedy-search-enumeration/TROLLS/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [TROLLS](../../math-combinatorics/TROLLS/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [TRSTAGE](../../graphs-trees/TRSTAGE/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [TRT](../../dynamic-programming/TRT/README.md) | dynamic-programming | NIM | 0 | 7 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
-| [TSMIVIOLET](../../strings-text/TSMIVIOLET/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [TSMIVIOLET](../../basic-implementation/TSMIVIOLET/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [TTABLE](../../dynamic-programming/TTABLE/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [TWENDS](../../dynamic-programming/TWENDS/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [TWOCIR](../../greedy-search-enumeration/TWOCIR/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [TWOCIR](../../geometry-grids/TWOCIR/README.md) | geometry-grids | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [TWORK](../../graphs-trees/TWORK/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [TWOSQRS](../../number-theory/TWOSQRS/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [UCUBE](../../greedy-search-enumeration/UCUBE/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [UC_OLAMUNDO](../../strings-text/UC_OLAMUNDO/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [UCUBE](../../geometry-grids/UCUBE/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [UC_OLAMUNDO](../../basic-implementation/UC_OLAMUNDO/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [UJ](../../number-theory/UJ/README.md) | number-theory | CPP | 0 | 5 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
 | [UJ01](../../greedy-search-enumeration/UJ01/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [ULTREVEN](../../number-theory/ULTREVEN/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [UNWIRED](../../graphs-trees/UNWIRED/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [ULTREVEN](../../basic-implementation/ULTREVEN/README.md) | basic-implementation | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [UNWIRED](../../math-combinatorics/UNWIRED/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [UOFTCC](../../greedy-search-enumeration/UOFTCC/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [UOFTCD](../../greedy-search-enumeration/UOFTCD/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [UOFTCE](../../graphs-trees/UOFTCE/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [UOFTCE](../../greedy-search-enumeration/UOFTCE/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [UOFTCF](../../dynamic-programming/UOFTCF/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [UOFTCG](../../greedy-search-enumeration/UOFTCG/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [UOFTCG](../../graphs-trees/UOFTCG/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [UPSUB](../../dynamic-programming/UPSUB/README.md) | dynamic-programming | CPP | 0 | 5 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
-| [URJC2_C](../../geometry-grids/URJC2_C/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [URJC2_D](../../strings-text/URJC2_D/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [UVA1](../../greedy-search-enumeration/UVA1/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [VACATION](../../greedy-search-enumeration/VACATION/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [VACCINEP](../../greedy-search-enumeration/VACCINEP/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [VAL_GAM4](../../greedy-search-enumeration/VAL_GAM4/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [VAPI01](../../greedy-search-enumeration/VAPI01/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [VCYLINDER](../../geometry-grids/VCYLINDER/README.md) | geometry-grids | C | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [VECTAR1](../../greedy-search-enumeration/VECTAR1/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [VECTAR10](../../greedy-search-enumeration/VECTAR10/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [VECTAR12](../../greedy-search-enumeration/VECTAR12/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [VECTAR4](../../greedy-search-enumeration/VECTAR4/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [VECTAR5](../../greedy-search-enumeration/VECTAR5/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [VECTAR6](../../greedy-search-enumeration/VECTAR6/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [VECTAR7](../../greedy-search-enumeration/VECTAR7/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [VECTAR8](../../greedy-search-enumeration/VECTAR8/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [URJC2_C](../../basic-implementation/URJC2_C/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [URJC2_D](../../basic-implementation/URJC2_D/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [UVA1](../../geometry-grids/UVA1/README.md) | geometry-grids | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [VACATION](../../graphs-trees/VACATION/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [VACCINEP](../../geometry-grids/VACCINEP/README.md) | geometry-grids | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [VAL_GAM4](../../basic-implementation/VAL_GAM4/README.md) | basic-implementation | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [VAPI01](../../basic-implementation/VAPI01/README.md) | basic-implementation | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [VCYLINDER](../../basic-implementation/VCYLINDER/README.md) | basic-implementation | C | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [VECTAR1](../../math-combinatorics/VECTAR1/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [VECTAR10](../../math-combinatorics/VECTAR10/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [VECTAR12](../../math-combinatorics/VECTAR12/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [VECTAR4](../../math-combinatorics/VECTAR4/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [VECTAR5](../../math-combinatorics/VECTAR5/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [VECTAR6](../../dynamic-programming/VECTAR6/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [VECTAR7](../../math-combinatorics/VECTAR7/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [VECTAR8](../../number-theory/VECTAR8/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [VECTAR9](../../number-theory/VECTAR9/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [VFMUL](../../number-theory/VFMUL/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [VFRIEND2](../../graphs-trees/VFRIEND2/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [VFRIENDS](../../graphs-trees/VFRIENDS/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [VHUFFM](../../greedy-search-enumeration/VHUFFM/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [VIDEO](../../greedy-search-enumeration/VIDEO/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [VIDEO](../../strings-text/VIDEO/README.md) | strings-text | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [VIP](../../greedy-search-enumeration/VIP/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [VISION](../../greedy-search-enumeration/VISION/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [VLN](../../geometry-grids/VLN/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [VOCV](../../strings-text/VOCV/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [VOL](../../greedy-search-enumeration/VOL/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [VLN](../../greedy-search-enumeration/VLN/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [VOCV](../../graphs-trees/VOCV/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [VOL](../../graphs-trees/VOL/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [VOLNTEER](../../greedy-search-enumeration/VOLNTEER/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [VONNY](../../greedy-search-enumeration/VONNY/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [VPL0_A](../../greedy-search-enumeration/VPL0_A/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [VPL0_D](../../greedy-search-enumeration/VPL0_D/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [VPL1_AA](../../greedy-search-enumeration/VPL1_AA/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [VPL1_AB](../../greedy-search-enumeration/VPL1_AB/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [VPL1_AC](../../greedy-search-enumeration/VPL1_AC/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [VPL1_AD](../../greedy-search-enumeration/VPL1_AD/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [VPL1_AE](../../greedy-search-enumeration/VPL1_AE/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [VZLA2019I](../../greedy-search-enumeration/VZLA2019I/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [VZLA2019J](../../greedy-search-enumeration/VZLA2019J/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [WALKROBO](../../greedy-search-enumeration/WALKROBO/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [WAR](../../greedy-search-enumeration/WAR/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [WARE](../../greedy-search-enumeration/WARE/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [WATER](../../geometry-grids/WATER/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [VPL0_A](../../dynamic-programming/VPL0_A/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [VPL0_D](../../dynamic-programming/VPL0_D/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [VPL1_AA](../../number-theory/VPL1_AA/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [VPL1_AB](../../dynamic-programming/VPL1_AB/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [VPL1_AC](../../geometry-grids/VPL1_AC/README.md) | geometry-grids | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [VPL1_AD](../../dynamic-programming/VPL1_AD/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [VPL1_AE](../../dynamic-programming/VPL1_AE/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [VZLA2019I](../../basic-implementation/VZLA2019I/README.md) | basic-implementation | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [VZLA2019J](../../basic-implementation/VZLA2019J/README.md) | basic-implementation | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [WALKROBO](../../graphs-trees/WALKROBO/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [WAR](../../graphs-trees/WAR/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [WARE](../../graphs-trees/WARE/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [WATER](../../graphs-trees/WATER/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [WATERWAY](../../graphs-trees/WATERWAY/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [WBAHD](../../geometry-grids/WBAHD/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [WEBISL](../../greedy-search-enumeration/WEBISL/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [WIDGET](../../greedy-search-enumeration/WIDGET/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [WBAHD](../../greedy-search-enumeration/WBAHD/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [WEBISL](../../graphs-trees/WEBISL/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [WIDGET](../../number-theory/WIDGET/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [WIJGT](../../graphs-trees/WIJGT/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [WILLITST](../../number-theory/WILLITST/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [WIMB](../../greedy-search-enumeration/WIMB/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [WINDMILL](../../number-theory/WINDMILL/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [WIMB](../../dynamic-programming/WIMB/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [WINDMILL](../../math-combinatorics/WINDMILL/README.md) | math-combinatorics | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [WINDOW1](../../geometry-grids/WINDOW1/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [WIRED](../../graphs-trees/WIRED/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [WM06](../../greedy-search-enumeration/WM06/README.md) | greedy-search-enumeration | CPP | 0 | 8 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
+| [WIRED](../../basic-implementation/WIRED/README.md) | basic-implementation | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [WM06](../../math-combinatorics/WM06/README.md) | math-combinatorics | CPP | 0 | 8 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
 | [WMELON](../../geometry-grids/WMELON/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [WORDEQ](../../strings-text/WORDEQ/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [WORDEQ](../../graphs-trees/WORDEQ/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [WORDS1](../../graphs-trees/WORDS1/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [WOWTALENT](../../strings-text/WOWTALENT/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [WOWTALENT](../../basic-implementation/WOWTALENT/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [WPUZZLES](../../strings-text/WPUZZLES/README.md) | strings-text | CPP | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [WRONG](../../greedy-search-enumeration/WRONG/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [WSCIPHER](../../strings-text/WSCIPHER/README.md) | strings-text | CPP | 0 | 5 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
-| [WWAKER](../../greedy-search-enumeration/WWAKER/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [WWAKER](../../geometry-grids/WWAKER/README.md) | geometry-grids | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [XMEN](../../dynamic-programming/XMEN/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [XORRAY](../../greedy-search-enumeration/XORRAY/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [YKH](../../greedy-search-enumeration/YKH/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [ZAMENA](../../greedy-search-enumeration/ZAMENA/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [ZDIFFSQ2](../../number-theory/ZDIFFSQ2/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [XORRAY](../../math-combinatorics/XORRAY/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [YKH](../../dynamic-programming/YKH/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [ZAMENA](../../dynamic-programming/ZAMENA/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [ZDIFFSQ2](../../math-combinatorics/ZDIFFSQ2/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [ZEBRA](../../geometry-grids/ZEBRA/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [ZOO](../../greedy-search-enumeration/ZOO/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [ZOO](../../dynamic-programming/ZOO/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [ZSUM](../../number-theory/ZSUM/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [ZZPERM](../../greedy-search-enumeration/ZZPERM/README.md) | greedy-search-enumeration | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [ACFRAC](../../greedy-search-enumeration/ACFRAC/README.md) | greedy-search-enumeration | NIM | 2 | 91 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | big-int fix accepted 36141711 2026-12-09 (judge Nim 2.4.2); int64 36125467 NZEC 2026-12-02 |
+| [ZZPERM](../../math-combinatorics/ZZPERM/README.md) | math-combinatorics | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [ACFRAC](../../strings-text/ACFRAC/README.md) | strings-text | NIM | 2 | 91 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | big-int fix accepted 36141711 2026-12-09 (judge Nim 2.4.2); int64 36125467 NZEC 2026-12-02 |
 | [ADAJOBS](../../strings-text/ADAJOBS/README.md) | strings-text | NIM | 2 | 76 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36141728 2026-12-09; earlier TLE 36125246 was the hash build |
 | [ADAMOLD](../../dynamic-programming/ADAMOLD/README.md) | dynamic-programming | NIM | 1 | 499 | 20 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
-| [AKVOD05](../../greedy-search-enumeration/AKVOD05/README.md) | greedy-search-enumeration | NIM | 1 | 94 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
+| [AKVOD05](../../math-combinatorics/AKVOD05/README.md) | math-combinatorics | NIM | 1 | 94 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
 | [AMR12I](../../greedy-search-enumeration/AMR12I/README.md) | greedy-search-enumeration | NIM | 1 | 128 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
-| [AUTOMATA](../../dynamic-programming/AUTOMATA/README.md) | dynamic-programming | NIM | 1 | 59 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
+| [AUTOMATA](../../strings-text/AUTOMATA/README.md) | strings-text | NIM | 1 | 59 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
 | [BAT4](../../dynamic-programming/BAT4/README.md) | dynamic-programming | NIM | 1 | 68 | 18 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
-| [BLBONO](../../greedy-search-enumeration/BLBONO/README.md) | greedy-search-enumeration | NIM | 1 | 64 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
-| [CHAOS_CC](../../greedy-search-enumeration/CHAOS_CC/README.md) | greedy-search-enumeration | NIM | 1 | 98 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
-| [CPRMT](../../greedy-search-enumeration/CPRMT/README.md) | greedy-search-enumeration | NIM | 1 | 59 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
-| [DOJO](../../greedy-search-enumeration/DOJO/README.md) | greedy-search-enumeration | NIM | 1 | 58 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
-| [DTPOLY2](../../greedy-search-enumeration/DTPOLY2/README.md) | greedy-search-enumeration | NIM | 1 | 49 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
+| [BLBONO](../../math-combinatorics/BLBONO/README.md) | math-combinatorics | NIM | 1 | 64 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
+| [CHAOS_CC](../../math-combinatorics/CHAOS_CC/README.md) | math-combinatorics | NIM | 1 | 98 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
+| [CPRMT](../../basic-implementation/CPRMT/README.md) | basic-implementation | NIM | 1 | 59 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
+| [DOJO](../../math-combinatorics/DOJO/README.md) | math-combinatorics | NIM | 1 | 58 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
+| [DTPOLY2](../../math-combinatorics/DTPOLY2/README.md) | math-combinatorics | NIM | 1 | 49 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
 | [EAGLE1](../../graphs-trees/EAGLE1/README.md) | graphs-trees | NIM | 1 | 143 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
-| [ECLIPSE](../../greedy-search-enumeration/ECLIPSE/README.md) | greedy-search-enumeration | NIM | 1 | 76 | 16 | PASS | PASS | wrong answer | done | DONE | DONE (recorded) | level-1 manifest; online rechecked 2026-12-07 19:29, wrong answer |
-| [ENEMY](../../greedy-search-enumeration/ENEMY/README.md) | greedy-search-enumeration | NIM | 1 | 217 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
-| [EXCHANGE](../../greedy-search-enumeration/EXCHANGE/README.md) | greedy-search-enumeration | NIM | 1 | 209 | 0 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
-| [FILTER](../../greedy-search-enumeration/FILTER/README.md) | greedy-search-enumeration | NIM | 1 | 61 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
-| [FINDLR](../../greedy-search-enumeration/FINDLR/README.md) | greedy-search-enumeration | NIM | 1 | 39 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
+| [ECLIPSE](../../geometry-grids/ECLIPSE/README.md) | geometry-grids | NIM | 1 | 76 | 16 | PASS | PASS | wrong answer | done | DONE | DONE (recorded) | level-1 manifest; online rechecked 2026-12-07 19:29, wrong answer |
+| [ENEMY](../../dynamic-programming/ENEMY/README.md) | dynamic-programming | NIM | 1 | 217 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
+| [EXCHANGE](../../dynamic-programming/EXCHANGE/README.md) | dynamic-programming | NIM | 1 | 209 | 0 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
+| [FILTER](../../dynamic-programming/FILTER/README.md) | dynamic-programming | NIM | 1 | 61 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
+| [FINDLR](../../number-theory/FINDLR/README.md) | number-theory | NIM | 1 | 39 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
 | [FLING1](../../greedy-search-enumeration/FLING1/README.md) | greedy-search-enumeration | NIM | 1 | 69 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
-| [FRND](../../greedy-search-enumeration/FRND/README.md) | greedy-search-enumeration | NIM | 1 | 143 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
+| [FRND](../../number-theory/FRND/README.md) | number-theory | NIM | 1 | 143 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
 | [FRONT](../../greedy-search-enumeration/FRONT/README.md) | greedy-search-enumeration | NIM | 1 | 193 | 20 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
-| [FUKU11J](../../greedy-search-enumeration/FUKU11J/README.md) | greedy-search-enumeration | NIM | 1 | 183 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
-| [G11184](../../greedy-search-enumeration/G11184/README.md) | greedy-search-enumeration | CPP | 1 | 79 | 0 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
+| [FUKU11J](../../dynamic-programming/FUKU11J/README.md) | dynamic-programming | NIM | 1 | 183 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
+| [G11184](../../basic-implementation/G11184/README.md) | basic-implementation | CPP | 1 | 79 | 0 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
 | [G11_4](../../number-theory/G11_4/README.md) | number-theory | NIM | 1 | 57 | 16 | PASS | PASS | wrong answer | done | DONE | DONE (recorded) | level-1 manifest; 2026-12-07 19:29 judge does not enable Nim (kit language) |
-| [GREENLAN](../../greedy-search-enumeration/GREENLAN/README.md) | greedy-search-enumeration | NIM | 1 | 79 | 0 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
-| [HC10000](../../greedy-search-enumeration/HC10000/README.md) | greedy-search-enumeration | NIM | 1 | 69 | 0 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
-| [HCMUS20A](../../greedy-search-enumeration/HCMUS20A/README.md) | greedy-search-enumeration | NIM | 1 | 156 | 24 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
-| [HJB](../../greedy-search-enumeration/HJB/README.md) | greedy-search-enumeration | NIM | 1 | 203 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
-| [HRSIAM](../../greedy-search-enumeration/HRSIAM/README.md) | greedy-search-enumeration | NIM | 1 | 172 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
+| [GREENLAN](../../geometry-grids/GREENLAN/README.md) | geometry-grids | NIM | 1 | 79 | 0 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
+| [HC10000](../../dynamic-programming/HC10000/README.md) | dynamic-programming | NIM | 1 | 69 | 0 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
+| [HCMUS20A](../../graphs-trees/HCMUS20A/README.md) | graphs-trees | NIM | 1 | 156 | 24 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
+| [HJB](../../data-structures/HJB/README.md) | data-structures | NIM | 1 | 203 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
+| [HRSIAM](../../data-structures/HRSIAM/README.md) | data-structures | NIM | 1 | 172 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
 | [IAPCR2D](../../number-theory/IAPCR2D/README.md) | number-theory | NIM | 1 | 54 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
-| [IOPC1204](../../greedy-search-enumeration/IOPC1204/README.md) | greedy-search-enumeration | NIM | 1 | 67 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
-| [LAND](../../greedy-search-enumeration/LAND/README.md) | greedy-search-enumeration | NIM | 1 | 63 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
-| [MATHII](../../greedy-search-enumeration/MATHII/README.md) | greedy-search-enumeration | NIM | 1 | 75 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
-| [MINTRIAN](../../greedy-search-enumeration/MINTRIAN/README.md) | greedy-search-enumeration | NIM | 1 | 69 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
-| [MMINMAX](../../greedy-search-enumeration/MMINMAX/README.md) | greedy-search-enumeration | NIM | 1 | 74 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
+| [IOPC1204](../../number-theory/IOPC1204/README.md) | number-theory | NIM | 1 | 67 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
+| [LAND](../../number-theory/LAND/README.md) | number-theory | NIM | 1 | 63 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
+| [MATHII](../../math-combinatorics/MATHII/README.md) | math-combinatorics | NIM | 1 | 75 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
+| [MINTRIAN](../../graphs-trees/MINTRIAN/README.md) | graphs-trees | NIM | 1 | 69 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
+| [MMINMAX](../../dynamic-programming/MMINMAX/README.md) | dynamic-programming | NIM | 1 | 74 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
 | [MMINPAID](../../graphs-trees/MMINPAID/README.md) | graphs-trees | NIM | 1 | 130 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
-| [NR2](../../data-structures/NR2/README.md) | data-structures | NIM | 1 | 56 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
+| [NR2](../../number-theory/NR2/README.md) | number-theory | NIM | 1 | 56 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
 | [NUMTHEO01](../../number-theory/NUMTHEO01/README.md) | number-theory | CPP | 2 | 110 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted on recheck 2026-12-08 00:20 |
-| [OFFSTRAT](../../greedy-search-enumeration/OFFSTRAT/README.md) | greedy-search-enumeration | NIM | 1 | 114 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
-| [PALDR](../../greedy-search-enumeration/PALDR/README.md) | greedy-search-enumeration | NIM | 1 | 121 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
-| [PARTYTIM](../../greedy-search-enumeration/PARTYTIM/README.md) | greedy-search-enumeration | NIM | 1 | 107 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
-| [PG1118](../../geometry-grids/PG1118/README.md) | geometry-grids | NIM | 1 | 64 | 16 | PASS | PASS | wrong answer | done | DONE | DONE (recorded) | level-1 manifest; 2026-12-07 19:29 judge does not enable Nim (kit language) |
-| [PK11I](../../greedy-search-enumeration/PK11I/README.md) | greedy-search-enumeration | NIM | 1 | 139 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
-| [PUZZLE2](../../greedy-search-enumeration/PUZZLE2/README.md) | greedy-search-enumeration | NIM | 1 | 59 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
-| [PYTRIP2](../../greedy-search-enumeration/PYTRIP2/README.md) | greedy-search-enumeration | NIM | 1 | 62 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
-| [PZZAPGON](../../greedy-search-enumeration/PZZAPGON/README.md) | greedy-search-enumeration | NIM | 1 | 122 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
+| [OFFSTRAT](../../graphs-trees/OFFSTRAT/README.md) | graphs-trees | NIM | 1 | 114 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
+| [PALDR](../../strings-text/PALDR/README.md) | strings-text | NIM | 1 | 121 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
+| [PARTYTIM](../../dynamic-programming/PARTYTIM/README.md) | dynamic-programming | NIM | 1 | 107 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
+| [PG1118](../../basic-implementation/PG1118/README.md) | basic-implementation | NIM | 1 | 64 | 16 | PASS | PASS | wrong answer | done | DONE | DONE (recorded) | level-1 manifest; 2026-12-07 19:29 judge does not enable Nim (kit language) |
+| [PK11I](../../graphs-trees/PK11I/README.md) | graphs-trees | NIM | 1 | 139 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
+| [PUZZLE2](../../data-structures/PUZZLE2/README.md) | data-structures | NIM | 1 | 59 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
+| [PYTRIP2](../../number-theory/PYTRIP2/README.md) | number-theory | NIM | 1 | 62 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
+| [PZZAPGON](../../basic-implementation/PZZAPGON/README.md) | basic-implementation | NIM | 1 | 122 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
 | [RETO1](../../blocked/RETO1/README.md) | blocked | CPP | 2 | 224 | 32 | PASS | PASS | wrong answer | todo | BLOCKED | BLOCKED | blocked: Judge data appears broken: 1 accepted submission in 322 ever; SPOJ forum regular concluded the test data or judge solution is wrong; level-2 suite passes locally; moved 2026-12-07 21:51 |
-| [RETRO](../../greedy-search-enumeration/RETRO/README.md) | greedy-search-enumeration | NIM | 1 | 138 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
-| [RLTOUR](../../greedy-search-enumeration/RLTOUR/README.md) | greedy-search-enumeration | NIM | 1 | 94 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
+| [RETRO](../../strings-text/RETRO/README.md) | strings-text | NIM | 1 | 138 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
+| [RLTOUR](../../data-structures/RLTOUR/README.md) | data-structures | NIM | 1 | 94 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
 | [RPLK](../../greedy-search-enumeration/RPLK/README.md) | greedy-search-enumeration | NIM | 1 | 74 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
 | [SDF4G](../../greedy-search-enumeration/SDF4G/README.md) | greedy-search-enumeration | CPP | 1 | 168 | 0 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; accepted on recheck 2026-12-07 20:37 |
-| [THREENUMBERS](../../greedy-search-enumeration/THREENUMBERS/README.md) | greedy-search-enumeration | NIM | 1 | 67 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
-| [TRUTHORL](../../greedy-search-enumeration/TRUTHORL/README.md) | greedy-search-enumeration | NIM | 1 | 73 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
-| [VECTAR11](../../greedy-search-enumeration/VECTAR11/README.md) | greedy-search-enumeration | NIM | 1 | 67 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
-| [VPL0_B](../../greedy-search-enumeration/VPL0_B/README.md) | greedy-search-enumeration | NIM | 1 | 58 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
-| [WORDRING](../../greedy-search-enumeration/WORDRING/README.md) | greedy-search-enumeration | NIM | 1 | 101 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
+| [THREENUMBERS](../../number-theory/THREENUMBERS/README.md) | number-theory | NIM | 1 | 67 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
+| [TRUTHORL](../../graphs-trees/TRUTHORL/README.md) | graphs-trees | NIM | 1 | 73 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
+| [VECTAR11](../../math-combinatorics/VECTAR11/README.md) | math-combinatorics | NIM | 1 | 67 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
+| [VPL0_B](../../basic-implementation/VPL0_B/README.md) | basic-implementation | NIM | 1 | 58 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
+| [WORDRING](../../graphs-trees/WORDRING/README.md) | graphs-trees | NIM | 1 | 101 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
 | [ASSIGN4](../../graphs-trees/ASSIGN4/README.md) | graphs-trees | CPP | 2 | 69 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36142311 2026-12-10; earlier WA 36125300 was an older build |
-| [BPRED](../../greedy-search-enumeration/BPRED/README.md) | greedy-search-enumeration | CPP | 2 | 188 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36142273 2026-12-10; earlier WA 36125549 was an older build |
-| [BROUL](../../number-theory/BROUL/README.md) | number-theory | CPP | 2 | 113 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36141722 2026-12-09; earlier WA 36125417 was an older build |
+| [BPRED](../../graphs-trees/BPRED/README.md) | graphs-trees | CPP | 2 | 188 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36142273 2026-12-10; earlier WA 36125549 was an older build |
+| [BROUL](../../math-combinatorics/BROUL/README.md) | math-combinatorics | CPP | 2 | 113 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36141722 2026-12-09; earlier WA 36125417 was an older build |
 | [CH3D](../../geometry-grids/CH3D/README.md) | geometry-grids | CPP | 2 | 96 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36142326 2026-12-10; earlier WA 36125279 was an older build |
 | [CNHARD](../../geometry-grids/CNHARD/README.md) | geometry-grids | C | 1 | 56 | 0 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36142249 2026-12-10; level-1 manifest |
 | [CUBES](../../greedy-search-enumeration/CUBES/README.md) | greedy-search-enumeration | CPP | 2 | 67 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36141835 2026-12-10; earlier TLE 36125615 was a slower build |
@@ -1546,21 +1547,21 @@ Snapshot: 2026-12-07 21:51 UTCSnapshot: 2026-12-07 19:29 UTC Â· problems: 1508 Â
 | [MOBILE](../../graphs-trees/MOBILE/README.md) | graphs-trees | NIM | 1 | 66 | 18 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36142222 2026-12-10; level-1 manifest |
 | [PRO](../../data-structures/PRO/README.md) | data-structures | CPP | 1 | 134 | 0 | PASS | PASS | batch-done | done | READY-L1 | SOLVED (recorded) | level-1 manifest |
 | [SUBST1](../../strings-text/SUBST1/README.md) | strings-text | CPP | 2 | 109 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36142304 2026-12-10; earlier TLE 36125272 was an older build |
-| [TFSETS](../../number-theory/TFSETS/README.md) | number-theory | CPP | 2 | 97 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36144970 2026-12-10; ported from Python (TLE 36125462) |
-| [TRIOPT](../../greedy-search-enumeration/TRIOPT/README.md) | greedy-search-enumeration | CPP | 1 | 48 | 0 | PASS | PASS | batch-done | done | READY-L1 | SOLVED (recorded) | level-1 manifest |
-| [UFAST](../../graphs-trees/UFAST/README.md) | graphs-trees | CPP | 1 | 81 | 0 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36142195 2026-12-10; level-1 manifest |
+| [TFSETS](../../dynamic-programming/TFSETS/README.md) | dynamic-programming | CPP | 2 | 97 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36144970 2026-12-10; ported from Python (TLE 36125462) |
+| [TRIOPT](../../math-combinatorics/TRIOPT/README.md) | math-combinatorics | CPP | 1 | 48 | 0 | PASS | PASS | batch-done | done | READY-L1 | SOLVED (recorded) | level-1 manifest |
+| [UFAST](../../dynamic-programming/UFAST/README.md) | dynamic-programming | CPP | 1 | 81 | 0 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36142195 2026-12-10; level-1 manifest |
 | [BLOCK_D](../../greedy-search-enumeration/BLOCK_D/README.md) | greedy-search-enumeration | NIM | 2 | 217 | 32 | PASS | PASS | accepted | todo | done | ACCEPTED | accepted on SPOJ 2026-12-08 |
 | [BOX](../../greedy-search-enumeration/BOX/README.md) | greedy-search-enumeration | NIM | 2 | 143 | 32 | PASS | PASS | accepted | todo | done | ACCEPTED | accepted on SPOJ 2026-12-08 |
 | [HSTRYGV](../../blocked/HSTRYGV/README.md) | blocked | NONE | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | BLOCKED | BLOCKED | blocked: Empty statement; no languages enabled; no solution source |
 | [HSTRYIST](../../blocked/HSTRYIST/README.md) | blocked | NONE | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | BLOCKED | BLOCKED | blocked: Empty statement; no languages enabled; no solution source |
 | [LOVE_STORY](../../blocked/LOVE_STORY/README.md) | blocked | NONE | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | BLOCKED | BLOCKED | blocked: Empty statement; no languages enabled; no solution source |
-| [MMAHWIRE](../../greedy-search-enumeration/MMAHWIRE/README.md) | greedy-search-enumeration | NIM | 2 | 82 | 32 | PASS | PASS | accepted | todo | done | ACCEPTED | accepted on SPOJ 2026-12-08 |
+| [MMAHWIRE](../../dynamic-programming/MMAHWIRE/README.md) | dynamic-programming | NIM | 2 | 82 | 32 | PASS | PASS | accepted | todo | done | ACCEPTED | accepted on SPOJ 2026-12-08 |
 | [MUJDLT](../../blocked/MUJDLT/README.md) | blocked | NONE | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | BLOCKED | BLOCKED | blocked: Empty statement; no languages enabled; no solution source |
 | [MUJDOLT](../../blocked/MUJDOLT/README.md) | blocked | NONE | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | BLOCKED | BLOCKED | blocked: Empty statement; no languages enabled; no solution source |
-| [PRF0103](../../number-theory/PRF0103/README.md) | number-theory | NIM | 1 | 74 | 16 | PASS | PASS | wrong answer | blocked | BLOCKED | BLOCKED | level-1 manifest |
+| [PRF0103](../../basic-implementation/PRF0103/README.md) | basic-implementation | NIM | 1 | 74 | 16 | PASS | PASS | wrong answer | blocked | BLOCKED | BLOCKED | level-1 manifest |
 | [RF01C](../../blocked/RF01C/README.md) | blocked | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | wrong answer | todo | BLOCKED | BLOCKED | blocked: Broken judge data: 0 of 42 users accepted globally; 8-line sample has only 4 output lines; author never clarified the accented-letter rule; legacy 5-case kit |
 | [RF114](../../blocked/RF114/README.md) | blocked | NONE | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | BLOCKED | BLOCKED | blocked: Statement has literal placeholder Input/Output/Example; 0 accepts; no solution source |
 | [RG10_2](../../blocked/RG10_2/README.md) | blocked | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | BLOCKED | BLOCKED | blocked: No languages enabled on SPOJ; submit returns `Wrong problem code!`; legacy 5-case kit |
 | [SAWAE](../../blocked/SAWAE/README.md) | blocked | NONE | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | BLOCKED | BLOCKED | blocked: Empty statement; no languages enabled; no solution source |
 | [TJANDRA2](../../greedy-search-enumeration/TJANDRA2/README.md) | greedy-search-enumeration | NIM | 2 | 200 | 32 | PASS | PASS | time limit exceeded | todo | BLOCKED | BLOCKED | legal N=999999999999999954 counterexample: exact solution differs; exactness for N>1e12 with unfactorable 2N+1 is unproven |
-| [TRIPPL](../../greedy-search-enumeration/TRIPPL/README.md) | greedy-search-enumeration | NIM | 1 | 156 | 16 | PASS | PASS | wrong answer | blocked | BLOCKED | BLOCKED | level-1 manifest |
+| [TRIPPL](../../math-combinatorics/TRIPPL/README.md) | math-combinatorics | NIM | 1 | 156 | 16 | PASS | PASS | wrong answer | blocked | BLOCKED | BLOCKED | level-1 manifest |
