@@ -1544,7 +1544,7 @@ Snapshot: 2026-12-07 21:51 UTCSnapshot: 2026-12-07 19:29 UTC Â· problems: 1508 Â
 | [MOBILE](../../graphs-trees/MOBILE/README.md) | graphs-trees | NIM | 1 | 66 | 18 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36142222 2026-12-10; level-1 manifest |
 | [PRO](../../data-structures/PRO/README.md) | data-structures | CPP | 1 | 134 | 0 | PASS | PASS | batch-done | done | READY-L1 | SOLVED (recorded) | level-1 manifest |
 | [SUBST1](../../strings-text/SUBST1/README.md) | strings-text | CPP | 2 | 109 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36142304 2026-12-10; earlier TLE 36125272 was an older build |
-| [TFSETS](../../number-theory/TFSETS/README.md) | number-theory | PYTHON3 | 1 | 75 | 0 | PASS | PASS | batch-done | done | READY-L1 | SOLVED (recorded) | level-1 manifest |
+| [TFSETS](../../number-theory/TFSETS/README.md) | number-theory | CPP | 2 | 97 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36144970 2026-12-10; ported from Python (TLE 36125462) |
 | [TRIOPT](../../greedy-search-enumeration/TRIOPT/README.md) | greedy-search-enumeration | CPP | 1 | 48 | 0 | PASS | PASS | batch-done | done | READY-L1 | SOLVED (recorded) | level-1 manifest |
 | [UFAST](../../graphs-trees/UFAST/README.md) | graphs-trees | CPP | 1 | 81 | 0 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36142195 2026-12-10; level-1 manifest |
 | [BLOCK_D](../../greedy-search-enumeration/BLOCK_D/README.md) | greedy-search-enumeration | NIM | 2 | 217 | 32 | PASS | PASS | accepted | todo | done | ACCEPTED | accepted on SPOJ 2026-12-08 |
