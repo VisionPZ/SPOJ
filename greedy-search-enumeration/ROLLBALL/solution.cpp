@@ -1,5 +1,4 @@
 #pragma GCC optimize("O3")
-#include <cerrno>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -12,29 +11,36 @@
 static constexpr int flushBlockBytes = 1 << 17;
 static constexpr int initialCapacityBytes = 1 << 20;
 static constexpr int maximumDegree = 90;
-static constexpr int maximumAnswer = 1000;
-static constexpr int maximumBallRadius = 1000;
 static constexpr double degreesToRadians = 0.017453292519943295;
-static constexpr double spinFactor = 2.5;
-static constexpr double largeSpinFactor = 11.25;
+static constexpr double spinCoefficient = 2.5;
 
+static double sineTable[maximumDegree + 1];
 static double cosineTable[maximumDegree + 1];
-static double linearTermTable[maximumDegree + 1];
-static double quadraticTermTable[maximumDegree + 1];
-static double inverseBallRadius[maximumBallRadius + 1];
-static char answerText[maximumAnswer + 1][6];
-static int answerLength[maximumAnswer + 1];
 
-static inline int nextInt(const char *&cursor, const char *endPtr) {
+static inline double nextDouble(const char *&cursor, const char *endPtr) {
   while (cursor < endPtr && *cursor <= ' ') {
     ++cursor;
   }
-  int value = 0;
-  while (cursor < endPtr && *cursor >= '0' && *cursor <= '9') {
-    value = value * 10 + (*cursor - '0');
+  bool negative = false;
+  if (cursor < endPtr && (*cursor == '-' || *cursor == '+')) {
+    negative = *cursor == '-';
     ++cursor;
   }
-  return value;
+  double value = 0.0;
+  while (cursor < endPtr && *cursor >= '0' && *cursor <= '9') {
+    value = value * 10.0 + double(*cursor - '0');
+    ++cursor;
+  }
+  if (cursor < endPtr && *cursor == '.') {
+    ++cursor;
+    double place = 0.1;
+    while (cursor < endPtr && *cursor >= '0' && *cursor <= '9') {
+      value += double(*cursor - '0') * place;
+      place *= 0.1;
+      ++cursor;
+    }
+  }
+  return negative ? -value : value;
 }
 
 static char *readStreamBytes(size_t &collectedBytes) {
@@ -59,40 +65,8 @@ static char *readStreamBytes(size_t &collectedBytes) {
 int main() {
   for (int degree = 0; degree <= maximumDegree; ++degree) {
     const double angle = double(degree) * degreesToRadians;
-    const double sineValue = std::sin(angle);
-    const double cosineValue = std::cos(angle);
-    const double sineSquared = sineValue * sineValue;
-    cosineTable[degree] = cosineValue;
-    linearTermTable[degree] = 2.0 * cosineValue * (1.0 + spinFactor * sineSquared);
-    quadraticTermTable[degree] = 1.0 + largeSpinFactor * sineSquared;
-  }
-
-  for (int ballRadius = 1; ballRadius <= maximumBallRadius; ++ballRadius) {
-    inverseBallRadius[ballRadius] = 1.0 / double(ballRadius);
-  }
-
-  for (int answer = 0; answer <= maximumAnswer; ++answer) {
-    char reversedDigits[5];
-    int digitCount = 0;
-    int remaining = answer;
-    if (remaining == 0) {
-      reversedDigits[0] = '0';
-      digitCount = 1;
-    } else {
-      while (remaining > 0) {
-        reversedDigits[digitCount] = char('0' + remaining % 10);
-        remaining /= 10;
-        ++digitCount;
-      }
-    }
-    int writePos = 0;
-    while (digitCount > 0) {
-      --digitCount;
-      answerText[answer][writePos] = reversedDigits[digitCount];
-      ++writePos;
-    }
-    answerText[answer][writePos] = '\n';
-    answerLength[answer] = writePos + 1;
+    sineTable[degree] = std::sin(angle);
+    cosineTable[degree] = std::cos(angle);
   }
 
   struct stat status;
@@ -116,7 +90,7 @@ int main() {
     endPtr = heapBuffer + collectedBytes;
   }
 
-  char *outputBuffer = static_cast<char *>(std::malloc(flushBlockBytes + 8));
+  char *outputBuffer = static_cast<char *>(std::malloc(flushBlockBytes + 32));
   size_t outputPos = 0;
 
   for (;;) {
@@ -126,22 +100,56 @@ int main() {
     if (cursor >= endPtr) {
       break;
     }
-    const int centerRadius = nextInt(cursor, endPtr);
-    const int ballRadius = nextInt(cursor, endPtr);
-    const int coneDegrees = nextInt(cursor, endPtr);
-    const double radiusRatio = double(centerRadius) * inverseBallRadius[ballRadius];
-    const double cosineValue = cosineTable[coneDegrees];
-    const double denominatorSquared =
-        cosineValue * cosineValue +
-        linearTermTable[coneDegrees] * radiusRatio +
-        quadraticTermTable[coneDegrees] * radiusRatio * radiusRatio;
-    const double contactRadius = double(ballRadius) * cosineValue *
-                                 (radiusRatio + cosineValue) /
-                                 std::sqrt(denominatorSquared);
-    const int answer = int(contactRadius + 0.5);
-    const int answerBytes = answerLength[answer];
-    std::memcpy(outputBuffer + outputPos, answerText[answer], answerBytes);
-    outputPos += answerBytes;
+    const double centerRadius = nextDouble(cursor, endPtr);
+    const double ballRadius = nextDouble(cursor, endPtr);
+    const double coneDegrees = nextDouble(cursor, endPtr);
+    double sineValue;
+    double cosineValue;
+    const int wholeDegrees = int(coneDegrees);
+    if (coneDegrees == double(wholeDegrees) && wholeDegrees >= 0 &&
+        wholeDegrees <= maximumDegree) {
+      sineValue = sineTable[wholeDegrees];
+      cosineValue = cosineTable[wholeDegrees];
+    } else {
+      const double angle = coneDegrees * degreesToRadians;
+      sineValue = std::sin(angle);
+      cosineValue = std::cos(angle);
+    }
+    const double radialComponent =
+        spinCoefficient * centerRadius * sineValue * cosineValue;
+    const double axialComponent =
+        -centerRadius * (1.0 + spinCoefficient * sineValue * sineValue) -
+        cosineValue;
+    const double vectorLength = std::sqrt(radialComponent * radialComponent +
+                                          axialComponent * axialComponent);
+    const double cosineTheta =
+        (radialComponent * cosineValue - axialComponent * sineValue) /
+        vectorLength;
+    double sineThetaSquared = 1.0 - cosineTheta * cosineTheta;
+    if (sineThetaSquared < 0.0) {
+      sineThetaSquared = 0.0;
+    }
+    const int answer = int(ballRadius * std::sqrt(sineThetaSquared) + 0.5);
+    char reversedDigits[12];
+    int digitCount = 0;
+    int remaining = answer;
+    if (remaining == 0) {
+      reversedDigits[digitCount] = '0';
+      digitCount = 1;
+    } else {
+      while (remaining > 0) {
+        reversedDigits[digitCount] = char('0' + remaining % 10);
+        remaining /= 10;
+        ++digitCount;
+      }
+    }
+    while (digitCount > 0) {
+      --digitCount;
+      outputBuffer[outputPos] = reversedDigits[digitCount];
+      ++outputPos;
+    }
+    outputBuffer[outputPos] = '\n';
+    ++outputPos;
     if (outputPos >= size_t(flushBlockBytes)) {
       std::fwrite(outputBuffer, 1, outputPos, stdout);
       outputPos = 0;
