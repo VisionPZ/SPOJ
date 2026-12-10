@@ -454,6 +454,7 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [COUNT](../../dynamic-programming/COUNT/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [COURIER](../../graphs-trees/COURIER/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [COVER](../../graphs-trees/COVER/README.md) | graphs-trees | CPP | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [COVER2](../../geometry-grids/COVER2/README.md) | geometry-grids | CPP | 2 | 64 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145182 2026-12-10; compressed 3D difference volume |
 | [COWCAR](../../greedy-search-enumeration/COWCAR/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [CPOD1](../../basic-implementation/CPOD1/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [CPTTRN1](../../basic-implementation/CPTTRN1/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
@@ -1243,6 +1244,7 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [SEGVIS](../../geometry-grids/SEGVIS/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [SELFDESN](../../number-theory/SELFDESN/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [SEQ](../../dynamic-programming/SEQ/README.md) | dynamic-programming | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [SEQ1](../../dynamic-programming/SEQ1/README.md) | dynamic-programming | CPP | 2 | 138 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145185 2026-12-10; difference constraints, semantic checker |
 | [SEQAGAIN](../../math-combinatorics/SEQAGAIN/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [SEQPAR](../../greedy-search-enumeration/SEQPAR/README.md) | greedy-search-enumeration | CPP | 0 | 5 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
 | [SEQUENCE](../../strings-text/SEQUENCE/README.md) | strings-text | CPP | 0 | 6 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
