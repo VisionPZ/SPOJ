@@ -1535,7 +1535,7 @@ Snapshot: 2026-12-07 21:51 UTCSnapshot: 2026-12-07 19:29 UTC Â· problems: 1508 Â
 | [ASSIGN4](../../graphs-trees/ASSIGN4/README.md) | graphs-trees | CPP | 2 | 69 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36142311 2026-12-10; earlier WA 36125300 was an older build |
 | [BPRED](../../greedy-search-enumeration/BPRED/README.md) | greedy-search-enumeration | CPP | 2 | 188 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36142273 2026-12-10; earlier WA 36125549 was an older build |
 | [BROUL](../../number-theory/BROUL/README.md) | number-theory | CPP | 2 | 113 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36141722 2026-12-09; earlier WA 36125417 was an older build |
-| [CH3D](../../geometry-grids/CH3D/README.md) | geometry-grids | CPP | 1 | 73 | 0 | PASS | PASS | batch-done | done | READY-L1 | SOLVED (recorded) | level-1 manifest |
+| [CH3D](../../geometry-grids/CH3D/README.md) | geometry-grids | CPP | 2 | 96 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36142326 2026-12-10; earlier WA 36125279 was an older build |
 | [CNHARD](../../geometry-grids/CNHARD/README.md) | geometry-grids | C | 1 | 56 | 0 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36142249 2026-12-10; level-1 manifest |
 | [CUBES](../../greedy-search-enumeration/CUBES/README.md) | greedy-search-enumeration | CPP | 2 | 67 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36141835 2026-12-10; earlier TLE 36125615 was a slower build |
 | [DNA](../../strings-text/DNA/README.md) | strings-text | C | 2 | 76 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36142314 2026-12-10; earlier WA 36125251 was an older build |
