@@ -4,16 +4,20 @@
 
 ## Problem
 
-Players with shirt numbers 1 through n stand in a line and face either forward (+) or backward (-). A single move picks a contiguous block of players: they spin 180 degrees as a group, which reverses their left-to-right order and flips each player's facing direction. The input gives the starting arrangement and the desired target arrangement. Output the fewest moves needed, then list each intermediate line-up.
+A row of players, each wearing a unique shirt number and facing forward or backward, has to be rearranged into a wanted formation. One move picks a block of side-by-side players and turns it 180 degrees: the block reverses its order and every player in it flips direction. Print the smallest number of moves, then the line-up after every move.
 
-| Constraint | Value |
+The input holds several test cases. Each one starts with `n`, the number of players, followed by two lines of `n` signed integers: the current formation and the wanted one. A positive number means the player faces forward, a negative one backward. A final line with `0` ends the input.
+
+For each case the output is `m Steps`, where `m` is the minimum, then `m + 1` lines: the starting formation and one formation per move. Forward players are printed with a `+` sign, backward players with a `-` sign.
+
+| Limit | Value |
 |---|---|
-| n | 0 ≤ n < 2200 |
-| Time limit | 8 s |
+| n | 0 ≤ n < 2200; a line `0` ends the input |
+| Time | 8 s |
 | Memory | 1536 MB |
-| Source limit | 50000 B |
+| Source | 50000 bytes |
 
-### Sample
+Sample:
 
 ```
 Input:
@@ -42,93 +46,143 @@ Output:
 
 ## Idea
 
-Treat each arrangement as a signed permutation. A move is a signed reversal: it flips the signs and the order of a contiguous segment. The goal is to sort the signed permutation to a target permutation in the fewest signed reversals.
+Picture the players as cards in a row, some face up and some face down. A move picks a run of cards and turns the whole run over as one piece. Turning a run over reverses its order and flips every card, which is exactly a signed reversal of a signed permutation.
 
-The breakpoint graph turns the permutation into a 2-regular graph with black edges (reality — players standing side by side) and gray edges (desire — players that should stand side by side). Each cycle in this graph must be broken apart by reversals. A gray edge whose two incident black edges point in opposite directions is "oriented": the reversal it suggests slices its cycle in two, making progress. Always pick the shortest such edge first; when none remain but the permutation is not yet sorted, pick a pair of consecutive values that are out of order and flip the segment between them to bring them together, which cracks a hurdle and creates new oriented edges.
+The trick is to forget the wanted formation. Relabel every player by its position in the target, keeping the sign. The target becomes `+1 +2 ... +n`, and each move is still the same signed reversal. The task is now the classic problem of sorting a signed permutation by reversals.
+
+Draw the breakpoint graph on the doubled numbers. Each player contributes two ends. Black edges join players standing side by side; gray edges join numbers that should stand side by side. Every end has one black and one gray edge, so the edges split into alternating cycles. A reversal can split at most one cycle, so the distance is at least `n + 1` minus the number of cycles.
+
+A gray edge is oriented when its two ends are an odd number of positions apart. Reversing the stretch between them splits its cycle. Reversing an oriented pair with the largest score never creates a new obstacle, a theorem of Hannenhalli and Pevzner. When no oriented pair is left, every player faces forward and the remaining obstacles are hurdles: closed blocks of consecutive numbers that sit in the wrong place. Cutting or merging hurdles handles them, and a fortress needs one extra move.
+
+Takeaway: relabel, split cycles greedily, then clear the few hurdles that the greedy cannot split.
 
 ## Why It Works
 
-1. Every signed reversal changes the number of breakpoint-graph cycles by at most 1.  
-2. An oriented gray edge lies on a cycle whose two incident black edges are divergent; reversing the segment between them splits that cycle, adding 1 to the cycle count.  
-3. The identity permutation's breakpoint graph has n+1 cycles; every cycle is length 2.  
-4. If no oriented edges exist, the permutation consists of "hurdles" — blocks of consecutive values placed in the wrong order. Reversing the segment between the block boundary and the matching value flips it into an oriented state without increasing the total step count above the Hannenhalli–Pevzner lower bound.
+1. Relabeling by target position is a bijection that commutes with signed reversals, so the minimum is unchanged.
+2. A reversal changes the cycle count by at most one, so at least `n + 1 - c` moves are needed.
+3. An oriented reversal always increases the cycle count by one, and the max-score choice among them is safe.
+4. Hurdles are the only configurations where the lower bound cannot be met; cutting or merging one fixes it, and a fortress adds exactly one.
+5. The implementation checks every hurdle move against the distance formula and keeps it only when the distance drops by one.
 
-### Worked Example
+| Term | Meaning |
+|---|---|
+| `d = n + 1 - c + h + f` | reversal distance |
+| `n + 1` | number of wanted adjacencies, counting both borders |
+| `c` | cycles in the breakpoint graph |
+| `h` | hurdles |
+| `f` | 1 for a fortress, 0 otherwise |
 
-```
-Initial:   -5 -4 -3 -8 -7 -6 +1 -11 -10 -9 -2
-Step 1:    reverse [8..11]  (-11 -10 -9 -2  →  +2 +9 +10 +11)
-Step 2:    reverse [4..8]   (-8 -7 -6 +1 +2  →  -2 -1 +6 +7 +8)
-Step 3:    reverse [1..5]   (-5 -4 -3 -2 -1  →  +1 +2 +3 +4 +5)
-Identity:  +1 +2 +3 +4 +5 +6 +7 +8 +9 +10 +11
-```
+Worked example, first sample case: each row is a line-up, with its cycle count, hurdle count and distance.
 
-Each step picks an oriented gray edge, splits a cycle, and reduces the distance by 1.
+| Line-up | c | h | f | d |
+|---|---|---|---|---|
+| `-5 -4 -3 -8 -7 -6 +1 -11 -10 -9 -2` | 9 | 0 | 0 | 3 |
+| `-5 -4 -3 -8 -7 -6 +1 +2 +9 +10 +11` | 10 | 0 | 0 | 2 |
+| `-5 -4 -3 -2 -1 +6 +7 +8 +9 +10 +11` | 11 | 0 | 0 | 1 |
+| `+1 +2 +3 +4 +5 +6 +7 +8 +9 +10 +11` | 12 | 0 | 0 | 0 |
+
+Each move adds one cycle, and the distance falls by one until the line-up is sorted.
 
 ## Code
 
-```cpp
-void applyRev(int i, int j) {
-    int len = j - i + 1;
-    for (int k = 0; k < len / 2; k++) {
-        int a = i + k;
-        int b = j - k;
-        int tmp = perm[a];
-        perm[a] = -perm[b];
-        perm[b] = -tmp;
-    }
-    if (len % 2 == 1) {
-        int m = i + len / 2;
-        perm[m] = -perm[m];
-    }
-}
-```
-Reverses a segment and flips all signs. The core move.
+The move itself: reverse a block and flip every sign in it.
 
 ```cpp
-int findOrientedRev(int &ri, int &rj) {
-    ...
-    for (int k = 0; k <= n; k++) {
-        ...
-        int span = q - p + 1;
-        if (span > 1 && span % 2 == 1) { ... }
+static void turnBlock(int left, int right) {
+    if (left > right) return;
+    for (int i = left; i <= right; ++i) perm[i] = -perm[i];
+    reverse(perm + left, perm + right + 1);
+    for (int i = left; i <= right; ++i) {
+        int v = perm[i], x = abs(v);
+        slotOf[x] = i;
+        facingOf[x] = v > 0 ? 1 : -1;
     }
+    moves.push_back(make_pair(left, right));
 }
 ```
-Builds the breakpoint graph and scans every gray edge for the one with the shortest odd-length support. That edge is oriented — its reversal splits a cycle.
+
+The reversal an oriented pair induces: the block sits between the two numbers, excluding the one at the far end.
 
 ```cpp
-int findHurdleRev(int &ri, int &rj) {
-    for (int v = 1; v < n; v++) {
-        if (pos[v] + 1 != pos[v + 1]) { ... }
-    }
-}
-```
-When no oriented edge remains, finds the first pair of consecutive values not yet adjacent and reverses the segment between them. This cracks a hurdle.
-
-```cpp
-while (undone() && limit-- > 0) {
-    int ri, rj;
-    if (findOrientedRev(ri, rj)) {
-        applyRev(ri - 1, rj - 1);
+static void inducedBlock(int k, int &left, int &right) {
+    int p = slotOf[k], q = slotOf[k + 1];
+    int lo = min(p, q), hi = max(p, q);
+    if (perm[lo] + perm[hi] == 1) {
+        left = lo;
+        right = hi - 1;
     } else {
-        if (findHurdleRev(ri, rj)) {
-            applyRev(ri - 1, rj - 1);
+        left = lo + 1;
+        right = hi;
+    }
+}
+```
+
+The score of a candidate counts the oriented pairs it leaves behind. The best-scoring pair is chosen.
+
+```cpp
+static int scoreOf(int k) {
+    int left, right;
+    inducedBlock(k, left, right);
+    int score = 0;
+    for (int v = 0; v <= n; ++v) {
+        int a = facingOf[v], b = facingOf[v + 1];
+        if (slotOf[v] >= left && slotOf[v] <= right) a = -a;
+        if (slotOf[v + 1] >= left && slotOf[v + 1] <= right) b = -b;
+        if (a != b) ++score;
+    }
+    return score;
+}
+```
+
+Cycles come from walking black then gray edges until every vertex is visited.
+
+```cpp
+    vector<char> seen(total, 0);
+    int cycles = 0;
+    for (int s = 0; s < total; ++s) {
+        if (seen[s]) continue;
+        ++cycles;
+        int v = s;
+        while (!seen[v]) {
+            seen[v] = 1;
+            int black = v ^ 1;
+            seen[black] = 1;
+            v = sortingPos[sortingU[black] ^ 1];
         }
     }
-    snap();
+```
+
+The main loop: sort the oriented part, and when it stops, reduce the permutation to its blocks and handle one hurdle.
+
+```cpp
+static void sortOriented() {
+    while (true) {
+        int bestK = -1, bestScore = -1;
+        for (int k = 0; k <= n; ++k) {
+            if (!orientedPair(k)) continue;
+            int sc = scoreOf(k);
+            if (sc > bestScore) {
+                bestScore = sc;
+                bestK = k;
+            }
+        }
+        if (bestK < 0) return;
+        int left, right;
+        inducedBlock(bestK, left, right);
+        turnBlock(left, right);
+    }
 }
 ```
-Main loop: keep splitting oriented cycles; when stuck, cut a hurdle. Both produce an optimal sequence.
 
 ## Complexity
 
 | Phase | Cost |
 |---|---|
-| Build breakpoint graph each iteration | O(n) |
-| Find oriented gray edge | O(n²) total across all iterations |
-| Find hurdle reversal | O(n) |
-| **Total time** | O(n²) worst case |
-| **Space** | O(n) |
+| Score every oriented pair for one move | O(n) pairs, O(n) per score, O(n²) |
+| Full oriented phase | O(n²) per move, O(n³) worst case |
+| Hurdle analysis on the reduced permutation | O(n²) per hurdle phase |
+| Space | O(n) |
 
-The naive approach without a breakpoint graph would try all possible reversals at each step, costing exponential time. The breakpoint graph reduces the search to a single candidate per iteration, and the hurdle handling covers the remaining hard cases within the Hannenhalli–Pevzner bound.
+Big O: O(n³) time in the worst case and O(n) space.
+
+The naive way tries every reversal of every step, which is exponential in `n`. The breakpoint graph narrows each step to the oriented pairs, and the hurdle analysis covers the rare cases where no oriented pair exists.
