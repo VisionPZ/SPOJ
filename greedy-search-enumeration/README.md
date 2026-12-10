@@ -1,4 +1,4 @@
-# Greedy, search & enumeration (780)
+# Greedy, search & enumeration (781)
 
 Binary search, greedy scans and bounded BFS keep work near-linear. Some problems enumerate a fixed state space; the bound comes from the spec, not from input size.
 
@@ -499,6 +499,7 @@ Binary search, greedy scans and bounded BFS keep work near-linear. Some problems
 | [P3FIFELE](P3FIFELE/README.md) | Take the fifth number like picking the fifth card from a row, then multiply it by itself. A hand scanner walks the input once and stops after five numbers. | O(input bytes + digits × digits) |
 | [PAINTBLC](PAINTBLC/README.md) | merge adjacent equal blocks and count arrangements of the merged runs. Inclusion-exclusion turns each kind into a small polynomial whose coefficients track merged pairs. Multiply the polynomials once per case, then read the answer from one convolution sum. | O(1) |
 | [PAINTBLK](PAINTBLK/README.md) | merge adjacent equal blocks and count arrangements of the merged runs. Inclusion-exclusion turns each kind into a small polynomial whose coefficients track merged pairs. Multiply the polynomials once per case, then read the answer from one convolution sum. | O(1) |
+| [PAIRINT](PAIRINT/README.md) | Split the longer number at the missing digit, like a long addition with one column erased. For each digit position and digit, the sum equation fixes the prefix and suffix, so a few hundred candidates cover every pair. | O(1) per case |
 | [PALDR](PALDR/README.md) | Cut the string at mirror points. Every piece must be an even palindrome, so take the shortest even palindrome starting at each edge with Manacher radii. | O(string length) per case |
 | [PANANDDA](PANANDDA/README.md) | Treat the target as a tiny machine with four positions, like a board game with four squares. Inserting a letter moves a token forward one square for one cost. | O(N) after a constant setup |
 | [PAREN](PAREN/README.md) | Every legal grouping splits at one final operator, like choosing the last joint in a chain. For each interval of operands, store how many groupings give true and how many give false. | O(1) |

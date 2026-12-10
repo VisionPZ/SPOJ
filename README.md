@@ -1,6 +1,6 @@
 # SPOJ
 
-![Nim 0.19.4](https://img.shields.io/badge/Nim-0.19.4-yellowgreen) ![1510 problems](https://img.shields.io/badge/problems-1510-brightgreen) ![GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-lightgrey)
+![Nim 0.19.4](https://img.shields.io/badge/Nim-0.19.4-yellowgreen) ![1511 problems](https://img.shields.io/badge/problems-1511-brightgreen) ![GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-lightgrey)
 
 ## What it is
 
@@ -22,7 +22,7 @@ Cases are generated, not committed.
 | [Graphs & trees](graphs-trees/README.md) | 124 |
 | [Dynamic programming](dynamic-programming/README.md) | 109 |
 | [Number theory & big integers](number-theory/README.md) | 152 |
-| [Greedy, search & enumeration](greedy-search-enumeration/README.md) | 780 |
+| [Greedy, search & enumeration](greedy-search-enumeration/README.md) | 781 |
 | [Data structures, bits & simulation](data-structures/README.md) | 79 |
 | [Blocked problems](blocked/README.md) | 11 |
 | [Difficult problems](difficult/README.md) | 0 |
