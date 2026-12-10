@@ -1536,7 +1536,7 @@ Snapshot: 2026-12-07 21:51 UTCSnapshot: 2026-12-07 19:29 UTC Â· problems: 1508 Â
 | [BPRED](../../greedy-search-enumeration/BPRED/README.md) | greedy-search-enumeration | CPP | 1 | 134 | 0 | PASS | PASS | batch-done | done | READY-L1 | SOLVED (recorded) | level-1 manifest |
 | [BROUL](../../number-theory/BROUL/README.md) | number-theory | CPP | 2 | 113 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36141722 2026-12-09; earlier WA 36125417 was an older build |
 | [CH3D](../../geometry-grids/CH3D/README.md) | geometry-grids | CPP | 1 | 73 | 0 | PASS | PASS | batch-done | done | READY-L1 | SOLVED (recorded) | level-1 manifest |
-| [CNHARD](../../geometry-grids/CNHARD/README.md) | geometry-grids | C | 1 | 56 | 0 | PASS | PASS | batch-done | done | READY-L1 | SOLVED (recorded) | level-1 manifest |
+| [CNHARD](../../geometry-grids/CNHARD/README.md) | geometry-grids | C | 1 | 56 | 0 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36142249 2026-12-10; level-1 manifest |
 | [CUBES](../../greedy-search-enumeration/CUBES/README.md) | greedy-search-enumeration | CPP | 2 | 67 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36141835 2026-12-10; earlier TLE 36125615 was a slower build |
 | [DNA](../../strings-text/DNA/README.md) | strings-text | C | 1 | 55 | 0 | PASS | PASS | batch-done | done | READY-L1 | SOLVED (recorded) | level-1 manifest |
 | [EXPAND](../../geometry-grids/EXPAND/README.md) | geometry-grids | NIM | 1 | 80 | 0 | PASS | PASS | batch-done | done | READY-L1 | SOLVED (recorded) | level-1 manifest |
