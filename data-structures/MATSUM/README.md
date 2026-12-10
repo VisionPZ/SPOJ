@@ -15,7 +15,7 @@ Input starts with test count T. Each case gives N, then commands `SET x y num`, 
 | rectangle | x1 ≤ x2 and y1 ≤ y2 |
 | each SUM answer | fits a signed 32-bit integer |
 | test cases T | not specified |
-| judge limits | 7 s, 1536 MB, 30000 B source |
+| judge limits | 1.029 s, 1536 MB, 30000 B source |
 
 A two-dimensional Fenwick tree updates a cell and reads a rectangle prefix in O(log² N) without revisiting every row.
 
