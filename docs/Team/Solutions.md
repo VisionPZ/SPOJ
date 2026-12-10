@@ -145,6 +145,7 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [MAX2214](../../dynamic-programming/MAX2214/README.md) | dynamic-programming | NIM | 2 | 132 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
 | [MAXISET](../../greedy-search-enumeration/MAXISET/README.md) | greedy-search-enumeration | NIM | 2 | 358 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
 | [MEMDIS](../../data-structures/MEMDIS/README.md) | data-structures | CPP | 2 | 63 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145203 2026-12-10; treap allocator simulation |
+| [MICEMAZE](../../graphs-trees/MICEMAZE/README.md) | graphs-trees | CPP | 2 | 120 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145337 2026-12-11; Dijkstra on the reversed maze |
 | [MINDIST](../../graphs-trees/MINDIST/README.md) | graphs-trees | NIM | 2 | 71 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
 | [MKTHPATH](../../graphs-trees/MKTHPATH/README.md) | graphs-trees | NIM | 2 | 92 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
 | [MLE](../../geometry-grids/MLE/README.md) | geometry-grids | NIM | 2 | 159 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
