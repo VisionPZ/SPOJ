@@ -343,7 +343,29 @@ for _ in range(8):
     check_exact = float(exact_expected(check_instructions, check_p, check_target))
     assert abs(expected_visits(check_instructions, check_p, check_target) - check_exact) < 1e-9
 
-suite = Suite("BPRED", oracle, ROOT)
+max_input_cases = []
+for case_index in range(MAX_CASES):
+    middles = [fixed_label(index) for index in range(MAX_INSTRUCTIONS - 2)]
+    labels = ["start"] + middles + ["end"]
+    instructions = [("start", "start")]
+    for index in range(1, MAX_INSTRUCTIONS - 1):
+        destination = min(index + 1 + case_index % 3, MAX_INSTRUCTIONS - 1)
+        instructions.append((labels[index], labels[destination]))
+    instructions.append(("end", "end"))
+    target = labels[1 + (case_index * 7) % (MAX_INSTRUCTIONS - 2)]
+    max_input_cases.append((instructions, 0.5, target))
+MAX_INPUT = make_file(max_input_cases)
+
+max_output_cases = []
+for _ in range(MAX_CASES):
+    max_output_cases.append(([("start", "start"), ("abcdefghi", "abcdefghi"), ("end", "end")],
+                             0.99, "abcdefghi"))
+MAX_OUTPUT = make_file(max_output_cases)
+MAX_OUTPUT_EXPECTED = oracle(MAX_OUTPUT)
+
+suite = Suite("BPRED", oracle, ROOT, level=2,
+              max_input_bytes=len(MAX_INPUT.encode("ascii")),
+              max_output_bytes=len(MAX_OUTPUT_EXPECTED.encode("ascii")))
 suite.sample(SAMPLE_TEXT)
 
 suite.add_many("02_tiny", [
@@ -409,7 +431,7 @@ adversarial.append(([("start", "start"), ("A", "end"), ("B", "B"), ("end", "end"
 adversarial.append(([("start", "start"), ("A", "A"), ("B", "A"), ("end", "end")], 0.99, "B"))
 suite.add_many("05_adversarial", [make_file([case]) for case in adversarial])
 
-for seed in range(16):
+for seed in range(32):
     rng = random.Random(20261203 + seed * 7919)
     cases = []
     while len(cases) < 50:
@@ -455,24 +477,8 @@ def exhaustive_blocks():
 
 suite.exhaustive_cases(exhaustive_blocks)
 
-max_input_cases = []
-for case_index in range(MAX_CASES):
-    middles = [fixed_label(index) for index in range(MAX_INSTRUCTIONS - 2)]
-    labels = ["start"] + middles + ["end"]
-    instructions = [("start", "start")]
-    for index in range(1, MAX_INSTRUCTIONS - 1):
-        destination = min(index + 1 + case_index % 3, MAX_INSTRUCTIONS - 1)
-        instructions.append((labels[index], labels[destination]))
-    instructions.append(("end", "end"))
-    target = labels[1 + (case_index * 7) % (MAX_INSTRUCTIONS - 2)]
-    max_input_cases.append((instructions, 0.5, target))
-suite.add("08_max_input", "twenty", make_file(max_input_cases))
-
-max_output_cases = []
-for _ in range(MAX_CASES):
-    max_output_cases.append(([("start", "start"), ("abcdefghi", "abcdefghi"), ("end", "end")],
-                             0.99, "abcdefghi"))
-suite.add("09_max_output", "twenty", make_file(max_output_cases))
+suite.add("08_max_input", "twenty", MAX_INPUT)
+suite.add("09_max_output", "twenty", MAX_OUTPUT, expected=MAX_OUTPUT_EXPECTED)
 
 compact = make_file([([("start", "start"), ("A", "A"), ("end", "end")], 0.5, "A"),
                      ([("start", "start"), ("A", "end"), ("end", "end")], 0.5, "A")])
@@ -511,6 +517,32 @@ suite.add_many("12_numeric", [
     make_file([([("start", "start"), ("A", "end"), ("B", "end"), ("end", "end")], 0.5, "B"),
                ([("start", "start"), ("A", "A"), ("end", "end")], 0.5, "A")]),
 ])
+
+long_run = []
+for index in range(MAX_CASES):
+    long_run.append(linear_program(MAX_INSTRUCTIONS, 0.5, 1 + index * 5))
+suite.add("13_long_run", "many_linear", make_file(long_run))
+
+extreme = []
+for index in range(MAX_CASES):
+    extreme.append(linear_program(MAX_INSTRUCTIONS, 0.99 if index % 2 == 0 else 0.01,
+                                  MAX_INSTRUCTIONS - 1 - index))
+suite.add("14_extreme", "combined_maximum", make_file(extreme))
+
+suite.add("15_envelope", "no_final_newline", SAMPLE_TEXT.rstrip("\n"), raw=True)
+suite.add("15_envelope", "start_not_first", "1\n3 0.5 A\nA end\nstart start\nend end\n", raw=True)
+suite.add("15_envelope", "tabs_crlf", SAMPLE_TEXT.replace("\n", "\r\n").replace(" ", "\t"), raw=True)
+suite.skip("16_recursion",
+           "Gauss-Jordan elimination is a flat loop over matrix rows and columns with no recursion")
+suite.skip("17_memory",
+           "the matrix is a fixed 125 by 126 double grid, about 126 KB, far below 1536 MB")
+suite.add("18_precision", "long_chain", make_file([
+    ([("start", "start")] + [(label_of(index), label_of(index)) for index in range(1, MAX_INSTRUCTIONS - 1)]
+     + [("end", "end")], 0.99, label_of(60)),
+]))
+suite.skip("19_collision", "labels are compared by linear scan over a fixed array, not a hash container")
+suite.skip("20_heuristic_trap",
+           "the answer is an exact linear solve, so there is no greedy or approximate choice to trap")
 
 report = suite.write()
 print(f"{report['case_count']} cases across "
