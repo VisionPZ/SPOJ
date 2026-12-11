@@ -1523,6 +1523,7 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [ALLIZWEL](../../graphs-trees/ALLIZWEL/README.md) | graphs-trees | CPP | 2 | 199 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147363 2026-12-11; backtracking word path |
 | [AMR12I](../../greedy-search-enumeration/AMR12I/README.md) | greedy-search-enumeration | NIM | 1 | 128 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
 | [ANARC05H](../../dynamic-programming/ANARC05H/README.md) | dynamic-programming | CPP | 2 | 63 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147648 2026-12-11; memoized grouping DP |
+| [ANARC08G](../../graphs-trees/ANARC08G/README.md) | graphs-trees | CPP | 2 | 60 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147845 2026-12-11; positive balance sum |
 | [ANARC09B](../../math-combinatorics/ANARC09B/README.md) | math-combinatorics | CPP | 2 | 65 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147489 2026-12-11; lcm square tile count |
 | [AUTOMATA](../../strings-text/AUTOMATA/README.md) | strings-text | NIM | 1 | 59 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
 | [BAT4](../../dynamic-programming/BAT4/README.md) | dynamic-programming | NIM | 1 | 68 | 18 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
@@ -1577,6 +1578,7 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [WORDRING](../../graphs-trees/WORDRING/README.md) | graphs-trees | NIM | 1 | 101 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
 | [ASSIGN4](../../graphs-trees/ASSIGN4/README.md) | graphs-trees | CPP | 2 | 69 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36142311 2026-12-10; earlier WA 36125300 was an older build |
 | [BAISED](../../greedy-search-enumeration/BAISED/README.md) | greedy-search-enumeration | CPP | 2 | 91 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147263 2026-12-11; sorted matching |
+| [BANDW](../../greedy-search-enumeration/BANDW/README.md) | greedy-search-enumeration | CPP | 2 | 60 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147838 2026-12-11; difference run count |
 | [BPRED](../../graphs-trees/BPRED/README.md) | graphs-trees | CPP | 2 | 188 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36142273 2026-12-10; earlier WA 36125549 was an older build |
 | [BROUL](../../math-combinatorics/BROUL/README.md) | math-combinatorics | CPP | 2 | 113 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36141722 2026-12-09; earlier WA 36125417 was an older build |
 | [CH3D](../../geometry-grids/CH3D/README.md) | geometry-grids | CPP | 2 | 96 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36142326 2026-12-10; earlier WA 36125279 was an older build |
@@ -1597,6 +1599,7 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [BYECAKES](../../basic-implementation/BYECAKES/README.md) | basic-implementation | CPP | 2 | 60 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147340 2026-12-11; ceiling maximum |
 | [CAM5](../../data-structures/CAM5/README.md) | data-structures | CPP | 2 | 60 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145358 2026-12-11; union-find components |
 | [CAPCITY](../../graphs-trees/CAPCITY/README.md) | graphs-trees | CPP | 2 | 119 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147498 2026-12-11; unique sink SCC |
+| [CLOPPAIR](../../geometry-grids/CLOPPAIR/README.md) | geometry-grids | CPP | 2 | 75 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147812 2026-12-11; strip sweep closest pair |
 | [CODESPTB](../../data-structures/CODESPTB/README.md) | data-structures | CPP | 2 | 60 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36146959 2026-12-11; Fenwick inversion count |
 | [COT](../../graphs-trees/COT/README.md) | graphs-trees | CPP | 2 | 60 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147640 2026-12-11; persistent k-th on paths |
 | [COT2](../../graphs-trees/COT2/README.md) | graphs-trees | CPP | 2 | 68 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147193 2026-12-11; Mo on trees |
@@ -1610,6 +1613,7 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [ELEVTRBL](../../graphs-trees/ELEVTRBL/README.md) | graphs-trees | CPP | 2 | 237 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145463 2026-12-11; BFS over floors |
 | [FACT0](../../number-theory/FACT0/README.md) | number-theory | CPP | 2 | 60 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147162 2026-12-11; Miller-Rabin and Pollard rho |
 | [FASTFLOW](../../graphs-trees/FASTFLOW/README.md) | graphs-trees | CPP | 2 | 60 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147433 2026-12-11; Dinic max flow |
+| [FINDSR](../../strings-text/FINDSR/README.md) | strings-text | CPP | 2 | 64 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147824 2026-12-11; failure table period |
 | [GAMES](../../math-combinatorics/GAMES/README.md) | math-combinatorics | CPP | 2 | 60 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147270 2026-12-11; reduced denominator |
 | [GCDEX](../../math-combinatorics/GCDEX/README.md) | math-combinatorics | CPP | 2 | 65 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147357 2026-12-11; totient prefix with range updates |
 | [GERGOVIA](../../greedy-search-enumeration/GERGOVIA/README.md) | greedy-search-enumeration | CPP | 2 | 60 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145349 2026-12-11; sum of absolute prefix balances |
@@ -1621,11 +1625,13 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [IOIPALIN](../../dynamic-programming/IOIPALIN/README.md) | dynamic-programming | CPP | 2 | 182 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147396 2026-12-11; LPS by rolling LCS |
 | [LCMSUM](../../math-combinatorics/LCMSUM/README.md) | math-combinatorics | CPP | 2 | 76 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147040 2026-12-11; divisor identity with totient sieve |
 | [LCS](../../strings-text/LCS/README.md) | strings-text | CPP | 2 | 70 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147336 2026-12-11 (C++23); suffix automaton |
+| [LCS2](../../strings-text/LCS2/README.md) | strings-text | CPP | 2 | 60 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147826 2026-12-11 (C++23); multi-string automaton |
 | [LENGFACT](../../math-combinatorics/LENGFACT/README.md) | math-combinatorics | CPP | 2 | 64 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147388 2026-12-11; Stirling digit count |
 | [LITE](../../data-structures/LITE/README.md) | data-structures | CPP | 2 | 62 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145404 2026-12-11; lazy segment tree toggles |
 | [M3TILE](../../dynamic-programming/M3TILE/README.md) | dynamic-programming | CPP | 2 | 60 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147484 2026-12-11; odd-even domino recurrence |
 | [MAJOR](../../data-structures/MAJOR/README.md) | data-structures | CPP | 2 | 61 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145357 2026-12-11; exact majority counter |
 | [MAKEMAZE](../../geometry-grids/MAKEMAZE/README.md) | geometry-grids | CPP | 2 | 60 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147535 2026-12-11; two border openings and a path |
+| [MATCHING](../../graphs-trees/MATCHING/README.md) | graphs-trees | CPP | 2 | 60 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147814 2026-12-11; Hopcroft-Karp |
 | [MFLAR10](../../strings-text/MFLAR10/README.md) | strings-text | CPP | 2 | 60 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147505 2026-12-11; case-insensitive tautogram |
 | [MISERMAN](../../dynamic-programming/MISERMAN/README.md) | dynamic-programming | CPP | 2 | 64 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145348 2026-12-11; row DP over buses |
 | HSTRYGV | blocked | NONE | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | BLOCKED | BLOCKED | blocked: Empty statement; no languages enabled; no solution source |
@@ -1636,6 +1642,7 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [NAJPF](../../strings-text/NAJPF/README.md) | strings-text | CPP | 2 | 62 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145352 2026-12-11; KMP occurrences |
 | [NFACTOR](../../math-combinatorics/NFACTOR/README.md) | math-combinatorics | CPP | 2 | 61 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147606 2026-12-11; distinct-prime grouping |
 | [NY10E](../../math-combinatorics/NY10E/README.md) | math-combinatorics | CPP | 2 | 62 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147280 2026-12-11; stars and bars DP |
+| [OPCPIZZA](../../greedy-search-enumeration/OPCPIZZA/README.md) | greedy-search-enumeration | CPP | 2 | 63 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147832 2026-12-11; two-pointer pair count |
 | [ORDERSET](../../data-structures/ORDERSET/README.md) | data-structures | CPP | 2 | 60 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147254 2026-12-11; Fenwick order statistics |
 | [PIE](../../geometry-grids/PIE/README.md) | geometry-grids | CPP | 2 | 60 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36146895 2026-12-11; bisection on the piece volume |
 | [PQUEUE](../../data-structures/PQUEUE/README.md) | data-structures | CPP | 2 | 60 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147574 2026-12-11; printer queue simulation |
@@ -1643,11 +1650,13 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | MUJDLT | blocked | NONE | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | BLOCKED | BLOCKED | blocked: Empty statement; no languages enabled; no solution source |
 | MUJDOLT | blocked | NONE | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | BLOCKED | BLOCKED | blocked: Empty statement; no languages enabled; no solution source |
 | [PRF0103](../../basic-implementation/PRF0103/README.md) | basic-implementation | NIM | 1 | 74 | 16 | PASS | PASS | wrong answer | blocked | BLOCKED | BLOCKED | level-1 manifest |
+| [RANJAN02](../../math-combinatorics/RANJAN02/README.md) | math-combinatorics | CPP | 2 | 60 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147849 2026-12-11; 3^n - 1 Hanoi variant |
 | [RF01C](../../blocked/RF01C/README.md) | blocked | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | wrong answer | todo | BLOCKED | BLOCKED | blocked: Broken judge data: 0 of 42 users accepted globally; 8-line sample has only 4 output lines; author never clarified the accented-letter rule; legacy 5-case kit |
 | RF114 | blocked | NONE | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | BLOCKED | BLOCKED | blocked: Statement has literal placeholder Input/Output/Example; 0 accepts; no solution source |
 | [RG10_2](../../blocked/RG10_2/README.md) | blocked | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | BLOCKED | BLOCKED | blocked: No languages enabled on SPOJ; submit returns `Wrong problem code!`; legacy 5-case kit |
 | [ROOTCIPH](../../math-combinatorics/ROOTCIPH/README.md) | math-combinatorics | CPP | 2 | 60 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147083 2026-12-11; Vieta squared roots |
 | [RPLC](../../greedy-search-enumeration/RPLC/README.md) | greedy-search-enumeration | CPP | 2 | 60 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147222 2026-12-11; minimum prefix energy |
+| [RPLD](../../data-structures/RPLD/README.md) | data-structures | CPP | 2 | 60 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147820 2026-12-11; sorted duplicate pairs |
 | [SCPC11B](../../greedy-search-enumeration/SCPC11B/README.md) | greedy-search-enumeration | CPP | 2 | 89 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147670 2026-12-11; gap check plus doubled last stretch |
 | [SILVER](../../math-combinatorics/SILVER/README.md) | math-combinatorics | CPP | 2 | 69 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145355 2026-12-11; floor log2 of the length |
 | [SPEED](../../math-combinatorics/SPEED/README.md) | math-combinatorics | CPP | 2 | 60 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147416 2026-12-11; meeting points via gcd |
