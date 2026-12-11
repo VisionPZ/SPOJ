@@ -7,6 +7,20 @@
   <meta name="description" content="A hands-on, animated curriculum from first principles to contest-ready algorithms, with 25 chapters, 80 worked categories and verified Nim implementations.">
   <meta name="theme-color" content="#0b1020">
   <link rel="icon" href="assets/brand.svg" type="image/svg+xml">
+  <script>
+    // Apply the theme before first paint: without this the document paints the
+    // dark default and then re-colours, which briefly shows low-contrast text.
+    (function () {
+      try {
+        var mode = localStorage.getItem("nidvue.academy.theme") || "auto";
+        var hour = new Date().getHours();
+        var resolved = mode === "auto" ? (hour >= 19 || hour < 7 ? "dark" : "light") : mode;
+        var root = document.documentElement;
+        root.setAttribute("data-theme", resolved);
+        root.setAttribute("data-theme-mode", mode);
+      } catch (error) {}
+    })();
+  </script>
   <link rel="canonical" href="https://www.nidvue.com/algorithmist/">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="NIDVUE">
