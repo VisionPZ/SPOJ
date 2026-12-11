@@ -1517,6 +1517,7 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [ALIEN](../../greedy-search-enumeration/ALIEN/README.md) | greedy-search-enumeration | CPP | 2 | 60 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145444 2026-12-11; longest window under B |
 | [ALLIZWEL](../../graphs-trees/ALLIZWEL/README.md) | graphs-trees | CPP | 2 | 199 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147363 2026-12-11; backtracking word path |
 | [AMR12I](../../greedy-search-enumeration/AMR12I/README.md) | greedy-search-enumeration | NIM | 1 | 128 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
+| [ANARC09B](../../math-combinatorics/ANARC09B/README.md) | math-combinatorics | CPP | 2 | 65 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147489 2026-12-11; lcm square tile count |
 | [AUTOMATA](../../strings-text/AUTOMATA/README.md) | strings-text | NIM | 1 | 59 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
 | [BAT4](../../dynamic-programming/BAT4/README.md) | dynamic-programming | NIM | 1 | 68 | 18 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
 | [BLBONO](../../math-combinatorics/BLBONO/README.md) | math-combinatorics | NIM | 1 | 64 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
@@ -1589,6 +1590,7 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [BOX](../../greedy-search-enumeration/BOX/README.md) | greedy-search-enumeration | NIM | 2 | 143 | 32 | PASS | PASS | accepted | todo | done | ACCEPTED | accepted on SPOJ 2026-12-08 |
 | [BYECAKES](../../basic-implementation/BYECAKES/README.md) | basic-implementation | CPP | 2 | 60 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147340 2026-12-11; ceiling maximum |
 | [CAM5](../../data-structures/CAM5/README.md) | data-structures | CPP | 2 | 60 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145358 2026-12-11; union-find components |
+| [CAPCITY](../../graphs-trees/CAPCITY/README.md) | graphs-trees | CPP | 2 | 119 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147498 2026-12-11; unique sink SCC |
 | [CODESPTB](../../data-structures/CODESPTB/README.md) | data-structures | CPP | 2 | 60 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36146959 2026-12-11; Fenwick inversion count |
 | [COT2](../../graphs-trees/COT2/README.md) | graphs-trees | CPP | 2 | 68 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147193 2026-12-11; Mo on trees |
 | [CPCRC1C](../../math-combinatorics/CPCRC1C/README.md) | math-combinatorics | CPP | 2 | 80 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145356 2026-12-11; positional digit-sum formula |
@@ -1603,6 +1605,7 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [GERGOVIA](../../greedy-search-enumeration/GERGOVIA/README.md) | greedy-search-enumeration | CPP | 2 | 60 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145349 2026-12-11; sum of absolute prefix balances |
 | [GLJIVE](../../basic-implementation/GLJIVE/README.md) | basic-implementation | CPP | 2 | 119 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145470 2026-12-11; prefix closest to 100 |
 | [GNYR09F](../../dynamic-programming/GNYR09F/README.md) | dynamic-programming | CPP | 2 | 60 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147237 2026-12-11; adjacent bit count DP |
+| [HS08PAUL](../../math-combinatorics/HS08PAUL/README.md) | math-combinatorics | CPP | 2 | 74 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147512 2026-12-11; x^2+y^4 prime sieve |
 | [LCMSUM](../../math-combinatorics/LCMSUM/README.md) | math-combinatorics | CPP | 2 | 76 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147040 2026-12-11; divisor identity with totient sieve |
 | [LENGFACT](../../math-combinatorics/LENGFACT/README.md) | math-combinatorics | CPP | 2 | 64 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147388 2026-12-11; Stirling digit count |
 | [LITE](../../data-structures/LITE/README.md) | data-structures | CPP | 2 | 62 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145404 2026-12-11; lazy segment tree toggles |
@@ -1629,6 +1632,7 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [RG10_2](../../blocked/RG10_2/README.md) | blocked | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | BLOCKED | BLOCKED | blocked: No languages enabled on SPOJ; submit returns `Wrong problem code!`; legacy 5-case kit |
 | [RPLC](../../greedy-search-enumeration/RPLC/README.md) | greedy-search-enumeration | CPP | 2 | 60 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147222 2026-12-11; minimum prefix energy |
 | [SILVER](../../math-combinatorics/SILVER/README.md) | math-combinatorics | CPP | 2 | 69 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145355 2026-12-11; floor log2 of the length |
+| [STREETR](../../math-combinatorics/STREETR/README.md) | math-combinatorics | CPP | 2 | 65 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147524 2026-12-11; gcd spacing |
 | [SUBSUMS](../../math-combinatorics/SUBSUMS/README.md) | math-combinatorics | CPP | 2 | 74 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36146875 2026-12-11; meet in the middle |
 | [THRBL](../../data-structures/THRBL/README.md) | data-structures | CPP | 2 | 60 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147346 2026-12-11; sparse table range maximum |
 | SAWAE | blocked | NONE | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | BLOCKED | BLOCKED | blocked: Empty statement; no languages enabled; no solution source |
