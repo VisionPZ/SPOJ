@@ -557,7 +557,8 @@ main { min-width: 0; padding: 44px 48px 90px; max-width: 940px; }
 .vlab-caption strong { color: var(--text); }
 .vlab-dots { display: flex; gap: 4px; flex-wrap: wrap; padding: 0 12px 10px; }
 
-.variant .code-card { margin: 0 0 12px; }
+.variant .code-card { margin: 0 20px 18px; }
+.variant-body > .variant-left .variant-block:last-child { margin-bottom: 0; }
 
 .variant-compare { margin: 30px 0 10px; padding: 20px 22px 22px; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-m); }
 .variant-compare h3 { font-size: 1.12rem; margin: 0 0 4px; }
