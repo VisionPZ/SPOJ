@@ -21,11 +21,12 @@ html[data-theme="dark"] {
   --surface: #111735;
   --surface-2: #161d42;
   --surface-3: #1c2450;
-  --border: rgba(129, 140, 248, .22);
-  --border-strong: rgba(129, 140, 248, .42);
-  --text: #e6e9ff;
-  --muted: #a5b0d8;
-  --faint: #7c87b5;
+  --border: rgba(140, 152, 255, .26);
+  --border-strong: rgba(148, 162, 255, .48);
+  --border-control: rgba(160, 174, 255, .62);
+  --text: #e9ecff;
+  --muted: #adb8dd;
+  --faint: #8f9ac4;
   --brand: #5857e8;
   --brand-2: #818cf8;
   --accent: #22d3ee;
@@ -64,11 +65,12 @@ html[data-theme="light"] {
   --surface: #ffffff;
   --surface-2: #f5f6ff;
   --surface-3: #ecefff;
-  --border: #dfe3fb;
-  --border-strong: #c3c9f5;
-  --text: #171a35;
-  --muted: #5b628c;
-  --faint: #7a80a8;
+  --border: #cfd4ea;
+  --border-strong: #a5b0dd;
+  --border-control: #838da8;
+  --text: #12162e;
+  --muted: #545b78;
+  --faint: #656c8a;
   --brand: #4644d6;
   --brand-2: #5857e8;
   --accent: #0e7490;
@@ -112,6 +114,7 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
+  transition: background-color .22s var(--ease), color .22s var(--ease);
   font-family: var(--font-sans);
   font-size: 16.5px;
   line-height: 1.65;
@@ -168,7 +171,7 @@ code, kbd, pre { font-family: var(--font-mono); }
   font: inherit; font-size: 13px; cursor: pointer;
   transition: border-color .2s var(--ease), background .2s var(--ease), transform .2s var(--ease);
 }
-.icon-button:hover, .theme-button:hover { border-color: var(--border-strong); background: var(--surface-2); }
+.icon-button:hover, .theme-button:hover { border-color: var(--accent); background: var(--surface-2); }
 .icon-button:active, .theme-button:active { transform: scale(.97); }
 .icon-button svg, .theme-icon svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
 .icon-button { width: 38px; padding: 0; justify-content: center; }
@@ -382,7 +385,7 @@ main { min-width: 0; padding: 44px 48px 90px; max-width: 940px; }
 .lab-head p { margin: 0; font-size: 13px; color: var(--muted); }
 .lab-controls { display: flex; align-items: center; gap: 6px; }
 .lab-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 32px; min-width: 32px; padding: 0 10px; font: inherit; font-size: 12.5px; color: var(--text); background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; cursor: pointer; transition: background .15s var(--ease), border-color .15s var(--ease); }
-.lab-btn:hover { background: var(--surface-3); border-color: var(--border-strong); }
+.lab-btn:hover { background: var(--surface-3); border-color: var(--accent); }
 .lab-btn.primary { color: #fff; background: var(--brand); border-color: transparent; }
 .lab-btn.primary:hover { background: #6765ee; }
 .lab-btn svg { width: 14px; height: 14px; fill: currentColor; }
@@ -453,7 +456,7 @@ main { min-width: 0; padding: 44px 48px 90px; max-width: 940px; }
 .quiz h3 { font-size: 1.05rem; margin-bottom: 14px; }
 .quiz-options { display: grid; gap: 8px; }
 .quiz-option { display: flex; align-items: flex-start; gap: 10px; width: 100%; padding: 11px 14px; text-align: left; font: inherit; font-size: 14.5px; color: var(--text); background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; cursor: pointer; transition: border-color .15s var(--ease), background .15s var(--ease); }
-.quiz-option:hover:not(:disabled) { border-color: var(--border-strong); }
+.quiz-option:hover:not(:disabled) { border-color: var(--accent); }
 .quiz-option .letter { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; flex: none; font-size: 11px; font-weight: 700; border-radius: 6px; background: var(--surface-3); color: var(--muted); }
 .quiz-option.correct { border-color: var(--ok); background: color-mix(in srgb, var(--ok) 12%, var(--surface)); }
 .quiz-option.correct .letter { background: var(--ok); color: #04120c; }
@@ -843,6 +846,23 @@ main { min-width: 0; padding: 44px 48px 90px; max-width: 940px; }
 .walkthrough-text { font-size: 14.8px; color: var(--text); line-height: 1.6; }
 .walkthrough-text strong { color: var(--text); }
 .walkthrough .code-card { margin-bottom: 16px; }
+
+/* ==========================================================================
+   Readability and focus
+   ========================================================================== */
+
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+input, select, textarea { border-color: var(--border-control); }
+
+::selection { background: color-mix(in srgb, var(--brand) 32%, transparent); color: var(--text); }
+
+[data-theme="dark"] * { scrollbar-color: #4c597c #10162a; }
+[data-theme="light"] * { scrollbar-color: #b6bece #eef0f7; }
 
 /* ==========================================================================
    Responsive & motion
