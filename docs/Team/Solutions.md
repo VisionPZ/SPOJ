@@ -1591,6 +1591,7 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [EC_CONB](../../basic-implementation/EC_CONB/README.md) | basic-implementation | CPP | 2 | 70 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145361 2026-12-11; reverse even binary forms |
 | [ELEVTRBL](../../graphs-trees/ELEVTRBL/README.md) | graphs-trees | CPP | 2 | 237 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145463 2026-12-11; BFS over floors |
 | [GERGOVIA](../../greedy-search-enumeration/GERGOVIA/README.md) | greedy-search-enumeration | CPP | 2 | 60 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145349 2026-12-11; sum of absolute prefix balances |
+| [GLJIVE](../../basic-implementation/GLJIVE/README.md) | basic-implementation | CPP | 2 | 119 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145470 2026-12-11; prefix closest to 100 |
 | [LITE](../../data-structures/LITE/README.md) | data-structures | CPP | 2 | 62 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145404 2026-12-11; lazy segment tree toggles |
 | [MAJOR](../../data-structures/MAJOR/README.md) | data-structures | CPP | 2 | 61 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145357 2026-12-11; exact majority counter |
 | [MISERMAN](../../dynamic-programming/MISERMAN/README.md) | dynamic-programming | CPP | 2 | 64 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145348 2026-12-11; row DP over buses |
