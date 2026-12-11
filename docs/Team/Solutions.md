@@ -1709,5 +1709,6 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [UCV2013H](../../graphs-trees/UCV2013H/README.md) | graphs-trees | CPP | 2 | 60 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147740 2026-12-11; flood fill slick sizes |
 | [UPDATEIT](../../data-structures/UPDATEIT/README.md) | data-structures | CPP | 2 | 60 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147362 2026-12-11; difference array |
 | [WACHOVIA](../../dynamic-programming/WACHOVIA/README.md) | dynamic-programming | CPP | 2 | 60 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36146906 2026-12-11; 0/1 knapsack |
+| [WORDCNT](../../strings-text/WORDCNT/README.md) | strings-text | CPP | 2 | 69 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147948 2026-12-11; longest equal-length word run |
 | [WPC4F](../../dynamic-programming/WPC4F/README.md) | dynamic-programming | CPP | 2 | 129 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147903 2026-12-11; row DP with distinct columns |
 | [YODANESS](../../strings-text/YODANESS/README.md) | strings-text | CPP | 2 | 61 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147349 2026-12-11; inversion count |
