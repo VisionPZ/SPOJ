@@ -1607,6 +1607,7 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [LENGFACT](../../math-combinatorics/LENGFACT/README.md) | math-combinatorics | CPP | 2 | 64 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147388 2026-12-11; Stirling digit count |
 | [LITE](../../data-structures/LITE/README.md) | data-structures | CPP | 2 | 62 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145404 2026-12-11; lazy segment tree toggles |
 | [MAJOR](../../data-structures/MAJOR/README.md) | data-structures | CPP | 2 | 61 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145357 2026-12-11; exact majority counter |
+| [MAKEMAZE](../../geometry-grids/MAKEMAZE/README.md) | geometry-grids | CPP | 2 | 60 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147451 2026-12-11; two border openings and a path |
 | [MISERMAN](../../dynamic-programming/MISERMAN/README.md) | dynamic-programming | CPP | 2 | 64 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145348 2026-12-11; row DP over buses |
 | HSTRYGV | blocked | NONE | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | BLOCKED | BLOCKED | blocked: Empty statement; no languages enabled; no solution source |
 | HSTRYIST | blocked | NONE | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | BLOCKED | BLOCKED | blocked: Empty statement; no languages enabled; no solution source |
