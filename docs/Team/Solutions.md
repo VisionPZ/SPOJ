@@ -1602,6 +1602,7 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [UFAST](../../dynamic-programming/UFAST/README.md) | dynamic-programming | CPP | 1 | 81 | 0 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36142195 2026-12-10; level-1 manifest |
 | [BLOCK_D](../../greedy-search-enumeration/BLOCK_D/README.md) | greedy-search-enumeration | NIM | 2 | 217 | 32 | PASS | PASS | accepted | todo | done | ACCEPTED | accepted on SPOJ 2026-12-08 |
 | [BOMARBLE](../../math-combinatorics/BOMARBLE/README.md) | math-combinatorics | CPP | 2 | 64 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147382 2026-12-11; quadratic marble count |
+| [BOTTOM](../../graphs-trees/BOTTOM/README.md) | graphs-trees | CPP | 2 | 107 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147996 2026-12-11; sink SCC vertices |
 | [BOX](../../greedy-search-enumeration/BOX/README.md) | greedy-search-enumeration | NIM | 2 | 143 | 32 | PASS | PASS | accepted | todo | done | ACCEPTED | accepted on SPOJ 2026-12-08 |
 | [BWIDOW](../../greedy-search-enumeration/BWIDOW/README.md) | greedy-search-enumeration | CPP | 2 | 65 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147957 2026-12-11; unique maximum inner radius |
 | [BYECAKES](../../basic-implementation/BYECAKES/README.md) | basic-implementation | CPP | 2 | 60 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147340 2026-12-11; ceiling maximum |
@@ -1626,10 +1627,12 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [FACT0](../../number-theory/FACT0/README.md) | number-theory | CPP | 2 | 60 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147162 2026-12-11; Miller-Rabin and Pollard rho |
 | [FASTFLOW](../../graphs-trees/FASTFLOW/README.md) | graphs-trees | CPP | 2 | 60 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147433 2026-12-11; Dinic max flow |
 | [FINDSR](../../strings-text/FINDSR/README.md) | strings-text | CPP | 2 | 64 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147824 2026-12-11; failure table period |
+| [FUNPROB](../../math-combinatorics/FUNPROB/README.md) | math-combinatorics | CPP | 2 | 79 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147999 2026-12-11; ballot theorem |
 | [GAMES](../../math-combinatorics/GAMES/README.md) | math-combinatorics | CPP | 2 | 60 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147270 2026-12-11; reduced denominator |
 | [GCDEX](../../math-combinatorics/GCDEX/README.md) | math-combinatorics | CPP | 2 | 65 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147357 2026-12-11; totient prefix with range updates |
 | [GCJ101BB](../../greedy-search-enumeration/GCJ101BB/README.md) | greedy-search-enumeration | CPP | 2 | 60 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147770 2026-12-11; right-to-left blocking count |
 | [GCPC11J](../../graphs-trees/GCPC11J/README.md) | graphs-trees | CPP | 2 | 60 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147917 2026-12-11; tree radius from the diameter |
+| [GDCOFTI](../../math-combinatorics/GDCOFTI/README.md) | math-combinatorics | CPP | 2 | 140 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36148000 2026-12-11; gcd of three numbers |
 | [GERGOVIA](../../greedy-search-enumeration/GERGOVIA/README.md) | greedy-search-enumeration | CPP | 2 | 60 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145349 2026-12-11; sum of absolute prefix balances |
 | [GLJIVE](../../basic-implementation/GLJIVE/README.md) | basic-implementation | CPP | 2 | 119 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145470 2026-12-11; prefix closest to 100 |
 | [GNYR09F](../../dynamic-programming/GNYR09F/README.md) | dynamic-programming | CPP | 2 | 60 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147237 2026-12-11; adjacent bit count DP |
@@ -1638,6 +1641,7 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [GUESSTHE](../../math-combinatorics/GUESSTHE/README.md) | math-combinatorics | CPP | 2 | 70 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147823 2026-12-11; lcm of the Y clues |
 | [HC](../../math-combinatorics/HC/README.md) | math-combinatorics | CPP | 2 | 63 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147716 2026-12-11; merge is xor |
 | [HERDING](../../graphs-trees/HERDING/README.md) | graphs-trees | CPP | 2 | 60 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147992 2026-12-11; functional graph cycle count |
+| [HOMO](../../data-structures/HOMO/README.md) | data-structures | CPP | 2 | 66 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36148001 2026-12-11; count invariants |
 | [HS08PAUL](../../math-combinatorics/HS08PAUL/README.md) | math-combinatorics | CPP | 2 | 74 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147512 2026-12-11; x^2+y^4 prime sieve |
 | [IEEEBGAM](../../math-combinatorics/IEEEBGAM/README.md) | math-combinatorics | CPP | 2 | 76 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147778 2026-12-11; N/(N+1) optimum |
 | [IITKWPCB](../../math-combinatorics/IITKWPCB/README.md) | math-combinatorics | CPP | 2 | 76 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147442 2026-12-11; largest coprime below half |
@@ -1677,6 +1681,7 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [OPCPIZZA](../../greedy-search-enumeration/OPCPIZZA/README.md) | greedy-search-enumeration | CPP | 2 | 63 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147832 2026-12-11; two-pointer pair count |
 | [ORDERSET](../../data-structures/ORDERSET/README.md) | data-structures | CPP | 2 | 60 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147254 2026-12-11; Fenwick order statistics |
 | [PFDEP](../../graphs-trees/PFDEP/README.md) | graphs-trees | CPP | 2 | 65 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147871 2026-12-11; lexicographic topological order |
+| [PHT](../../math-combinatorics/PHT/README.md) | math-combinatorics | CPP | 2 | 74 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36148002 2026-12-11; triangular levels |
 | [PIE](../../geometry-grids/PIE/README.md) | geometry-grids | CPP | 2 | 60 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36146895 2026-12-11; bisection on the piece volume |
 | [PQUEUE](../../data-structures/PQUEUE/README.md) | data-structures | CPP | 2 | 60 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147574 2026-12-11; printer queue simulation |
 | [PR003004](../../math-combinatorics/PR003004/README.md) | math-combinatorics | CPP | 2 | 79 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145453 2026-12-11; positional digit sum to 10^15 |
