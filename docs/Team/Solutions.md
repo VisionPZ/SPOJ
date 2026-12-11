@@ -706,7 +706,7 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [GCJPURE](../../dynamic-programming/GCJPURE/README.md) | dynamic-programming | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [GDGALKN](../../geometry-grids/GDGALKN/README.md) | geometry-grids | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [GEOM](../../geometry-grids/GEOM/README.md) | geometry-grids | CPP | 0 | 5 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
-| [GEOPROB](../../number-theory/GEOPROB/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [GEOPROB](../../math-combinatorics/GEOPROB/README.md) | math-combinatorics | CPP | 2 | 82 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147941 2026-12-11; a = 2c - b - d with big integers |
 | [GETBACK](../../greedy-search-enumeration/GETBACK/README.md) | greedy-search-enumeration | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [GHALIBC](../../number-theory/GHALIBC/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [GIRLSNBS](../../math-combinatorics/GIRLSNBS/README.md) | math-combinatorics | CPP | 2 | 66 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145260 2026-12-10; balancing formula |
