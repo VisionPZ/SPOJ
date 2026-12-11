@@ -385,9 +385,10 @@ ${sc.mathFormula}
 
               <div class="variant-right">
                 <div class="variant-anim" data-variant-anim="${v.key}"></div>
-                ${v.code ? renderCodeBlock(v.code) : ""}
               </div>
             </div>
+
+            ${v.code ? renderCodeBlock(v.code) : ""}
 
             ${v.caseRef ? `
               <a class="layer-case" href="${REPO_PREFIX}${v.caseRef.path}/README.md">
