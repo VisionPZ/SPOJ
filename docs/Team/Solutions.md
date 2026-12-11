@@ -1632,9 +1632,11 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [MAJOR](../../data-structures/MAJOR/README.md) | data-structures | CPP | 2 | 61 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145357 2026-12-11; exact majority counter |
 | [MAKEMAZE](../../geometry-grids/MAKEMAZE/README.md) | geometry-grids | CPP | 2 | 60 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147535 2026-12-11; two border openings and a path |
 | [MATCHING](../../graphs-trees/MATCHING/README.md) | graphs-trees | CPP | 2 | 60 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147814 2026-12-11; Hopcroft-Karp |
+| [MAY99_2](../../strings-text/MAY99_2/README.md) | strings-text | CPP | 2 | 64 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147896 2026-12-11; shortlex base-5 words |
 | [MAY99_3](../../math-combinatorics/MAY99_3/README.md) | math-combinatorics | CPP | 2 | 66 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147863 2026-12-11; water jug gcd criterion |
 | [MFLAR10](../../strings-text/MFLAR10/README.md) | strings-text | CPP | 2 | 60 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147505 2026-12-11; case-insensitive tautogram |
 | [MISERMAN](../../dynamic-programming/MISERMAN/README.md) | dynamic-programming | CPP | 2 | 64 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145348 2026-12-11; row DP over buses |
+| [MKEQUAL](../../math-combinatorics/MKEQUAL/README.md) | math-combinatorics | CPP | 2 | 63 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147894 2026-12-11; sum divisibility |
 | HSTRYGV | blocked | NONE | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | BLOCKED | BLOCKED | blocked: Empty statement; no languages enabled; no solution source |
 | HSTRYIST | blocked | NONE | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | BLOCKED | BLOCKED | blocked: Empty statement; no languages enabled; no solution source |
 | LOVE_STORY | blocked | NONE | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | BLOCKED | BLOCKED | blocked: Empty statement; no languages enabled; no solution source |
