@@ -37,6 +37,18 @@ html[data-theme="dark"] {
   --glow: radial-gradient(60% 60% at 80% 10%, rgba(88, 87, 232, .30), transparent 70%);
   --code-bg: #0a0f22;
   --code-head: #0e1430;
+  --code-ink: #e0e7ff;
+  --code-title: #c7d2fe;
+  --code-note: #a5b0d8;
+  --code-note-strong: #e0e7ff;
+  --code-rule: rgba(129, 140, 248, .16);
+  --tok-kw: #c4b5fd;
+  --tok-type: #67e8f9;
+  --tok-str: #86efac;
+  --tok-num: #fcd34d;
+  --tok-com: #64748b;
+  --tok-fn: #93c5fd;
+  --tok-pre: #f0abfc;
   --lab-bg: #0a0f22;
   --lab-grid: rgba(129, 140, 248, .12);
   --lab-ink: #e6e9ff;
@@ -66,8 +78,20 @@ html[data-theme="light"] {
   --bad: #be123c;
   --shadow: 0 18px 50px rgba(35, 40, 110, .12);
   --glow: radial-gradient(60% 60% at 80% 10%, rgba(88, 87, 232, .14), transparent 70%);
-  --code-bg: #0b1020;
-  --code-head: #0e1430;
+  --code-bg: #f2f4ff;
+  --code-head: #e8ebfb;
+  --code-ink: #1b2145;
+  --code-title: #3730a3;
+  --code-note: #4b5580;
+  --code-note-strong: #1b2145;
+  --code-rule: rgba(70, 68, 214, .16);
+  --tok-kw: #6d28d9;
+  --tok-type: #0e7490;
+  --tok-str: #15803d;
+  --tok-num: #b45309;
+  --tok-com: #6b7280;
+  --tok-fn: #1d4ed8;
+  --tok-pre: #a21caf;
   --lab-bg: #ffffff;
   --lab-grid: rgba(70, 68, 214, .10);
   --lab-ink: #171a35;
@@ -381,20 +405,20 @@ main { min-width: 0; padding: 44px 48px 90px; max-width: 940px; }
    ========================================================================== */
 
 .code-card { margin: 1.6em 0; background: var(--code-bg); border: 1px solid var(--border); border-radius: var(--radius-m); overflow: hidden; }
-.code-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 16px; background: var(--code-head); border-bottom: 1px solid rgba(129, 140, 248, .16); }
-.code-title { font-size: 12.5px; color: #c7d2fe; letter-spacing: .02em; }
-.code-lang { font-size: 10.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #67e8f9; border: 1px solid rgba(103, 232, 249, .35); border-radius: 999px; padding: 2px 8px; }
-.code-card pre { margin: 0; padding: 16px 18px 18px; overflow-x: auto; font-size: 13px; line-height: 1.6; color: #e0e7ff; tab-size: 4; }
+.code-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 16px; background: var(--code-head); border-bottom: 1px solid var(--code-rule); }
+.code-title { font-size: 12.5px; color: var(--code-title); letter-spacing: .02em; }
+.code-lang { font-size: 10.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--accent); border: 1px solid color-mix(in srgb, var(--accent) 40%, transparent); border-radius: 999px; padding: 2px 8px; }
+.code-card pre { margin: 0; padding: 16px 18px 18px; overflow-x: auto; font-size: 13px; line-height: 1.6; color: var(--code-ink); tab-size: 4; }
 .code-card code { font-family: var(--font-mono); }
-.tok-kw { color: #c4b5fd; }
-.tok-type { color: #67e8f9; }
-.tok-str { color: #86efac; }
-.tok-num { color: #fcd34d; }
-.tok-com { color: #64748b; font-style: italic; }
-.tok-fn { color: #93c5fd; }
-.tok-pre { color: #f0abfc; }
-.code-note { padding: 0 18px 14px; font-size: 13px; color: #a5b0d8; }
-.code-note strong { color: #e0e7ff; }
+.tok-kw { color: var(--tok-kw); }
+.tok-type { color: var(--tok-type); }
+.tok-str { color: var(--tok-str); }
+.tok-num { color: var(--tok-num); }
+.tok-com { color: var(--tok-com); font-style: italic; }
+.tok-fn { color: var(--tok-fn); }
+.tok-pre { color: var(--tok-pre); }
+.code-note { padding: 0 18px 14px; font-size: 13px; color: var(--code-note); }
+.code-note strong { color: var(--code-note-strong); }
 
 /* ==========================================================================
    Case study, pitfalls, practice, quiz, completion
