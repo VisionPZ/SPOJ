@@ -1615,6 +1615,8 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [CAM5](../../data-structures/CAM5/README.md) | data-structures | CPP | 2 | 60 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145358 2026-12-11; union-find components |
 | [CAPCITY](../../graphs-trees/CAPCITY/README.md) | graphs-trees | CPP | 2 | 119 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147498 2026-12-11; unique sink SCC |
 | [CCHESS](../../graphs-trees/CCHESS/README.md) | graphs-trees | CPP | 2 | 66 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36148031 2026-12-12; cheapest knight moves with vertex costs |
+| [CEQU](../../number-theory/CEQU/README.md) | number-theory | CPP | 2 | 77 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36148043 2026-12-12; divisibility of a line |
+| [CLFLARR](../../data-structures/CLFLARR/README.md) | data-structures | CPP | 2 | 69 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36148088 2026-12-12; range assignment queries |
 | [CLOPPAIR](../../geometry-grids/CLOPPAIR/README.md) | geometry-grids | CPP | 2 | 75 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147812 2026-12-11; strip sweep closest pair |
 | [CODCHESS](../../math-combinatorics/CODCHESS/README.md) | math-combinatorics | CPP | 2 | 64 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36148071 2026-12-12; chess parity game |
 | [CODESPTB](../../data-structures/CODESPTB/README.md) | data-structures | CPP | 2 | 60 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36146959 2026-12-11; Fenwick inversion count |
@@ -1630,13 +1632,17 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [DEFKIN](../../geometry-grids/DEFKIN/README.md) | geometry-grids | CPP | 2 | 63 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145354 2026-12-11; maximum gap product |
 | [DIEHARD](../../dynamic-programming/DIEHARD/README.md) | dynamic-programming | CPP | 2 | 62 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36148068 2026-12-12; water state search |
 | [DISQUERY](../../graphs-trees/DISQUERY/README.md) | graphs-trees | CPP | 2 | 60 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147799 2026-12-11; lifting with min and max |
+| [DIVFACT](../../math-combinatorics/DIVFACT/README.md) | math-combinatorics | CPP | 2 | 65 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36148079 2026-12-12; divisor count of factorials |
 | [EBOXES](../../math-combinatorics/EBOXES/README.md) | math-combinatorics | CPP | 2 | 60 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147352 2026-12-11; telescoping box count |
 | [EC_CONB](../../basic-implementation/EC_CONB/README.md) | basic-implementation | CPP | 2 | 70 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145361 2026-12-11; reverse even binary forms |
+| [EC_P](../../graphs-trees/EC_P/README.md) | graphs-trees | CPP | 2 | 137 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36148082 2026-12-12; biconnected components |
+| [EGYPIZZA](../../greedy-search-enumeration/EGYPIZZA/README.md) | greedy-search-enumeration | CPP | 2 | 89 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36148049 2026-12-12; pizza boxes packing |
 | [ELEVTRBL](../../graphs-trees/ELEVTRBL/README.md) | graphs-trees | CPP | 2 | 237 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145463 2026-12-11; BFS over floors |
 | [ENIGMATH](../../number-theory/ENIGMATH/README.md) | number-theory | CPP | 2 | 68 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36148053 2026-12-12; reduced linear equation |
 | [EPALIN](../../strings-text/EPALIN/README.md) | strings-text | CPP | 2 | 63 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147995 2026-12-11; KMP palindromic suffix |
 | [FACEFRND](../../basic-implementation/FACEFRND/README.md) | basic-implementation | CPP | 2 | 73 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36148052 2026-12-12; friend of friend counting |
 | [FACT0](../../number-theory/FACT0/README.md) | number-theory | CPP | 2 | 60 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147162 2026-12-11; Miller-Rabin and Pollard rho |
+| [FACTCG2](../../number-theory/FACTCG2/README.md) | number-theory | CPP | 2 | 66 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36148057 2026-12-12; factorial prime factors |
 | [FANCY](../../strings-text/FANCY/README.md) | strings-text | CPP | 2 | 74 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36148006 2026-12-11; 2^k spellings, aligned to the judge data |
 | [FASTFLOW](../../graphs-trees/FASTFLOW/README.md) | graphs-trees | CPP | 2 | 60 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147433 2026-12-11; Dinic max flow |
 | [FINDSR](../../strings-text/FINDSR/README.md) | strings-text | CPP | 2 | 64 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147824 2026-12-11; failure table period |
@@ -1661,6 +1667,7 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [IITKWPCN](../../math-combinatorics/IITKWPCN/README.md) | math-combinatorics | CPP | 2 | 61 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147934 2026-12-11; black parity invariant |
 | [IOIPALIN](../../dynamic-programming/IOIPALIN/README.md) | dynamic-programming | CPP | 2 | 182 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147396 2026-12-11; LPS by rolling LCS |
 | [IWGBS](../../math-combinatorics/IWGBS/README.md) | math-combinatorics | CPP | 2 | 157 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147939 2026-12-11; Fibonacci with big integers |
+| [JNEXT](../../strings-text/JNEXT/README.md) | strings-text | CPP | 2 | 69 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36148035 2026-12-12; next permutation |
 | [KATHTHI](../../graphs-trees/KATHTHI/README.md) | graphs-trees | CPP | 2 | 65 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147698 2026-12-11; 0-1 breadth-first search |
 | [KGSS](../../data-structures/KGSS/README.md) | data-structures | CPP | 2 | 88 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36148058 2026-12-12; segment tree maximum and second maximum |
 | [KQUERY](../../data-structures/KQUERY/README.md) | data-structures | CPP | 2 | 74 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36148051 2026-12-12; offline Fenwick range queries |
@@ -1704,6 +1711,7 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [OFFSIDE](../../basic-implementation/OFFSIDE/README.md) | basic-implementation | CPP | 2 | 63 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36148042 2026-12-12; offside rule check |
 | [OPCPIZZA](../../greedy-search-enumeration/OPCPIZZA/README.md) | greedy-search-enumeration | CPP | 2 | 63 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147832 2026-12-11; two-pointer pair count |
 | [ORDERSET](../../data-structures/ORDERSET/README.md) | data-structures | CPP | 2 | 60 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147254 2026-12-11; Fenwick order statistics |
+| [PEBBLE](../../greedy-search-enumeration/PEBBLE/README.md) | greedy-search-enumeration | CPP | 2 | 65 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36148084 2026-12-12; pebble pile greedy |
 | [PFDEP](../../graphs-trees/PFDEP/README.md) | graphs-trees | CPP | 2 | 65 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147871 2026-12-11; lexicographic topological order |
 | [PHONELST](../../strings-text/PHONELST/README.md) | strings-text | CPP | 2 | 66 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36148038 2026-12-12; prefix-free phone list |
 | [PHT](../../math-combinatorics/PHT/README.md) | math-combinatorics | CPP | 2 | 74 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36148002 2026-12-11; triangular levels |
@@ -1735,6 +1743,7 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [SUBMERGE](../../graphs-trees/SUBMERGE/README.md) | graphs-trees | CPP | 2 | 60 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147364 2026-12-11; articulation points |
 | [SUBSUMS](../../math-combinatorics/SUBSUMS/README.md) | math-combinatorics | CPP | 2 | 74 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36146875 2026-12-11; meet in the middle |
 | [TDKPRIME](../../number-theory/TDKPRIME/README.md) | number-theory | CPP | 2 | 70 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36148066 2026-12-12; k-th prime from a sieve |
+| [TEAM2](../../geometry-grids/TEAM2/README.md) | geometry-grids | CPP | 2 | 69 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36148075 2026-12-12; two largest sides |
 | [THRBL](../../data-structures/THRBL/README.md) | data-structures | CPP | 2 | 60 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147346 2026-12-11; sparse table range maximum |
 | [TIPTOP](../../math-combinatorics/TIPTOP/README.md) | math-combinatorics | CPP | 2 | 93 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147950 2026-12-11; perfect-square game |
 | SAWAE | blocked | NONE | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | BLOCKED | BLOCKED | blocked: Empty statement; no languages enabled; no solution source |
