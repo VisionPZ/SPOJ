@@ -1627,6 +1627,7 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [COT2](../../graphs-trees/COT2/README.md) | graphs-trees | CPP | 2 | 68 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147193 2026-12-11; Mo on trees |
 | [CPCRC1C](../../math-combinatorics/CPCRC1C/README.md) | math-combinatorics | CPP | 2 | 80 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145356 2026-12-11; positional digit-sum formula |
 | [CUBEFR](../../math-combinatorics/CUBEFR/README.md) | math-combinatorics | CPP | 2 | 76 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147056 2026-12-11; cube-free sieve and rank |
+| [CUTCAKE](../../math-combinatorics/CUTCAKE/README.md) | math-combinatorics | CPP | 2 | 69 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36148095 2026-12-12; minimum cuts for n pieces |
 | [DANGER](../../math-combinatorics/DANGER/README.md) | math-combinatorics | CPP | 2 | 67 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145466 2026-12-11; Josephus power-of-two formula |
 | [DCEPC11B](../../number-theory/DCEPC11B/README.md) | number-theory | CPP | 2 | 79 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36148054 2026-12-12; Wilson theorem factorial check |
 | [DCEPC206](../../data-structures/DCEPC206/README.md) | data-structures | CPP | 2 | 62 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147724 2026-12-11; Fenwick of values |
@@ -1668,6 +1669,7 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [IEEEBGAM](../../math-combinatorics/IEEEBGAM/README.md) | math-combinatorics | CPP | 2 | 76 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147778 2026-12-11; N/(N+1) optimum |
 | [IITKWPCB](../../math-combinatorics/IITKWPCB/README.md) | math-combinatorics | CPP | 2 | 76 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147442 2026-12-11; largest coprime below half |
 | [IITKWPCN](../../math-combinatorics/IITKWPCN/README.md) | math-combinatorics | CPP | 2 | 61 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147934 2026-12-11; black parity invariant |
+| [IITKWPCO](../../math-combinatorics/IITKWPCO/README.md) | math-combinatorics | CPP | 2 | 79 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36148093 2026-12-12; greedy power-of-two pairing |
 | [IOIPALIN](../../dynamic-programming/IOIPALIN/README.md) | dynamic-programming | CPP | 2 | 182 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147396 2026-12-11; LPS by rolling LCS |
 | [IWGBS](../../math-combinatorics/IWGBS/README.md) | math-combinatorics | CPP | 2 | 157 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147939 2026-12-11; Fibonacci with big integers |
 | [JNEXT](../../strings-text/JNEXT/README.md) | strings-text | CPP | 2 | 69 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36148035 2026-12-12; next permutation |
@@ -1729,6 +1731,7 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | MUJDOLT | blocked | NONE | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | BLOCKED | BLOCKED | blocked: Empty statement; no languages enabled; no solution source |
 | [PRF0103](../../basic-implementation/PRF0103/README.md) | basic-implementation | NIM | 1 | 74 | 16 | PASS | PASS | wrong answer | blocked | BLOCKED | BLOCKED | level-1 manifest |
 | [PRISMSA](../../math-combinatorics/PRISMSA/README.md) | math-combinatorics | CPP | 2 | 64 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147914 2026-12-11; minimum surface by derivative |
+| [PUCMM210](../../math-combinatorics/PUCMM210/README.md) | math-combinatorics | CPP | 2 | 74 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36148096 2026-12-12; summatory cubic formula |
 | [RANJAN02](../../math-combinatorics/RANJAN02/README.md) | math-combinatorics | CPP | 2 | 60 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147849 2026-12-11; 3^n - 1 Hanoi variant |
 | [RAONE](../../math-combinatorics/RAONE/README.md) | math-combinatorics | CPP | 2 | 61 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147921 2026-12-11; digit DP on the alternating sum |
 | [RF01C](../../blocked/RF01C/README.md) | blocked | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | wrong answer | todo | BLOCKED | BLOCKED | blocked: Broken judge data: 0 of 42 users accepted globally; 8-line sample has only 4 output lines; author never clarified the accented-letter rule; legacy 5-case kit |
