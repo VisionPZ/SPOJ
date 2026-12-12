@@ -1,23 +1,22 @@
-# KURUK14 — Genie Sequence (SPOJ)
+# KURUK14 - Genie Sequence (SPOJ)
 
 <https://www.spoj.com/problems/KURUK14/>
 
 ## Problem
 
-Given a bag of numbers, decide whether they can be ordered so each entry states how many entries stand before it or after it.
+A Genie Sequence is an ordering of a bag of numbers where every element states how many elements stand before it or after it. For each case, decide whether such an ordering exists.
 
-Input starts with T, followed by T cases. Each case gives N and then N integers. Output is one line per case with YES or NO.
+Position `i` (0-based) has `i` elements before it and `N-1-i` after it, so a value `v` placed there must satisfy `v == i` or `v == N-1-i`.
 
 | item | bound |
 |---|---|
-| test cases T | 1 to 20 |
-| sequence length N | 2 to 1000 |
-| each value | 1 to 1000 |
-| judge limit | 100 ms, 1536 MB |
+| cases T | 1 to 20 |
+| N | 2 to 1000 |
+| values | 1 to 1000 |
+| time limit | 0.100 s |
+| source limit | 50000 B |
 
-The short time limit favors one linear pass over each sequence.
-
-Sample input:
+Sample:
 
 ```
 1
@@ -25,147 +24,75 @@ Sample input:
 1 3 3 2
 ```
 
-Sample output:
+Output:
 
 ```
 YES
 ```
 
-The order 3, 1, 2, 3 satisfies every entry in the sequence.
+The witness is `3 1 2 3`.
 
 ## Idea
 
-Treat mirrored ticket numbers as sharing the same two seats.
-
-A position can hold its own index or the mirrored index. Two mirrored values claim the same two positions, so their combined count must be exactly two. An odd length has one unpaired middle position, which needs exactly one copy of its index. The program counts values once and checks each mirrored pair. A brute force that tries every ordering grows factorially and cannot meet the limit.
+Positions `i` and `N-1-i` accept exactly the same two values, `i` and `N-1-i`. They form one mirrored pair that needs exactly two values from `{i, N-1-i}`, so their combined frequency must be two. An odd length leaves a middle position that is its own mirror and needs exactly one copy of its index. Any value outside `0..N-1` fits no position and rejects the case.
 
 ## Why It Works
 
-1. At position i there are i entries before it and N minus one minus i after it.
-2. A value placed at position i must equal i or its mirror N minus one minus i.
-3. Values k and N minus one minus k can only occupy the same two positions.
-4. Those two positions require exactly two entries, so the two counts sum to two.
-5. When N is odd, the middle position is its own mirror and needs one entry.
+1. Seat `i` accepts a value only when it equals `i` or `N-1-i`, so the assignment graph splits into independent mirrored pairs plus one middle seat for odd `N`.
+2. Each pair is a complete 2x2 component: any two values from the pair serve both seats, and one value is never enough for two seats.
+3. The middle seat has a single possible value, so it needs exactly one copy.
+4. A value outside `0..N-1` has no seat at all, which makes the case impossible.
+5. Counting frequencies and testing each pair is therefore equivalent to a perfect matching between values and seats.
 
 | term | meaning |
 |---|---|
-| `frequencies` | how often each value appears in the case |
-| `leftValue` | lower value of the mirrored pair under test |
-| `rightValue` | upper value of the mirrored pair under test |
-| `possible` | current answer before later checks reject it |
-
-Each mirrored pair is tested once, so the work stays linear.
-
-A script traces the sample case:
-
-```
-N = 4
-pair (0,3): count[0]=0 count[3]=2 total=2
-pair (1,2): count[1]=1 count[2]=1 total=2
-answer YES
-```
-
-Both pairs pass, which matches the printed YES.
+| `frequency` | how often each in-range value appears in the case |
+| `possible` | whether the case can still be a genie sequence |
+| `left` | lower index of the mirrored pair under test |
 
 ## Code
 
-**Input and scanner.** The reader loads stdin once and parses integers by hand.
+**Reading a case.** Every `scanf` result is checked, and out-of-range values reject the case instead of indexing the table.
 
-```nim
-const flushBlockBytes = 1 shl 17
-const firstDigitValue = 48
-const frequencyLimit = 1000
-
-var inputData = ""
-var inputLine = ""
-while readLine(stdin, inputLine):
-  inputData.add inputLine
-  inputData.add '\n'
-
-var scanPos = 0
-
-proc nextInt(data: string, pos: var int): int =
-  while pos < data.len and (data[pos] < '0' or data[pos] > '9'):
-    pos += 1
-  var value = 0
-  while pos < data.len and data[pos] >= '0' and data[pos] <= '9':
-    value = value * 10 + int(data[pos]) - firstDigitValue
-    pos += 1
-  return value
+```cpp
+      if (std::scanf("%d", &value) != 1) return 0;
+      if (value < 0 || value >= length) {
+        possible = false;
+      } else {
+        frequency[value]++;
+      }
 ```
 
-The scanner skips line breaks and spaces between tokens.
-The frequency table is sized for the stated value limit.
+**Checking mirrored pairs.** Each pair must hold exactly two values, and the middle of an odd length exactly one.
 
-**Buffered output.** One string holds answers until a block is full.
-
-```nim
-var outputBuffer = ""
-
-proc appendOutput(text: string) =
-  outputBuffer.add text
-  if outputBuffer.len >= flushBlockBytes:
-    stdout.write outputBuffer
-    outputBuffer.setLen 0
+```cpp
+    for (int left = 0; possible && left < length / 2; left++) {
+      if (frequency[left] + frequency[length - 1 - left] != 2) {
+        possible = false;
+      }
+    }
+    if (possible && length % 2 == 1 && frequency[length / 2] != 1) {
+      possible = false;
+    }
 ```
 
-Each YES or NO line enters the same buffer.
-A final write handles any remaining bytes.
+**Answer.** One line per case.
 
-**Pair checks.** Counts are gathered, then mirrored pairs are tested.
-
-```nim
-let caseCount = nextInt(inputData, scanPos)
-for caseIndex in 0 .. caseCount - 1:
-  let sequenceLength = nextInt(inputData, scanPos)
-  var frequencies = newSeq[int](frequencyLimit + 1)
-  var hasOversizedValue = false
-  for elementIndex in 0 .. sequenceLength - 1:
-    let elementValue = nextInt(inputData, scanPos)
-    if elementValue >= 0 and elementValue <= frequencyLimit:
-      frequencies[elementValue] += 1
-    else:
-      hasOversizedValue = true
-  var possible = not hasOversizedValue
-  var leftValue = 0
-  var rightValue = sequenceLength - 1
-  while possible and leftValue < rightValue:
-    if frequencies[leftValue] + frequencies[rightValue] != 2:
-      possible = false
-    leftValue += 1
-    rightValue -= 1
-  if possible and (sequenceLength mod 2) == 1:
-    if frequencies[(sequenceLength - 1) div 2] != 1:
-      possible = false
-  if possible:
-    appendOutput "YES\n"
-  else:
-    appendOutput "NO\n"
-stdout.write outputBuffer
-outputBuffer.setLen 0
+```cpp
+    std::printf(possible ? "YES\n" : "NO\n");
 ```
-
-An oversized value cannot occupy any position and fails the case.
-The loop stops early once a pair fails.
-The middle index is checked only for odd lengths.
 
 ## Complexity
 
-Each case is counted once and then scanned once over half its length.
-
 | phase | time | space |
 |---|---|---|
-| input read | one pass over T cases | one input string |
-| counting | one pass over N values | one count array |
-| pair checks | N divided by two comparisons | constant |
-| output | one line per case | block buffer |
-
-No ordering of the values is ever constructed.
+| reading a case | O(N) | O(N) |
+| pair checks | O(N) | O(1) |
+| whole input | O(sum of N) | O(max N) |
 
 | measure | Big O |
 |---|---|
-| time | O(N) per case |
-| space | O(1001) |
+| time | linear in the input |
+| space | O(N) |
 
-Trying every arrangement costs factorial time and cannot pass.
-The mirrored-pair count is the takeaway.
+No ordering is ever constructed; only the counts matter.
