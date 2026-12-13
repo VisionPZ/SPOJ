@@ -1,23 +1,18 @@
-# SOLDIER — Help the soldier (SPOJ)
+# SOLDIER - Help the soldier (SPOJ)
 
 <https://www.spoj.com/problems/SOLDIER/>
 
 ## Problem
 
-A soldier buys one item of each of six equipment types and pays from a fixed budget. The value of the purchase is the lowest quality among the six items, so the task is to make that lowest quality as large as possible.
+Igor must buy exactly one item of each of six equipment types (1 helmet, 2 vest, 3 trousers, 4 boots, 5 tunic, 6 firearm) without exceeding his budget `T`. The value of the purchase is the quality of its worst item, and he wants that value as large as possible.
 
-The first input line holds the item count `N` and the budget `T`. Each of the next `N` lines holds a type from 1 to 6, a price, and a quality. The output is one integer: the largest achievable lowest quality. Output 0 when no complete set fits the budget.
-
-The bounds from the statement:
+The first line holds `N` and `T`; each of the next `N` lines holds a type, a price and a quality. Print the best achievable minimum quality, or 0 when no complete set fits.
 
 | item | bound |
 |---|---|
-| items N | 7 to 100 |
-| budget T | 1 to 1000 |
-| price and quality | 1 to T minus 1 |
-| judge limit | 109 ms, 1536 MB |
-
-The budget caps both price and quality, and six types must all be present.
+| items N | 6 < N < 101 |
+| budget T | 0 < T < 1001 |
+| price and quality | 0 < p[i], q[i] < T |
 
 Sample input:
 
@@ -40,143 +35,91 @@ Sample output:
 
 ## Idea
 
-Treat a candidate quality as a bar that every chosen item must clear, like six friends each needing a ticket above the same height. For each bar, keep the cheapest qualifying item of each type and add the six prices.
+Binary search the answer. For a candidate quality `Q`, keep the cheapest item of every type whose quality is at least `Q`, add the six prices, and accept `Q` when all six types exist and the sum fits the budget.
 
-The algorithm is a descending threshold scan with a per-type minimum-price pass. Each item costs one comparison, so one threshold costs O(N). Trying every threshold costs O(N times T), which stays small because both bounds are under 1000.
-
-Enumerating every combination of six items costs the product of the six type counts, which grows quickly. The threshold scan replaces that product with a linear pass.
-
-Testing bars from high to low returns the first feasible one, which is the optimum.
+The answer must be one of the item qualities, so the search runs over the sorted distinct qualities. Feasibility only shrinks as `Q` grows, so the largest feasible `Q` is found in `O(log N)` feasibility checks of `O(N)` each.
 
 ## Why It Works
 
-1. If a set has lowest quality `candidateQuality`, every item in it has quality at least that value.
-2. For a fixed bar, the cheapest qualifying item of each type gives the cheapest possible complete set.
-3. That cheapest set fits whenever any complete set at that bar fits.
-4. A bar that fails cannot be the answer, and every higher bar fails too.
-5. The first feasible bar found while descending is therefore the maximum lowest quality.
-
-The main terms and formulas:
+1. The value of a purchase is the minimum quality of its six items, so it equals the quality of one chosen item.
+2. For a fixed bar `Q`, a purchase with minimum at least `Q` exists exactly when every type has an item with quality at least `Q`.
+3. Among qualifying items, taking the cheapest of each type minimizes the total price, so the budget test at `Q` is exact.
+4. If `Q` is feasible then every smaller bar is feasible with the same items, so feasible bars form a prefix.
+5. Binary search returns the largest feasible bar, and 0 covers the case where none is feasible.
 
 | term | meaning |
 |---|---|
-| `candidateQuality` | current quality bar under test |
-| `minimumPrices` | cheapest price per type at that bar |
-| `totalPrice` | sum of the six cheapest prices |
-| `bestQuality` | highest feasible bar found so far |
-
-The table names the only values the scan needs to keep.
-
-The gen.py oracle adds one item per type in turn and keeps the best minimum quality per spent price. For the sample it yields these two decisive bars:
-
-```
-bar 2: type 4 has only quality 1 -> no complete set
-bar 1: prices 13 + 4 + 2 + 5 + 8 + 8 = 40 <= 53 -> feasible
-```
-
-The trace shows why the sample answer is 1 and not 2.
+| `candidates` | sorted distinct positive qualities |
+| `threshold` | bar tested by the current binary search step |
+| `cheapest[type]` | lowest price of a qualifying item of that type |
+| `total` | sum of the six cheapest prices |
 
 ## Code
 
-**Input and scanner.** One read loads stdin, and the hand parser skips separators.
+Input is read with every `scanf` result checked; a truncated line ends the item loop instead of reading stale values.
 
-```nim
-const flushBlockBytes = 1 shl 17
-
-var inputData = ""
-var inputLine = ""
-while readLine(stdin, inputLine):
-  inputData.add inputLine
-  inputData.add '\n'
-
-var scanPos = 0
-
-proc nextInt(data: string, pos: var int): int =
-  while pos < data.len and (data[pos] < '0' or data[pos] > '9'):
-    pos += 1
-  var value = 0
-  while pos < data.len and data[pos] >= '0' and data[pos] <= '9':
-    value = value * 10 + int(data[pos]) - 48
-    pos += 1
-  return value
+```cpp
+  for (int index = 0; index < itemCount; index++) {
+    int type = 0;
+    int price = 0;
+    int quality = 0;
+    if (std::scanf("%d %d %d", &type, &price, &quality) != 3) break;
+    if (type < 1 || type > 6) continue;
+    types.push_back(type);
+    prices.push_back(price);
+    qualities.push_back(quality);
+  }
 ```
 
-The loop reads whole lines until stdin ends.
-The scanner builds each value one digit at a time.
-No test case count appears, because the statement supplies one case.
+The search space is the sorted distinct positive qualities:
 
-**Threshold scan.** Each bar selects the cheapest item of every type.
-
-```nim
-var outputBuffer = ""
-
-proc appendOutput(text: string) =
-  outputBuffer.add text
-  if outputBuffer.len >= flushBlockBytes:
-    stdout.write outputBuffer
-    outputBuffer.setLen 0
-
-let itemCount = nextInt(inputData, scanPos)
-let budgetLimit = nextInt(inputData, scanPos)
-var itemTypes = newSeq[int](itemCount)
-var itemPrices = newSeq[int](itemCount)
-var itemQualities = newSeq[int](itemCount)
-for itemIndex in 0 .. itemCount - 1:
-  itemTypes[itemIndex] = nextInt(inputData, scanPos)
-  itemPrices[itemIndex] = nextInt(inputData, scanPos)
-  itemQualities[itemIndex] = nextInt(inputData, scanPos)
-
-var bestQuality = 0
-var candidateQuality = budgetLimit - 1
-while candidateQuality >= 1 and bestQuality == 0:
-  var minimumPrices = newSeq[int](7)
-  for typeIndex in 0 .. 6:
-    minimumPrices[typeIndex] = high(int)
-  for itemIndex in 0 .. itemCount - 1:
-    let equipmentType = itemTypes[itemIndex]
-    if itemQualities[itemIndex] >= candidateQuality and equipmentType >= 1 and equipmentType <= 6:
-      if itemPrices[itemIndex] < minimumPrices[equipmentType]:
-        minimumPrices[equipmentType] = itemPrices[itemIndex]
-  var totalPrice = 0
-  var allTypesAvailable = true
-  for equipmentType in 1 .. 6:
-    if minimumPrices[equipmentType] == high(int):
-      allTypesAvailable = false
-    else:
-      totalPrice += minimumPrices[equipmentType]
-  if allTypesAvailable and totalPrice <= budgetLimit:
-    bestQuality = candidateQuality
-  candidateQuality -= 1
-
-appendOutput($bestQuality)
-outputBuffer.add '\n'
-stdout.write outputBuffer
-outputBuffer.setLen 0
+```cpp
+  std::vector<int> candidates;
+  for (int quality : qualities) {
+    if (quality > 0) candidates.push_back(quality);
+  }
+  std::sort(candidates.begin(), candidates.end());
+  candidates.erase(std::unique(candidates.begin(), candidates.end()), candidates.end());
 ```
 
-The scan stops at the first feasible bar.
-Types outside 1 to 6 are ignored, which covers incomplete input.
-One buffered write emits the single answer line.
+Each binary search step prices the six types at the current bar:
+
+```cpp
+    long long cheapest[7];
+    for (int type = 1; type <= 6; type++) cheapest[type] = LLONG_MAX;
+    for (int index = 0; index < static_cast<int>(qualities.size()); index++) {
+      if (qualities[index] < threshold) continue;
+      int type = types[index];
+      if (prices[index] < cheapest[type]) cheapest[type] = prices[index];
+    }
+    long long total = 0;
+    bool complete = true;
+    for (int type = 1; type <= 6; type++) {
+      if (cheapest[type] == LLONG_MAX) {
+        complete = false;
+        break;
+      }
+      total += cheapest[type];
+    }
+    if (complete && total <= budget) {
+      best = threshold;
+      low = middle + 1;
+    } else {
+      high = middle - 1;
+    }
+```
 
 ## Complexity
 
-The scan repeats a short pass for each quality bar.
-
 | phase | time | space |
 |---|---|---|
-| input read | one pass over N item lines | three arrays of N integers |
-| threshold scan | up to T bars times N items | seven price slots |
-| output | one line | block buffer |
-
-The arrays dominate space, while the scan dominates time.
-
-The overall asymptotic bounds:
+| read and filter items | O(N) | O(N) |
+| sort distinct qualities | O(N log N) | O(N) |
+| binary search | O(log N) checks of O(N) | O(1) |
 
 | measure | Big O |
 |---|---|
-| time | O(N times T) |
+| time | O(N log N) |
 | space | O(N) |
 
-Enumerating all six-item combinations would cost the product of the type counts instead of a linear pass.
-
-The threshold scan keeps the work bounded by two small input limits.
+The input cap keeps this at a few thousand operations, far under the judge limit.
