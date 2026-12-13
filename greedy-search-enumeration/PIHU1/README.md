@@ -1,12 +1,12 @@
-# PIHU1 — Love Story 1 (SPOJ)
+# PIHU1 - Love Story 1 (SPOJ)
 
 <https://www.spoj.com/problems/PIHU1/>
 
 ## Problem
 
-Given N integers and a target P, decide whether three distinct array positions have values summing to P. Print `YES` or `NO` for each test case.
+Given N integers and a target P, decide whether three positions with distinct indices hold values summing to P. Print YES or NO for each test case.
 
-Input starts with test count T. Each case gives N, then N values, then P. Output one word per case.
+Input starts with the test count T. Each case gives N, then N values, then P. Output one word per case.
 
 | item | bound |
 |---|---|
@@ -14,9 +14,10 @@ Input starts with test count T. Each case gives N, then N values, then P. Output
 | array size N | 3 to 1000 |
 | each value | 1 to 1000000000 |
 | target P | 1 to 3000000000 |
-| judge limit | 100 ms, 1536 MB |
+| time limit | 100 ms |
+| memory limit | 1536 MB |
 
-The three chosen positions must be distinct; equal values at different positions are allowed.
+The three positions must be distinct; equal values at different positions count as different elements.
 
 Sample input:
 
@@ -35,142 +36,84 @@ YES
 
 ## Idea
 
-Sort the values, then squeeze a pair around each fixed first value, like closing two hands toward each other.
+Sort the values, then squeeze a pair of pointers around every fixed first value, like closing two hands toward each other on a sorted row.
 
-The real algorithm is sort plus a two-pointer scan, at O(N²) cost per case. Checking all triples costs O(N³) and misses the tight limit. Move the left pointer up for a small sum and the right pointer down for a large sum.
+The algorithm is sort plus a two-pointer scan, O(N²) per case after the O(N log N) sort. Trying every triple costs O(N³), which is 10⁹ operations at N = 1000 and too slow for 15 cases under the 100 ms limit.
+
+Sorting puts the smallest values left and the largest right. Fix the first position, then search the sorted suffix with one pointer at each end: a sum below P can only grow by moving the left pointer up, and a sum above P can only shrink by moving the right pointer down. Every scan stops when the two pointers meet.
 
 ## Why It Works
 
-1. Sorting puts smaller values to the left and larger values to the right.
-2. Fixing the first position leaves a sorted suffix to search.
-3. A low sum means only a larger right partner can help, so advance the left pointer.
-4. A high sum means only a smaller right partner can help, so retreat the right pointer.
-5. Every pair of positions is visited at most once per first position.
-6. Finding an exact sum proves a valid triple exists.
-7. Exhausting all first positions proves none exists.
+1. Moving the left pointer up increases the sum; moving the right pointer down decreases it.
+2. For a fixed first value, the pair search covers every pair of the suffix: each step discards only pairs that cannot reach P.
+3. A discarded pair is safe: if `a[left] + a[right] < P - a[first]`, every partner of `a[left]` is at most `a[right]`, so no pair with `a[left]` reaches the target.
+4. The mirror argument holds when the sum is too large.
+5. The pointers start at distinct indices and never cross, so the triple always uses three distinct positions.
+6. Finding an exact sum proves YES; exhausting every first value proves NO.
 
 | term | meaning |
 |---|---|
 | `values` | sorted array for one case |
-| `targetSum` | value P, held in int64 |
-| `firstIndex` | fixed first position |
-| `leftIndex` | lower end of the search window |
-| `rightIndex` | upper end of the search window |
+| `target` | P, held in a 64-bit integer |
+| `first` | fixed first position |
+| `left` | lower end of the pair window |
+| `right` | upper end of the pair window |
 
-A script checked the sample: sorted values are `1 2 3`, and `1 + 2 + 3 = 6`, so the answer is `YES`.
+A script checked the sample: the sorted values are `1 2 3`, and `1 + 2 + 3 = 6`, so the answer is YES.
 
-Sums reach `3 * 10^9`, above a signed 32-bit range, so every addition uses `int64`.
+Sums reach `3 × 10^9`, above the 32-bit signed range, so the additions happen in 64-bit integers.
 
 ## Code
 
-**Input and scanning.** One string holds every test case, and the scanner ignores line breaks.
+**Input.** Every read is checked, and P is read into a 64-bit integer.
 
-```nim
-import algorithm
-
-const flushBlockBytes = 1 shl 17
-
-var inputData = ""
-var inputLine = ""
-while readLine(stdin, inputLine):
-  inputData.add inputLine
-  inputData.add '\n'
-
-var scanPos = 0
-
-proc nextInt(data: string, pos: var int): int =
-  while pos < data.len and (data[pos] < '0' or data[pos] > '9'):
-    pos += 1
-  var value = 0
-  while pos < data.len and data[pos] >= '0' and data[pos] <= '9':
-    value = value * 10 + int(data[pos]) - 48
-    pos += 1
-  return value
+```cpp
+    std::vector<int> values(elementCount);
+    for (int index = 0; index < elementCount; index++) {
+      if (std::scanf("%d", &values[index]) != 1) return 0;
+    }
+    long long target;
+    if (std::scanf("%lld", &target) != 1) return 0;
 ```
 
-Nim's sort needs an explicit comparator in this compiler version.
-The scanner reads values regardless of their line layout.
+**Bounds and duplicate pruning.** These lines skip work that cannot contain an answer.
 
-**Buffered output.** Answers accumulate in one buffer.
-
-```nim
-var outputBuffer = ""
-
-proc appendOutput(text: string) =
-  outputBuffer.add text
-  if outputBuffer.len >= flushBlockBytes:
-    stdout.write outputBuffer
-    outputBuffer.setLen 0
-
-proc ascending(left: int, right: int): int =
-  if left < right:
-    return -1
-  if left > right:
-    return 1
-  return 0
+```cpp
+      if (first > 0 && values[first] == values[first - 1]) continue;
+      if (static_cast<long long>(values[first]) + values[first + 1] + values[first + 2] > target) break;
+      if (static_cast<long long>(values[first]) + values[elementCount - 2] + values[elementCount - 1] < target) continue;
 ```
-
-The buffer flushes by block, not by line.
-The comparator orders values from low to high.
 
 **Two-pointer scan.** Each first position starts a fresh shrinking window.
 
-```nim
-let caseCount = nextInt(inputData, scanPos)
-var caseIndex = 1
-while caseIndex <= caseCount:
-  let arraySize = nextInt(inputData, scanPos)
-  var values = newSeq[int](arraySize)
-  var valueIndex = 0
-  while valueIndex < arraySize:
-    values[valueIndex] = nextInt(inputData, scanPos)
-    valueIndex += 1
-  let targetSum = int64(nextInt(inputData, scanPos))
-  values.sort(ascending)
-  var foundTriple = false
-  var firstIndex = 0
-  while firstIndex < arraySize - 2 and not foundTriple:
-    var leftIndex = firstIndex + 1
-    var rightIndex = arraySize - 1
-    while leftIndex < rightIndex and not foundTriple:
-      let threeSum = int64(values[firstIndex]) + int64(values[leftIndex]) + int64(values[rightIndex])
-      if threeSum == targetSum:
-        foundTriple = true
-      elif threeSum < targetSum:
-        leftIndex += 1
-      else:
-        rightIndex -= 1
-    firstIndex += 1
-  if foundTriple:
-    appendOutput("YES")
-  else:
-    appendOutput("NO")
-  outputBuffer.add '\n'
-  caseIndex += 1
-stdout.write outputBuffer
-outputBuffer.setLen 0
+```cpp
+      int left = first + 1;
+      int right = elementCount - 1;
+      while (left < right) {
+        long long sum = static_cast<long long>(values[first]) + values[left] + values[right];
+        if (sum == target) {
+          found = true;
+          break;
+        }
+        if (sum < target) {
+          left++;
+        } else {
+          right--;
+        }
+      }
 ```
-
-Distinct positions are enforced by the pointer bounds.
-The scan stops at the first matching triple.
-The final write emits all answers together.
 
 ## Complexity
 
-Sorting and the pointer scan dominate each case.
-
 | phase | time | space |
 |---|---|---|
-| input read | one pass over all values | one input string |
-| sort | O(N log N) per case | array of N values |
-| two-pointer scan | O(N²) per case | constant |
-| output | one word per case | block buffer |
+| input | O(N) per case | O(N) |
+| sort | O(N log N) per case | O(N) |
+| two-pointer scan | O(N²) per case | O(1) |
 
 | measure | Big O |
 |---|---|
 | time | O(T · N²) |
-| space | O(N) per case |
+| space | O(N) |
 
-Trying every triple would cost O(T · N³) time.
-
-Sort once, squeeze the pair, and emit one word per case.
+The duplicate skip and the two bounds checks only remove scans, so the worst case stays O(N²) per case.
