@@ -1,21 +1,20 @@
-# TCOUNT2 — Counting Triangles II (SPOJ)
+# TCOUNT2 - Counting Triangles II (SPOJ)
 
 <https://www.spoj.com/problems/TCOUNT2/>
 
 ## Problem
 
-A level N triangle has side N on a triangular grid. Six such triangles join into a level N hexagon. Count every equilateral triangle, of any side length, that fits in that hexagon.
+A level N triangle is a side-N triangle drawn on a triangular grid. Six of them join around a centre into the level N hexagon. Count every equilateral triangle, of any side length and either orientation, whose sides lie on the grid lines of that hexagon.
 
-The first line gives the number of test cases. Each following line gives one level N. Print one count per line. Counts fit in an unsigned 64-bit integer.
+The first line holds the number of test cases T; each of the next T lines holds one level N. Print one count per line. Answers fit in an unsigned 64-bit integer.
 
 | item | bound |
 |---|---|
-| test cases | given on the first line |
-| level N | positive integer with a 64-bit answer |
-| answer | unsigned 64-bit integer |
+| cases T | no explicit limit; suite envelope 100000 |
+| level N | up to 1740272 (largest N whose answer fits unsigned 64-bit) |
+| answer | up to 18446738991588909368 |
 | judge limit | 100 ms |
-
-The answer depends only on N, so each case costs one arithmetic evaluation.
+| source limit | 300 B |
 
 Sample input:
 
@@ -32,121 +31,62 @@ Sample output:
 
 ## Idea
 
-Treat the hexagon as six copies of one triangle, like six slices of the same pie, and count all triangles in the whole picture with one polynomial.
+Put the hexagon on the triangular lattice with basis vectors a and b: it is the region `|x| <= N, |y| <= N, |x+y| <= N`. Every grid triangle has one extreme corner, so it is written exactly once as
 
-The algorithm evaluates a cubic formula with a parity split. Each case costs a fixed number of 64-bit operations. Enumerating triangles by side and position costs at least cubic time per case and grows too large for big levels.
+- up: `(x,y), (x+s,y), (x,y+s)`, or
+- down: `(x+s,y), (x,y+s), (x+s,y+s)`
 
-A closed form replaces geometric enumeration entirely.
+for a side s and a lattice anchor `(x,y)`. Counting the legal anchors for each s and summing over s and both orientations gives the closed cubic
+
+```
+C(N) = (14*N^3 + 9*N^2 + 2*N) / 4
+```
+
+with integer division. For even N the numerator is a multiple of 4; for odd N it is 1 modulo 4, and integer division floors to the true count. Each case costs one arithmetic evaluation, so the program never enumerates triangles.
 
 ## Why It Works
 
-1. A level N hexagon covers six level N triangles and has side N in grid units.
-2. Direct enumeration for levels 1 to 8 gives 6, 38, 116, 262, 496, 840, 1314, 1940.
-3. Those values follow a cubic sequence with a period of two.
-4. For an odd level the count is `currentLevel` times ((7 times its square plus 1) divided by 2), plus two adjacent odd halves.
-5. For an even level the extra ring contributes 3N(3N minus 1) plus 3N(N minus 2) divided by 2 plus 2, then the odd formula uses N minus 1.
+1. The level N hexagon is exactly the six level N triangles around the origin, i.e. the lattice region `|x| <= N, |y| <= N, |x+y| <= N`.
+2. An up triangle is determined by its anchor `(x,y)` and side s; a down triangle likewise by its top-right anchor. The two forms are disjoint, so no triangle is counted twice.
+3. The 60-degree rotation maps the hexagon onto itself and swaps the two orientations, so up and down counts agree for every side s.
+4. Summing the anchor counts over all s gives `2 * sum U(s) = (14N^3 + 9N^2 + 2N - r) / 4`, with `r = 0` for even N and `r = 1` for odd N.
+5. Since the numerator is `r` modulo 4, plain integer division by 4 produces that value, so one expression covers both parities.
+6. Brute-force enumeration for N = 0..8 gives 0, 6, 38, 116, 262, 496, 840, 1314, 1940, matching the cubic; N = 1000000 gives 3500002250000500000, confirmed on the problem page.
+
+The expression is evaluated without overflow: `n/4*q + n%4*q/4` equals `n*q/4` because `n = 4*(n/4) + n%4`, and every partial product stays inside 64 bits whenever the answer does.
 
 | term | meaning |
 |---|---|
-| `rawLevel` | level read from the input line |
-| `currentLevel` | level used by the odd formula |
-| `triangleTotal` | accumulated count for one case |
-
-The table names the only values the program needs.
-
-A trace for the first two levels:
-
-```
-level  even ring  odd part  total
-1      0          6         6
-2      32         6         38
-```
-
-The trace reproduces both the sample and the next enumerated level.
+| `n` | level N of one case |
+| `q` | `14*n*n + 9*n + 2` |
+| `n/4*q` | the exact part of the division by 4 |
+| `n%4*q/4` | the remainder part |
 
 ## Code
 
-**Input and output setup.** The program reads all input once and buffers all answers.
+Reading one case at a time; every scan is checked, and the answer is printed as an unsigned 64-bit value:
 
-```nim
-const flushBlockBytes = 1 shl 17
-
-var inputData = ""
-var inputLine = ""
-while readLine(stdin, inputLine):
-  inputData.add inputLine
-  inputData.add '\n'
-
-var scanPos = 0
-
-proc nextInt(data: string, pos: var int): int =
-  while pos < data.len and (data[pos] < '0' or data[pos] > '9'):
-    pos += 1
-  var value = 0
-  while pos < data.len and data[pos] >= '0' and data[pos] <= '9':
-    value = value * 10 + int(data[pos]) - 48
-    pos += 1
-  return value
-
-var outputBuffer = ""
-
-proc appendOutput(text: string) =
-  outputBuffer.add text
-  if outputBuffer.len >= flushBlockBytes:
-    stdout.write outputBuffer
-    outputBuffer.setLen 0
+```cpp
+  while (t--) {
+    U n;
+    if (scanf("%llu", &n) - 1) return 0;
 ```
 
-The scanner skips separators and builds integers digit by digit.
-One buffer collects every answer line.
-Flushing happens once per 128 KiB and once at the end.
+The closed form, split so that no intermediate exceeds the 64-bit answer range:
 
-**Level evaluation.** Each line becomes one 64-bit count.
-
-```nim
-let caseCount = nextInt(inputData, scanPos)
-for caseIndex in 0 ..< caseCount:
-  let rawLevel = nextInt(inputData, scanPos)
-  if rawLevel == 0:
-    appendOutput("0")
-    outputBuffer.add '\n'
-    continue
-  var currentLevel = uint64(rawLevel)
-  var triangleTotal: uint64 = 0'u64
-  if (currentLevel and 1'u64) == 0'u64:
-    triangleTotal = 3'u64 * currentLevel * (3'u64 * currentLevel - 1'u64) +
-                    3'u64 * currentLevel * (currentLevel - 2'u64) div 2'u64 + 2'u64
-    currentLevel = currentLevel - 1'u64
-  triangleTotal = triangleTotal +
-                  currentLevel * ((7'u64 * currentLevel * currentLevel + 1'u64) div 2'u64) +
-                  ((3'u64 * currentLevel + 1'u64) div 2'u64) *
-                  ((3'u64 * currentLevel - 1'u64) div 2'u64)
-  appendOutput($triangleTotal)
-  outputBuffer.add '\n'
-
-stdout.write outputBuffer
-outputBuffer.setLen 0
+```cpp
+    U q = 14 * n * n + 9 * n + 2;
+    printf("%llu\n", n / 4 * q + n % 4 * q / 4);
 ```
-
-Even levels first add the outer ring and step down by one.
-Odd levels use the cubic expression directly.
-Unsigned division keeps exact halves, and 64-bit words hold the full answer.
 
 ## Complexity
 
-Each case uses a constant number of arithmetic operations.
-
 | phase | time | space |
 |---|---|---|
-| input read | one pass over input bytes | one input string |
-| level evaluation | constant work per case | one counter per case |
-| output | one line per case | block buffer |
-
-The phase table shows that input size, not level size, drives the run time.
+| one case | O(1) | O(1) |
+| all T cases | O(T) | O(1) |
 
 | measure | Big O |
 |---|---|
-| time | O(input bytes) |
-| space | O(input bytes) |
-
-Enumerating every triangle would cost cubic time per level, while the formula costs one step.
+| time | linear in the number of cases |
+| space | O(1) |
