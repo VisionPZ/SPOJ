@@ -1,20 +1,18 @@
-# SGAME — SHAPE GAME (SPOJ)
+# SGAME - Shape Game (SPOJ)
 
 <https://www.spoj.com/problems/SGAME/>
 
 ## Problem
 
-Given an undirected set of lines and a starting point, decide whether every line can be traced once from that point and back to it without lifting the pencil. Print YES when such a closed trail exists, and NO otherwise.
+A figure is a set of undirected lines and a start point n. Can every line be traced exactly once, starting and ending at n, without lifting the pencil and without retracing a line? Print YES or NO.
 
 | item | bound |
 |---|---|
 | test cases t | 1 to 100 |
-| point index n | 1 to 300 |
+| start point n | 1 to 300 |
 | line endpoints i, j | 1 to 300, i not equal to j |
 | terminator | -1 -1 |
 | judge limit | 100 ms, 1536 MB |
-
-All listed lines must be used, and none may be retraced.
 
 Sample input:
 
@@ -41,159 +39,99 @@ YES
 
 ## Idea
 
-Think of a post carrier who must walk every street once and end at the depot. Each crossing needs one arrival and one departure, so every city degree must be even, and all streets must belong to the depot's connected group. Union-find tracks the groups while the degree counter checks arrivals against departures.
+The figure must be drawn in one closed trail, so it is an Eulerian circuit rooted at n. Three conditions decide it: every point touched by a line has even degree, all touched points lie in one connected component, and n lies in that component. Union-find merges the line endpoints while the degree counters are filled, so each case needs one pass over its lines.
 
-A single odd degree kills the route, as does a street in another component.
-
-The start must touch at least one street when streets exist.
+A single odd degree kills the trail, and so does a line in another component. When there are no lines at all the empty figure is trivially drawable from n.
 
 ## Why It Works
 
-1. A closed trail enters and leaves each visited city the same number of times.
-2. Hence every vertex with a line has an even degree.
-3. Consecutive lines share a vertex, so all used vertices form one connected group.
-4. Union-find merges the endpoints of each line, giving that group for free.
-5. The start vertex must lie in the same group as every used vertex.
+1. A closed trail enters and leaves every visited point equally often, so each touched point has even degree.
+2. Consecutive lines share a point, so all touched points form one connected component.
+3. The trail starts and ends at n, so n must belong to that component whenever lines exist.
+4. Conversely, a connected graph with all degrees even has an Eulerian circuit, and it can be started at any vertex of the component, including n.
+5. Union-find gives the components and the degree array gives the parity, both in near-linear time.
 
 | term | meaning |
 |---|---|
-| `vertexDegrees` | number of lines touching each point |
-| `groupParent` | union-find parent for each point |
-| `startVertex` | required start and end point |
-| `edgeTotal` | number of listed lines in the case |
-
-The sample has nine lines and all degrees even, so the answer is YES.
-
-A single line gives degree one at both ends, so the answer is NO.
+| `degree` | number of lines touching each point |
+| `parent` | union-find parent of each point |
+| `start` | required start and end point |
+| `edgeCount` | number of lines in the case |
 
 ## Code
 
-**Input and scanning.** The reader keeps the minus sign so the -1 -1 terminator is visible.
+Input is scanned from a buffered reader, keeping the minus sign so the -1 -1 terminator is visible.
 
-```nim
-const flushBlockBytes = 1 shl 17
-const maxVertexIndex = 300
-
-var inputData = ""
-var inputLine = ""
-while readLine(stdin, inputLine):
-  inputData.add inputLine
-  inputData.add '\n'
-
-var scanPos = 0
-
-proc nextInt(data: string, pos: var int): int =
-  while pos < data.len and (data[pos] < '0' or data[pos] > '9') and data[pos] != '-':
-    pos += 1
-  var negative = false
-  if pos < data.len and data[pos] == '-':
-    negative = true
-    pos += 1
-  var value = 0
-  while pos < data.len and data[pos] >= '0' and data[pos] <= '9':
-    value = value * 10 + int(data[pos]) - 48
-    pos += 1
-  if negative:
-    return -value
-  return value
-
-var outputBuffer = ""
-
-proc appendOutput(text: string) =
-  outputBuffer.add text
-  if outputBuffer.len >= flushBlockBytes:
-    stdout.write outputBuffer
-    outputBuffer.setLen 0
+```cpp
+static int nextInt(bool &ok) {
+  int sign = 1;
+  int value = 0;
+  char c;
+  for (;;) {
+    if (offset == length) {
+      length = static_cast<int>(std::fread(buffer, 1, sizeof(buffer), stdin));
+      offset = 0;
+      if (length <= 0) {
+        ok = false;
+        return 0;
+      }
+    }
+    c = buffer[offset++];
+    if (c == '-') {
+      sign = -1;
+    } else if (c >= '0' && c <= '9') {
+      value = c - '0';
+      break;
+    }
+  }
 ```
 
-The scanner treats a leading minus as a sign, not as junk.
+Each line updates two degrees and merges its endpoints.
 
-One string holds the input; another holds the answers.
-
-**Union-find.** Path compression keeps group lookups short.
-
-```nim
-var groupParent = newSeq[int](maxVertexIndex + 1)
-var vertexDegrees = newSeq[int](maxVertexIndex + 1)
-
-proc findGroup(vertexHere: int): int =
-  var walkVertex = vertexHere
-  while groupParent[walkVertex] != walkVertex:
-    groupParent[walkVertex] = groupParent[groupParent[walkVertex]]
-    walkVertex = groupParent[walkVertex]
-  return walkVertex
-
-proc joinGroups(firstVertex: int, secondVertex: int) =
-  let firstRoot = findGroup(firstVertex)
-  let secondRoot = findGroup(secondVertex)
-  if firstRoot != secondRoot:
-    groupParent[secondRoot] = firstRoot
+```cpp
+      if (first == -1 && second == -1) break;
+      edgeCount++;
+      present[first] = true;
+      present[second] = true;
+      degree[first]++;
+      degree[second]++;
+      int rootFirst = find(first);
+      int rootSecond = find(second);
+      if (rootFirst != rootSecond) parent[rootFirst] = rootSecond;
 ```
 
-Each point starts as its own group at the beginning of a case.
+The final check combines parity, connectivity and the start point.
 
-Merging endpoints while reading avoids a second pass over the lines.
-
-**Case driver.** The degree and group checks decide the answer.
-
-```nim
-let caseCount = nextInt(inputData, scanPos)
-for caseIndex in 0 .. caseCount - 1:
-  let startVertex = nextInt(inputData, scanPos)
-  for vertexIndex in 0 .. maxVertexIndex:
-    groupParent[vertexIndex] = vertexIndex
-    vertexDegrees[vertexIndex] = 0
-  var edgeTotal = 0
-  while true:
-    let edgeStart = nextInt(inputData, scanPos)
-    let edgeEnd = nextInt(inputData, scanPos)
-    if edgeStart == -1 and edgeEnd == -1:
-      break
-    vertexDegrees[edgeStart] += 1
-    vertexDegrees[edgeEnd] += 1
-    joinGroups(edgeStart, edgeEnd)
-    edgeTotal += 1
-
-  var drawable = true
-  if edgeTotal > 0 and vertexDegrees[startVertex] == 0:
-    drawable = false
-  if drawable:
-    for vertexIndex in 1 .. maxVertexIndex:
-      if vertexDegrees[vertexIndex] > 0:
-        if vertexDegrees[vertexIndex] mod 2 != 0:
-          drawable = false
-          break
-        if findGroup(vertexIndex) != findGroup(startVertex):
-          drawable = false
-          break
-  if drawable:
-    appendOutput("YES")
-  else:
-    appendOutput("NO")
-  outputBuffer.add '\n'
-stdout.write outputBuffer
-outputBuffer.setLen 0
+```cpp
+    bool possible = true;
+    for (int vertex = 1; vertex <= 300; vertex++) {
+      if (degree[vertex] % 2 != 0) possible = false;
+    }
+    if (edgeCount > 0) {
+      int component = -1;
+      for (int vertex = 1; vertex <= 300; vertex++) {
+        if (present[vertex]) {
+          component = find(vertex);
+          break;
+        }
+      }
+      if (!present[start] || find(start) != component) possible = false;
+      for (int vertex = 1; vertex <= 300; vertex++) {
+        if (present[vertex] && find(vertex) != component) possible = false;
+      }
+    }
 ```
-
-Reading stops at the pair -1 -1, not at end of line.
-
-All answer lines leave in one final flush.
 
 ## Complexity
 
-Each line adds one union and two degree increments.
-
 | phase | time | space |
 |---|---|---|
-| input read | one pass over lines | one input string |
-| union-find | one merge per line | one parent array |
-| validation | one scan over 300 points | one degree array |
+| read and merge lines | O(lines) | O(1) |
+| validate one case | O(300) | O(1) |
 
 | measure | Big O |
 |---|---|
 | time | O(total lines + 300 per case) |
 | space | O(300) |
 
-Searching every trail by backtracking would grow factorially with the line count.
-
-Two linear checks settle the question instead.
+Exhaustively searching trails would grow factorially with the line count; the two linear checks settle it instead.

@@ -1,33 +1,25 @@
-# THEATRE — Movie Theatre Madness (SPOJ)
+# THEATRE - Movie Theatre Madness (SPOJ)
+
 <https://www.spoj.com/problems/THEATRE/>
 
 ## Problem
 
-Friends occupy one column from back to front. For each friend, find the closest taller friend in front, or use height 1 when nobody blocks the view. Report the product of those heights modulo 1000000007.
-
-Input starts with one integer N. The next line holds N distinct heights, from the last row to the front row.
-
-Output is one line with the product modulo 1000000007.
-
-The input bounds are:
+Friends sit in one column, back to front, with distinct heights. For every friend, find the closest person in front who is taller, or use height 1 when nobody blocks the view. Print the product of those heights modulo 1000000007.
 
 | item | bound |
 |---|---|
 | friends N | 2 to 100000 |
 | each height | 1 to 1000000000 |
 | heights | pairwise distinct |
-| judge limit | 1000 ms, 1536 MB |
 
-The heights in the input run from back to front, so a blocker sits at a larger index.
-
-Sample input:
+Sample:
 
 ```
 5
 5 2 1 4 3
 ```
 
-Sample output:
+Output:
 
 ```
 16
@@ -35,139 +27,61 @@ Sample output:
 
 ## Idea
 
-Find each blocker by looking for the first taller person ahead, like picking the first suitable card from a stack of candidates.
-
-The algorithm is a monotonic decreasing stack scanned from front to back. Each height is pushed once and popped once, so each item costs constant amortized work.
-
-A forward scan per friend costs quadratic time. The stack keeps only heights that can still block someone behind them. One reverse pass replaces every forward scan.
+Scan from the front of the column to the back while keeping a monotonic decreasing stack of heights. For the current friend, everything on the stack that is not taller is useless: it is both shorter and farther away than the current friend for anyone behind. After popping those entries, the stack top is exactly the closest taller person in front, and the current height is pushed as a new candidate.
 
 ## Why It Works
 
-1. A blocker of height at index i sits at some index j greater than i with height greater than height i.
-2. The nearest such index j is the answer for index i.
-3. While scanning right to left, any stack entry shorter than the current height cannot block it or anything further back.
-4. Popping those entries leaves the nearest taller height on top of the stack.
-5. Multiplying all chosen heights with modular reduction gives the requested value.
-
-The main terms are:
+1. The stack always holds a decreasing sequence of heights ordered by seat, so its top is the nearest surviving candidate.
+2. Any entry with height at most the current height cannot block the current friend, and it also cannot block anyone farther back, since the current friend is nearer and at least as tall; popping it is safe.
+3. After the pops, the top is taller than the current height and no closer taller seat exists, because closer seats were either popped as too short or are still above it.
+4. An empty stack means no taller person is in front, so the factor is 1.
+5. Every seat is pushed once and popped at most once, and the running product is reduced modulo 1000000007 after each factor.
 
 | term | meaning |
 |---|---|
-| `heights` | input heights ordered from back to front |
-| `blockingStack` | positions of still relevant taller friends |
-| `stackSize` | number of active positions in the stack |
-| `blockerHeight` | height used as the factor for one friend |
-| `productValue` | running product modulo 1000000007 |
+| `heights` | seat heights from back to front |
+| `stack` | decreasing candidate heights, nearest on top |
+| `blocker` | closest taller height, or 1 |
+| `product` | running product modulo 1000000007 |
 
-A short script over the sample gives these factors:
-
-| index | height | closest taller in front | factor |
-|---|---|---|---|
-| 0 | 5 | none | 1 |
-| 1 | 2 | 4 at index 3 | 4 |
-| 2 | 1 | 4 at index 3 | 4 |
-| 3 | 4 | none | 1 |
-| 4 | 3 | none | 1 |
-
-The five factors multiply to 16, which matches the sample output.
-The multiplication uses int64 so the product before reduction stays within range.
+For the sample the factors are 1, 4, 4, 1, 1, and their product is 16.
 
 ## Code
 
-**Input and scanning.** The hand reader loads the count and every height.
+The input is read with checked `scanf` calls:
 
-```nim
-const flushBlockBytes = 1 shl 17
-const modulusValue = 1000000007
-
-var inputData = ""
-var inputLine = ""
-while readLine(stdin, inputLine):
-  inputData.add inputLine
-  inputData.add '\n'
-
-var scanPos = 0
-
-proc nextInt(data: string, pos: var int): int =
-  while pos < data.len and (data[pos] < '0' or data[pos] > '9'):
-    pos += 1
-  var value = 0
-  while pos < data.len and data[pos] >= '0' and data[pos] <= '9':
-    value = value * 10 + int(data[pos]) - 48
-    pos += 1
-  return value
+```cpp
+  int count;
+  if (std::scanf("%d", &count) != 1) return 0;
+  std::vector<int> heights(static_cast<std::size_t>(count));
+  for (auto& height : heights) {
+    if (std::scanf("%d", &height) != 1) return 0;
+  }
 ```
 
-The scanner skips spaces and line breaks.
-It builds each value one digit at a time.
-The constant holds the required modulus.
+The reverse sweep pops every candidate that cannot block, then takes the top:
 
-**Stack sweep.** Each position pops shorter candidates before taking its factor.
-
-```nim
-var outputBuffer = ""
-
-proc appendOutput(text: string) =
-  outputBuffer.add text
-  if outputBuffer.len >= flushBlockBytes:
-    stdout.write outputBuffer
-    outputBuffer.setLen 0
-
-let heightCount = nextInt(inputData, scanPos)
-var heights = newSeq[int](heightCount)
-for heightIndex in 0 .. heightCount - 1:
-  heights[heightIndex] = nextInt(inputData, scanPos)
-
-var blockingStack = newSeq[int](heightCount)
-var stackSize = 0
-var productValue: int64 = 1
-var currentPosition = heightCount - 1
-while currentPosition >= 0:
-  let currentHeight = heights[currentPosition]
-  while stackSize > 0 and heights[blockingStack[stackSize - 1]] <= currentHeight:
-    stackSize -= 1
-  var blockerHeight = 1
-  if stackSize > 0:
-    blockerHeight = heights[blockingStack[stackSize - 1]]
-  productValue = (productValue * int64(blockerHeight)) mod int64(modulusValue)
-  blockingStack[stackSize] = currentPosition
-  stackSize += 1
-  currentPosition -= 1
+```cpp
+  for (std::size_t index = heights.size(); index-- > 0;) {
+    const int height = heights[index];
+    while (!stack.empty() && stack.back() <= height) stack.pop_back();
+    const long long blocker = stack.empty() ? 1 : stack.back();
+    product = product * blocker % modulus;
+    stack.push_back(height);
+  }
 ```
 
-The stack holds positions in decreasing height order.
-A missing blocker contributes the factor 1.
-The product is reduced after every multiplication.
-
-**Final write.** The single answer is flushed once.
-
-```nim
-appendOutput($productValue)
-outputBuffer.add '\n'
-stdout.write outputBuffer
-outputBuffer.setLen 0
-```
-
-The answer is written as one decimal string.
-The buffer is flushed at the end.
-No per-line writes appear in the program.
+The 64-bit product keeps the multiplication below `10^18` before the modulus is applied.
 
 ## Complexity
 
-The scan visits each height a constant number of times.
-
 | phase | time | space |
 |---|---|---|
-| input read | one pass over N heights | one input string |
-| stack sweep | one push and one pop per height | array of N positions |
-| output | one line | block buffer |
-
-The sweep dominates both time and space.
+| read | O(N) | O(N) heights |
+| sweep | O(N) pushes and pops | O(N) stack |
+| write | O(1) | O(1) |
 
 | measure | Big O |
 |---|---|
 | time | O(N) |
 | space | O(N) |
-
-A forward scan from every seat would cost O(N^2) time.
-The decreasing stack keeps one reverse pass enough, and that ends the work.
