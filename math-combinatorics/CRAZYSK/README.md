@@ -4,18 +4,14 @@
 
 ## Problem
 
-A shopper starts with one card for each item bought. Each trade spends a fixed bundle of cards and returns one card with a new item. Report the largest item count after every possible trade.
-
-Input starts with a positive integer T below 100. Each following line holds two positive integers X and N, with 1 < X <= 2^64 and 1 < N <= X. Output one total per line in input order.
+A customer buys X items and receives X cards, one per item. A card bundle of N can be returned for one more item of the same type and one card back. Given T pairs (X, N), report the largest number of items the customer can end with.
 
 | item | bound |
 |---|---|
 | test cases T | 1 to 99 |
 | bought items X | 2 to 2^64 |
 | cards per trade N | 2 to X |
-| judge limit | 1000 ms, 1536 MB |
-
-The answer can reach about twice 2^64, so the final sum needs decimal string arithmetic.
+| judge limit | 1000 ms |
 
 The sample input:
 
@@ -40,144 +36,60 @@ The sample output:
 
 ## Idea
 
-Each trade keeps one card and spends the rest, like paying a toll with a bundle of tickets and getting one ticket back. The net card loss per trade is N - 1. Divide the starting stock minus one by that loss to count the trades, then add the count to X. A replay would loop once per trade; the division jumps straight to the last one. Decimal string addition avoids overflow when the total passes the 64-bit ceiling. One division and one short string addition settle each case.
+Every trade spends N cards and returns one card, so the card stock drops by N - 1 while the item count rises by one. Starting from X cards, the number of trades is the largest k with X - k * (N - 1) >= 1, which is (X - 1) / (N - 1). The answer is X plus that count. Both X and the answer can exceed 2^64, so the code parses and prints with unsigned 128-bit integers.
 
 ## Why It Works
 
-1. A shopper begins with X cards and X items.
-2. A trade spends N cards and returns one card, so cards drop by N - 1 and items rise by one.
-3. After k trades the card stock equals X - k * (N - 1).
-4. One more trade needs at least one card left, which holds when k <= (X - 1) / (N - 1).
-5. Integer division gives the largest valid k, and the answer equals X + k.
-
-| term | meaning |
-|---|---|
-| `itemsBought` | starting items and cards, called X in the statement |
-| `returnCards` | cards spent per trade, called N in the statement |
-| `extraItems` | largest number of trades, computed by integer division |
-| `addDecimalStrings` | column addition of two decimal strings |
-
-The table names every value used in the calculation.
-
-A script trace of the first sample case with the generator's simulation:
-
-```
-start    items=15 cards=15
-trade 1  items=16 cards=13
-trade 2  items=17 cards=11
-trade 3  items=18 cards=9
-trade 4  items=19 cards=7
-trade 5  items=20 cards=5
-trade 6  items=21 cards=3
-trade 7  items=22 cards=1
-stop     cards=1 is below N=3
-```
-
-The trace ends at 22 items, which matches the first sample answer.
-
-No rounding applies here. The only guard is the decimal sum, which handles totals above unsigned 64-bit range.
+1. The customer starts with X items and X cards.
+2. A trade removes N cards and adds one card, a net loss of N - 1 cards, and adds one item.
+3. After k trades the card stock is X - k * (N - 1) and the item count is X + k.
+4. A trade is possible exactly while the stock is at least N, and one card must remain afterwards, so the last legal k satisfies X - k * (N - 1) >= 1.
+5. Integer division of X - 1 by N - 1 gives that largest k, so X + (X - 1) / (N - 1) is maximal.
+6. Trading greedily reaches the same k because each trade costs the same N - 1 cards.
 
 ## Code
 
-**Input and scanner.** The reader loads all lines and parses unsigned 64-bit values by hand.
+**128-bit parsing.** The input bound 2^64 is one past `unsigned long long`, so each number is scanned as digits into `unsigned __int128`.
 
-```nim
-const flushBlockBytes = 1 shl 17
-
-var inputData = ""
-var inputLine = ""
-while readLine(stdin, inputLine):
-  inputData.add inputLine
-  inputData.add '\n'
-
-var scanPos = 0
-
-proc nextUInt(data: string, pos: var int): uint64 =
-  while pos < data.len and (data[pos] < '0' or data[pos] > '9'):
-    pos += 1
-  var value: uint64 = 0
-  while pos < data.len and data[pos] >= '0' and data[pos] <= '9':
-    value = value * uint64(10) + uint64(int(data[pos]) - 48)
-    pos += 1
-  return value
+```cpp
+static u128 parseU128(const char *text) {
+  u128 value = 0;
+  for (int index = 0; text[index] != '\0'; ++index) {
+    value = value * 10 + (u128)(text[index] - '0');
+  }
+  return value;
+}
 ```
 
-The scanner skips separators and accumulates digits in `uint64`.
-It handles the full X upper bound without a signed conversion.
-The scan position advances once per number.
+**Decimal printing.** The answer can reach 2^65 - 1, so it is emitted digit by digit.
 
-**Output and decimal addition.** Column addition avoids an overflowing machine integer.
-
-```nim
-var outputBuffer = ""
-
-proc appendOutput(text: string) =
-  outputBuffer.add text
-  if outputBuffer.len >= flushBlockBytes:
-    stdout.write outputBuffer
-    outputBuffer.setLen 0
-
-proc addDecimalStrings(left: string, right: string): string =
-  var leftPos = left.len - 1
-  var rightPos = right.len - 1
-  var carry = 0
-  var reversedDigits = newSeq[char]()
-  while leftPos >= 0 or rightPos >= 0 or carry > 0:
-    var sum = carry
-    if leftPos >= 0:
-      sum = sum + int(left[leftPos]) - 48
-      leftPos -= 1
-    if rightPos >= 0:
-      sum = sum + int(right[rightPos]) - 48
-      rightPos -= 1
-    reversedDigits.add char(sum mod 10 + 48)
-    carry = sum div 10
-  var sumText = ""
-  for digitIndex in 0 .. reversedDigits.len - 1:
-    sumText.add reversedDigits[reversedDigits.len - 1 - digitIndex]
-  return sumText
+```cpp
+  while (value > 0) {
+    digits[count++] = (char)('0' + (int)(value % 10));
+    value /= 10;
+  }
+  while (count > 0) {
+    putchar(digits[--count]);
+  }
 ```
 
-The loop runs once per output digit plus any final carry.
-It never stores a value larger than nine plus two digits plus a carry.
-The buffer flushes in blocks instead of once per line.
+**Main loop.** One division per case.
 
-**Main loop.** Each case divides once and writes one decimal total.
-
-```nim
-let caseCount = int(nextUInt(inputData, scanPos))
-for caseNumber in 1 .. caseCount:
-  let itemsBought = nextUInt(inputData, scanPos)
-  let returnCards = nextUInt(inputData, scanPos)
-  let extraItems = (itemsBought - uint64(1)) div (returnCards - uint64(1))
-  appendOutput(addDecimalStrings($itemsBought, $extraItems))
-  outputBuffer.add '\n'
-
-stdout.write outputBuffer
-outputBuffer.setLen 0
+```cpp
+    u128 items = parseU128(buffer);
+    if (scanf("%63s", buffer) != 1) {
+      return 0;
+    }
+    u128 cards = parseU128(buffer);
+    u128 extraItems = (items - 1) / (cards - 1);
+    printU128(items + extraItems);
 ```
-
-`extraItems` uses `uint64` division, which fits because both operands fit the type.
-The loop runs exactly T times.
-A final flush writes the remaining buffer after the loop.
 
 ## Complexity
 
-Each case costs a fixed number of digit operations.
-
-| phase | time | space |
-|---|---|---|
-| input read | one pass over the input bytes | one input string |
-| division | one 64-bit division per case | constant |
-| output | one decimal sum per case | block buffer |
-
-The phases are constant time per case apart from input size.
-
-| measure | Big O |
+| measure | value |
 |---|---|
 | time | O(T * D) |
-| space | O(D) |
+| space | O(1) |
 
-Here D is the number of decimal digits in one answer, at most 21.
-
-Replaying each trade would take O(X) time per case and fail near 2^64. Division replaces the replay with one operation and keeps every case fast.
+D is the number of decimal digits per number, at most 20 for the input and 20 for an answer. Each case performs one 128-bit division and one short decimal conversion. A trade-by-trade simulation would take O(X) time and fail near 2^64.
