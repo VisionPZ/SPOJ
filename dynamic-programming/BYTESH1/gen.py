@@ -1,66 +1,127 @@
 #!/usr/bin/env python3
 import random
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
+REPO_ROOT = ROOT.parent.parent
+for candidate in (REPO_ROOT / "skills" / "spoj" / "tools", REPO_ROOT / "bin"):
+    if (candidate / "spoj_hardcases.py").exists():
+        sys.path.insert(0, str(candidate))
+        break
+from spoj_hardcases import Suite
+
 MODULUS = 10000
+LIMIT = 1000000
+SAMPLE = "2\n3\n13\n"
 
-
-def count_ways(length):
-    full = [1, 1]
-    notch = [0, 0]
-    for size in range(2, length + 1):
-        next_notch = full[size - 2] + notch[size - 1]
-        next_full = full[size - 1] + full[size - 2] + 2 * notch[size - 1]
-        full.append(next_full % MODULUS)
-        notch.append(next_notch % MODULUS)
-    return full[length] % MODULUS
+WAYS = [1, 1, 2]
+for length in range(3, LIMIT + 1):
+    WAYS.append((2 * WAYS[length - 1] + WAYS[length - 3]) % MODULUS)
 
 
 def oracle(text):
-    tokens = [int(value) for value in text.split()]
-    case_count = tokens[0]
-    lengths = tokens[1:1 + case_count]
-    maximum = max(lengths)
-    full = [1, 1]
-    notch = [0, 0]
-    for size in range(2, maximum + 1):
-        full.append((full[size - 1] + full[size - 2] + 2 * notch[size - 1]) % MODULUS)
-        notch.append((full[size - 2] + notch[size - 1]) % MODULUS)
-    return "\n".join(str(full[length]) for length in lengths) + "\n"
+    tokens = text.split()
+    case_count = int(tokens[0])
+    return "\n".join(str(WAYS[int(tokens[1 + index])])
+                     for index in range(case_count)) + "\n"
 
 
-SAMPLE_IN = """2
-3
-13
-"""
-SAMPLE_OUT = """5
-3465
-"""
-assert oracle(SAMPLE_IN) == SAMPLE_OUT
+assert oracle(SAMPLE) == "5\n3465\n"
 assert oracle("1\n1\n") == "1\n"
 assert oracle("1\n2\n") == "2\n"
-assert oracle("1\n3\n") == "5\n"
 assert oracle("1\n13\n") == "3465\n"
-assert count_ways(4) == 11
 
 
-def write(name, lengths):
-    input_text = str(len(lengths)) + "\n" + "".join(f"{value}\n" for value in lengths)
-    (ROOT / "in" / f"{name}.txt").write_text(input_text)
-    (ROOT / "out" / f"{name}.out").write_text(oracle(input_text))
+def document(lengths):
+    return f"{len(lengths)}\n" + "".join(f"{value}\n" for value in lengths)
 
 
-def build():
-    write("2_edges", [1, 2, 3, 4, 5])
-    write("3_wide", [1000000, 999999, 999998, 500000])
-    rng = random.Random(20261126)
-    write("4_random", [rng.randint(1, 1000000) for _ in range(50)])
-    write("5_io", [rng.randint(900000, 1000000) for _ in range(100)])
+MAX_INPUT = document([LIMIT] * 100)
+MAX_INPUT_EXPECTED = oracle(MAX_INPUT)
+
+four_digit = [n for n in range(1, LIMIT + 1) if WAYS[n] >= 1000][:100]
+MAX_OUTPUT = document(four_digit)
+MAX_OUTPUT_EXPECTED = oracle(MAX_OUTPUT)
+assert len(MAX_OUTPUT_EXPECTED.encode("ascii")) == 500
+
+zeroes = []
+maxima = []
+halves = []
+for n in range(1, LIMIT + 1):
+    if WAYS[n] == 0 and len(zeroes) < 3:
+        zeroes.append(n)
+    if WAYS[n] == 9999 and len(maxima) < 3:
+        maxima.append(n)
+    if WAYS[n] == 5000 and len(halves) < 3:
+        halves.append(n)
+assert zeroes and maxima and halves
+
+suite = Suite("BYTESH1", oracle, ROOT, level=2,
+              max_input_bytes=len(MAX_INPUT.encode("ascii")),
+              max_output_bytes=len(MAX_OUTPUT_EXPECTED.encode("ascii")))
+suite.sample(SAMPLE)
+suite.add_many("02_tiny", [
+    document([1]),
+    document([2]),
+    document([3]),
+    document([4]),
+    document([5]),
+    document([1, 2, 3, 4, 5]),
+])
+suite.add_many("03_boundary", [
+    document([LIMIT]),
+    document([LIMIT - 1]),
+    document([LIMIT - 1, LIMIT]),
+    document([2, LIMIT]),
+])
+suite.add_many("04_structured", [
+    document(list(range(1, 101))),
+    document(list(range(100, 0, -1))),
+    document([7] * 100),
+    document([index % 4 + 1 for index in range(100)]),
+])
+suite.add_many("05_adversarial", [
+    document(zeroes),
+    document(maxima),
+    document(halves),
+])
+suite.random_cases(lambda rng, count: document(
+    [rng.randint(1, LIMIT) for _ in range(rng.randint(1, 100))]),
+    seeds=32, per_seed=20)
 
 
-(ROOT / "in").mkdir(exist_ok=True)
-(ROOT / "out").mkdir(exist_ok=True)
-(ROOT / "in" / "1_sample.txt").write_text(SAMPLE_IN)
-(ROOT / "out" / "1_sample.out").write_text(SAMPLE_OUT)
-build()
+def exhaustive_blocks():
+    values = list(range(1, 201))
+    for index in range(0, len(values), 20):
+        yield f"g{index:03d}", document(values[index:index + 20])
+
+
+suite.exhaustive_cases(exhaustive_blocks)
+suite.add("08_max_input", "hundred_max_cases", MAX_INPUT, expected=MAX_INPUT_EXPECTED)
+suite.add("09_max_output", "hundred_four_digit", MAX_OUTPUT, expected=MAX_OUTPUT_EXPECTED)
+suite.add_many("10_format", [
+    " 1 \n 3 \n",
+    "1\r\n13\r\n",
+    "2\n\n3\n\n13\n",
+])
+suite.add_many("11_state", [
+    document([3, 13, 3, 13]),
+    document([13, 3]),
+    document([LIMIT, 1, LIMIT, 1]),
+])
+suite.add("12_numeric", "largest_values", document([LIMIT, LIMIT, LIMIT]))
+suite.add("13_long_run", "hundred_near_max", document([LIMIT - 1] * 100))
+suite.add("14_extreme", "combined_maxima", document([LIMIT] * 99 + [1]))
+suite.add("15_envelope", "no_final_newline", "2\n3\n13", raw=True)
+suite.add("15_envelope", "tabs", "2\n\t3\n13\n")
+suite.add("15_envelope", "leading_zero_length", "1\n00013\n")
+suite.skip("16_recursion", "the solution is an iterative table, there is no recursion")
+suite.skip("17_memory", "the only allocation is one int table of a million entries")
+suite.skip("18_precision", "all arithmetic is exact integers below 30000, no rounding")
+suite.skip("19_collision", "no hashing is used, only an array indexed by length")
+suite.skip("20_heuristic_trap", "the linear recurrence is exact, with no heuristic choice")
+
+report = suite.write()
+print(f"{report['case_count']} cases across "
+      f"{len(set(case['class'] for case in report['cases']))} classes")
