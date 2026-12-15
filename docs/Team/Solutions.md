@@ -1892,6 +1892,7 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [GOODB](../../math-combinatorics/GOODB/README.md) | math-combinatorics | CPP | 2 | 111 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36150327 2026-12-13; level-2 suite |
 | [GOSSIPER](../../graphs-trees/GOSSIPER/README.md) | graphs-trees | CPP | 2 | 116 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155341 2026-12-14; level-2 suite |
 | [GOT](../../graphs-trees/GOT/README.md) | graphs-trees | CPP | 2 | 77 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36150482 2026-12-13; level-2 suite |
+| [GP1](../../math-combinatorics/GP1/README.md) | math-combinatorics | CPP | 2 | 75 | 32 | PASS | PASS | wrong answer | recheck | RECHECK | RISK | judge WA 36156158; local suite and 4000+ fuzz cases pass, likely a degenerate zero-series case |
 | [GPA1](../../basic-implementation/GPA1/README.md) | basic-implementation | CPP | 2 | 107 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36151675 2026-12-13; level-2 suite |
 | [GR](../../geometry-grids/GR/README.md) | geometry-grids | CPP | 2 | 113 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155624 2026-12-14; level-2 suite |
 | [GRAFFDEF](../../graphs-trees/GRAFFDEF/README.md) | graphs-trees | CPP | 2 | 110 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155538 2026-12-14; level-2 suite |
