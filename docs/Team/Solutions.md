@@ -630,7 +630,7 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [FINAL6](../../strings-text/FINAL6/README.md) | strings-text | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [FINAL7](../../math-combinatorics/FINAL7/README.md) | math-combinatorics | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [FINFRAC](../../number-theory/FINFRAC/README.md) | number-theory | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [FINGP](../../strings-text/FINGP/README.md) | strings-text | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [FINGP](../../strings-text/FINGP/README.md) | strings-text | CPP | 2 | 99 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36156203 2026-12-15; level-2 suite |
 | [FIRM](../../math-combinatorics/FIRM/README.md) | math-combinatorics | CPP | 2 | 191 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36125435 2026-12-02; level-2 suite 2026-12-10 |
 | [FISHER](../../graphs-trees/FISHER/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [FIZBBZIF](../../strings-text/FIZBBZIF/README.md) | strings-text | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
@@ -835,7 +835,7 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [JULKA](../../number-theory/JULKA/README.md) | number-theory | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [KAMOL](../../basic-implementation/KAMOL/README.md) | basic-implementation | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [KAYKAY](../../graphs-trees/KAYKAY/README.md) | graphs-trees | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
-| [KIT](../../strings-text/KIT/README.md) | strings-text | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [KIT](../../strings-text/KIT/README.md) | strings-text | CPP | 2 | 134 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36156065 2026-12-15; level-2 suite |
 | [KMSL4B](../../math-combinatorics/KMSL4B/README.md) | math-combinatorics | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [KNAPSACK](../../dynamic-programming/KNAPSACK/README.md) | dynamic-programming | NIM | 0 | 6 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [KNGCHECK](../../basic-implementation/KNGCHECK/README.md) | basic-implementation | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
@@ -1377,7 +1377,7 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [TAXI](../../graphs-trees/TAXI/README.md) | graphs-trees | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [TCNUMFL](../../number-theory/TCNUMFL/README.md) | number-theory | CPP | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [TCOUNT2](../../math-combinatorics/TCOUNT2/README.md) | math-combinatorics | CPP | 2 | 71 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155840 2026-12-14; level-2 suite |
-| [TCOUNT3](../../math-combinatorics/TCOUNT3/README.md) | math-combinatorics | NIM | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
+| [TCOUNT3](../../math-combinatorics/TCOUNT3/README.md) | math-combinatorics | CPP | 2 | 71 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36156234 2026-12-15; level-2 suite |
 | [TCUTTER](../../geometry-grids/TCUTTER/README.md) | geometry-grids | CPP | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [TDPRIMES](../../number-theory/TDPRIMES/README.md) | number-theory | NIM | 0 | 2 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [TEM](../../dynamic-programming/TEM/README.md) | dynamic-programming | CPP | 0 | 10 | 0 | NOT RUN | ABSENT | batch-done | done | LEGACY | SOLVED (recorded) | legacy 5-case kit |
@@ -1519,11 +1519,13 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [ZZPERM](../../math-combinatorics/ZZPERM/README.md) | math-combinatorics | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | not recorded |  | LEGACY | UNVERIFIED | legacy 5-case kit |
 | [ACFRAC](../../strings-text/ACFRAC/README.md) | strings-text | NIM | 2 | 91 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | big-int fix accepted 36141711 2026-12-09 (judge Nim 2.4.2); int64 36125467 NZEC 2026-12-02 |
 | [ACPC10B](../../basic-implementation/ACPC10B/README.md) | basic-implementation | CPP | 2 | 82 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155465 2026-12-14; level-2 suite |
+| [ACPC10C](../../basic-implementation/ACPC10C/README.md) | basic-implementation | CPP | 2 | 96 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36156221 2026-12-15; level-2 suite |
 | [ACPC10D](../../graphs-trees/ACPC10D/README.md) | graphs-trees | CPP | 2 | 60 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145379 2026-12-11; 3-column row DP |
 | [ACPC10E](../../basic-implementation/ACPC10E/README.md) | basic-implementation | CPP | 2 | 89 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36150336 2026-12-13; level-2 suite |
 | [ACPC11C](../../graphs-trees/ACPC11C/README.md) | graphs-trees | CPP | 2 | 87 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36151617 2026-12-13; level-2 suite |
 | [ACQUIRE](../../dynamic-programming/ACQUIRE/README.md) | dynamic-programming | CPP | 2 | 85 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36148147 2026-12-12; level-2 suite |
 | [ACTIV](../../dynamic-programming/ACTIV/README.md) | dynamic-programming | CPP | 2 | 83 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36148133 2026-12-12; level-2 suite |
+| [ADAAPHID](../../data-structures/ADAAPHID/README.md) | data-structures | CPP | 2 | 103 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36156227 2026-12-15; level-2 suite |
 | [ADACLEAN](../../strings-text/ADACLEAN/README.md) | strings-text | CPP | 2 | 75 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36148040 2026-12-12; distinct substrings by hashing |
 | [ADACOINS](../../dynamic-programming/ADACOINS/README.md) | dynamic-programming | CPP | 2 | 88 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36150455 2026-12-13; level-2 suite |
 | [ADACYCLE](../../graphs-trees/ADACYCLE/README.md) | graphs-trees | CPP | 2 | 82 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36148146 2026-12-12; level-2 suite |
@@ -1553,6 +1555,7 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [ADVEDIST](../../dynamic-programming/ADVEDIST/README.md) | dynamic-programming | CPP | 2 | 79 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155819 2026-12-14; level-2 suite |
 | [AE2A](../../math-combinatorics/AE2A/README.md) | math-combinatorics | CPP | 2 | 82 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36150447 2026-12-13; level-2 suite |
 | [AE2B](../../math-combinatorics/AE2B/README.md) | math-combinatorics | CPP | 2 | 98 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36156010 2026-12-14; level-2 suite |
+| [AEROLITE](../../math-combinatorics/AEROLITE/README.md) | math-combinatorics | CPP | 2 | 81 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36156232 2026-12-15; level-2 suite |
 | [AKBAR](../../graphs-trees/AKBAR/README.md) | graphs-trees | CPP | 2 | 60 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147626 2026-12-11; multi-source protection BFS |
 | [AKVOD05](../../math-combinatorics/AKVOD05/README.md) | math-combinatorics | NIM | 1 | 94 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
 | [AKVQLD03](../../data-structures/AKVQLD03/README.md) | data-structures | CPP | 2 | 89 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36148131 2026-12-12; level-2 suite |
@@ -1562,12 +1565,16 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [ALIEN](../../greedy-search-enumeration/ALIEN/README.md) | greedy-search-enumeration | CPP | 2 | 60 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145444 2026-12-11; longest window under B |
 | [ALL](../../graphs-trees/ALL/README.md) | graphs-trees | CPP | 2 | 87 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155463 2026-12-14; level-2 suite |
 | [ALLIZWEL](../../graphs-trees/ALLIZWEL/README.md) | graphs-trees | CPP | 2 | 199 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147363 2026-12-11; backtracking word path |
+| [AMR10A](../../geometry-grids/AMR10A/README.md) | geometry-grids | CPP | 2 | 80 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36156207 2026-12-15; level-2 suite |
 | [AMR10C](../../number-theory/AMR10C/README.md) | number-theory | CPP | 2 | 76 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36148118 2026-12-12; level-2 suite |
 | [AMR11A](../../dynamic-programming/AMR11A/README.md) | dynamic-programming | CPP | 2 | 60 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147924 2026-12-11; backward minimax grid |
 | [AMR11J](../../geometry-grids/AMR11J/README.md) | geometry-grids | CPP | 2 | 93 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155834 2026-12-14; level-2 suite |
 | [AMR12I](../../greedy-search-enumeration/AMR12I/README.md) | greedy-search-enumeration | NIM | 1 | 128 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
+| [ANAGR](../../strings-text/ANAGR/README.md) | strings-text | CPP | 2 | 84 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36156212 2026-12-15; level-2 suite |
 | [ANARC05H](../../dynamic-programming/ANARC05H/README.md) | dynamic-programming | CPP | 2 | 63 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147648 2026-12-11; memoized grouping DP |
 | [ANARC05I](../../geometry-grids/ANARC05I/README.md) | geometry-grids | CPP | 2 | 92 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36151542 2026-12-13; level-2 suite |
+| [ANARC07C](../../geometry-grids/ANARC07C/README.md) | geometry-grids | CPP | 2 | 68 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36156067 2026-12-15; level-2 suite |
+| [ANARC08A](../../greedy-search-enumeration/ANARC08A/README.md) | greedy-search-enumeration | CPP | 2 | 83 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36156076 2026-12-15; level-2 suite |
 | [ANARC08B](../../basic-implementation/ANARC08B/README.md) | basic-implementation | CPP | 2 | 69 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36148077 2026-12-12; matchstick digit encoding |
 | [ANARC08F](../../graphs-trees/ANARC08F/README.md) | graphs-trees | CPP | 2 | 72 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155535 2026-12-14; level-2 suite |
 | [ANARC08G](../../graphs-trees/ANARC08G/README.md) | graphs-trees | CPP | 2 | 60 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147845 2026-12-11; positive balance sum |
@@ -1578,6 +1585,7 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [ANTTT](../../geometry-grids/ANTTT/README.md) | geometry-grids | CPP | 2 | 102 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36151585 2026-12-13; level-2 suite |
 | [AP3](../../math-combinatorics/AP3/README.md) | math-combinatorics | CPP | 2 | 64 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36150359 2026-12-13; level-2 suite |
 | [APIO10A](../../dynamic-programming/APIO10A/README.md) | dynamic-programming | CPP | 2 | 129 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36151529 2026-12-13; level-2 suite |
+| [APM](../../number-theory/APM/README.md) | number-theory | CPP | 2 | 68 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36156215 2026-12-15; level-2 suite |
 | [APPROB](../../math-combinatorics/APPROB/README.md) | math-combinatorics | CPP | 2 | 72 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155508 2026-12-14; level-2 suite |
 | [ARBITRAG](../../graphs-trees/ARBITRAG/README.md) | graphs-trees | CPP | 2 | 87 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147918 2026-12-11; max-product Floyd-Warshall |
 | [ARDA1](../../strings-text/ARDA1/README.md) | strings-text | CPP | 2 | 153 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36151624 2026-12-13; level-2 suite |
@@ -1650,6 +1658,7 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [BEHAPPY](../../dynamic-programming/BEHAPPY/README.md) | dynamic-programming | CPP | 2 | 67 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36148047 2026-12-12; digit DP counting sequences |
 | [BITDIFF](../../math-combinatorics/BITDIFF/README.md) | math-combinatorics | CPP | 2 | 76 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155636 2026-12-14; level-2 suite |
 | [BLACKOUT](../../dynamic-programming/BLACKOUT/README.md) | dynamic-programming | CPP | 2 | 101 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155903 2026-12-14; level-2 suite |
+| [BLCONE](../../geometry-grids/BLCONE/README.md) | geometry-grids | CPP | 2 | 70 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36156210 2026-12-15; level-2 suite |
 | [BLKEK](../../strings-text/BLKEK/README.md) | strings-text | CPP | 2 | 88 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36151512 2026-12-13; level-2 suite |
 | [BPRED](../../graphs-trees/BPRED/README.md) | graphs-trees | CPP | 2 | 188 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36142273 2026-12-10; earlier WA 36125549 was an older build |
 | [BROUL](../../math-combinatorics/BROUL/README.md) | math-combinatorics | CPP | 2 | 113 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36141722 2026-12-09; earlier WA 36125417 was an older build |
@@ -1677,11 +1686,13 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [BOWLING1](../../basic-implementation/BOWLING1/README.md) | basic-implementation | CPP | 2 | 99 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155461 2026-12-14; level-2 suite |
 | [BOX](../../greedy-search-enumeration/BOX/README.md) | greedy-search-enumeration | NIM | 2 | 143 | 32 | PASS | PASS | accepted | todo | done | ACCEPTED | accepted on SPOJ 2026-12-08 |
 | [BPM](../../math-combinatorics/BPM/README.md) | math-combinatorics | CPP | 2 | 63 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155872 2026-12-14; level-2 suite |
+| [BRCKTCHK](../../data-structures/BRCKTCHK/README.md) | data-structures | CPP | 2 | 206 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36156059 2026-12-15; level-2 suite |
 | [BRCKTS2](../../strings-text/BRCKTS2/README.md) | strings-text | CPP | 2 | 77 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155652 2026-12-14; level-2 suite |
 | [BRIDGE](../../dynamic-programming/BRIDGE/README.md) | dynamic-programming | CPP | 2 | 74 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36148106 2026-12-12; longest non-cutting chain |
 | [BRKSTRNG](../../dynamic-programming/BRKSTRNG/README.md) | dynamic-programming | CPP | 2 | 97 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36151537 2026-12-13; level-2 suite |
 | [BRODOVI](../../greedy-search-enumeration/BRODOVI/README.md) | greedy-search-enumeration | CPP | 2 | 116 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36151682 2026-12-13; level-2 suite |
 | [BST](../../data-structures/BST/README.md) | data-structures | CPP | 2 | 85 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36151661 2026-12-13; level-2 suite |
+| [BT69](../../basic-implementation/BT69/README.md) | basic-implementation | CPP | 2 | 87 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36156058 2026-12-15; level-2 suite |
 | [BTCODE_A](../../number-theory/BTCODE_A/README.md) | number-theory | CPP | 2 | 77 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155955 2026-12-14; level-2 suite |
 | [BTCODE_D](../../basic-implementation/BTCODE_D/README.md) | basic-implementation | CPP | 2 | 96 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36150429 2026-12-13; level-2 suite |
 | [BTCODE_G](../../graphs-trees/BTCODE_G/README.md) | graphs-trees | CPP | 2 | 101 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36156026 2026-12-14; level-2 suite |
@@ -1691,11 +1702,13 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [BUSINESS](../../graphs-trees/BUSINESS/README.md) | graphs-trees | CPP | 2 | 83 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36151676 2026-12-13; level-2 suite |
 | [BUSYMAN](../../greedy-search-enumeration/BUSYMAN/README.md) | greedy-search-enumeration | CPP | 2 | 64 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36148036 2026-12-12; activity selection by earliest end |
 | [BVAAN](../../dynamic-programming/BVAAN/README.md) | dynamic-programming | CPP | 2 | 89 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36150231 2026-12-13; level-2 suite |
+| [BWB](../../math-combinatorics/BWB/README.md) | math-combinatorics | CPP | 2 | 78 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36156226 2026-12-15; level-2 suite |
 | [BWHEELER](../../strings-text/BWHEELER/README.md) | strings-text | CPP | 2 | 83 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155618 2026-12-14; level-2 suite |
 | [BWIDOW](../../greedy-search-enumeration/BWIDOW/README.md) | greedy-search-enumeration | CPP | 2 | 65 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147957 2026-12-11; unique maximum inner radius |
 | [BYECAKES](../../basic-implementation/BYECAKES/README.md) | basic-implementation | CPP | 2 | 60 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147340 2026-12-11; ceiling maximum |
 | [C1LJUTNJ](../../greedy-search-enumeration/C1LJUTNJ/README.md) | greedy-search-enumeration | CPP | 2 | 150 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36151673 2026-12-13; level-2 suite |
 | [C1TABOVI](../../greedy-search-enumeration/C1TABOVI/README.md) | greedy-search-enumeration | CPP | 2 | 157 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155969 2026-12-14; level-2 suite |
+| [CAC](../../graphs-trees/CAC/README.md) | graphs-trees | CPP | 2 | 139 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36156071 2026-12-15; level-2 suite |
 | [CAM5](../../data-structures/CAM5/README.md) | data-structures | CPP | 2 | 60 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145358 2026-12-11; union-find components |
 | [CANDN](../../graphs-trees/CANDN/README.md) | graphs-trees | CPP | 2 | 74 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36156029 2026-12-14; level-2 suite |
 | [CANDYSTN](../../basic-implementation/CANDYSTN/README.md) | basic-implementation | CPP | 2 | 86 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155518 2026-12-14; level-2 suite |
@@ -1709,6 +1722,7 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [CF25E](../../strings-text/CF25E/README.md) | strings-text | CPP | 2 | 97 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155639 2026-12-14; level-2 suite |
 | [CF33C](../../dynamic-programming/CF33C/README.md) | dynamic-programming | CPP | 2 | 84 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155873 2026-12-14; level-2 suite |
 | [CFPARTY](../../math-combinatorics/CFPARTY/README.md) | math-combinatorics | CPP | 2 | 70 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36150345 2026-12-13; level-2 suite |
+| [CGBOY](../../basic-implementation/CGBOY/README.md) | basic-implementation | CPP | 2 | 198 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36156068 2026-12-15; level-2 suite |
 | [CHAIR](../../math-combinatorics/CHAIR/README.md) | math-combinatorics | CPP | 2 | 98 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155338 2026-12-14; level-2 suite |
 | [CHMAZE](../../graphs-trees/CHMAZE/README.md) | graphs-trees | CPP | 2 | 89 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36151667 2026-12-13; level-2 suite |
 | [CHUNK2](../../graphs-trees/CHUNK2/README.md) | graphs-trees | CPP | 2 | 80 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36156023 2026-12-14; level-2 suite |
@@ -1719,7 +1733,9 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [CLOPPAIR](../../geometry-grids/CLOPPAIR/README.md) | geometry-grids | CPP | 2 | 75 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147812 2026-12-11; strip sweep closest pair |
 | [CLOSEST](../../geometry-grids/CLOSEST/README.md) | geometry-grids | CPP | 2 | 86 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155973 2026-12-14; level-2 suite |
 | [CMG](../../data-structures/CMG/README.md) | data-structures | CPP | 2 | 96 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36151568 2026-12-13; level-2 suite |
+| [CNTINDX](../../data-structures/CNTINDX/README.md) | data-structures | CPP | 2 | 116 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36156214 2026-12-15; level-2 suite |
 | [CODCHESS](../../math-combinatorics/CODCHESS/README.md) | math-combinatorics | CPP | 2 | 64 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36148071 2026-12-12; chess parity game |
+| [CODECODE](../../math-combinatorics/CODECODE/README.md) | math-combinatorics | CPP | 2 | 86 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36156201 2026-12-15; level-2 suite |
 | [CODEIT03](../../basic-implementation/CODEIT03/README.md) | basic-implementation | CPP | 2 | 112 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36148117 2026-12-12; level-2 suite |
 | [CODERE3](../../dynamic-programming/CODERE3/README.md) | dynamic-programming | CPP | 2 | 87 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36150222 2026-12-13; level-2 suite |
 | [CODESPTB](../../data-structures/CODESPTB/README.md) | data-structures | CPP | 2 | 60 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36146959 2026-12-11; Fenwick inversion count |
@@ -1733,8 +1749,10 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [CORN](../../geometry-grids/CORN/README.md) | geometry-grids | CPP | 2 | 90 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155906 2026-12-14; level-2 suite |
 | [COT](../../graphs-trees/COT/README.md) | graphs-trees | CPP | 2 | 60 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147640 2026-12-11; persistent k-th on paths |
 | [COT2](../../graphs-trees/COT2/README.md) | graphs-trees | CPP | 2 | 68 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147193 2026-12-11; Mo on trees |
+| [COT3](../../graphs-trees/COT3/README.md) | graphs-trees | CPP | 2 | 94 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36156233 2026-12-15; level-2 suite |
 | [COUNT1IT](../../data-structures/COUNT1IT/README.md) | data-structures | CPP | 2 | 81 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36156027 2026-12-14; level-2 suite |
 | [COURAGE](../../data-structures/COURAGE/README.md) | data-structures | CPP | 2 | 112 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155339 2026-12-14; level-2 suite |
+| [CPC](../../math-combinatorics/CPC/README.md) | math-combinatorics | CPP | 2 | 89 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36156220 2026-12-15; level-2 suite |
 | [CPCRC1C](../../math-combinatorics/CPCRC1C/README.md) | math-combinatorics | CPP | 2 | 80 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145356 2026-12-11; positional digit-sum formula |
 | [CPRIME](../../number-theory/CPRIME/README.md) | number-theory | CPP | 2 | 83 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36148134 2026-12-12; level-2 suite |
 | [CRCLE_UI](../../math-combinatorics/CRCLE_UI/README.md) | math-combinatorics | CPP | 2 | 78 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155516 2026-12-14; level-2 suite |
@@ -1754,9 +1772,11 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [DCEPC12G](../../number-theory/DCEPC12G/README.md) | number-theory | CPP | 2 | 74 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155841 2026-12-14; level-2 suite |
 | [DCEPC12H](../../math-combinatorics/DCEPC12H/README.md) | math-combinatorics | CPP | 2 | 76 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155948 2026-12-14; level-2 suite |
 | [DCEPC206](../../data-structures/DCEPC206/README.md) | data-structures | CPP | 2 | 62 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147724 2026-12-11; Fenwick of values |
+| [DCEPC207](../../strings-text/DCEPC207/README.md) | strings-text | CPP | 2 | 87 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36156136 2026-12-15; level-2 suite |
 | [DCEPC501](../../dynamic-programming/DCEPC501/README.md) | dynamic-programming | CPP | 2 | 62 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147687 2026-12-11; backward minimax table |
 | [DCEPC504](../../math-combinatorics/DCEPC504/README.md) | math-combinatorics | CPP | 2 | 62 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147767 2026-12-11; parent flip parity |
 | [DCEPC505](../../number-theory/DCEPC505/README.md) | number-theory | CPP | 2 | 71 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36151520 2026-12-13; level-2 suite |
+| [DCEPC701](../../graphs-trees/DCEPC701/README.md) | graphs-trees | CPP | 2 | 76 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36156219 2026-12-15; level-2 suite |
 | [DCEPC706](../../graphs-trees/DCEPC706/README.md) | graphs-trees | CPP | 2 | 80 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155539 2026-12-14; level-2 suite |
 | [DCOWS](../../dynamic-programming/DCOWS/README.md) | dynamic-programming | CPP | 2 | 124 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155327 2026-12-14; level-2 suite |
 | [DCRYPT](../../strings-text/DCRYPT/README.md) | strings-text | CPP | 2 | 62 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36150432 2026-12-13; level-2 suite |
@@ -1779,6 +1799,7 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [DIVSUM2](../../number-theory/DIVSUM2/README.md) | number-theory | CPP | 2 | 92 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36148129 2026-12-12; level-2 suite |
 | [DNPALIN](../../strings-text/DNPALIN/README.md) | strings-text | CPP | 2 | 74 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155619 2026-12-14; level-2 suite |
 | [DOL](../../number-theory/DOL/README.md) | number-theory | CPP | 2 | 76 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36148115 2026-12-12; level-2 suite |
+| [DOMINO1](../../graphs-trees/DOMINO1/README.md) | graphs-trees | CPP | 2 | 114 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36156062 2026-12-15; level-2 suite |
 | [DP](../../dynamic-programming/DP/README.md) | dynamic-programming | CPP | 2 | 77 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155839 2026-12-14; level-2 suite |
 | [DRAWM](../../basic-implementation/DRAWM/README.md) | basic-implementation | CPP | 2 | 93 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155971 2026-12-14; level-2 suite |
 | [DRINK](../../math-combinatorics/DRINK/README.md) | math-combinatorics | CPP | 2 | 95 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155455 2026-12-14; level-2 suite |
@@ -1822,6 +1843,7 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [FLWRS](../../math-combinatorics/FLWRS/README.md) | math-combinatorics | CPP | 2 | 80 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155909 2026-12-14; level-2 suite |
 | [FREQ2](../../data-structures/FREQ2/README.md) | data-structures | CPP | 2 | 98 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36150463 2026-12-13; level-2 suite |
 | [FRNDCIRC](../../data-structures/FRNDCIRC/README.md) | data-structures | CPP | 2 | 70 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36148145 2026-12-12; level-2 suite |
+| [FRNDZND](../../basic-implementation/FRNDZND/README.md) | basic-implementation | CPP | 2 | 79 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36156052 2026-12-15; level-2 suite |
 | [FRQPRIME](../../number-theory/FRQPRIME/README.md) | number-theory | CPP | 2 | 80 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36151602 2026-12-13; level-2 suite |
 | [FTHEELF](../../math-combinatorics/FTHEELF/README.md) | math-combinatorics | CPP | 2 | 78 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36151607 2026-12-13; level-2 suite |
 | [FTOUR2](../../graphs-trees/FTOUR2/README.md) | graphs-trees | CPP | 2 | 154 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155353 2026-12-14; level-2 suite |
@@ -1841,6 +1863,7 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [GCPC11J](../../graphs-trees/GCPC11J/README.md) | graphs-trees | CPP | 2 | 60 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147917 2026-12-11; tree radius from the diameter |
 | [GDCOFTI](../../math-combinatorics/GDCOFTI/README.md) | math-combinatorics | CPP | 2 | 140 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36148000 2026-12-11; gcd of three numbers |
 | [GEEKOUNT](../../math-combinatorics/GEEKOUNT/README.md) | math-combinatorics | CPP | 2 | 92 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155947 2026-12-14; level-2 suite |
+| [GENETIC](../../strings-text/GENETIC/README.md) | strings-text | CPP | 2 | 81 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36156213 2026-12-15; level-2 suite |
 | [GEORGE](../../graphs-trees/GEORGE/README.md) | graphs-trees | CPP | 2 | 103 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155457 2026-12-14; level-2 suite |
 | [GERGOVIA](../../greedy-search-enumeration/GERGOVIA/README.md) | greedy-search-enumeration | CPP | 2 | 60 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145349 2026-12-11; sum of absolute prefix balances |
 | [GGD](../../number-theory/GGD/README.md) | number-theory | CPP | 2 | 84 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155825 2026-12-14; level-2 suite |
@@ -1867,6 +1890,7 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [GUESSTHE](../../math-combinatorics/GUESSTHE/README.md) | math-combinatorics | CPP | 2 | 70 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147823 2026-12-11; lcm of the Y clues |
 | [HAMSTER1](../../math-combinatorics/HAMSTER1/README.md) | math-combinatorics | CPP | 2 | 74 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36150307 2026-12-13; level-2 suite |
 | [HANDS](../../math-combinatorics/HANDS/README.md) | math-combinatorics | CPP | 2 | 89 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155880 2026-12-14; level-2 suite |
+| [HAPPYTL](../../basic-implementation/HAPPYTL/README.md) | basic-implementation | CPP | 2 | 75 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36156063 2026-12-15; level-2 suite |
 | [HARSHAD](../../number-theory/HARSHAD/README.md) | number-theory | CPP | 2 | 77 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36151578 2026-12-13; level-2 suite |
 | [HC](../../math-combinatorics/HC/README.md) | math-combinatorics | CPP | 2 | 63 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147716 2026-12-11; merge is xor |
 | [HC12](../../math-combinatorics/HC12/README.md) | math-combinatorics | CPP | 2 | 69 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155320 2026-12-14; level-2 suite |
@@ -1891,6 +1915,7 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [IITKWPCA](../../strings-text/IITKWPCA/README.md) | strings-text | CPP | 2 | 81 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36150328 2026-12-13; level-2 suite |
 | [IITKWPCB](../../math-combinatorics/IITKWPCB/README.md) | math-combinatorics | CPP | 2 | 76 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147442 2026-12-11; largest coprime below half |
 | [IITKWPCE](../../strings-text/IITKWPCE/README.md) | strings-text | CPP | 2 | 82 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36156022 2026-12-14; level-2 suite |
+| [IITKWPCF](../../number-theory/IITKWPCF/README.md) | number-theory | CPP | 2 | 73 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36156209 2026-12-15; level-2 suite |
 | [IITKWPCG](../../graphs-trees/IITKWPCG/README.md) | graphs-trees | CPP | 2 | 83 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36151672 2026-12-13; level-2 suite |
 | [IITKWPCH](../../math-combinatorics/IITKWPCH/README.md) | math-combinatorics | CPP | 2 | 83 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155527 2026-12-14; level-2 suite |
 | [IITKWPCI](../../graphs-trees/IITKWPCI/README.md) | graphs-trees | CPP | 2 | 84 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155895 2026-12-14; level-2 suite |
@@ -1902,14 +1927,18 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [INCPOWK](../../math-combinatorics/INCPOWK/README.md) | math-combinatorics | CPP | 2 | 76 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155959 2026-12-14; level-2 suite |
 | [INDIPROG](../../basic-implementation/INDIPROG/README.md) | basic-implementation | CPP | 2 | 85 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36156003 2026-12-14; level-2 suite |
 | [INS14C](../../greedy-search-enumeration/INS14C/README.md) | greedy-search-enumeration | CPP | 2 | 76 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36151621 2026-12-13; level-2 suite |
+| [INTEGER1](../../number-theory/INTEGER1/README.md) | number-theory | CPP | 2 | 85 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36156204 2026-12-15; level-2 suite |
 | [INTEGMAX](../../math-combinatorics/INTEGMAX/README.md) | math-combinatorics | CPP | 2 | 63 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155877 2026-12-14; level-2 suite |
 | [IOIPALIN](../../dynamic-programming/IOIPALIN/README.md) | dynamic-programming | CPP | 2 | 182 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147396 2026-12-11; LPS by rolling LCS |
+| [ITRIX12E](../../math-combinatorics/ITRIX12E/README.md) | math-combinatorics | CPP | 2 | 83 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36156056 2026-12-15; level-2 suite |
 | [IWGBS](../../math-combinatorics/IWGBS/README.md) | math-combinatorics | CPP | 2 | 157 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147939 2026-12-11; Fibonacci with big integers |
 | [JBIRDS](../../dynamic-programming/JBIRDS/README.md) | dynamic-programming | CPP | 2 | 92 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155960 2026-12-14; level-2 suite |
+| [JC15A](../../basic-implementation/JC15A/README.md) | basic-implementation | CPP | 2 | 236 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36156060 2026-12-15; level-2 suite |
 | [JEDNAKOS](../../dynamic-programming/JEDNAKOS/README.md) | dynamic-programming | CPP | 2 | 98 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155430 2026-12-14; level-2 suite |
 | [JGTLE](../../math-combinatorics/JGTLE/README.md) | math-combinatorics | CPP | 2 | 68 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155446 2026-12-14; level-2 suite |
 | [JNEXT](../../strings-text/JNEXT/README.md) | strings-text | CPP | 2 | 69 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36148035 2026-12-12; next permutation |
 | [JOCHEF](../../geometry-grids/JOCHEF/README.md) | geometry-grids | CPP | 2 | 109 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155981 2026-12-14; level-2 suite |
+| [JZPEXT](../../dynamic-programming/JZPEXT/README.md) | dynamic-programming | CPP | 2 | 79 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36156074 2026-12-15; level-2 suite |
 | [JZPGYZ](../../strings-text/JZPGYZ/README.md) | strings-text | CPP | 2 | 83 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155344 2026-12-14; level-2 suite |
 | [KATHTHI](../../graphs-trees/KATHTHI/README.md) | graphs-trees | CPP | 2 | 65 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147698 2026-12-11; 0-1 breadth-first search |
 | [KFSTB](../../graphs-trees/KFSTB/README.md) | graphs-trees | CPP | 2 | 92 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36151526 2026-12-13; level-2 suite |
@@ -1931,6 +1960,7 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [LASTSHOT](../../graphs-trees/LASTSHOT/README.md) | graphs-trees | CPP | 2 | 588 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36151674 2026-12-13; level-2 suite |
 | [LCA](../../graphs-trees/LCA/README.md) | graphs-trees | CPP | 2 | 63 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36148063 2026-12-12; binary lifting lowest ancestor |
 | [LCMSUM](../../math-combinatorics/LCMSUM/README.md) | math-combinatorics | CPP | 2 | 76 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147040 2026-12-11; divisor identity with totient sieve |
+| [LCPC11B](../../number-theory/LCPC11B/README.md) | number-theory | CPP | 2 | 76 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36156053 2026-12-15; level-2 suite |
 | [LCPC12E](../../geometry-grids/LCPC12E/README.md) | geometry-grids | CPP | 2 | 99 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155472 2026-12-14; level-2 suite |
 | [LCPC12F](../../basic-implementation/LCPC12F/README.md) | basic-implementation | CPP | 2 | 96 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36150433 2026-12-13; level-2 suite |
 | [LCS](../../strings-text/LCS/README.md) | strings-text | CPP | 2 | 70 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147336 2026-12-11 (C++23); suffix automaton |
@@ -2017,6 +2047,7 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [MPILOT](../../dynamic-programming/MPILOT/README.md) | dynamic-programming | CPP | 2 | 82 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147925 2026-12-11; savings heap with suffix caps |
 | [MREPLBRC](../../dynamic-programming/MREPLBRC/README.md) | dynamic-programming | CPP | 2 | 160 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155637 2026-12-14; level-2 suite |
 | [MSE06H](../../data-structures/MSE06H/README.md) | data-structures | CPP | 2 | 66 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147922 2026-12-11; Fenwick inversion crossings |
+| [MSE08H](../../number-theory/MSE08H/README.md) | number-theory | CPP | 2 | 71 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36156217 2026-12-15; level-2 suite |
 | [MSKYCODE](../../number-theory/MSKYCODE/README.md) | number-theory | CPP | 2 | 110 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36151569 2026-12-13; level-2 suite |
 | [MSTRING](../../strings-text/MSTRING/README.md) | strings-text | CPP | 2 | 89 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155324 2026-12-14; level-2 suite |
 | [MSTRMND](../../greedy-search-enumeration/MSTRMND/README.md) | greedy-search-enumeration | CPP | 2 | 148 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155533 2026-12-14; level-2 suite |
@@ -2033,6 +2064,7 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [NAJPF](../../strings-text/NAJPF/README.md) | strings-text | CPP | 2 | 62 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36145352 2026-12-11; KMP occurrences |
 | [NAJPWG](../../number-theory/NAJPWG/README.md) | number-theory | CPP | 2 | 95 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36150235 2026-12-13; level-2 suite |
 | [NATALIAG](../../graphs-trees/NATALIAG/README.md) | graphs-trees | CPP | 2 | 78 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36150451 2026-12-13; level-2 suite |
+| [NBIN](../../math-combinatorics/NBIN/README.md) | math-combinatorics | CPP | 2 | 77 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36156055 2026-12-15; level-2 suite |
 | [NCLNE](../../basic-implementation/NCLNE/README.md) | basic-implementation | CPP | 2 | 96 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155345 2026-12-14; level-2 suite |
 | [NDIVPHI](../../number-theory/NDIVPHI/README.md) | number-theory | CPP | 2 | 74 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36151560 2026-12-13; level-2 suite |
 | [NFACTOR](../../math-combinatorics/NFACTOR/README.md) | math-combinatorics | CPP | 2 | 61 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147606 2026-12-11; distinct-prime grouping |
@@ -2044,14 +2076,18 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [NINJA1](../../greedy-search-enumeration/NINJA1/README.md) | greedy-search-enumeration | CPP | 2 | 70 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155886 2026-12-14; level-2 suite |
 | [NINJA3](../../number-theory/NINJA3/README.md) | number-theory | CPP | 2 | 75 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36151669 2026-12-13; level-2 suite |
 | [NINJA4](../../basic-implementation/NINJA4/README.md) | basic-implementation | CPP | 2 | 105 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155310 2026-12-14; level-2 suite |
+| [NINJA7](../../greedy-search-enumeration/NINJA7/README.md) | greedy-search-enumeration | CPP | 2 | 83 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36156206 2026-12-15; level-2 suite |
 | [NITK06](../../greedy-search-enumeration/NITK06/README.md) | greedy-search-enumeration | CPP | 2 | 60 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147750 2026-12-11; forced left cancellation |
 | [NITT2](../../number-theory/NITT2/README.md) | number-theory | CPP | 2 | 90 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36150225 2026-12-13; level-2 suite |
 | [NITT8](../../greedy-search-enumeration/NITT8/README.md) | greedy-search-enumeration | CPP | 2 | 70 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36151659 2026-12-13; level-2 suite |
+| [NNUM](../../number-theory/NNUM/README.md) | number-theory | CPP | 2 | 63 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36156069 2026-12-15; level-2 suite |
 | [NOCHANGE](../../dynamic-programming/NOCHANGE/README.md) | dynamic-programming | CPP | 2 | 80 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36148103 2026-12-12; coin change over differences |
+| [NORMA2](../../data-structures/NORMA2/README.md) | data-structures | CPP | 2 | 96 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36156222 2026-12-15; level-2 suite |
 | [NOSQ](../../number-theory/NOSQ/README.md) | number-theory | CPP | 2 | 67 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36151506 2026-12-13; level-2 suite |
 | [NOVICE43](../../math-combinatorics/NOVICE43/README.md) | math-combinatorics | CPP | 2 | 66 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36151603 2026-12-13; level-2 suite |
 | [NOVICE62](../../math-combinatorics/NOVICE62/README.md) | math-combinatorics | CPP | 2 | 65 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155818 2026-12-14; level-2 suite |
 | [NOVICE63](../../math-combinatorics/NOVICE63/README.md) | math-combinatorics | CPP | 2 | 64 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36151559 2026-12-13; level-2 suite |
+| [NPC2014F](../../greedy-search-enumeration/NPC2014F/README.md) | greedy-search-enumeration | CPP | 2 | 120 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36156061 2026-12-15; level-2 suite |
 | [NPC2015A](../../strings-text/NPC2015A/README.md) | strings-text | CPP | 2 | 138 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155828 2026-12-14; level-2 suite |
 | [NQUEEN](../../greedy-search-enumeration/NQUEEN/README.md) | greedy-search-enumeration | CPP | 2 | 78 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155979 2026-12-14; level-2 suite |
 | [NSUBSTR](../../strings-text/NSUBSTR/README.md) | strings-text | CPP | 2 | 242 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36150257 2026-12-13; level-2 suite |
@@ -2130,6 +2166,7 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [QMAX3VN](../../data-structures/QMAX3VN/README.md) | data-structures | CPP | 2 | 115 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155638 2026-12-14; level-2 suite |
 | [QN01](../../data-structures/QN01/README.md) | data-structures | CPP | 2 | 169 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155459 2026-12-14; level-2 suite |
 | [QTREE6](../../graphs-trees/QTREE6/README.md) | graphs-trees | CPP | 2 | 90 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155358 2026-12-14; level-2 suite |
+| [QTREE7](../../graphs-trees/QTREE7/README.md) | graphs-trees | CPP | 2 | 155 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36156128 2026-12-15; level-2 suite |
 | [QUADRATE](../../basic-implementation/QUADRATE/README.md) | basic-implementation | CPP | 2 | 80 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155315 2026-12-14; level-2 suite |
 | [QUEEN](../../graphs-trees/QUEEN/README.md) | graphs-trees | CPP | 2 | 72 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36151540 2026-12-13; level-2 suite |
 | [QUERYSTR](../../strings-text/QUERYSTR/README.md) | strings-text | CPP | 2 | 73 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36151618 2026-12-13; level-2 suite |
@@ -2139,6 +2176,7 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [RAONE](../../math-combinatorics/RAONE/README.md) | math-combinatorics | CPP | 2 | 61 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147921 2026-12-11; digit DP on the alternating sum |
 | [RATING](../../data-structures/RATING/README.md) | data-structures | CPP | 2 | 219 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36148141 2026-12-12; level-2 suite |
 | [RDNWK](../../graphs-trees/RDNWK/README.md) | graphs-trees | CPP | 2 | 72 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36156019 2026-12-14; level-2 suite |
+| [REC](../../math-combinatorics/REC/README.md) | math-combinatorics | CPP | 2 | 94 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36156218 2026-12-15; level-2 suite |
 | [REDARR2](../../greedy-search-enumeration/REDARR2/README.md) | greedy-search-enumeration | CPP | 2 | 78 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36151518 2026-12-13; level-2 suite |
 | [RF01C](../../blocked/RF01C/README.md) | blocked | NIM | 0 | 5 | 0 | NOT RUN | ABSENT | wrong answer | todo | BLOCKED | BLOCKED | blocked: Broken judge data: 0 of 42 users accepted globally; 8-line sample has only 4 output lines; author never clarified the accented-letter rule; legacy 5-case kit |
 | RF114 | blocked | NONE | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | BLOCKED | BLOCKED | blocked: Statement has literal placeholder Input/Output/Example; 0 accepts; no solution source |
@@ -2168,6 +2206,7 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [SAMER08G](../../basic-implementation/SAMER08G/README.md) | basic-implementation | CPP | 2 | 88 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36150444 2026-12-13; level-2 suite |
 | [SBETS](../../data-structures/SBETS/README.md) | data-structures | CPP | 2 | 73 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36148101 2026-12-12; soccer bets champion count |
 | [SCAVHUNT](../../graphs-trees/SCAVHUNT/README.md) | graphs-trees | CPP | 2 | 73 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36150230 2026-12-13; level-2 suite |
+| [SCPC11A](../../basic-implementation/SCPC11A/README.md) | basic-implementation | CPP | 2 | 71 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36156057 2026-12-15; level-2 suite |
 | [SCPC11B](../../greedy-search-enumeration/SCPC11B/README.md) | greedy-search-enumeration | CPP | 2 | 89 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147670 2026-12-11; gap check plus doubled last stretch |
 | [SEQ6](../../number-theory/SEQ6/README.md) | number-theory | CPP | 2 | 84 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36156016 2026-12-14; level-2 suite |
 | [SERGRID](../../graphs-trees/SERGRID/README.md) | graphs-trees | CPP | 2 | 162 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36151622 2026-12-13; level-2 suite |
@@ -2185,6 +2224,7 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [SOCNETC](../../data-structures/SOCNETC/README.md) | data-structures | CPP | 2 | 121 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36150360 2026-12-13; level-2 suite |
 | [SOLDIERS](../../math-combinatorics/SOLDIERS/README.md) | math-combinatorics | CPP | 2 | 73 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36151583 2026-12-13; level-2 suite |
 | [SOLVEIT](../../data-structures/SOLVEIT/README.md) | data-structures | CPP | 2 | 105 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155956 2026-12-14; level-2 suite |
+| [SPCJ](../../graphs-trees/SPCJ/README.md) | graphs-trees | CPP | 2 | 119 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36156228 2026-12-15; level-2 suite |
 | [SPCQ](../../math-combinatorics/SPCQ/README.md) | math-combinatorics | CPP | 2 | 168 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147945 2026-12-11; next Niven number |
 | [SPCS](../../strings-text/SPCS/README.md) | strings-text | CPP | 2 | 90 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155329 2026-12-14; level-2 suite |
 | [SPCU](../../math-combinatorics/SPCU/README.md) | math-combinatorics | CPP | 2 | 137 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36148100 2026-12-12; inversion sequence validity |
@@ -2201,6 +2241,7 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [STREET](../../dynamic-programming/STREET/README.md) | dynamic-programming | CPP | 2 | 137 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36151610 2026-12-13; level-2 suite |
 | [STREETR](../../math-combinatorics/STREETR/README.md) | math-combinatorics | CPP | 2 | 65 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147524 2026-12-11; gcd spacing |
 | [STRLCP](../../strings-text/STRLCP/README.md) | strings-text | CPP | 2 | 133 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155851 2026-12-14; level-2 suite |
+| [STSTRING](../../strings-text/STSTRING/README.md) | strings-text | CPP | 2 | 79 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36156208 2026-12-15; level-2 suite |
 | [SUBLEX](../../strings-text/SUBLEX/README.md) | strings-text | CPP | 2 | 61 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147730 2026-12-11; k-th substring by automaton |
 | [SUBMERGE](../../graphs-trees/SUBMERGE/README.md) | graphs-trees | CPP | 2 | 60 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147364 2026-12-11; articulation points |
 | [SUBSEQ](../../data-structures/SUBSEQ/README.md) | data-structures | CPP | 2 | 95 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36150446 2026-12-13; level-2 suite |
@@ -2214,15 +2255,19 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [SUMSUM](../../data-structures/SUMSUM/README.md) | data-structures | CPP | 2 | 109 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155897 2026-12-14; level-2 suite |
 | [SVADA](../../greedy-search-enumeration/SVADA/README.md) | greedy-search-enumeration | CPP | 2 | 139 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155542 2026-12-14; level-2 suite |
 | [SYNC13C](../../math-combinatorics/SYNC13C/README.md) | math-combinatorics | CPP | 2 | 64 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36148119 2026-12-12; level-2 suite |
+| [TAILS](../../greedy-search-enumeration/TAILS/README.md) | greedy-search-enumeration | CPP | 2 | 187 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36156072 2026-12-15; level-2 suite |
 | [TAP2012A](../../greedy-search-enumeration/TAP2012A/README.md) | greedy-search-enumeration | CPP | 2 | 88 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155854 2026-12-14; level-2 suite |
 | [TAP2012B](../../math-combinatorics/TAP2012B/README.md) | math-combinatorics | CPP | 2 | 72 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155946 2026-12-14; level-2 suite |
+| [TAP2012D](../../strings-text/TAP2012D/README.md) | strings-text | CPP | 2 | 75 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36156205 2026-12-15; level-2 suite |
 | [TAP2013G](../../greedy-search-enumeration/TAP2013G/README.md) | greedy-search-enumeration | CPP | 2 | 156 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36150352 2026-12-13; level-2 suite |
+| [TAP2013H](../../number-theory/TAP2013H/README.md) | number-theory | CPP | 2 | 88 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36156211 2026-12-15; level-2 suite |
 | [TAP2014B](../../basic-implementation/TAP2014B/README.md) | basic-implementation | CPP | 2 | 90 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155445 2026-12-14; level-2 suite |
 | [TAP2014G](../../greedy-search-enumeration/TAP2014G/README.md) | greedy-search-enumeration | CPP | 2 | 177 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155847 2026-12-14; level-2 suite |
 | [TAP2014J](../../basic-implementation/TAP2014J/README.md) | basic-implementation | CPP | 2 | 185 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155970 2026-12-14; level-2 suite |
 | [TAP2015H](../../basic-implementation/TAP2015H/README.md) | basic-implementation | CPP | 2 | 83 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155620 2026-12-14; level-2 suite |
 | [TDKPRIME](../../number-theory/TDKPRIME/README.md) | number-theory | CPP | 2 | 70 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36148066 2026-12-12; k-th prime from a sieve |
 | [TEAM2](../../geometry-grids/TEAM2/README.md) | geometry-grids | CPP | 2 | 69 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36148075 2026-12-12; two largest sides |
+| [TEMPLEQ](../../data-structures/TEMPLEQ/README.md) | data-structures | CPP | 2 | 161 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36156086 2026-12-15; level-2 suite |
 | [TEMPTISL](../../dynamic-programming/TEMPTISL/README.md) | dynamic-programming | CPP | 2 | 94 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36151652 2026-12-13; level-2 suite |
 | [TESSER](../../strings-text/TESSER/README.md) | strings-text | CPP | 2 | 75 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36150456 2026-12-13; level-2 suite |
 | [TETRAHRD](../../math-combinatorics/TETRAHRD/README.md) | math-combinatorics | CPP | 2 | 76 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155879 2026-12-14; level-2 suite |
@@ -2231,6 +2276,7 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [TIPTOP](../../math-combinatorics/TIPTOP/README.md) | math-combinatorics | CPP | 2 | 93 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147950 2026-12-11; perfect-square game |
 | SAWAE | blocked | NONE | 0 | 0 | 0 | NOT RUN | ABSENT | not recorded |  | BLOCKED | BLOCKED | blocked: Empty statement; no languages enabled; no solution source |
 | [TJANDRA2](../../greedy-search-enumeration/TJANDRA2/README.md) | greedy-search-enumeration | NIM | 2 | 200 | 32 | PASS | PASS | time limit exceeded | todo | BLOCKED | BLOCKED | legal N=999999999999999954 counterexample: exact solution differs; exactness for N>1e12 with unfactorable 2N+1 is unproven |
+| [TMSUM](../../dynamic-programming/TMSUM/README.md) | dynamic-programming | CPP | 2 | 79 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36156224 2026-12-15; level-2 suite |
 | [TOHU](../../math-combinatorics/TOHU/README.md) | math-combinatorics | CPP | 2 | 76 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147764 2026-12-11; telescoping closed form |
 | [TOHU2](../../math-combinatorics/TOHU2/README.md) | math-combinatorics | CPP | 2 | 104 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36151515 2026-12-13; level-2 suite |
 | [TOURIST](../../dynamic-programming/TOURIST/README.md) | dynamic-programming | CPP | 2 | 94 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36150240 2026-12-13; level-2 suite |
@@ -2254,7 +2300,9 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [TULIPNUM](../../data-structures/TULIPNUM/README.md) | data-structures | CPP | 2 | 73 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36150375 2026-12-13; level-2 suite |
 | [TURNLT](../../math-combinatorics/TURNLT/README.md) | math-combinatorics | CPP | 2 | 132 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155922 2026-12-14; level-2 suite |
 | [TUTMRBL](../../number-theory/TUTMRBL/README.md) | number-theory | CPP | 2 | 78 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36151581 2026-12-13; level-2 suite |
+| [TWICE](../../strings-text/TWICE/README.md) | strings-text | CPP | 2 | 143 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36156066 2026-12-15; level-2 suite |
 | [TWINSNOW](../../data-structures/TWINSNOW/README.md) | data-structures | CPP | 2 | 81 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36151517 2026-12-13; level-2 suite |
+| [TWIST](../../data-structures/TWIST/README.md) | data-structures | CPP | 2 | 95 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36156216 2026-12-15; level-2 suite |
 | [TWOGAME](../../math-combinatorics/TWOGAME/README.md) | math-combinatorics | CPP | 2 | 77 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36156002 2026-12-14; level-2 suite |
 | [UCI2009D](../../geometry-grids/UCI2009D/README.md) | geometry-grids | CPP | 2 | 109 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155842 2026-12-14; level-2 suite |
 | [UCV2013A](../../math-combinatorics/UCV2013A/README.md) | math-combinatorics | CPP | 2 | 77 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147902 2026-12-11; geometric sum modulo prime |
@@ -2272,6 +2320,7 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [VERODOOM](../../math-combinatorics/VERODOOM/README.md) | math-combinatorics | CPP | 2 | 73 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155614 2026-12-14; level-2 suite |
 | [VHELSING](../../geometry-grids/VHELSING/README.md) | geometry-grids | CPP | 2 | 69 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36148142 2026-12-12; level-2 suite |
 | [VLATTICE](../../number-theory/VLATTICE/README.md) | number-theory | CPP | 2 | 73 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155326 2026-12-14; level-2 suite |
+| [VMILI](../../geometry-grids/VMILI/README.md) | geometry-grids | CPP | 2 | 108 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36156073 2026-12-15; level-2 suite |
 | [VPL2_AA](../../math-combinatorics/VPL2_AA/README.md) | math-combinatorics | CPP | 2 | 77 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36150236 2026-12-13; level-2 suite |
 | [WACHOVIA](../../dynamic-programming/WACHOVIA/README.md) | dynamic-programming | CPP | 2 | 60 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36146906 2026-12-11; 0/1 knapsack |
 | [WAGE](../../geometry-grids/WAGE/README.md) | geometry-grids | CPP | 2 | 86 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155474 2026-12-14; level-2 suite |
@@ -2294,8 +2343,10 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [YODA](../../strings-text/YODA/README.md) | strings-text | CPP | 2 | 102 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155336 2026-12-14; level-2 suite |
 | [YODANESS](../../strings-text/YODANESS/README.md) | strings-text | CPP | 2 | 61 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36147349 2026-12-11; inversion count |
 | [YOKOF](../../greedy-search-enumeration/YOKOF/README.md) | greedy-search-enumeration | CPP | 2 | 72 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155994 2026-12-14; level-2 suite |
+| [YOSEQ](../../strings-text/YOSEQ/README.md) | strings-text | CPP | 2 | 91 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36156223 2026-12-15; level-2 suite |
 | [YUMMY](../../math-combinatorics/YUMMY/README.md) | math-combinatorics | CPP | 2 | 76 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155519 2026-12-14; level-2 suite |
 | [ZCR](../../math-combinatorics/ZCR/README.md) | math-combinatorics | CPP | 2 | 92 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155643 2026-12-14; level-2 suite |
 | [ZIGZAG](../../geometry-grids/ZIGZAG/README.md) | geometry-grids | CPP | 2 | 97 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155332 2026-12-14; level-2 suite |
+| [ZNANSTVE](../../strings-text/ZNANSTVE/README.md) | strings-text | CPP | 2 | 104 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36156231 2026-12-15; level-2 suite |
 | [ZQUERY](../../data-structures/ZQUERY/README.md) | data-structures | CPP | 2 | 115 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36151533 2026-12-13; level-2 suite |
 | [ZUMA](../../dynamic-programming/ZUMA/README.md) | dynamic-programming | CPP | 2 | 124 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36155466 2026-12-14; level-2 suite |
