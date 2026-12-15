@@ -35,7 +35,7 @@ Counts are directories that contain a solution source.
 
 Live per-problem table with local suite level, gate state, and recorded online verdict: [docs/Team/Solutions.md](docs/Team/Solutions.md).
 
-Campaign state: pages 1-27 of the SPOJ classical listing are fully accepted (1350 problems), with `GP1` the only open entry (judge wrong answer, recorded as RECHECK). Pages 28-29 are in progress.
+Campaign state: pages 1-27 of the SPOJ classical listing are fully accepted (1350 problems). Pages 28-29 are in progress.
 
 ## License
 
