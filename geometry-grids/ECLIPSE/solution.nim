@@ -4,28 +4,32 @@
 import math
 
 const flushBlockBytes = 1 shl 17
+const inputChunkBytes = 1 shl 16
 const boundaryTolerance = 1e-6
 
 var inputData = ""
-var inputLine = ""
-while readLine(stdin, inputLine):
-  inputData.add inputLine
-  inputData.add '\n'
+var inputChunk: array[inputChunkBytes, char]
+var bytesRead = readBuffer(stdin, addr inputChunk[0], inputChunk.len)
+while bytesRead > 0:
+  let previousLength = inputData.len
+  inputData.setLen(previousLength + bytesRead)
+  copyMem(addr inputData[previousLength], addr inputChunk[0], bytesRead)
+  bytesRead = readBuffer(stdin, addr inputChunk[0], inputChunk.len)
 
 var scanPos = 0
 
-proc nextInt(data: string, pos: var int, value: var int): bool =
+proc nextInt(data: string, pos: var int, value: var int64): bool =
   while pos < data.len and (data[pos] < '0' or data[pos] > '9') and data[pos] != '-':
     pos += 1
   if pos >= data.len:
     return false
-  var signValue = 1
+  var signValue: int64 = 1
   if data[pos] == '-':
     signValue = -1
     pos += 1
-  var parsedValue = 0
+  var parsedValue: int64 = 0
   while pos < data.len and data[pos] >= '0' and data[pos] <= '9':
-    parsedValue = parsedValue * 10 + int(data[pos]) - 48
+    parsedValue = parsedValue * 10 + int64(int(data[pos]) - 48)
     pos += 1
   value = signValue * parsedValue
   return true
@@ -91,7 +95,8 @@ proc classifyEclipse(starCenter: SpacePoint, starRadius: float,
                      moonCenter: SpacePoint, moonRadius: float,
                      planetCenter: SpacePoint, planetRadius: float): string =
   let axisVector = subtractPoints(moonCenter, starCenter)
-  let centerDistance = vectorLength(axisVector)
+  let axisDistanceSquared = dotProduct(axisVector, axisVector)
+  let centerDistance = sqrt(axisDistanceSquared)
   let axisUnit = scaleVector(axisVector, 1.0 / centerDistance)
   let moonToPlanet = subtractPoints(planetCenter, moonCenter)
   let axialPosition = dotProduct(moonToPlanet, axisUnit)
@@ -100,7 +105,7 @@ proc classifyEclipse(starCenter: SpacePoint, starRadius: float,
 
   let penumbraSum = starRadius + moonRadius
   let penumbraSin = penumbraSum / centerDistance
-  let penumbraCos = sqrt(centerDistance * centerDistance -
+  let penumbraCos = sqrt(axisDistanceSquared -
                          penumbraSum * penumbraSum) / centerDistance
   let penumbraTouchT = -moonRadius * penumbraSin
   let penumbraTouchS = moonRadius * penumbraCos
@@ -109,7 +114,7 @@ proc classifyEclipse(starCenter: SpacePoint, starRadius: float,
 
   let umbraGap = starRadius - moonRadius
   let umbraSin = umbraGap / centerDistance
-  let umbraCos = sqrt(centerDistance * centerDistance -
+  let umbraCos = sqrt(axisDistanceSquared -
                       umbraGap * umbraGap) / centerDistance
   let umbraTouchT = moonRadius * umbraSin
   let umbraTouchS = moonRadius * umbraCos
@@ -162,9 +167,9 @@ proc appendOutput(text: string) =
     stdout.write outputBuffer
     outputBuffer.setLen 0
 
-var bodyValues: array[12, int]
+var bodyValues: array[12, int64]
 while true:
-  var firstValue = 0
+  var firstValue: int64 = 0
   if not nextInt(inputData, scanPos, firstValue):
     break
   if firstValue == -1:

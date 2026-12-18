@@ -24,18 +24,18 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 
 | state | count |
 |---|---:|
-| READY-L2 | 146 |
+| READY-L2 | 144 |
 | LEGACY | 1276 |
 | DONE | 55 |
 | READY-L1 | 15 |
-| BLOCKED | 16 |
+| BLOCKED | 18 |
 
 | final | count |
 |---|---:|
-| ACCEPTED | 52 |
-| BLOCKED | 16 |
-| DONE (recorded) | 3 |
-| READY TO SUBMIT | 146 |
+| ACCEPTED | 55 |
+| BLOCKED | 18 |
+| DONE (recorded) | 0 |
+| READY TO SUBMIT | 144 |
 | SOLVED (recorded) | 99 |
 | UNVERIFIED | 1192 |
 
@@ -92,8 +92,8 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [CERC07L](../../graphs-trees/CERC07L/README.md) | graphs-trees | NIM | 2 | 78 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
 | [CERC07S](../../data-structures/CERC07S/README.md) | data-structures | NIM | 2 | 204 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
 | [CERC07W](../../geometry-grids/CERC07W/README.md) | geometry-grids | NIM | 2 | 80 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
-| [CHI_ROOT](../../number-theory/CHI_ROOT/README.md) | number-theory | NIM | 2 | 61 | 32 | PASS | PASS | 9.99 | todo | READY-L2 | READY TO SUBMIT | online rechecked 2026-12-07 19:29, partial score 9.99 |
-| [CHI_SIN](../../number-theory/CHI_SIN/README.md) | number-theory | NIM | 2 | 62 | 32 | PASS | PASS | 9.99 | todo | READY-L2 | READY TO SUBMIT | online rechecked 2026-12-07 19:29, partial score 9.99 |
+| [CHI_ROOT](../../number-theory/CHI_ROOT/README.md) | number-theory | NIM | 2 | 67 | 32 | PASS | PASS | 9.99 | done | DONE | ACCEPTED | partial score 9.99 (36168524 2026-12-18, 0.01s); 216-digit fixed-point ln/exp; level-2 suite |
+| [CHI_SIN](../../number-theory/CHI_SIN/README.md) | number-theory | NIM | 2 | 67 | 32 | PASS | PASS | 9.99 | done | DONE | ACCEPTED | partial score 9.99 (36168523 2026-12-18, 0.01s); 270-digit fixed-point + O(1) tiny path; level-2 suite |
 | [CINECOVI](../../basic-implementation/CINECOVI/README.md) | basic-implementation | NIM | 2 | 87 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
 | [CIRCLE_H](../../number-theory/CIRCLE_H/README.md) | number-theory | NIM | 2 | 98 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
 | [COCONUTS](../../graphs-trees/COCONUTS/README.md) | graphs-trees | NIM | 2 | 148 | 32 | PASS | PASS | accepted | done | READY-L2 | READY TO SUBMIT |  |
@@ -1601,7 +1601,7 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [DOJO](../../math-combinatorics/DOJO/README.md) | math-combinatorics | NIM | 1 | 58 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
 | [DTPOLY2](../../math-combinatorics/DTPOLY2/README.md) | math-combinatorics | NIM | 1 | 49 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
 | [EAGLE1](../../graphs-trees/EAGLE1/README.md) | graphs-trees | NIM | 1 | 143 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
-| [ECLIPSE](../../geometry-grids/ECLIPSE/README.md) | geometry-grids | NIM | 1 | 76 | 16 | PASS | PASS | wrong answer | done | DONE | DONE (recorded) | level-1 manifest; online rechecked 2026-12-07 19:29, wrong answer |
+| [ECLIPSE](../../geometry-grids/ECLIPSE/README.md) | geometry-grids | NIM | 2 | 98 | 32 | PASS | PASS | accepted | done | DONE | ACCEPTED | accepted 36168522 2026-12-18 (0.00s); level-2 suite |
 | [ENEMY](../../dynamic-programming/ENEMY/README.md) | dynamic-programming | NIM | 1 | 217 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
 | [EXCHANGE](../../dynamic-programming/EXCHANGE/README.md) | dynamic-programming | NIM | 1 | 209 | 0 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
 | [FILTER](../../dynamic-programming/FILTER/README.md) | dynamic-programming | NIM | 1 | 61 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
@@ -1611,7 +1611,7 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [FRONT](../../greedy-search-enumeration/FRONT/README.md) | greedy-search-enumeration | NIM | 1 | 193 | 20 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
 | [FUKU11J](../../dynamic-programming/FUKU11J/README.md) | dynamic-programming | NIM | 1 | 183 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
 | [G11184](../../basic-implementation/G11184/README.md) | basic-implementation | CPP | 1 | 79 | 0 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
-| [G11_4](../../number-theory/G11_4/README.md) | number-theory | NIM | 1 | 57 | 16 | PASS | PASS | wrong answer | done | DONE | DONE (recorded) | level-1 manifest; 2026-12-07 19:29 judge does not enable Nim (kit language) |
+| [G11_4](../../blocked/G11_4/README.md) | blocked | CPP | 2 | 94 | 32 | PASS | PASS | wrong answer | blocked | BLOCKED | BLOCKED | blocked: Broken judge data: 0 accepted users globally (0.00% ACC); 36168516 2026-12-18 wrong answer (0.00s); level-2 suite passes locally |
 | [GREENLAN](../../geometry-grids/GREENLAN/README.md) | geometry-grids | NIM | 1 | 79 | 0 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
 | [HC10000](../../dynamic-programming/HC10000/README.md) | dynamic-programming | NIM | 1 | 69 | 0 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
 | [HCMUS20A](../../graphs-trees/HCMUS20A/README.md) | graphs-trees | NIM | 1 | 156 | 24 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
@@ -1629,7 +1629,7 @@ Snapshot: 2026-12-10 18:18 UTC · problems: 1511 · level 2: 170 · level 1: 60 
 | [OFFSTRAT](../../graphs-trees/OFFSTRAT/README.md) | graphs-trees | NIM | 1 | 114 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
 | [PALDR](../../strings-text/PALDR/README.md) | strings-text | NIM | 1 | 121 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
 | [PARTYTIM](../../dynamic-programming/PARTYTIM/README.md) | dynamic-programming | NIM | 1 | 107 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
-| [PG1118](../../basic-implementation/PG1118/README.md) | basic-implementation | NIM | 1 | 64 | 16 | PASS | PASS | wrong answer | done | DONE | DONE (recorded) | level-1 manifest; 2026-12-07 19:29 judge does not enable Nim (kit language) |
+| [PG1118](../../blocked/PG1118/README.md) | blocked | CPP | 2 | 90 | 32 | PASS | PASS | wrong answer | blocked | BLOCKED | BLOCKED | blocked: Broken judge data: 0 accepted in 92 submissions globally (39 WA, 32 CE, 21 RE, 0 TLE); 36168514 2026-12-18 wrong answer; level-2 suite passes locally |
 | [PK11I](../../graphs-trees/PK11I/README.md) | graphs-trees | NIM | 1 | 139 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
 | [PUZZLE2](../../data-structures/PUZZLE2/README.md) | data-structures | NIM | 1 | 59 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |
 | [PYTRIP2](../../number-theory/PYTRIP2/README.md) | number-theory | NIM | 1 | 62 | 16 | PASS | PASS | accepted | done | DONE | ACCEPTED | level-1 manifest; online rechecked 2026-12-07 19:29, accepted |

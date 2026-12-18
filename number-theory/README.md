@@ -1,4 +1,4 @@
-# Number theory & big integers (186)
+# Number theory & big integers (185)
 
 Modular exponentiation costs O(log p) per query. Big-integer limbs make multiplication O(n^1.585) with Karatsuba and most other arithmetic linear in digit count.
 
@@ -34,8 +34,8 @@ Modular exponentiation costs O(log p) per query. Big-integer limbs make multipli
 | [CHI_BINARY](CHI_BINARY/README.md) | Picture an abacus whose beads are grouped in blocks of thirty. Each block holds one 30-bit limb, and ordinary column arithmetic works on those blocks. | O(B) |
 | [CHI_EXP](CHI_EXP/README.md) | Think of repeatedly halving a quantity before measuring it, then squaring back up. The solution uses fixed-point base 10^9 limbs, a halved Taylor series, and repeated squaring. One case costs a few hundred limb products. | O(d) |
 | [CHI_NATURAL](CHI_NATURAL/README.md) | Imagine multiplying on paper in blocks of nine digits, then discarding the low blocks. The solution uses base 10^9 limbs, schoolbook multiplication, and digit-by-digit long division. Each operation costs O(d^2) limb steps for d limbs. | O(d) |
-| [CHI_ROOT](CHI_ROOT/README.md) | Work in fixed point with base 1e9 limbs and 180 fractional digits. Parse the argument into significant digits and a decimal exponent. Shift the argument by a multiple of the degree before taking the root. | O(k * d^2) for d working limbs and k Newton steps |
-| [CHI_SIN](CHI_SIN/README.md) | Think of folding a paper strip into a smaller quadrant before measuring. The solution uses fixed-point limbs, a Machin pi constant, and sine or cosine Taylor series. One case costs about a hundred limb products. | O(k * d^2) for d working limbs and k series steps, plus O(log x) turns |
+| [CHI_ROOT](CHI_ROOT/README.md) | Split the decimal exponent by the degree so the root mantissa stays in `[1, 10)`, then evaluate `exp((ln m + remainder * ln 10) / degree)` in 216-fractional-digit stack arithmetic with 55-digit guard boundary verification. | O(d^2) fixed-limb work per case |
+| [CHI_SIN](CHI_SIN/README.md) | Fold the angle into the first quarter of a circle using 270-fractional-digit Machin constants and Taylor series, with an O(1) small-angle path for `|x| < 10^-54`. | O(k * d^2) + O(log x) turns (O(1) tiny path) |
 | [CIRCLE_H](CIRCLE_H/README.md) | Scale the square root far beyond the printed precision, like measuring a room in millimetres before reporting meters. The answer equals P divided by S plus twice the square root of P times Q. | O(1) |
 | [CLTZ](CLTZ/README.md) | Treat a huge number like an odometer whose wheels hold nine decimal digits each. Every Collatz step carries between wheels instead of rewriting the whole decimal string. | Parse decimal |
 | [CODE1](CODE1/README.md) | Convert the number by repeated division, like rewriting a decimal number in a new base. Here the base is a point on a grid, so each division tests candidate digits until one makes the remainder divisible. | O(1) |
@@ -90,7 +90,6 @@ Modular exponentiation costs O(log p) per query. Big-integer limbs make multipli
 | [FWFUNC](FWFUNC/README.md) | Treat each prime as a color that owns a private set of output primes, like paint cans that never share a color. Every pair then becomes one linear equation per output prime, and each equation has at most one unknown color. | O(P D C) per case for P pairs, D input primes, C output primes |
 | [G10183](G10183/README.md) | Peel the last digit off each number and subtract it, like stripping layers from an onion. The work stays in decimal text with a borrow-based helper, one step per printed line. | O(1) |
 | [G10185](G10185/README.md) | Stack the primes like books in a widening tower, adding one more book to each row. The sieve of Eratosthenes marks composites up to 1000, and a downward scan collects the primes in order. | O(p) after fixed sieve work |
-| [G11_4](G11_4/README.md) | Think of house numbers on a long street, where each digit position has a rhythm. Fix a position and count how often a chosen digit fills it. Smaller leading digits leave all lower positions free. | O(1) |
 | [GCD2](GCD2/README.md) | Reduce the long number modulo the small number first, like measuring a long rope with a short ruler before comparing lengths. Euclid's algorithm then runs on two small integers. | O(t * d + t log A) with d at most 250 |
 | [GEOPROB](GEOPROB/README.md) | Double the middle length and subtract the two shorter lengths, like measuring a board by adding twice one span and removing two gaps. Store each number as decimal digits in reverse order. | O(t * d) with d at most 200 |
 | [GHALIBC](GHALIBC/README.md) | The sum stops depending on the exponent after one parity check, like a light bulb toggled once and then left on the same circuit. Sun and Tauraso's congruence gives the closed forms: odd exponents keep Catalan(r), even exponents use 4^r times (2 minus 2^p), all modulo p squared. | O(p + log p) per odd case, O(log p) per even case |
