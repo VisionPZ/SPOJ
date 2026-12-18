@@ -1,4 +1,4 @@
-# Basic implementation (229)
+# Basic implementation (228)
 
 IO, formatting and direct simulation: the statement is the whole specification, and the work is doing exactly what it says once.
 
@@ -138,7 +138,6 @@ IO, formatting and direct simulation: the statement is the whole specification, 
 | [PERMUT2](PERMUT2/README.md) | Applying the permutation twice must return to the starting position. Picture arrows between numbered seats: each seat points to one seat, and the arrangement is ambiguous when two arrows bring you home. | O(total input length) |
 | [PFORLOOP](PFORLOOP/README.md) | Sorting the scattered numbers makes each original loop appear as a contiguous run, like arranging shuffled playing cards into consecutive stacks. The algorithm sorts all integers, then walks the sorted list once and emits a loop whenever the next value is not one larger. | `O(N log N)` |
 | [PG10181](PG10181/README.md) | Think of two guest lists laid side by side; a name earns a place only when both lists contain it. | O(n log n) |
-| [PG1118](PG1118/README.md) | Filling the square is like walking a circular staircase: step up and right, and step sideways when the next landing is taken. The program keeps one grid of n² cells, all initially empty. | O(1) |
 | [POKER](POKER/README.md) | Group the cards by rank, like sorting coins into piles by denomination, then name the strongest pattern the piles make. | O(t) for t hands, with a constant 26 checks per hand |
 | [POLEVAL](POLEVAL/README.md) | Nested multiplication is like peeling an onion: each step folds one coefficient into a running total and multiplies by the point. This is Horner's method, and it needs one multiply and one add per coefficient. | O(1) |
 | [PONDO1](PONDO1/README.md) | Picture the finish as a fence and the Pundu's steps as fixed strides: the race is lost only when a stride lands past the fence before the Pondo gets there. | O(1) |

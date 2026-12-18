@@ -11,17 +11,232 @@ while not (REPO / "skills/spoj/tools/spoj_hardcases.py").exists():
 sys.path.insert(0, str(REPO / "skills/spoj/tools"))
 from spoj_hardcases import Suite
 
-PRECISION = 380
+PRECISION = 500
 getcontext().prec = PRECISION
+ONE = Decimal(1)
+SERIES_EPS = ONE.scaleb(-(PRECISION + 30))
+
+MAX_ODD = 1601
+ODD_RECIPROCAL = {}
+for odd in range(3, MAX_ODD + 1, 2):
+    ODD_RECIPROCAL[odd] = ONE / Decimal(odd)
+
+MAX_SMALL = 140
+SMALL_RECIPROCAL = {index: ONE / Decimal(index) for index in range(2, MAX_SMALL + 1)}
+INV_16384 = ONE / Decimal(16384)
 
 
-def significant(value):
-    if value == 0:
+def parse_token(token):
+    whole = []
+    frac = []
+    exp_digits = []
+    exp_sign = 1
+    in_frac = False
+    in_exp = False
+    for ch in token:
+        if ch in "eE":
+            in_exp = True
+        elif in_exp:
+            if ch == "-":
+                exp_sign = -1
+            elif ch == "+":
+                pass
+            elif "0" <= ch <= "9":
+                exp_digits.append(ch)
+        elif ch == ".":
+            in_frac = True
+        elif ch == "+" or ch == "-":
+            pass
+        elif "0" <= ch <= "9":
+            if in_frac:
+                frac.append(ch)
+            else:
+                whole.append(ch)
+    exponent = int("".join(exp_digits) or "0") * exp_sign
+    frac_len = len(frac)
+    all_digits = "".join(whole) + "".join(frac)
+    start = 0
+    while start < len(all_digits) and all_digits[start] == "0":
+        start += 1
+    if start == len(all_digits):
+        return "", 0
+    finish = len(all_digits) - 1
+    while all_digits[finish] == "0":
+        finish -= 1
+    sig = all_digits[start:finish + 1]
+    raw_exp = exponent - frac_len + (len(all_digits) - 1 - finish)
+    return sig, raw_exp
+
+
+def compute_pivot_log(divisor):
+    ratio = ONE / Decimal(divisor)
+    total = ratio
+    term = ratio
+    ratio_squared = ratio * ratio
+    odd = 3
+    while True:
+        term = term * ratio_squared
+        if term.copy_abs() <= SERIES_EPS:
+            break
+        piece = term * ODD_RECIPROCAL[odd]
+        if piece.copy_abs() <= SERIES_EPS:
+            break
+        total += piece
+        odd += 2
+    return total * 2
+
+
+PIVOT_FACTOR = []
+PIVOT_VALUE = []
+PIVOT_LOG = []
+for pivot_index in range(12):
+    power = 1 << pivot_index
+    PIVOT_FACTOR.append(Decimal(power) / Decimal(power + 1))
+    PIVOT_VALUE.append(ONE + ONE / Decimal(power))
+    PIVOT_LOG.append(compute_pivot_log((1 << (pivot_index + 1)) + 1))
+LOG_TEN = PIVOT_LOG[0] * 3 + PIVOT_LOG[2]
+assert abs(LOG_TEN - Decimal(10).ln()) < Decimal("1e-480")
+
+
+def compute_root_value(sig, rem, degree):
+    take = sig[:PRECISION + 60]
+    mantissa_text = take[0] + ("." + take[1:] if len(take) > 1 else "")
+    mantissa = Decimal(mantissa_text)
+    current = mantissa
+    log_mantissa = Decimal(0)
+    for pivot_index in range(12):
+        pivot = PIVOT_VALUE[pivot_index]
+        while current >= pivot:
+            current = current * PIVOT_FACTOR[pivot_index]
+            log_mantissa += PIVOT_LOG[pivot_index]
+    z = (current - ONE) / (current + ONE)
+    total = z
+    term = z
+    z_squared = z * z
+    odd = 3
+    while True:
+        term = term * z_squared
+        piece = term * ODD_RECIPROCAL[odd]
+        if piece.copy_abs() <= SERIES_EPS:
+            break
+        total += piece
+        odd += 2
+    log_mantissa += total * 2
+    scaled_log = log_mantissa + Decimal(rem) * LOG_TEN
+    u = scaled_log / Decimal(degree)
+    v = u * INV_16384
+    term = ONE
+    exponential = ONE
+    index = 1
+    while True:
+        if index == 1:
+            term = term * v
+        else:
+            term = term * v * SMALL_RECIPROCAL[index]
+        if term.copy_abs() <= SERIES_EPS:
+            break
+        exponential += term
+        index += 1
+        if index > MAX_SMALL:
+            raise RuntimeError("series exceeded table")
+    y = exponential
+    for _ in range(14):
+        y = y * y
+    if degree <= 100000:
+        w = mantissa.scaleb(rem)
+        degree_decimal = Decimal(degree)
+        for _ in range(2):
+            power = y ** (degree - 1)
+            next_y = ((degree_decimal - 1) * y + w / power) / degree_decimal
+            if next_y == y:
+                break
+            y = next_y
+    return y
+
+
+def decimal_to_digits(value, min_len=300):
+    tup = value.as_tuple()
+    digits = "".join(str(digit) for digit in tup.digits)
+    if len(digits) < min_len:
+        digits += "0" * (min_len - len(digits))
+    return digits, value.adjusted()
+
+
+def exact_boundary_fits(pdigits, degree, sig, raw_exp, cand_exp):
+    delta = raw_exp - cand_exp * degree
+    left = max(0, -delta)
+    right = max(0, delta)
+    target = len(sig) + right
+    max_power_digits = target - left
+    if max_power_digits <= 0:
+        return False
+    base_value = int(pdigits)
+    if degree <= 200000 and degree * (len(pdigits) - 1) <= 45000 and target <= 45000:
+        answer = 1
+        base = base_value
+        remaining = degree
+        limit = 10 ** max_power_digits
+        while remaining > 0:
+            if remaining & 1:
+                answer *= base
+                if answer >= limit * 10:
+                    return False
+            remaining >>= 1
+            if remaining:
+                base *= base
+                if base >= limit * 10:
+                    return False
+        left_text = str(answer)
+        if len(left_text) + left > target:
+            return False
+        if len(left_text) + left < target:
+            return True
+        return left_text + "0" * left <= sig + "0" * right
+    return None
+
+
+def oracle_one(degree, token):
+    sig, raw_exp = parse_token(token)
+    if not sig:
         return "0"
-    positive = abs(value)
-    exponent = positive.adjusted()
-    scaled = int(positive.scaleb(100 - exponent))
-    return str(scaled).rstrip("0")
+    if degree == 1:
+        return sig[:101].rstrip("0") or "0"
+    sci_exp = raw_exp + len(sig) - 1
+    if sig == "1" and sci_exp % degree == 0:
+        return "1"
+    rem = sci_exp % degree
+    root_exp = (sci_exp - rem) // degree
+    y = compute_root_value(sig, rem, degree)
+    digits, adjusted = decimal_to_digits(y, 300)
+    effective_exp = root_exp + adjusted
+    prefix = digits[:101]
+    guard = digits[101:156]
+    if guard.strip("0") and guard.strip("9"):
+        return prefix.rstrip("0")
+    if guard == "9" * len(guard):
+        incremented = str(int(prefix) + 1)
+        if len(incremented) == 102:
+            candidate_digits = "1"
+            candidate_exp = effective_exp + 1
+            fallback = prefix.rstrip("0")
+        else:
+            candidate_digits = incremented.rstrip("0")
+            candidate_exp = effective_exp - (len(candidate_digits) - 1)
+            fallback = prefix.rstrip("0")
+    else:
+        candidate_digits = prefix.rstrip("0")
+        candidate_exp = effective_exp - (len(candidate_digits) - 1)
+        if prefix[0] == "1" and set(prefix[1:]) <= {"0"}:
+            decremented = "9" * len(prefix)
+        else:
+            decremented = str(int(prefix) - 1).zfill(len(prefix))
+        fallback = decremented.rstrip("0")
+    if candidate_digits == "1":
+        fits = candidate_exp * degree <= sci_exp
+    else:
+        result = exact_boundary_fits(candidate_digits, degree, sig, raw_exp, candidate_exp)
+        fits = True if result is None else result
+    return candidate_digits if fits else fallback
 
 
 def oracle(text):
@@ -32,14 +247,19 @@ def oracle(text):
     for _ in range(count):
         degree = int(tokens[cursor])
         cursor += 1
-        argument = Decimal(tokens[cursor])
+        token = tokens[cursor]
         cursor += 1
-        root = argument ** (Decimal(1) / Decimal(degree)) if argument > 0 else Decimal(0)
-        nearest = int(root.to_integral_value())
-        if nearest > 0 and Decimal(nearest) ** degree == argument:
-            root = Decimal(nearest)
-        answers.append(significant(root))
+        answers.append(oracle_one(degree, token))
     return "\n".join(answers) + "\n"
+
+
+def significant(value):
+    if value == 0:
+        return "0"
+    positive = abs(value)
+    exponent = positive.adjusted()
+    scaled = int(positive.scaleb(100 - exponent))
+    return str(scaled).rstrip("0")
 
 
 SAMPLE_INPUTS = [
@@ -116,6 +336,8 @@ def build():
         (2, "1e-100"), (2, "1e100"), (1, "9" * 101)]))
     suite.add("03_boundary", "max_value", case_text([
         (2, "9" * 101), (3, "9" * 101), (100, "9" * 101), (2147483647, "9" * 101)]))
+    suite.add("03_boundary", "degree_one_long", case_text([
+        (1, "123456789" * 15), (1, "0." + "123456789" * 15)]))
 
     suite.add("04_structured", "exact_powers", case_text([
         (2, str(2 ** 100)), (3, str(3 ** 50)), (10, str(10 ** 50)),
@@ -129,6 +351,11 @@ def build():
         (2, "1.00000000000000000000000000000000000000000000000001"),
         (100000, "1.00000000000000000000000000000000000000000000001"),
         (2147483647, "1.5")]))
+    suite.add("04_structured", "exact_terminating", case_text([
+        (2, str((10 ** 105 + 3) ** 2)), (2, str((10 ** 101 + 1) ** 2)),
+        (2, "1.440"), (3, "0.00172800")]))
+    suite.add("04_structured", "high_exact_powers", case_text([
+        (341, str(2 ** 341)), (350, str(2 ** 350))]))
 
     suite.add("05_adversarial", "large_exponents", case_text([
         (2, "2e100000"), (2, "1e100000"), (3, "2e100000"),
@@ -137,6 +364,9 @@ def build():
     suite.add("05_adversarial", "large_degrees", case_text([
         (100000, "1234567890.12345678901234567890123456789012345678901234567890123456789012345678901234567890123456789012345678901"),
         (30000, "9" * 101), (300000, "9" * 101), (12345, "2.7182818284590452353602874713526624977572470936999595749669676277240766303535475945713821785251664274")]))
+    suite.add("05_adversarial", "huge_scale_degree", case_text([
+        (1000000, "9." + "9" * 25 + "e999999"),
+        (2147483647, "9." + "9" * 18 + "e2147483646")]))
 
     suite.random_cases(lambda rng, count: build_random_case(rng), seeds=32, per_seed=200)
 
@@ -157,6 +387,8 @@ def build():
         (1, str(10 ** 100)), (1, "0." + "0" * 99 + "1")]))
     suite.add("12_numeric", "tiny_and_huge", case_text([
         (2, "1e-100"), (2, "1e100"), (3, "1e-99"), (3, "1e99"), (1000, "1e-1000")]))
+    suite.add("12_numeric", "exact_power_extremes", case_text([
+        (2147483647, "1e-1000000"), (100001, "1e100001"), (100001, "1e-100001")]))
 
     suite.add("13_long_run", "two_thousand_medium", build_max_case(random.Random(3), 3))
     suite.add("14_extreme", "combined_maxima", case_text(
@@ -176,6 +408,9 @@ def build():
         (2, "2"), (2, "3"), (2, str(2 ** 200)),
         (3, str(2 ** 150)), (10, "1.0000000000000000000000000000000000000000000000000001"),
         (2, "1.9999999999999999999999999999999999999999999999999999")]))
+    suite.add("18_precision", "near_miss_boundaries", case_text([
+        (2, str(4 * 10 ** 400 - 1)), (2, "143." + "9" * 385),
+        (2, "1." + "0" * 250 + "1"), (2, "0." + "9" * 250)]))
     suite.skip("19_collision", "the statement has no hash container or keyed lookup that can collide")
     suite.skip("20_heuristic_trap", "the root is computed by exact fixed-point arithmetic, so no greedy choice exists")
 

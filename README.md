@@ -17,16 +17,16 @@ Cases are generated, not committed. The pre-submission gate is `skills/spoj/tool
 
 | Category | Problems |
 |---|---|
-| [Basic implementation](basic-implementation/README.md) | 293 |
+| [Basic implementation](basic-implementation/README.md) | 292 |
 | [Graphs & trees](graphs-trees/README.md) | 339 |
 | [Math & combinatorics](math-combinatorics/README.md) | 405 |
 | [Dynamic programming](dynamic-programming/README.md) | 277 |
-| [Number theory & big integers](number-theory/README.md) | 286 |
+| [Number theory & big integers](number-theory/README.md) | 285 |
 | [Greedy, search & enumeration](greedy-search-enumeration/README.md) | 239 |
 | [Geometry & grids](geometry-grids/README.md) | 178 |
 | [Strings & text](strings-text/README.md) | 178 |
 | [Data structures, bits & simulation](data-structures/README.md) | 197 |
-| [Blocked problems](blocked/README.md) | 5 |
+| [Blocked problems](blocked/README.md) | 6 |
 | [Difficult problems](difficult/README.md) | 0 |
 
 Counts are directories that contain a solution source.
