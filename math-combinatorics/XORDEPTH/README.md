@@ -4,11 +4,11 @@ https://www.spoj.com/problems/XORDEPTH/
 
 ## Problem
 
-Each test case gives an `m x n` binary matrix `A` and a depth limit `D`. Build a two-input XOR circuit computing every row of `A`. Each output must have depth at most `D`, using as few gates as possible.
+Each test case gives an `m x n` binary matrix `A` and a depth limit `D`. Build a two-input XOR circuit that computes every row of `A`. Each output wire must have depth at most `D`, using as few gates as possible.
 
 Input starts with `T`, the number of test cases. Each case gives `n`, `m`, and `D`, then `m` binary strings of length `n`.
 
-For each case, output `k`, then `k` gate pairs `a b`, then `m` output indices `o1` through `om`. Signals `0` through `n-1` are inputs at depth `0`. Gate `g` defines signal `n + g - 1` at depth `max(depth(a), depth(b)) + 1` from two distinct earlier signals.
+For each case, output `k`, then `k` gate pairs `a b`, then `m` output indices `o1` through `om`. Signals `0` through `n-1` are inputs at depth `0`. Gate `g` creates signal `n + g - 1` at depth `max(depth(a), depth(b)) + 1` from two distinct earlier signals.
 
 The table lists the statement bounds and judge limits.
 
@@ -57,29 +57,29 @@ Sample output:
 
 ## Idea
 
-Think of merging common pairs of ingredients before cooking each dish separately. We use depth-aware Paar pairing combined with targeted structural candidates and dead-gate elimination. Each shared gate removes one term per matching row under the Kraft depth budget, keeping the smallest valid circuit.
+Think of canceling overlapping recipes before pairing shared ingredients across the remaining dishes. We combine alternating row and column XOR cancellation with depth-aware lazy Paar pairing and targeted structural candidates. Each cancellation step shrinks total ones before Paar merges common pairs under the Kraft depth budget, and `finalizeAndKeep` keeps the smallest verified circuit.
 
-A naive circuit builds each row alone in `B = sum(w - 1)` gates and wastes every overlap between rows. Building a deterministic portfolio cuts dense random matrices to roughly one-third of `B` and structured matrices below one-twentieth of `B`.
+A naive circuit builds each row alone in `B = sum(w - 1)` gates and wastes every shared expression. Adding row and column cancellation ahead of exact Paar pairing cuts dense random matrices below 30% of `B` and structured matrices below 5% of `B`.
 
 ## Why It Works
 
-1. Signals are 256-bit vectors stored as four 64-bit words (`Vec256`), so XOR and intersection popcounts run in constant time.
-2. Duplicate target rows map to one unique row, and weight-1 rows map directly to input wires at zero gate cost.
-3. A set of existing signals with depths `d1 .. dr` merges into one signal of depth at most `D` iff every `di <= D` and `sum(2^di) <= 2^D` (Kraft capacity).
-4. Merging the two lowest-depth signals first (`mergeMinDepth`) always attains that minimum depth bound.
-5. Equal-depth merges (`da == db`) add zero Kraft slack (`deltaKraft = 0`), preserving capacity for tight depth limits.
-6. Thresholded Paar pairing handles high-overlap pairs fast, and a `256 x 256` `pairOwner` table merges remaining count-2 pairs in linear passes.
-7. Targeted candidates catch structured matrices: all-ones complement (`tryAllComplement`), recursive leave-one-out trees (`tryLeaveOneOut`), Prim row-difference forests (`tryRowDiffMst`), low-rank GF(2) basis factors (`tryLowRankFactor`), and transposed circuits (`tryTransposePaar`).
-8. Every candidate passes through `finalizeAndKeep`, which enforces operand order, distinct inputs, exact vector match, depth at most `D`, and dead-gate elimination.
+1. Signals are 256-bit vectors stored as four 64-bit words (`Vec256`), using branchless SWAR `pop64` so every bitwise count runs portably in constant time.
+2. Duplicate target rows share one unique row, and weight-1 rows connect directly to input wires at zero gate cost.
+3. Applying `row[dst] ^= row[src]` before synthesis is exact when replayed in reverse as output gates, and `col[dst] ^= col[src]` is exact when applied forward as input gates.
+4. Alternating row and column XOR passes (`tryAltRxCx`) reduce dense matrices before Paar runs, while `tryDepthSafeRx` applies one depth-bounded row-XOR layer when depth slack is 1 or 2.
+5. Existing signals with depths `d1 .. dr` merge within depth `D` iff every `di <= D` and `sum(2^di) <= 2^D` (Kraft capacity), attained by merging the two shallowest signals first (`mergeMinDepth`).
+6. `synthesizePaar` uses lazy best-partner caching, exact residual-weighted scoring (`fc * 10 - (pa + pb - 2 * fc)`), and a row-inverted list (`rowSigs`) for signals of weight at most 32.
+7. Structural candidates handle special matrix families: all-ones complement (`tryAllComplement`), recursive leave-one-out trees (`tryLeaveOneOut`), Prim row-difference forests (`tryRowDiffMst`), GF(2) low-rank factorization (`tryLowRankFactor`), and transposed synthesis (`tryTransposePaar`).
+8. Every candidate passes through `finalizeAndKeep`, which enforces valid operand order, distinct inputs, exact vector match, depth at most `D`, hash-based signal deduplication, and dead-gate pruning.
 
-The table maps each formula term to its role.
+The table maps each key term to its role.
 
 | Term | Meaning |
 | --- | --- |
-| `kraftCap = 1 shl maxDepth` | Total Kraft weight allowed for any row when `maxDepth <= 60` |
-| `deltaKraft = 2^newDepth - 2^da - 2^db` | Extra Kraft slack consumed by combining two signals of different depths |
-| `pairScore` | Feasible overlap count weighted by leftover-bit, residual, Jaccard, or depth tie-breakers |
-| `liveCount` | Number of gates reachable from the `m` output signals after pruning unused gates |
+| `rowCap[r] = 1ULL << rm` | Total Kraft weight allowed for row `r` when `maxDepth <= 60` |
+| `dk = (1ULL << nd) - sigK[a] - sigK[b]` | Extra Kraft slack spent when merging two signals of different depths |
+| `sv = row[src] * 2 - pops[src]` | Ones removed from `dst` by replacing `dst` with `dst ^ src` |
+| `fc * 10 - (pa + pb - 2 * fc)` | Default Paar pair score rewarding high overlap and small residuals |
 | `1000 * k / B` | Per-case score relative to the naive independent-row circuit |
 
 Worked example on the first sample case (`n = 4, m = 3, D = 2`):
@@ -97,81 +97,75 @@ Outputs `5, 6, 8` match all three rows at depth `2`, scoring `1000 * 5 / 7 = 714
 
 ## Code
 
-Bucket sort orders active signals by descending row count in linear time without allocating closures.
+Branchless SWAR popcount keeps 64-bit population counts fast and portable across CPUs without optional instruction extensions.
 
-```nim
-proc bucketSortActive(active: var seq[int], pops: seq[int], rowCount: int,
-                      counts: var seq[int], offsets: var seq[int], sortedBuf: var seq[int]) =
-  for val in 0 .. rowCount:
-    counts[val] = 0
-  let activeLen = active.len
-  for idx in 0 ..< activeLen:
-    inc counts[pops[active[idx]]]
-  var pos = 0
-  for val in countdown(rowCount, 0):
-    offsets[val] = pos
-    pos += counts[val]
-  sortedBuf.setLen(activeLen)
-  for idx in 0 ..< activeLen:
-    let sigId = active[idx]
-    let popVal = pops[sigId]
-    sortedBuf[offsets[popVal]] = sigId
-    inc offsets[popVal]
-  swap(active, sortedBuf)
+```cpp
+static inline int pop64(uint64_t x) {
+  x -= (x >> 1) & 0x5555555555555555ULL;
+  x = (x & 0x3333333333333333ULL) + ((x >> 2) & 0x3333333333333333ULL);
+  x = (x + (x >> 4)) & 0x0f0f0f0f0f0f0f0fULL;
+  return (int)((x * 0x0101010101010101ULL) >> 56);
+}
 ```
 
-`counts`, `offsets`, and `sortedBuf` are reused across iterations. The loop bounds run from `0` to `rowCount` (`<= 256`), costing `O(activeLen + rowCount)` per pass.
+The mask constants avoid libgcc helper calls and work on every 64-bit target. Each `Vec256` popcount runs four calls in `O(1)` time.
 
-The Kraft feasibility filter keeps only rows that still fit inside `kraftCap` after a merge.
+The Kraft feasibility filter enforces per-row depth and weight limits while skipping the bit loop whenever possible.
 
-```nim
-proc computeFeasibleMask(firstCol, secondCol: Vec256, useExactKraft: bool, deltaKraft: uint64,
-                         kraftCap: uint64, rowKraft: seq[uint64], feasMask: var Vec256): int =
-  var feasCount = 0
-  if useExactKraft and deltaKraft != 0'u64:
-    for wordIdx in 0 ..< wordCount:
-      var bothBits = firstCol[wordIdx] and secondCol[wordIdx]
-      var keepBits = 0'u64
-      while bothBits != 0'u64:
-        let bitPos = countTrailingZeros64(bothBits)
-        let rowIdx = (wordIdx shl wordShift) + bitPos
-        if deltaKraft <= kraftCap - rowKraft[rowIdx]:
-          keepBits = keepBits or (1'u64 shl bitPos)
-          inc feasCount
-        bothBits = bothBits and (bothBits - 1'u64)
-      feasMask[wordIdx] = keepBits
-  else:
-    for wordIdx in 0 ..< wordCount:
-      feasMask[wordIdx] = firstCol[wordIdx] and secondCol[wordIdx]
-    feasCount = popCountVec(feasMask)
-  feasCount
+```cpp
+  auto countFeas = [&](int a, int b, Vec256* outMask, int& fc, uint64_t& dk, int& nd, int minNeed = 2) -> bool {
+    int da = outDepths[a], db = outDepths[b];
+    nd = max(da, db) + 1;
+    if ((useK && nd > maxDepth) || (!useK && nd > dCap)) { fc = 0; return false; }
+    dk = (useK && da != db) ? ((1ULL << nd) - sigK[a] - sigK[b]) : 0ULL;
+    if (!useK || (uniformCap && dk == 0)) {
+      if (outMask) { *outMask = cols[a] & cols[b]; fc = outMask->pop(); }
+      else fc = cols[a].andPop(cols[b]);
+      return fc >= minNeed;
+    }
+    int raw = cols[a].andPop(cols[b]);
+    if (raw < minNeed) { fc = 0; return false; }
+    fc = 0;
+    for (int wi = 0; wi < wordCount; wi++) {
+      uint64_t both = cols[a].w[wi] & cols[b].w[wi], keep = 0;
+      while (both) {
+        int bp = ctz64(both), r = (wi << 6) + bp;
+        if (nd <= rMax(r) && (dk == 0 || dk <= rowCap[r] - rowK[r])) { keep |= 1ULL << bp; fc++; }
+        both &= both - 1;
+      }
+      if (outMask) outMask->w[wi] = keep;
+    }
+    return fc >= minNeed;
+  };
 ```
 
-Subtracting `rowKraft[rowIdx]` from `kraftCap` avoids 64-bit unsigned overflow. Equal-depth merges take the fast branch because `deltaKraft` is zero.
+Subtracting `rowK[r]` from `rowCap[r]` avoids 64-bit overflow. Equal-depth merges take the fast branch because `dk` is zero.
 
-The solver orchestrates the baseline, Paar variants, and structural strategies deterministically.
+The lazy XOR pass greedily cancels overlapping rows or columns before Paar runs.
 
-```nim
-  let fastStop = paarStopFor(totalOnes)
-  if synthesizePaar(numInputs, uniqueRows, initDepths, maxDepth, 1, fastStop, false, false, tmpSigs, tmpGates, tmpDepths):
-    finalizeAndKeep(cand, tmpGates, expandUniqueSigs(targetRows.len, rowToUnique, singleBitSig, tmpSigs))
-  if maxDepth <= 16:
-    if synthesizePaar(numInputs, uniqueRows, initDepths, maxDepth, 1, fastStop, true, false, tmpSigs, tmpGates, tmpDepths):
-      finalizeAndKeep(cand, tmpGates, expandUniqueSigs(targetRows.len, rowToUnique, singleBitSig, tmpSigs))
+```cpp
+  for (int step = 0; step < dim * 12; step++) {
+    int bd = -1, gs = minSave - 1;
+    for (int i = 0; i < dim; i++) if (bestSave[i] > gs) { gs = bestSave[i]; bd = i; }
+    if (bd == -1) break;
+    int src = bestSrc[bd];
+    if (src == -1 || !pops[src] || pops[bd] <= 1 || (int)interMatrix[bd * maxDim + src] * 2 - pops[src] != gs) {
+      refresh(bd); continue;
+    }
+    vecs[bd].xorWith(vecs[src]);
 ```
 
-Strategy selection depends only on matrix dimensions, density, rank, and `maxDepth`. Every accepted candidate is verified and pruned by `finalizeAndKeep`.
+The loop checks cached `bestSave[i]` values and refreshes stale entries lazily. Each accepted step stores `{bd, src}` for exact forward or reverse replay.
 
-The output writer buffers text in 256 KiB blocks to minimize system calls.
+The output writer flushes 256 KiB blocks to minimize system calls.
 
-```nim
-proc flushBuffer(outputBuffer: var string, forceFlush: bool) =
-  if outputBuffer.len > 0 and (forceFlush or outputBuffer.len >= flushBlockBytes):
-    stdout.write(outputBuffer)
-    outputBuffer.setLen(0)
+```cpp
+  inline void flush(bool force = false) {
+    if (len > 0 && (force || len >= flushBlockBytes)) { fwrite(buf, 1, (size_t)len, stdout); len = 0; }
+  }
 ```
 
-Calling `setLen(0)` reuses the heap buffer across flushes. `main` reads all input into one string and scans integers directly by index.
+Resetting `len` to zero reuses the stack buffer across flushes. `FastInput::readAll` reads all stdin once using `fread`.
 
 ## Complexity
 
@@ -180,11 +174,11 @@ The table reports time and space costs per case with `n, m <= 256`, total ones `
 | Phase | Time | Space |
 | --- | --- | --- |
 | Input scan and row deduplication | `O(nm)` | `O(nm)` |
-| Thresholded Paar + `pairOwner` | `O(k * A + W)` | `O(m^2 + k)` |
-| Structural candidates (MST, low-rank, complement, transpose) | `O(m^2 + k * A)` | `O(m^2 + k)` |
-| Final verification and dead-gate pruning | `O(k + m)` | `O(k + m)` |
-| Total per case | `O(k * A + m^2)` | `O(m^2 + k)` |
+| Alternating row/column XOR cancellation | `O((n + m)^2 + ops * (n + m))` | `O(n^2 + m^2)` |
+| Lazy Kraft Paar with `rowSigs` index | `O(k * A + W)` | `O(m^2 + k)` |
+| Structural candidates and `finalizeAndKeep` | `O(m^2 + k * A)` | `O(m^2 + k)` |
+| Total per case | `O(k * A + n^2 + m^2)` | `O(n^2 + m^2 + k)` |
 
-Here `A` is the number of active signals above the current threshold. High-degree pairs merge first, and low-degree pairs use `pairOwner`, so `A` stays small.
+Here `A` is the number of active heavy signals; light signals (`pu <= 32`) use `rowSigs` and visit only overlapping partners.
 
-Naive exact Paar checks all pairs per merge in `O(k^3)` time, and naive row-by-row synthesis needs `B = sum(w - 1)` gates. The portfolio shrinks dense outputs by roughly two-thirds and structured outputs by over 95%.
+Naive exact Paar scans all pairs per merge in `O(k^3)` time, and naive row-by-row synthesis needs `B = sum(w - 1)` gates. Alternating cancellation plus lazy Paar cuts dense outputs past 70% below `B` and structured outputs past 95% below `B`.
