@@ -1,0 +1,7 @@
+build/
+.nimcache/
+got_*.txt
+in/*.txt
+in/MANIFEST.tsv
+in/MANIFEST.json
+out/*.out
