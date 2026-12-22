@@ -35,7 +35,7 @@ The sample case:
 
 Orienting every pair of vertices creates a tournament (a complete directed graph with one direction per pair), like filling out a round-robin sports bracket. Adding a missing edge never destroys a cycle, so optimal graphs are always tournaments.
 
-For `m = 3` and `m = 4`, a cyclic rule places every edge directly in `O(n^2)` time. For `m >= 5`, a lookup picks one of `46` packed base64 templates shared across `91` pairs.
+For `m = 3` and `m = 4`, a cyclic rule places every edge directly in `O(n^2)` time. For `m >= 5`, a lookup picks one of `43` packed base64 templates shared across `91` pairs.
 
 Online search over `17`-vertex tournaments exceeds `200 ms`. Formula plus templates finishes in under a millisecond with higher cycle counts.
 
@@ -46,7 +46,7 @@ Four facts justify the construction.
 1. A tournament maximizes cycles because orienting an empty pair keeps every existing cycle and can only create new ones.
 2. For `m = 3`, Moon's formula counts `C(n, 3) - sum C(d_i, 2)`, which regular and near-regular cyclic tournaments maximize.
 3. For `m = 4`, cycle count grows with the variance of common out-neighbor counts, which the same cyclic rule maximizes.
-4. For `m >= 5`, uniform expansion beats naive cyclic rules. Paley graphs win `n = 7, 11`, doubling wins `n = 15`, and non-regular graphs beat regular ones at `(5, 5)`.
+4. For `m >= 5`, minimum-variance common out-neighbor tournaments (near-doubly-regular graphs) dominate medium and long cycles. Quasi-circulant orientations win even Hamiltonian cases `n = 14, 16`, while the canonical circulant wins `n = 17` and non-regular graphs win `(5, 5)`.
 
 The main terms and formulas:
 
@@ -55,7 +55,7 @@ The main terms and formulas:
 | `oddCount` | `vertexCount` when odd, or `vertexCount + 1` when even |
 | `halfSpan` | `(oddCount - 1) div 2`, the cyclic forward step range |
 | `pairOffset` | triangular index `((n - 5) * (n - 4)) div 2 + (m - 5)` |
-| `uniqueGraphs` | `46` base64-packed upper triangles reused across `91` pairs |
+| `uniqueGraphs` | `43` base64-packed upper triangles reused across `91` pairs |
 
 One base64 string packs `6` upper-triangle edges per character, keeping total source size well under the `10000` byte cap.
 

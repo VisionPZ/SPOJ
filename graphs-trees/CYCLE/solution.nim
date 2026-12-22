@@ -1,20 +1,19 @@
 {.push checks: off.}
 {.passC: "-O3".}
 
-const pairGraphMap = "ABBCCCDEFGHIHHHJKJJJJLLLLLLLMNOPQRSTUUUUUUVWXYYYYYYYYYYZZZZZZZZZZZaaaaaabcdefghijklmnopqrst"
+const pairGraphMap = "ABBCCCDEFGHIHHHJKJJJJLLLLLLLMNOPQRSTUVUWXXXXXYZYYYaaYYbcccccccccccdddedffffghijklmnoooppppq"
 const uniqueGraphs = [
   "5s", "1u4", "01u4", "0a63c",
   "5a6+c", "V6a3c", "0KmNU", "1NWut3",
   "8NWvt3", "uNxcuvdo", "M1ZU4eaY", "uK43Fy692g",
-  "M26AqtvENf1", "mi1onaSZykk", "g73HRM6hSe6", "1Nj3wzKvS1P",
-  "qPLzRtNHK+u", "ajRratNnOn2", "oyP1K1Vh5J+", "pwx9JVyiQlN",
-  "7I7J2XZ7O3fe/", "5YPplLNah2eW6", "U5OpSrhsrY6nA", "lmm1lRLkw9LAp",
-  "0daO5OyeptIAspEA", "0dNHWjuTsnqbSALKRA", "0dGjro6ycydUzTAS5RSL", "0dOjro6ydyfUzTACxRSK",
-  "0dOjro7ycyfU7TACxRSI", "0dOrpo6ycydUzTBS5ZCL", "51FD5batLPEYizxV7sZy", "kdOjpo6zcydYvSAi9xTD",
-  "cdAt5Rz2hxNS9FS+LTWl", "VNMys5G0Ks/U4UiYU12HjgQ", "Twd8YVS2uE1x1wWvdiK0boo", "PUNeQtxGOUflH7KGzyq3brU",
-  "+ijroXZXWW7LrPWXbrq/d78", "+yDpLdZTWdvjhfWV5to9Vz8", "6eDrKdZXWXrLrPWZa7+1X68", "OzjjKVZXuHLa7PUVZr63Pz8",
-  "8yi7KXZV0XjNrPWfbr6dd78", "6yjrKdZVeXrJqfCvY7elZ60", "6yjrodJ3WXrLrPWdbr4/Xu0", "+ijrKXZXG27LrPWXbjq9d78",
-  "6yK7KdZVWXjPrPWda76Vd68", "/wD/Af4H+D/D/H+f7/////8"
+  "3Ejo2bKBZTM", "mi1onaSZykk", "g73HRM6hSe6", "1Nj3wzKvS1P",
+  "qPLzRtNHK+u", "ajRratNnOn2", "oyP1K1Vh5J+", "RcZtqorGu86",
+  "7I7J2XZ7O3fe/", "9CJvTRPlWkLDC", "7BtVWt4OZo880", "lmm1lRLkw9LAp",
+  "0daO5OyeptIAspEA", "ugp6y4tqZpmh227A", "eYDqZGviN6cncvKg", "/gfgfw/D+fn////g",
+  "0dNHWjuTsnqbSALKRA", "0dGjro6ycydUzTAS5RSL", "vxE2Mcl1wY29Y+3Q/Frq", "VlbY4dSxKWrcHueWDZ3z",
+  "26H5InmZWqbdM5uiblfm", "1pPdF7Q0bPrMzPHtnRZu", "/wH+B/A/g/x/H+//////", "S6ayi1LwPxcI1YZIyV1s4PM",
+  "lDs1PCqzoKHYzuiyroyYtx8", "Wqkj5RmrWHSaPljMyVpnrQY", "kVu3hC07GKTnjVcNHpXG1zg", "7DErLjlvIz0Jaz1qq0XgnAI",
+  "yVk6Lp1QpYjvSKhs1c4Sk5U", "Ka2hNuizYM9HnDyQx/1YHY0", "/wD/Af4H+D/D/H+f7/////8"
 ]
 
 proc nextInt(inputData: string, scanPos: var int): int =
