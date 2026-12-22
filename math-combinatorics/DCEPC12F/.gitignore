@@ -1,0 +1,6 @@
+build/
+in/
+out/
+.nimcache/
+got_*.txt
+__pycache__/

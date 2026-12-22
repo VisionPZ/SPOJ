@@ -1,0 +1,6 @@
+.nimcache/
+.nimcache019/
+build/
+build019/
+in/
+out/
