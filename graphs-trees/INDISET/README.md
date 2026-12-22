@@ -4,7 +4,7 @@
 
 ## Problem
 
-Given an undirected graph, pick as many nodes as possible so that no edge connects any two chosen nodes. Print the chosen node indices on one line separated by single spaces.
+Given an undirected graph, pick as many nodes as possible so no edge connects any two chosen nodes. Print the chosen 1-based node indices on one line separated by single spaces.
 
 The first line gives node count and edge count. Each remaining line gives one undirected edge as two 1-based node indices. Output one line listing distinct valid independent nodes in any order, separated by single spaces.
 
@@ -19,7 +19,7 @@ The bounds from the statement:
 | Memory limit | `1536 MB` |
 | Source limit | `50000 B` |
 
-The tight `200 ms` floor drives the solver budget and flat bitset layout.
+The `200 ms` floor drives both the exact kernelizer and the capped local search budget.
 
 The sample case:
 
@@ -40,33 +40,37 @@ The sample case:
 
 ## Idea
 
-Think of seating guests at a party so no pair of rivals sits together. First apply exact shrinking rules that lock in safe seats, then swap one seated guest for two free rivals.
+Think of seating guests at a party so no two rivals share a table. First apply exact shrinking rules that lock in safe seats, then split the graph into pieces and solve easy pieces exactly. On hard pieces, slide one seated guest out for a fresh rival with configuration checking, then run fast bitset `(1, 2)`-swaps and small forced kicks.
 
-This program combines exact graph reductions (isolated nodes, degree-1 leaves, degree-2 triangles, degree-2 vertex folding, and neighbor domination) with iterated local search using `(1, 2)`-swaps. A flat 64-bit adjacency bitset answers edge tests in one shift and mask, while a compact neighbor list iterates only real edges.
+This program pairs exact reductions (low-degree folding, neighbor domination, degree-3 twins, and unconfined removal) with exact component solvers (Hopcroft-Karp bipartite matching and complement bitset branch-and-bound). Remaining components run configuration-checked `(1, 1)` plateau moves guided by oldest move age, capped bitset `(1, 2)`-swaps, and low-tightness forced kicks.
 
-A naive greedy picker stops at the first maximal set, leaving easy gains untouched.
+A naive greedy picker freezes at the first maximal set, while full exponential search stalls on sparse graphs near `2000` nodes.
 
 ## Why It Works
 
-Five exact rules shrink the graph before search starts.
+Exact rules shrink the graph and keep the maximum size intact.
 
-1. A degree-0 node has no conflicts, so adding it never hurts.
-2. A degree-1 node can always replace its only neighbor without shrinking the maximum set.
-3. A degree-2 node inside a triangle can replace either neighbor because all three conflict pairwise.
-4. A degree-2 node with non-adjacent neighbors `leftNode` and `rightNode` folds into one merged vertex `leftNode`, preserving `alpha(G) = alpha(G') + 1`.
-5. If `u` and `v` are adjacent and every neighbor of `u` is also in `v`'s closed neighborhood, removing `v` preserves the maximum size.
+1. A degree-0 node has no conflicts, so including it is always safe.
+2. A degree-1 node replaces its lone neighbor without losing size.
+3. A degree-2 node in a triangle replaces both neighbors; otherwise folding merges its two neighbors and preserves `alpha(G) = alpha(G') + 1`.
+4. If `u` and `v` share an edge and `N[u]` lies inside `N[v]`, deleting `v` preserves the maximum size.
+5. Non-adjacent degree-3 twins with the same neighbors either enter together or fold into one merged node.
+6. An unconfined node forces a contradiction when assumed inside every maximum set, so deleting it is safe.
+7. Bipartite components solve exactly by maximum matching and Konig's theorem.
+8. Small or dense components convert to maximum clique on the complement graph, where greedy bitset coloring prunes branches fast.
 
-The main search terms used in the residual solver:
+The main arrays and counters inside the solver:
 
 | Term | Meaning |
 |---|---|
-| `tightness[v]` | count of neighbors of `v` currently in the independent set |
-| `tightXor[v]` | bitwise XOR of all neighbors of `v` currently in the set |
-| `dirtyQueue` | set members that gained a 1-tight neighbor to test for `(1, 2)`-swaps |
-| `foldPivot`, `foldLeft`, `foldRight` | undo stack restoring exact choices after degree-2 folds |
-| `maxSearchWork` | fixed operation cap keeping the search deterministic and fast |
+| `tightness[v]` | count of neighbors of `v` inside the current independent set |
+| `tightXor[v]` | bitwise XOR of neighbors of `v` inside the set |
+| `confFlag[v]` | configuration flag blocking re-entry until a neighbor leaves |
+| `lastMoveAge[v]` | step number when `v` last joined or left the set |
+| `foldStack` | undo stack restoring degree-2 and degree-3 twin folds |
+| `totalSearchBudget` | fixed operation cap keeping execution fast and deterministic |
 
-When `tightness[v]` equals `1`, `tightXor[v]` names the unique blocking node in constant time.
+When `tightness[v]` equals `1`, `tightXor[v]` gives its unique blocker in constant time.
 
 A traced run on the sample graph:
 
@@ -84,126 +88,136 @@ Optimal independent set: [1, 4, 6] (size 3)
   excluded node 5 blocked by [1, 6]
 ```
 
-Node `4` has degree `1`, so the reduction locks in `4` and drops `3`. The remaining graph simplifies directly to `{1, 4, 6}`, matching the sample output size of `3`.
+Node `4` has degree `1`, so reduction locks in `4` and removes `3`. The remaining graph reduces to `[1, 4, 6]`, matching the optimal size of `3`.
 
 ## Code
 
-**Fast input scanner.** Reads all lines into one buffer and scans non-negative integers without token splitting.
+**Fast input scanner.** Reads stdin in large chunks and parses non-negative integers without allocating token strings.
 
-```nim
-proc nextInt(inputData: string, scanPos: var int): int =
-  let dataLen = inputData.len
-  while scanPos < dataLen:
-    let ch = ord(inputData[scanPos])
-    if ch >= firstDigitValue and ch <= lastDigitValue:
-      break
-    inc scanPos
-  var value = 0
-  while scanPos < dataLen:
-    let ch = ord(inputData[scanPos])
-    if ch < firstDigitValue or ch > lastDigitValue:
-      break
-    value = value * 10 + (ch - firstDigitValue)
-    inc scanPos
-  result = value
+```cpp
+static inline int nextInt() {
+  while (inputPos < inputLen) {
+    unsigned char ch = static_cast<unsigned char>(inputBuffer[inputPos]);
+    if (ch >= '0' && ch <= '9') {
+      break;
+    }
+    ++inputPos;
+  }
+  int value = 0;
+  while (inputPos < inputLen) {
+    unsigned char ch = static_cast<unsigned char>(inputBuffer[inputPos]);
+    if (ch < '0' || ch > '9') {
+      break;
+    }
+    value = value * 10 + (ch - '0');
+    ++inputPos;
+  }
+  return value;
+}
 ```
 
-The scanner skips spaces, tabs, blank lines, and carriage returns. It avoids allocating one string per number and parses `80002` integers in one linear pass.
+The scanner skips spaces, tabs, blank lines, and carriage returns. It stops safely at `inputLen` even when the final line lacks a trailing newline.
 
-**Exact low-degree reduction and degree-2 folding.** Drains every node of degree at most `2`, handling triangles and non-edge folds iteratively.
+**Exact unconfined vertex check.** Expands a forced set `setS` inside the neighborhood `nbrS` to find nodes that cannot sit in every maximum set.
 
-```nim
-      if deg == 0:
-        vertexState[pivot] = stateIncluded
-      elif deg == 1:
-        var leftNode = 0
-        var rightNode = 0
-        let found = findTwoNeighbors(pivot, leftNode, rightNode)
-        if found == 1:
-          removeActiveVertex(leftNode)
-          vertexState[pivot] = stateIncluded
-      elif deg == 2:
-        var leftNode = 0
-        var rightNode = 0
-        let found = findTwoNeighbors(pivot, leftNode, rightNode)
-        if found < 2:
-          continue
-        let leftRow = leftNode * wordCount
-        let rightWord = rightNode shr 6
-        let rightBit = 1'u64 shl (rightNode and 63)
-        if (adjBits[leftRow + rightWord] and rightBit) != 0'u64:
-          removeActiveVertex(leftNode)
-          removeActiveVertex(rightNode)
-          vertexState[pivot] = stateIncluded
-        else:
-          removeActiveVertex(pivot)
+```cpp
+static int reduceUnconfined() {
+  int64_t workUsed = 0;
+  int removedCount = 0;
+  BitSet setS;
+  BitSet nbrS;
+  for (int startNode = 0; startNode < nodeCount && workUsed < maxUnconfWork; ++startNode) {
+    if (vertexState[startNode] != stateUndecided) {
+      continue;
+    }
+    setS.clear(wordCount);
+    setS.set(startNode);
+    for (int wordIdx = 0; wordIdx < wordCount; ++wordIdx) {
+      nbrS.words[wordIdx] = adjBits[startNode].words[wordIdx];
+    }
+    bool unconfined = false;
+    for (int step = 0; step < 16 && workUsed < maxUnconfWork; ++step) {
+      int bestOutCount = maxNodes;
+      int bestExtension = -1;
+      for (int wordIdx = 0; wordIdx < wordCount; ++wordIdx) {
 ```
 
-An explicit queue avoids recursion on long paths or cycles up to `2000` nodes. Pushing neighbors whose degree drops to `2` or below makes reductions cascade automatically.
+The loop runs at most `16` expansion steps per node under `maxUnconfWork`. A candidate with one hit in `setS` and zero outside neighbors proves `startNode` is unconfined.
 
-**Constant-time tightness tracking.** Updates neighbor conflict counts and the XOR owner when a node enters the set.
+**Component dispatch and exact solvers.** Splits undecided nodes into connected components and tries exact solvers before local search.
 
-```nim
-    proc addToSet(nodeId: int) =
-      inSet[nodeId] = true
-      inc currentSize
-      let startPos = remHead[nodeId]
-      let endPos = remHead[nodeId + 1]
-      workUsed = workUsed + int64(endPos - startPos)
-      for pos in startPos ..< endPos:
-        let neighbor = remNbrs[pos]
-        let nextTight = tightness[neighbor] + 1
-        tightness[neighbor] = nextTight
-        tightXor[neighbor] = tightXor[neighbor] xor nodeId
-        if nextTight == 1:
-          if not inDirty[nodeId]:
-            inDirty[nodeId] = true
-            dirtyQueue.add(nodeId)
+```cpp
+    if (compSize <= 75 || (compSize <= 450 && density >= 0.65)) {
+      if (tryExactComplementClique(compNodes, seedNodes)) {
+        for (int nodeId : seedNodes) {
+          finalInSet[nodeId] = 1;
+        }
+        continue;
+      }
+    }
+    remainingNodes += compSize;
 ```
 
-The loop runs only over real neighbors stored in the flat CSR slice `remHead[nodeId] ..< remHead[nodeId + 1]`. XORing `nodeId` lets removal recover the lone remaining blocker without rescanning neighbors.
+Bipartite components already finish inside `solveBipartiteComponent` via Hopcroft-Karp matching. Small components (`compSize <= 75`) and dense ones (`density >= 0.65`) run `tryExactComplementClique` with a capped node budget.
 
-**Improving `(1, 2)`-swap search.** Removes one set member when two of its 1-tight neighbors share no edge.
+**Bitset `(1, 2)`-swap search.** Finds two non-adjacent 1-tight neighbors of `owner` using 64-bit word masks instead of nested pair loops.
 
-```nim
-        var swapped = false
-        for firstIdx in 0 ..< candCount:
-          let nodeA = candList[firstIdx]
-          let rowA = nodeA * remWords
-          for secondIdx in (firstIdx + 1) ..< candCount:
-            inc workUsed
-            let nodeB = candList[secondIdx]
-            if (remBits[rowA + (nodeB shr 6)] and (1'u64 shl (nodeB and 63))) == 0'u64:
-              removeFromSet(owner)
-              addToSet(nodeA)
-              addToSet(nodeB)
-              maximizeFromFreeStack()
-              swapped = true
-              break
-          if swapped or workUsed >= maxSearchWork:
-            break
+```cpp
+  BitSet candBits;
+  auto localSearch12 = [&]() {
+    while (dirtyTop > 0 && workUsed < workCap) {
+      fillFree();
+      int owner = dirtyStack[--dirtyTop];
+      inDirty[owner] = 0;
+      if (!inSet[owner]) {
+        continue;
+      }
+      int candCount = 0;
+      int startPos = localHead[owner];
+      int endPos = localHead[owner + 1];
+      workUsed += 6 + (endPos - startPos);
+      for (int pos = startPos; pos < endPos; ++pos) {
+        int neighbor = localNbr[pos];
+        if (!inSet[neighbor] && tightness[neighbor] == 1) {
+          candList[candCount++] = neighbor;
+        }
+      }
+      if (candCount < 2) {
+        continue;
+      }
+      candBits.clear(localWords);
+      for (int idx = 0; idx < candCount; ++idx) {
+        candBits.set(candList[idx]);
+      }
 ```
 
-Each swap increases the set size by `1`, then `maximizeFromFreeStack` claims any newly freed nodes. The bitset check executes in constant time and `workUsed` keeps total work strictly bounded.
+The expression `candBits.words[wordIdx] & ~localAdj[nodeA].words[wordIdx]` locates a valid partner in one bit scan. Clearing `bitA` avoids pairing `nodeA` with itself.
 
-**Fold unwinding and buffered output.** Replays degree-2 folds in reverse order and writes the final indices in large blocks.
+**Configuration-checked plateau move.** Picks the oldest eligible 1-tight candidate from `confOneList` using sampled selection.
 
-```nim
-  var stackPos = foldKind.len - 1
-  while stackPos >= 0:
-    let pivot = foldPivot[stackPos]
-    let leftNode = foldLeft[stackPos]
-    let rightNode = foldRight[stackPos]
-    if finalInSet[leftNode]:
-      finalInSet[rightNode] = true
-      finalInSet[pivot] = false
-    else:
-      finalInSet[rightNode] = false
-      finalInSet[pivot] = true
-    dec stackPos
+```cpp
+    if (poolSize > 0) {
+      int tries = (poolSize < bmsSampleCount) ? poolSize : bmsSampleCount;
+      int bestAge = iterCount + 1;
+      for (int t = 0; t < tries; ++t) {
+        int candidate = pool[randIndex(rngState, poolSize)];
+        workUsed += 4;
+        if (lastMoveAge[candidate] < bestAge) {
+          bestAge = lastMoveAge[candidate];
+          pick = candidate;
+        }
+      }
+    }
+    if (pick >= 0) {
+      int owner = tightXor[pick];
+      lastMoveAge[owner] = iterCount;
+      lastMoveAge[pick] = iterCount;
+      removeFromSet(owner);
+      addToSet(pick);
+      fillFree();
 ```
 
-Reverse replay restores both `leftNode` and `rightNode` whenever the merged vertex won, or `pivot` otherwise. Output accumulates in one growable buffer flushed every `262144` bytes.
+`randIndex` uses a 32-bit multiply-shift instead of modulo division. When `confOneCount` is zero, the pool falls back to `oneList` so the walk never stalls.
 
 ## Complexity
 
@@ -211,19 +225,21 @@ The phase costs for a graph with `n` nodes, `m` edges, and `W = ceil(n / 64)` bi
 
 | Phase | Time | Space |
 |---|---|---|
-| Input read and graph build | `O(input + m)` | `O(input + n * W)` |
-| Low-degree reductions and folds | `O(n * W + m)` | `O(n * W)` |
-| Neighbor domination pass | `O(min(m * W, maxDominationWork))` | `O(n * W)` |
-| Iterated `(1, 2)`-swap search | `O(maxSearchWork)` | `O(n * W + m)` |
-| Unwind and output | `O(n)` | `O(flushBlockBytes)` |
+| Bulk input and graph build | `O(input + m)` | `O(input + n * W + m)` |
+| Low-degree folds and twins | `O(n * W + m)` | `O(n * W)` |
+| Domination and unconfined caps | `O(maxDomWork + maxUnconfWork)` | `O(n * W)` |
+| Bipartite matching components | `O(m * sqrt(n))` | `O(n + m)` |
+| Complement clique branch-and-bound | `O(maxBbmcNodes * W)` | `O(n * W)` |
+| Plateau, `(1, 2)`-swap, and kicks | `O(totalSearchBudget)` | `O(n * W + m)` |
+| Unwind, maximality sweep, and output | `O(n + m)` | `O(flushBlockBytes)` |
 
-Every phase operates on flat arrays and stays capped well inside the judge budget.
+All phases operate on flat arrays and stay bounded inside the judge limits.
 
 The overall asymptotic bounds:
 
 | Measure | Big O |
 |---|---|
-| Time | `O(input + m + n * W + maxSearchWork)` |
+| Time | `O(input + m * sqrt(n) + maxBbmcNodes * W + totalSearchBudget)` |
 | Space | `O(input + n * W + m)` |
 
-An exact exponential search needs `O(2^n)` worst-case time, which times out on dense graphs. Exact shrinking plus capped `(1, 2)`-swap search scales smoothly to `2000` nodes and `40000` edges.
+An unreduced exact search takes `O(2^n)` worst-case time and fails on large sparse graphs. Exact shrinking plus exact easy components and capped configuration-checked local search handles `2000` nodes and `40000` edges well inside the limit.
