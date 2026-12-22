@@ -4,19 +4,21 @@
 
 ## Problem
 
-A height map forms a grid of stations. A walk steps between edge-adjacent stations and each step must not climb: the next height is at most the current height, and the effort of the step is the drop in height. A cable car moves between any two stations for D dollars and no effort. Stations may be visited more than once. Cover every station with the fewest cable rides, then with the least total effort.
+An N by M grid holds stations with given heights; walking steps to adjacent strictly lower stations and spends the height drop. Cable cars jump between any two stations for D dollars with zero effort. Cover every station (revisits allowed) with the fewest rides, then least effort.
 
-Each test case gives N, M, and D, then N rows of M heights. The line `0 0 0` ends the input. Print the dollar cost and the effort, separated by a space.
+Each test case gives N, M, and D, followed by N rows of M station heights. A line with `0 0 0` ends the input. For each test case, print the minimum dollar cost and the minimum effort on one line, separated by a space.
+
+These bounds define the input size and judge limits for each run.
 
 | item | bound |
 |---|---|
 | rows N | 1 to 15 |
 | columns M | 1 to 15 |
-| ride cost D | 1 to 15 |
-| station height | 1 to 100 |
+| cable car fee D | 1 to 15 |
+| station height | at most 100 |
 | judge limit | 500 ms, 1536 MB |
 
-The route may start at any station, so the first walking chain needs no cable ride.
+The route starts at any station, so the first walk needs no cable ride.
 
 Sample input:
 
@@ -40,413 +42,245 @@ Sample output:
 
 ## Idea
 
-Merge equal-height neighbors into flat plateaus first, then cover the plateaus with downhill walks. Think of crossing names off a list: one walk can cross off a whole downhill chain, and a cable car starts a fresh chain.
+Link stations by strict downhill reachability, then match higher exits to lower entries with two greedy bitset passes. Picture linking fallen domino chains end to end: every link glues two walks into one and saves one cable ride.
 
-Every walkable step goes strictly downhill after contraction, so the plateaus form a directed acyclic graph. The program builds a min-cost flow network with one unit of demand per plateau, plus a shared hub that charges `walkPenalty` for each new walk. A binary-heap Dijkstra with Johnson potentials finds the cheapest augmenting path, and one unit of flow is pushed along it. The penalty makes walk count the first thing minimized and total height drop the second. A naive search over routes grows exponentially, while this network solves each case in polynomial time.
+Because effort telescopes along any downhill walk, total effort depends only on which stations remain unmatched as starts or ends. A greedy bitset matching pass runs twice: ascending to keep the highest ends unmatched, and descending to keep the lowest starts unmatched. A naive route search grows exponentially with grid size, while two word-parallel passes finish in microseconds per grid.
 
 ## Why It Works
 
-1. Adjacent cells of equal height can be crossed freely, so contracting each equal-height region into one node keeps the answer exact.
-2. After contraction every useful step goes strictly downhill, so no cycle exists among plateau trails.
-3. Splitting each plateau into an entry node and an exit node with demand one forces every plateau to be visited at least once.
-4. A walk leaves the hub into a plateau and returns from a plateau to the hub, so each hub round trip marks one walk and costs `walkPenalty`.
-5. `walkPenalty` exceeds every possible walking effort, so minimum cost counts walks first and effort second.
-6. All initial costs are non-negative, so zero starting potentials keep every reduced cost non-negative and Dijkstra stays valid.
+1. Every allowed trail goes strictly downhill, so the station graph is acyclic and sorts cleanly by height.
+2. Allowing revisits turns a walk cover into a chain cover of the reachability order: every transitive link replaces a downhill path with identical telescoping cost.
+3. A walk cover corresponds to a bipartite matching between station exits and entries, with walk count equal to stations minus matching size.
+4. For any matching M, effort equals the height sum of matched exits minus the height sum of matched entries.
+5. Matchable subsets on each side form transversal matroids (collections where greedy selection stays optimal), so ascending left matching minimizes exit sum and descending right matching maximizes entry sum.
+6. By the Mendelsohn-Dulmage theorem, one single maximum matching simultaneously achieves both optimal sides, so subtracting their sums gives the exact minimum effort.
+
+These names connect the mathematical proof to the arrays in the program.
 
 | term | meaning |
 |---|---|
-| `componentOf` | equal-height plateau id for each grid cell |
-| `headEdge` | first residual edge leaving a flow node |
-| `walkPenalty` | large cost charged once per walk |
-| `pathCount` | minimum number of walks covering all plateaus |
-| `effort` | least total height drop for that walk count |
+| `heights` | station height for each grid cell |
+| `reach` | 256-bit mask of strictly lower stations reachable from a cell |
+| `revReach` | 256-bit mask of strictly higher stations that reach a cell |
+| `order` | cell indices sorted by height descending |
+| `leftHeightSum` | height sum of exits matched in ascending height order |
+| `rightHeightSum` | height sum of entries matched in descending height order |
 
-Script-generated trace for the first sample case:
+This script-generated trace runs both greedy passes on the second sample case (`3 3 7`).
 
 ```
-quantity | value
-grid heights | 1 2 / 4 3
-plateaus | 4 (all heights distinct)
-downhill links | 4->1, 4->3, 3->2, 2->1
-chosen walk | 4->3->2->1
-walk count | 1
-cable rides | 0
-effort | 1 + 1 + 1 = 3
+plateaus: 9
+left matched: ['(0,1):2', '(2,1):2', '(1,2):3', '(1,0):4', '(1,1):5'] sum= 16
+right matched: ['(1,0):4', '(2,2):1', '(2,0):1', '(0,2):1', '(0,0):1'] sum= 8
+walks: 4 rides: 3 cost: 21 effort: 8
 ```
 
-One walk covers all four stations, so the ride cost is zero.
+Matching five pairs reduces nine stations to four walks, giving three cable rides (21 dollars) and effort `16 - 8 = 8`.
 
 ## Code
 
-**Static storage and constants.** Every array has a fixed size for a 15 by 15 grid, so the test loop allocates nothing.
+**Constants, state, and bulk I/O.** Fixed arrays fit the largest 15 by 15 grid in four 64-bit words per station.
 
-```cpp
-static const int maxCells = 225;
-static const int maxComponents = 225;
-static const int maxNodes = 2 * maxComponents + 3;
-static const int maxEdgeEntries = 8192;
-static const int maxHeapEntries = 1 << 16;
-static const int flushBlockBytes = 1 << 17;
-static const int largeCapacity = 1 << 20;
-static const int64_t walkPenalty = 1000000000LL;
-static const int64_t largeDistance = 1000000000000000LL;
+```nim
+const
+  maxCells = 225
+  wordCount = 4
+  flushBlockBytes = 1 shl 18
+  firstDigitValue = 48
+  minusByte = 45
+  allBitsMask = not 0'u64
 
-static int heights[maxCells];
-static int componentOf[maxCells];
-static int componentHeights[maxComponents];
-static int bfsQueue[maxCells];
-static bool edgeAdded[maxComponents * maxComponents];
-
-static int headEdge[maxNodes];
-static int nextEdge[maxEdgeEntries];
-static int edgeDestination[maxEdgeEntries];
-static int edgeCapacity[maxEdgeEntries];
-static int64_t edgeCost[maxEdgeEntries];
-static int edgeCount;
-
-static int64_t heapDistance[maxHeapEntries];
-static int heapNode[maxHeapEntries];
-static int heapSize;
-
-static int64_t distance[maxNodes];
-static int64_t potential[maxNodes];
-static int parentEdge[maxNodes];
-
-static std::vector<char> inputData;
-static size_t scanPos;
-
-static char outputBuffer[flushBlockBytes];
-static int outputLength;
+var
+  heights: array[maxCells, int]
+  order: array[maxCells, int]
+  directDown: array[maxCells, array[wordCount, uint64]]
+  directUp: array[maxCells, array[wordCount, uint64]]
+  reach: array[maxCells, array[wordCount, uint64]]
+  revReach: array[maxCells, array[wordCount, uint64]]
+  unvisited: array[wordCount, uint64]
+  matchRight: array[maxCells, int]
+  matchLeft: array[maxCells, int]
+  inputData = ""
+  scanPos = 0
+  outputBuffer = ""
 ```
 
-`edgeAdded` keeps one directed downhill edge per plateau pair, and `nextEdge` links each node's flat edge list.
+Using `wordCount = 4` covers 256 bits, which holds all 225 grid stations without heap allocation.
 
-**Bulk input and block output.** One read fills `inputData`, one digit scanner parses it, and one buffer collects output.
+**Digit scanner and block writer.** `nextInt` skips whitespace and parses optional minus signs directly from `inputData`.
 
-```cpp
-static int nextInt() {
-    while (scanPos < inputData.size() && inputData[scanPos] != '-' && (inputData[scanPos] < '0' || inputData[scanPos] > '9')) scanPos += 1;
-    int sign = 1;
-    if (scanPos < inputData.size() && inputData[scanPos] == '-') {
-        sign = -1;
-        scanPos += 1;
-    }
-    int value = 0;
-    while (scanPos < inputData.size() && inputData[scanPos] >= '0' && inputData[scanPos] <= '9') {
-        value = value * 10 + (inputData[scanPos] - '0');
-        scanPos += 1;
-    }
-    return sign * value;
-}
+```nim
+proc nextInt(hasValue: var bool): int =
+  let inputLength = inputData.len
+  while scanPos < inputLength:
+    let byteVal = int(inputData[scanPos])
+    if byteVal == minusByte or (byteVal >= firstDigitValue and byteVal <= firstDigitValue + 9):
+      break
+    scanPos += 1
+  if scanPos >= inputLength:
+    hasValue = false
+    return 0
+  var sign = 1
+  if int(inputData[scanPos]) == minusByte:
+    sign = -1
+    scanPos += 1
+  var value = 0
+  while scanPos < inputLength:
+    let digitVal = int(inputData[scanPos]) - firstDigitValue
+    if digitVal < 0 or digitVal > 9:
+      break
+    value = value * 10 + digitVal
+    scanPos += 1
+  hasValue = true
+  return sign * value
 
-static void flushOutput() {
-    if (outputLength > 0) {
-        fwrite(outputBuffer, 1, outputLength, stdout);
-        outputLength = 0;
-    }
-}
-
-static void appendNumber(int64_t value) {
-    if (outputLength >= flushBlockBytes - 32) flushOutput();
-    if (value < 0) {
-        outputBuffer[outputLength] = '-';
-        outputLength += 1;
-        value = -value;
-    }
-    char digits[24];
-    int digitCount = 0;
-    if (value == 0) {
-        digits[digitCount] = '0';
-        digitCount += 1;
-    }
-    while (value > 0) {
-        digits[digitCount] = char('0' + int(value % 10));
-        digitCount += 1;
-        value /= 10;
-    }
-    while (digitCount > 0) {
-        digitCount -= 1;
-        outputBuffer[outputLength] = digits[digitCount];
-        outputLength += 1;
-    }
-}
+proc flushOutput() =
+  if outputBuffer.len > 0:
+    stdout.write outputBuffer
+    outputBuffer.setLen 0
 ```
 
-The scanner skips any whitespace, so blank lines and tabs need no special path. The writer flushes once per 128 KiB block.
+Checking `minusByte` handles signed heights, and `flushOutput` emits output in 256 KiB blocks.
 
-**Residual edges and the binary heap.** Paired edge slots make the reverse of edge `i` the slot `i ^ 1`.
+**Directed links and bitset augmenting paths.** `linkPair` records strictly downhill and uphill bits, and both DFS routines scan only unvisited reachable bits.
 
-```cpp
-static void addFlowEdge(int fromNode, int toNode, int capacityValue, int64_t costValue) {
-    int forwardIndex = edgeCount;
-    edgeDestination[forwardIndex] = toNode;
-    edgeCapacity[forwardIndex] = capacityValue;
-    edgeCost[forwardIndex] = costValue;
-    nextEdge[forwardIndex] = headEdge[fromNode];
-    headEdge[fromNode] = forwardIndex;
-    edgeCount += 1;
-    int backwardIndex = edgeCount;
-    edgeDestination[backwardIndex] = fromNode;
-    edgeCapacity[backwardIndex] = 0;
-    edgeCost[backwardIndex] = -costValue;
-    nextEdge[backwardIndex] = headEdge[toNode];
-    headEdge[toNode] = backwardIndex;
-    edgeCount += 1;
-}
+```nim
+proc linkPair(firstCell: int, secondCell: int) =
+  var higherCell = firstCell
+  var lowerCell = secondCell
+  if heights[secondCell] > heights[firstCell]:
+    higherCell = secondCell
+    lowerCell = firstCell
+  elif heights[firstCell] == heights[secondCell]:
+    return
+  directDown[higherCell][lowerCell shr 6] = directDown[higherCell][lowerCell shr 6] or (1'u64 shl (lowerCell and 63))
+  directUp[lowerCell][higherCell shr 6] = directUp[lowerCell][higherCell shr 6] or (1'u64 shl (higherCell and 63))
 
-static void heapPush(int64_t distanceValue, int nodeIndex) {
-    heapDistance[heapSize] = distanceValue;
-    heapNode[heapSize] = nodeIndex;
-    int child = heapSize;
-    heapSize += 1;
-    while (child > 0) {
-        int parent = (child - 1) >> 1;
-        if (heapDistance[child] < heapDistance[parent]) {
-            int64_t swappedDistance = heapDistance[child];
-            heapDistance[child] = heapDistance[parent];
-            heapDistance[parent] = swappedDistance;
-            int swappedNode = heapNode[child];
-            heapNode[child] = heapNode[parent];
-            heapNode[parent] = swappedNode;
-            child = parent;
-        } else {
-            break;
-        }
-    }
-}
+proc augmentLeft(leftCell: int): bool =
+  for wordIdx in 0 ..< wordCount:
+    while true:
+      let candMask = reach[leftCell][wordIdx] and unvisited[wordIdx]
+      if candMask == 0'u64:
+        break
+      let bitIdx = countTrailingZeroBits(candMask)
+      unvisited[wordIdx] = unvisited[wordIdx] xor (1'u64 shl bitIdx)
+      let rightCell = (wordIdx shl 6) + bitIdx
+      let ownerLeft = matchRight[rightCell]
+      if ownerLeft == -1 or augmentLeft(ownerLeft):
+        matchRight[rightCell] = leftCell
+        return true
+  return false
 
-static void heapPop(int64_t &distanceResult, int &nodeResult) {
-    distanceResult = heapDistance[0];
-    nodeResult = heapNode[0];
-    heapSize -= 1;
-    if (heapSize > 0) {
-        heapDistance[0] = heapDistance[heapSize];
-        heapNode[0] = heapNode[heapSize];
-        int parent = 0;
-        while (true) {
-            int leftChild = parent * 2 + 1;
-            if (leftChild >= heapSize) break;
-            int rightChild = leftChild + 1;
-            int smaller = leftChild;
-            if (rightChild < heapSize && heapDistance[rightChild] < heapDistance[leftChild]) smaller = rightChild;
-            if (heapDistance[smaller] < heapDistance[parent]) {
-                int64_t swappedDistance = heapDistance[parent];
-                heapDistance[parent] = heapDistance[smaller];
-                heapDistance[smaller] = swappedDistance;
-                int swappedNode = heapNode[parent];
-                heapNode[parent] = heapNode[smaller];
-                heapNode[smaller] = swappedNode;
-                parent = smaller;
-            } else {
-                break;
-            }
-        }
-    }
-}
+proc augmentRight(rightCell: int): bool =
+  for wordIdx in 0 ..< wordCount:
+    while true:
+      let candMask = revReach[rightCell][wordIdx] and unvisited[wordIdx]
+      if candMask == 0'u64:
+        break
+      let bitIdx = countTrailingZeroBits(candMask)
+      unvisited[wordIdx] = unvisited[wordIdx] xor (1'u64 shl bitIdx)
+      let leftCell = (wordIdx shl 6) + bitIdx
+      let ownerRight = matchLeft[leftCell]
+      if ownerRight == -1 or augmentRight(ownerRight):
+        matchLeft[leftCell] = rightCell
+        return true
+  return false
 ```
 
-The heap stores distance and node in parallel arrays, and the pop repairs the root in one downward pass.
+Recomputing `candMask` on every loop step skips bits already marked visited inside recursive calls.
 
-**Successive shortest paths.** Each round runs Dijkstra on reduced costs, shifts the potentials, and pushes one unit along the cheapest path.
+**Closure and matroid matching.** Sorting stations descending lets both closures propagate in one pass before the two greedy matching loops compute the answer.
 
-```cpp
-static int64_t cheapestFlow(int sourceNode, int sinkNode, int nodeCount) {
-    for (int nodeIndex = 0; nodeIndex < nodeCount; nodeIndex += 1) {
-        potential[nodeIndex] = 0;
-    }
-    int64_t totalCost = 0;
-    while (true) {
-        for (int nodeIndex = 0; nodeIndex < nodeCount; nodeIndex += 1) {
-            distance[nodeIndex] = largeDistance;
-            parentEdge[nodeIndex] = -1;
-        }
-        distance[sourceNode] = 0;
-        heapSize = 0;
-        heapPush(0, sourceNode);
-        while (heapSize > 0) {
-            int64_t poppedDistance;
-            int currentNode;
-            heapPop(poppedDistance, currentNode);
-            if (poppedDistance != distance[currentNode]) continue;
-            int64_t currentPotential = potential[currentNode];
-            for (int edgeIndex = headEdge[currentNode]; edgeIndex != -1; edgeIndex = nextEdge[edgeIndex]) {
-                if (edgeCapacity[edgeIndex] <= 0) continue;
-                int toNode = edgeDestination[edgeIndex];
-                int64_t reduced = poppedDistance + edgeCost[edgeIndex] + currentPotential - potential[toNode];
-                if (reduced < distance[toNode]) {
-                    distance[toNode] = reduced;
-                    parentEdge[toNode] = edgeIndex;
-                    heapPush(reduced, toNode);
-                }
-            }
-        }
-        if (distance[sinkNode] == largeDistance) break;
-        for (int nodeIndex = 0; nodeIndex < nodeCount; nodeIndex += 1) {
-            if (distance[nodeIndex] < largeDistance) potential[nodeIndex] += distance[nodeIndex];
-        }
-        int currentNode = sinkNode;
-        while (currentNode != sourceNode) {
-            int edgeIndex = parentEdge[currentNode];
-            edgeCapacity[edgeIndex] -= 1;
-            edgeCapacity[edgeIndex ^ 1] += 1;
-            totalCost += edgeCost[edgeIndex];
-            currentNode = edgeDestination[edgeIndex ^ 1];
-        }
-    }
-    return totalCost;
-}
+```nim
+    for posIdx in 1 ..< cellCount:
+      let keyCell = order[posIdx]
+      let keyHeight = heights[keyCell]
+      var insertIdx = posIdx - 1
+      while insertIdx >= 0 and heights[order[insertIdx]] < keyHeight:
+        order[insertIdx + 1] = order[insertIdx]
+        insertIdx -= 1
+      order[insertIdx + 1] = keyCell
+    for rowIdx in 0 ..< rowCount:
+      for colIdx in 0 ..< columnCount:
+        let cellIdx = rowIdx * columnCount + colIdx
+        if rowIdx + 1 < rowCount:
+          linkPair(cellIdx, cellIdx + columnCount)
+        if colIdx + 1 < columnCount:
+          linkPair(cellIdx, cellIdx + 1)
+    for posIdx in countdown(cellCount - 1, 0):
+      let higherCell = order[posIdx]
+      for wordIdx in 0 ..< wordCount:
+        reach[higherCell][wordIdx] = directDown[higherCell][wordIdx]
+      for wordIdx in 0 ..< wordCount:
+        var mask = directDown[higherCell][wordIdx]
+        while mask != 0'u64:
+          let bitIdx = countTrailingZeroBits(mask)
+          mask = mask and (mask - 1'u64)
+          let lowerCell = (wordIdx shl 6) + bitIdx
+          for innerIdx in 0 ..< wordCount:
+            reach[higherCell][innerIdx] = reach[higherCell][innerIdx] or reach[lowerCell][innerIdx]
+    for posIdx in 0 ..< cellCount:
+      let lowerCell = order[posIdx]
+      for wordIdx in 0 ..< wordCount:
+        revReach[lowerCell][wordIdx] = directUp[lowerCell][wordIdx]
+      for wordIdx in 0 ..< wordCount:
+        var mask = directUp[lowerCell][wordIdx]
+        while mask != 0'u64:
+          let bitIdx = countTrailingZeroBits(mask)
+          mask = mask and (mask - 1'u64)
+          let higherCell = (wordIdx shl 6) + bitIdx
+          for innerIdx in 0 ..< wordCount:
+            revReach[lowerCell][innerIdx] = revReach[lowerCell][innerIdx] or revReach[higherCell][innerIdx]
+    var leftMatchedCount = 0
+    var leftHeightSum: int64 = 0
+    for posIdx in countdown(cellCount - 1, 0):
+      let leftCell = order[posIdx]
+      for wordIdx in 0 ..< wordCount:
+        unvisited[wordIdx] = allBitsMask
+      if augmentLeft(leftCell):
+        leftMatchedCount += 1
+        leftHeightSum += int64(heights[leftCell])
+    var rightHeightSum: int64 = 0
+    for posIdx in 0 ..< cellCount:
+      let rightCell = order[posIdx]
+      for wordIdx in 0 ..< wordCount:
+        unvisited[wordIdx] = allBitsMask
+      if augmentRight(rightCell):
+        rightHeightSum += int64(heights[rightCell])
+    let walkCount = int64(cellCount - leftMatchedCount)
+    let rideCount = walkCount - 1
+    let visitCost = rideCount * int64(ticketCost)
+    let effort = leftHeightSum - rightHeightSum
+    if outputBuffer.len >= flushBlockBytes:
+      flushOutput()
+    outputBuffer.add $visitCost
+    outputBuffer.add ' '
+    outputBuffer.add $effort
+    outputBuffer.add '\n'
 ```
 
-Every augmentation raises the flow by one, and each plateau edge carries at most one unit, so at most one round per plateau runs.
-
-**Plateau contraction.** A breadth-first walk labels each equal-height region with one component id.
-
-```cpp
-int main() {
-    char chunk[1 << 16];
-    size_t got;
-    while ((got = fread(chunk, 1, sizeof(chunk), stdin)) > 0) {
-        inputData.insert(inputData.end(), chunk, chunk + got);
-    }
-    while (true) {
-        int rowCount = nextInt();
-        int columnCount = nextInt();
-        int ticketCost = nextInt();
-        if (rowCount == 0 && columnCount == 0 && ticketCost == 0) break;
-        int cellCount = rowCount * columnCount;
-        for (int cellIndex = 0; cellIndex < cellCount; cellIndex += 1) {
-            heights[cellIndex] = nextInt();
-            componentOf[cellIndex] = -1;
-        }
-        int compCount = 0;
-        for (int startCell = 0; startCell < cellCount; startCell += 1) {
-            if (componentOf[startCell] != -1) continue;
-            int compId = compCount;
-            int baseHeight = heights[startCell];
-            componentHeights[compId] = baseHeight;
-            compCount += 1;
-            componentOf[startCell] = compId;
-            int queueHead = 0;
-            int queueTail = 0;
-            bfsQueue[queueTail] = startCell;
-            queueTail += 1;
-            while (queueHead < queueTail) {
-                int current = bfsQueue[queueHead];
-                queueHead += 1;
-                int rowIndex = current / columnCount;
-                int columnIndex = current - rowIndex * columnCount;
-                if (rowIndex > 0 && componentOf[current - columnCount] == -1 && heights[current - columnCount] == baseHeight) {
-                    componentOf[current - columnCount] = compId;
-                    bfsQueue[queueTail] = current - columnCount;
-                    queueTail += 1;
-                }
-                if (rowIndex + 1 < rowCount && componentOf[current + columnCount] == -1 && heights[current + columnCount] == baseHeight) {
-                    componentOf[current + columnCount] = compId;
-                    bfsQueue[queueTail] = current + columnCount;
-                    queueTail += 1;
-                }
-                if (columnIndex > 0 && componentOf[current - 1] == -1 && heights[current - 1] == baseHeight) {
-                    componentOf[current - 1] = compId;
-                    bfsQueue[queueTail] = current - 1;
-                    queueTail += 1;
-                }
-                if (columnIndex + 1 < columnCount && componentOf[current + 1] == -1 && heights[current + 1] == baseHeight) {
-                    componentOf[current + 1] = compId;
-                    bfsQueue[queueTail] = current + 1;
-                    queueTail += 1;
-                }
-            }
-        }
-```
-
-The queue reuses `bfsQueue`, and the base height is read once per component.
-
-**Network build and answer.** Lower-bound edges enforce one visit per plateau, and downhill edges connect each plateau pair once.
-
-```cpp
-        int sourceNode = 0;
-        int hubNode = 2 * compCount + 1;
-        int sinkNode = 2 * compCount + 2;
-        int nodeCount = sinkNode + 1;
-        for (int nodeIndex = 0; nodeIndex < nodeCount; nodeIndex += 1) headEdge[nodeIndex] = -1;
-        edgeCount = 0;
-        memset(edgeAdded, 0, size_t(compCount) * size_t(compCount));
-        for (int compId = 0; compId < compCount; compId += 1) {
-            int inNode = 1 + compId;
-            int outNode = 1 + compCount + compId;
-            addFlowEdge(sourceNode, outNode, 1, 0);
-            addFlowEdge(inNode, sinkNode, 1, 0);
-            addFlowEdge(inNode, outNode, largeCapacity, 0);
-            addFlowEdge(outNode, hubNode, largeCapacity, 0);
-            addFlowEdge(hubNode, inNode, largeCapacity, walkPenalty);
-        }
-        for (int rowIndex = 0; rowIndex < rowCount; rowIndex += 1) {
-            for (int columnIndex = 0; columnIndex < columnCount; columnIndex += 1) {
-                int cellIndex = rowIndex * columnCount + columnIndex;
-                int uComp = componentOf[cellIndex];
-                int uHeight = componentHeights[uComp];
-                if (rowIndex + 1 < rowCount) {
-                    int vComp = componentOf[cellIndex + columnCount];
-                    if (uComp != vComp) {
-                        int vHeight = componentHeights[vComp];
-                        if (uHeight > vHeight && !edgeAdded[uComp * compCount + vComp]) {
-                            edgeAdded[uComp * compCount + vComp] = true;
-                            addFlowEdge(1 + compCount + uComp, 1 + vComp, largeCapacity, int64_t(uHeight - vHeight));
-                        } else if (vHeight > uHeight && !edgeAdded[vComp * compCount + uComp]) {
-                            edgeAdded[vComp * compCount + uComp] = true;
-                            addFlowEdge(1 + compCount + vComp, 1 + uComp, largeCapacity, int64_t(vHeight - uHeight));
-                        }
-                    }
-                }
-                if (columnIndex + 1 < columnCount) {
-                    int vComp = componentOf[cellIndex + 1];
-                    if (uComp != vComp) {
-                        int vHeight = componentHeights[vComp];
-                        if (uHeight > vHeight && !edgeAdded[uComp * compCount + vComp]) {
-                            edgeAdded[uComp * compCount + vComp] = true;
-                            addFlowEdge(1 + compCount + uComp, 1 + vComp, largeCapacity, int64_t(uHeight - vHeight));
-                        } else if (vHeight > uHeight && !edgeAdded[vComp * compCount + uComp]) {
-                            edgeAdded[vComp * compCount + uComp] = true;
-                            addFlowEdge(1 + compCount + vComp, 1 + uComp, largeCapacity, int64_t(vHeight - uHeight));
-                        }
-                    }
-                }
-            }
-        }
-        int64_t totalCost = cheapestFlow(sourceNode, sinkNode, nodeCount);
-        int64_t pathCount = totalCost / walkPenalty;
-        int64_t effort = totalCost % walkPenalty;
-        int64_t rideCount = pathCount - 1;
-        int64_t visitCost = rideCount * int64_t(ticketCost);
-        appendNumber(visitCost);
-        outputBuffer[outputLength] = ' ';
-        outputLength += 1;
-        appendNumber(effort);
-        outputBuffer[outputLength] = '\n';
-        outputLength += 1;
-    }
-    flushOutput();
-    return 0;
-}
-```
-
-The signed drop `uHeight - vHeight` is the effort of that downhill link. The final cost splits into walk count and effort by division and remainder.
+The ascending left loop keeps the highest walk ends unmatched, and the descending right loop keeps the lowest walk starts unmatched.
 
 ## Complexity
 
-Each case has at most 225 cells and 225 plateaus. One Dijkstra round drains all paths of the same reduced cost, so the Dijkstra count follows the number of distinct path costs, not the plateau count.
+Each case has at most 225 stations and 420 adjacent grid links, so every closure and matching array stays fixed in size.
+
+This table breaks down time and space across every phase of the program.
 
 | phase | time | space |
 |---|---|---|
-| input read | one pass over the byte stream | one input buffer |
-| plateau contraction | one BFS over grid cells | component and queue arrays |
-| min-cost flow | one Dijkstra and one augmentation per plateau, O(K E log K) | flat adjacency and heap arrays |
-| output | one line per case | 128 KiB block buffer |
+| input scan | linear in input bytes | one input string |
+| height sort | O(K²) insertion sort | one index array |
+| closure build | O(K E / 64) | four bitset arrays of 225 by 4 words |
+| matroid matching | O(K³ / 64) per side | two match arrays and one visited mask |
+| output write | one line per case | 256 KiB output buffer |
+
+This table states the asymptotic bounds for K stations and E adjacent downhill edges.
 
 | measure | Big O |
 |---|---|
-| time per case | O(D · (E log K + K · E)) for D phases, K plateaus and E residual edges |
-| space per case | O(K + E) in fixed arrays |
-| total | O(C · K · E log K) for C cases |
+| time per case | O(K² + K³ / 64) |
+| space per case | O(K² / 64) |
+| total for C cases | O(C K³ / 64) |
 
-Enumerating all routes grows exponentially with grid size, while this flow network stays polynomial and keeps every array at a fixed size.
+Direct route enumeration grows exponentially with grid size, while word-parallel matroid matching solves every grid in compact fixed memory.
