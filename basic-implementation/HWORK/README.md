@@ -4,15 +4,15 @@
 
 ## Problem
 
-Johnny must copy `n` short words using carbon paper that makes `k` identical sheets at once. He can erase extra letters on each sheet so only assigned words remain.
+Johnny must copy `n` short words using carbon paper that makes `k` identical sheets at once. He erases extra letters on each sheet so only assigned words remain.
 
-Write one shortest possible text `S` and place each word on a sheet so words never overlap on the same sheet.
+Print one shortest text `S` and a 1-based start position for each word. Words never overlap on the same sheet.
 
-The input starts with `t` (`t = 1000`). Each case gives `n` and `k`, followed by `n` words over `a`, `b`, `c`, and `d`.
+Input starts with `t` (`t = 1000`). Each case gives `n` and `k`, followed by `n` words over `a`, `b`, `c`, and `d`.
 
-For each case, print `case i Y` or `case i N`. On `Y`, print `S` on one line and `n` 1-based start positions below it.
+Output `case i Y` or `case i N` for each case. On `Y`, print `S` and `n` start positions below it.
 
-The score for a solved case is the sum of word lengths minus the length of `S`. A negative score makes the whole run wrong.
+The score for a solved case is the sum of word lengths minus the length of `S`. A negative score fails the submission.
 
 | Item | Bound |
 |---|---|
@@ -21,7 +21,7 @@ The score for a solved case is the sum of word lengths minus the length of `S`. 
 | Word length | `4..12` over `a..d` |
 | Judge limit | `17000 ms`, `50000 B` source |
 
-The sample input:
+Sample input:
 
 ```
 1
@@ -32,7 +32,7 @@ aaaa
 bbaaa
 ```
 
-The sample output (score `17 - 10 = 7`):
+Sample output (score `17 - 10 = 7`):
 
 ```
 case 1 Y
@@ -45,151 +45,109 @@ bbaaaaaaaa
 
 ## Idea
 
-Think of each letter slot in `S` as a stack with capacity `k`. A placement works if and only if every slot holds at most `k` words.
+Picture each letter slot in `S` as a vertical stack that holds at most `k` words. A placement is valid if no slot exceeds depth `k`.
 
-We pack words into blocks from largest overlap (`12`) down to smallest (`1`). Each block keeps only its first `12` and last `12` letters and depths during merges.
+The solver packs words into blocks from largest overlap down to smallest overlap. It keeps block edges open by placing embedded words in the block interior first.
 
-Before each overlap pass, a `4`-mer index embeds single words that already fit inside an existing block for zero cost. A short relocate pass then moves words into free copies and deletes empty slots.
+For larger `k`, a sparse superstring pass chains non-substring words and applies local segment moves. Multiple deterministic restarts feed a relocate and cut-point remerge pass, and the shortest string wins.
 
-The solver runs a small set of deterministic variants and keeps the shortest valid string. For `k = 1`, no overlap is allowed, so it outputs simple concatenation with score `0`.
+For `k = 1`, no overlap is allowed, so the program prints direct concatenation with score `0`.
 
 ## Why It Works
 
-Intervals on a line can be split into `k` disjoint sheets if and only if peak overlap depth is at most `k`. Checking slot depths enforces sheet feasibility directly.
+Intervals on a line partition into `k` disjoint sheets when peak overlap depth stays at most `k`. Checking slot depths enforces sheet feasibility directly.
 
-1. Every word uses `2` bits per letter, so any length-`12` word fits inside one `uint32`.
-2. Merging block `v` onto the end of block `u` with overlap `ov` is legal when `depth(u suffix) + depth(v prefix) <= k`.
-3. Only the first and last `12` slots of a block affect future overlaps, so each merge updates in `O(1)` time.
-4. A weighted union-find tree tracks each word offset relative to its root block with path compression.
-5. Removing a position of depth `0` never splits any word, so compaction preserves every placement.
+1. Every word uses `2` bits per letter, so any length-`12` word fits inside one `uint32_t`.
+2. Merging block `rightBlk` onto `leftBlk` at overlap `ov` stays valid when combined depth never exceeds `capK`.
+3. Only the first `12` and last `12` slots of a block affect future merges, so merges update in constant time.
+4. Weighted union-find tracks each word offset relative to its block root using iterative path compression.
+5. Saturating a slot near a block endpoint blocks future overlaps, so `scorePlacement` assigns an exponentially decaying edge penalty.
+6. Removing any slot of depth `0` never splits a placed word, so hole compaction preserves validity.
 
-The core terms in the solver:
+The core components and their roles appear below.
 
-| Term | Meaning |
+| Term | Role |
 |---|---|
-| `findRoot` | iterative path-compressed offset lookup inside a block |
-| `embedWordFromIndex` | checks a `4`-mer index to place a word inside an existing block |
-| `mergeAtOverlap` | pairs suffixes and prefixes at fixed overlap `ov` within capacity `k` |
-| `materializeAndRefine` | builds `S`, moves words off depth-`1` slots, and compacts holes |
+| `KmerIndex` | Stamped `4`-mer and `6`-mer lookup for zero-cost embedding |
+| `scorePlacement` | Penalizes saturating slots near block edges to keep merges open |
+| `mergeAtOverlap` | Pairs block suffixes and prefixes at fixed overlap within `capK` |
+| `runScsMode` | Builds a degree-first superstring path and refines it with sparse moves |
+| `relocateRefine` | Moves words off exclusive slots and compacts zero-depth holes |
+| `remergeCutBlocks` | Splits `S` where no word crosses and remerges the resulting blocks |
 
-Every variant starts from valid blocks and only applies legal merges or moves. Fallback concatenation guarantees score is never negative.
+Every pass preserves all word matches and depth bounds, so the best candidate is always valid.
 
 ## Code
 
-**Offset union-find.** Finds a word's root block and accumulates its exact offset iteratively without recursion.
+**Iterative offset lookup.** Walks up to the block root and compresses offsets without recursion.
 
-```nim
-proc findRoot(node: int32): int32 =
-  var cur = node
-  var top = 0
-  while bPar[cur] != cur:
-    tmpStack[top] = cur
-    inc(top)
-    cur = bPar[cur]
-  let root = cur
-  while top > 0:
-    dec(top)
-    let x = tmpStack[top]
-    bDelta[x] += bDelta[bPar[x]]
-    bPar[x] = root
-  return root
+```cpp
+inline int findRoot(int node) {
+  int cur = node, top = 0;
+  while (bPar[cur] != cur) { tmpStack[top++] = cur; cur = bPar[cur]; }
+  int root = cur;
+  while (top > 0) {
+    int child = tmpStack[--top];
+    bDelta[child] += bDelta[bPar[child]];
+    bPar[child] = root;
+  }
+  return root;
+}
 ```
 
-Iterative compression handles a `512`-deep merge chain safely and uses no heap allocations.
+Path compression stays safe on a `512`-deep merge chain and uses a fixed static stack.
 
-**Constant-time block merge.** Merges block `v` onto block `u` with overlap `ov` while updating only the `12`-slot prefix and suffix windows.
+**Edge-aware placement score.** Ranks candidate containment slots by depth and distance from block endpoints.
 
-```nim
-proc mergeBlocks(u, v, ov: int32) =
-  let lu = bLen[u]
-  let lv = bLen[v]
-  let shift = lu - ov
-  let newLen = lu + lv - ov
-  let slU = bSuffLen[u]
-  var newPrefCh: array[MaxWordLen, uint8]
-  var newPrefDp: array[MaxWordLen, uint16]
-  var newSuffCh: array[MaxWordLen, uint8]
-  var newSuffDp: array[MaxWordLen, uint16]
-  let newPL: int32 = if newLen < MaxWordLen: newLen else: int32(MaxWordLen)
-  for j in 0..<newPL:
-    if j < lu:
-      newPrefCh[j] = bPrefCh[u][j]
-      var dp = bPrefDp[u][j]
-      if j >= shift:
-        dp = dp + bPrefDp[v][j - shift]
-      newPrefDp[j] = dp
-    else:
-      let vj = j - shift
-      newPrefCh[j] = bPrefCh[v][vj]
-      newPrefDp[j] = bPrefDp[v][vj]
-  let newSL = newPL
-  let newSuffStart = newLen - newSL
-  let vSuffStart = lv - bSuffLen[v]
-  let uSuffStart = lu - slU
-  for k in 0..<newSL:
-    let pos = newSuffStart + k
-    if pos >= shift:
-      let vj = pos - shift
-      newSuffCh[k] = bSuffCh[v][vj - vSuffStart]
-      var dp = bSuffDp[v][vj - vSuffStart]
-      if pos < lu:
-        dp = dp + bSuffDp[u][pos - uSuffStart]
-      newSuffDp[k] = dp
-    else:
-      newSuffCh[k] = bSuffCh[u][pos - uSuffStart]
-      newSuffDp[k] = bSuffDp[u][pos - uSuffStart]
-  for j in 0..<newPL:
-    bPrefCh[u][j] = newPrefCh[j]
-    bPrefDp[u][j] = newPrefDp[j]
-  bPrefLen[u] = newPL
-  updatePrefStats(u)
-  for j in 0..<newSL:
-    bSuffCh[u][j] = newSuffCh[j]
-    bSuffDp[u][j] = newSuffDp[j]
-  bSuffLen[u] = newSL
-  updateSuffStats(u)
-  bLen[u] = newLen
-  bWordCnt[u] += bWordCnt[v]
-  bPar[v] = u
-  bDelta[v] = shift
-  bAlive[v] = false
+```cpp
+int scorePlacement(int off, int wl, int blkLen, const uint16_t *dpPtr, int mode) {
+  int maxD = 0, sumD = 0, satEdge = 0;
+  for (int j = 0; j < wl; ++j) {
+    int depth = dpPtr[j];
+    if (depth > maxD) maxD = depth;
+    sumD += depth;
+    if (depth + 1 == capK) {
+      int posInBlk = off + j;
+      int dist = posInBlk < blkLen - 1 - posInBlk ? posInBlk : blkLen - 1 - posInBlk;
+      satEdge += dist < MAX_WORD_LEN ? EDGE_PENALTY[dist] : 1;
+    }
+  }
+  int edgeBase = (off == 0 ? 200 : 0) + (off + wl == blkLen ? 200 : 0);
+  if (mode == 2) return satEdge * 2 + edgeBase - sumD * 8 - maxD * 16;
+  return satEdge * 2 + edgeBase + maxD * 32 + sumD * 4;
+}
 ```
 
-Each merge runs at most `12` steps per window regardless of block length. Exact character strings wait until materialization at the end.
+Keeping slots near `0` and `blkLen - 1` below `capK` avoids dead-end blocks during later overlap passes.
 
-**Capacity check.** Verifies that combined overlap depth never exceeds `k` before accepting a merge.
+**Exact overlap depth check.** Rejects a merge when any overlapping slot exceeds `capK`.
 
-```nim
-proc canOverlapExact(u, v, ov: int32): bool {.inline.} =
-  let uOff = bSuffLen[u] - ov
-  let kLim = uint16(capK)
-  for j in 0..<ov:
-    if bSuffDp[u][uOff + j] + bPrefDp[v][j] > kLim:
-      return false
-  return true
+```cpp
+inline bool canOverlapExact(int leftBlk, int rightBlk, int ov) {
+  int leftOff = bSuffLen[leftBlk] - ov;
+  uint16_t kLimit = (uint16_t)capK;
+  for (int j = 0; j < ov; ++j) {
+    if (bSuffDp[leftBlk][leftOff + j] + bPrefDp[rightBlk][j] > kLimit) return false;
+  }
+  return true;
+}
 ```
 
-Fast prefix and suffix maximums skip this loop whenever the sum is already at most `k` or either side is full.
+Fast prefix and suffix maximum checks skip this loop whenever the sum fits or either window is full.
 
 ## Complexity
 
-Let `n <= 512`, `L <= 12` be max word length, and `S <= 6144` be total word characters per case.
+Let `n <= 512` be the word count, `L <= 12` be max word length, and `S <= 6144` be total word characters per case.
 
 | Phase | Time | Space |
 |---|---|---|
-| Input read and bitpack | `O(S)` | `1 shl 18` buffer |
-| Containment tape and `4`-mer index | `O(L * S)` | `O(S)` |
-| Bucketed greedy merges | `O(L * n)` typical | `O(n + 2048)` |
-| Relocate and hole compaction | `O(S)` typical | `O(S)` |
-| Buffered output | `O(S)` | `1 shl 18` buffer |
+| Bulk input and bitpacking | `O(S)` | `1 << 18` byte buffer |
+| Stamped `4`-mer and `6`-mer indexing | `O(S)` per rebuild | `O(S + 4096)` |
+| Bucketed block merge restarts | `O(L * n)` per restart | `O(n + 4096)` |
+| Sparse superstring and segment moves | `O(L * n + E)` | `O(E)` sparse lists |
+| Relocate, compaction, and cut remerge | `O(S)` typical | `O(S)` |
+| Buffered output | `O(S)` | `1 << 18` byte buffer |
 
-All arrays are static and reused across all `t` cases with no per-case allocation.
+All buffers are static and stamped so cases reuse memory with no heap allocation. A naive brute-force search over all word orders and placements takes exponential time and exceeds every judge limit.
 
-| Benchmark (`1000 x 512`) | Wall Time | Output Size |
-|---|---|---|
-| `08_max_input` (`k = 512`, len `12`) | `388 ms` | `6.50 MB` |
-| `09_max_output` (`k = 1`, len `12`) | `31 ms` | `8.62 MB` |
-| `13_long_run` (mixed `k`, len `4..12`) | `1734 ms` | `4.43 MB` |
-| `14_extreme` (biased/dups, len `4..12`) | `1758 ms` | `3.91 MB` |
-
-Every benchmark stays near `10%` of the `17000 ms` judge limit under Nim `0.19.4`.
+The deterministic restart count adapts to `n` and `k` while keeping every run fast and reproducible.
