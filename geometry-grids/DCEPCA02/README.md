@@ -4,17 +4,23 @@
 
 ## Problem
 
-Two ant types reproduce across a grid. Every occupied cell sends type A ants into queen A's two directions and type B ants into queen B's two directions. Print the sum of the first arrival times of both types at the target, or `-1` if either type cannot arrive.
+Two ant types (A and B) spread across a rectangular grid from one shared start cell. Every occupied cell spawns type A ants in queen A's two directions and type B ants in queen B's two directions in one time unit. Print the sum of the earliest times type A and type B reach the target cell, or `-1` if either type cannot arrive.
 
-Each case has four lines: grid sizes `M N`, start `SX SY`, end `EX EY`, and a four-letter direction string. The first two letters are queen A's directions and the last two are queen B's. Coordinates run from 0, with `SX` and `EX` below `M`, and `SY` and `EY` below `N`.
+The first line holds `T`, the number of test cases. Each case has four lines: grid dimensions `M N`, start cell `SX SY`, target cell `EX EY`, and a four-letter permutation of `LRUD`. The first two letters belong to queen A and the last two belong to queen B.
+
+The table below lists all statement bounds and judge limits.
 
 | item | bound |
-|---|---|
-| test cases `T` | up to 100 |
-| grid sizes `M`, `N` | up to 5000 |
-| judge limit | 1000 ms, 1536 MB |
+| --- | --- |
+| test cases `T` | `<= 10` |
+| grid size `M`, `N` | `1..500` |
+| row coordinates `SX`, `EX` | `0..M-1` |
+| column coordinates `SY`, `EY` | `0..N-1` |
+| judge limits | `1000 ms`, `1536 MB`, `50000 B` |
 
-Moving up subtracts one from the second coordinate, down adds one, left subtracts one from the first coordinate, and right adds one.
+Direction `U` lowers the row by 1, `D` raises the row by 1, `L` lowers the column by 1, and `R` raises the column by 1.
+
+Sample input:
 
 ```
 3
@@ -32,6 +38,8 @@ RULD
 URDL
 ```
 
+Sample output:
+
 ```
 10
 -1
@@ -40,145 +48,272 @@ URDL
 
 ## Idea
 
-Picture the grid as a city where every intersection broadcasts both kinds of messages; the last hop into the destination decides which message type delivers it. A broadcast fills a diamond of cells over time, so the earliest useful cell next to the target has the smallest Manhattan distance from the start. Two checks per direction give the answer without simulating cells. A breadth-first simulation over the whole grid would waste work on a huge field.
+Think of the colony as ripples spreading across a calm pool, where the last step into the target decides the color of the arriving wave. Every cell fills as soon as its Manhattan distance (row difference plus column difference) from the start is reached, so we only inspect the two neighbor cells feeding each ant type into the target. Four constant-time distance checks solve each case instead of simulating up to 250,000 grid cells with breadth-first search. This reduces each test case to simple arithmetic.
 
 ## Why It Works
 
-1. From any occupied cell, both ant types appear in all four directions over time.
-2. Hence a cell is occupied once its Manhattan distance from the start is reached.
-3. A type A ant arrives at the target only on a final hop in an A direction.
-4. That hop starts from a target neighbor in one of queen A's two directions.
-5. The earliest arrival is one plus the shortest distance to such a neighbor.
+1. Any occupied cell spawns ants into all four adjacent in-bounds cells at the next time step, regardless of its own ant type.
+2. On a rectangle, every cell has a shortest Manhattan path from the start that stays inside the grid.
+3. By induction on distance, every cell is first occupied at time `|row - startRow| + |col - startCol|`.
+4. When `start` equals `end`, both ant types stand at the target at time `0`, so the sum is `0`.
+5. Otherwise, a type arrives along one of its two directions from the opposite neighbor `prev`, adding `1` step to the arrival time at `prev`.
+6. If both neighbors for either type lie outside the grid, that type can never arrive, so the answer is `-1`.
+
+The table below defines each term used in the arrival formula.
 
 | term | meaning |
-|---|---|
-| `neighborTime` | earliest arrival using one named direction as the final hop |
-| `unreachableTime` | large sentinel for a neighbor outside the grid |
-| `firstDirection` | first direction of queen A |
-| `thirdDirection` | first direction of queen B |
+| --- | --- |
+| `prevRow`, `prevCol` | adjacent cell that steps into `(endRow, endCol)` along `direction` |
+| `unreachableTime` | sentinel returned when `prev` lies outside the grid |
+| `firstTypeTime` | minimum arrival time among queen A's two directions |
+| `secondTypeTime` | minimum arrival time among queen B's two directions |
 
-In sample 1, queen A moves left and right, so the final A hop comes from `(2,4)` or `(4,4)`. The cell `(2,4)` sits four steps from `(1,1)`, giving five. Queen B moves up and down; the neighbor `(3,5)` lies outside the grid, and `(3,3)` also gives five. The sum is ten.
+Together, these four terms determine whether both ant types reach the target and when they arrive.
 
-When the start equals the target, both arrival times are zero and that case is handled directly.
+Tracing the three sample cases shows each branch of the rule.
+
+| sample | type A checks | type B checks | output |
+| --- | --- | --- | --- |
+| `5x5`, `(1,1)->(3,4)`, `LRUD` | `L`: `(3,5)` outside; `R`: `(3,3)` dist `4`, time `5` | `U`: `(4,4)` dist `6`, time `7`; `D`: `(2,4)` dist `4`, time `5` | `5 + 5 = 10` |
+| `2x4`, `(0,2)->(0,3)`, `RULD` | `R`: `(0,2)` dist `0`, time `1`; `U`: `(1,3)` dist `2`, time `3` | `L`: `(0,4)` outside; `D`: `(-1,3)` outside | `-1` |
+| `2x4`, `(0,2)->(1,1)`, `URDL` | `U`: `(2,1)` outside; `R`: `(1,0)` dist `3`, time `4` | `D`: `(0,1)` dist `1`, time `2`; `L`: `(1,2)` dist `1`, time `2` | `4 + 2 = 6` |
+
+Notice in sample 3 that `R` comes from `(1,0)` at distance `3`, so type A takes `4` steps instead of the direct distance `2`.
 
 ## Code
 
-**Input and scanning.** Integers use a digit scanner; direction letters use a separate reader.
+**Constants and buffered input.** All bytes are read into one vector in 64 KiB chunks and parsed with index scanners.
 
-```nim
-const flushBlockBytes = 1 shl 17
-const unreachableTime = 1 shl 29
+```cpp
+static const std::size_t readChunkBytes = 65536;
+static const std::size_t flushBlockBytes = 131072;
+static const int unreachableTime = 1 << 29;
 
-var inputData = ""
-var inputLine = ""
-while readLine(stdin, inputLine):
-  inputData.add inputLine
-  inputData.add '\n'
+static std::vector<char> inputBuffer;
+static std::size_t scanPos = 0;
+static char outputBuffer[flushBlockBytes];
+static std::size_t outputLen = 0;
 
-var scanPos = 0
-
-proc nextInt(data: string, pos: var int): int =
-  while pos < data.len and (data[pos] < '0' or data[pos] > '9'):
-    pos += 1
-  var value = 0
-  while pos < data.len and data[pos] >= '0' and data[pos] <= '9':
-    value = value * 10 + int(data[pos]) - 48
-    pos += 1
-  return value
-
-proc nextDirection(data: string, pos: var int): char =
-  while pos < data.len and data[pos] <= ' ':
-    pos += 1
-  let direction = data[pos]
-  pos += 1
-  return direction
+static void readAllInput() {
+    std::size_t totalRead = 0;
+    for (;;) {
+        inputBuffer.resize(totalRead + readChunkBytes);
+        const std::size_t got = std::fread(&inputBuffer[totalRead], 1, readChunkBytes, stdin);
+        totalRead += got;
+        if (got < readChunkBytes) {
+            break;
+        }
+    }
+    inputBuffer.resize(totalRead);
+}
 ```
 
-Directions are read as single characters.
-The sentinel marks an unusable neighbor.
-All tests share one input string.
+The loop ends on the first short read at EOF.
+Shrinking `inputBuffer` to `totalRead` prevents reading trailing garbage bytes.
+Input reading runs in one linear pass over stdin.
 
-**Neighbor timing.** Each direction produces one candidate arrival time.
+**Scanners.** Integers and direction letters share `scanPos` across all test cases.
 
-```nim
-proc neighborTime(rowLimit: int, columnLimit: int, startRow: int, startColumn: int,
-                  endRow: int, endColumn: int, direction: char): int =
-  var neighborRow = endRow
-  var neighborColumn = endColumn
-  case direction
-  of 'U':
-    neighborColumn -= 1
-  of 'D':
-    neighborColumn += 1
-  of 'L':
-    neighborRow -= 1
-  of 'R':
-    neighborRow += 1
-  else:
-    return unreachableTime
-  if neighborRow < 0 or neighborRow >= rowLimit or
-     neighborColumn < 0 or neighborColumn >= columnLimit:
-    return unreachableTime
-  return abs(neighborRow - startRow) + abs(neighborColumn - startColumn) + 1
+```cpp
+static bool readNextInt(int& value) {
+    const std::size_t totalSize = inputBuffer.size();
+    while (scanPos < totalSize && (inputBuffer[scanPos] < '0' || inputBuffer[scanPos] > '9')) {
+        scanPos += 1;
+    }
+    if (scanPos >= totalSize) {
+        return false;
+    }
+    int parsed = 0;
+    while (scanPos < totalSize && inputBuffer[scanPos] >= '0' && inputBuffer[scanPos] <= '9') {
+        parsed = parsed * 10 + (inputBuffer[scanPos] - '0');
+        scanPos += 1;
+    }
+    value = parsed;
+    return true;
+}
+
+static char readNextDirection() {
+    const std::size_t totalSize = inputBuffer.size();
+    while (scanPos < totalSize && static_cast<unsigned char>(inputBuffer[scanPos]) <= ' ') {
+        scanPos += 1;
+    }
+    if (scanPos >= totalSize) {
+        return '\0';
+    }
+    const char direction = inputBuffer[scanPos];
+    scanPos += 1;
+    return direction;
+}
 ```
 
-The neighbor moves opposite to the final hop direction.
-Out-of-grid neighbors return the sentinel.
-Manhattan distance supplies the broadcast arrival time.
+Skipping non-digits handles blank lines, tabs, spaces, and `CRLF` endings.
+Every input coordinate is non-negative, so no sign check is needed.
+Scanning takes constant work per byte.
 
-**Case loop.** Two minima form the answer for each test case.
+**Block output.** Results append into one fixed 128 KiB buffer before writing.
 
-```nim
-let testCount = nextInt(inputData, scanPos)
-for testIndex in 0 .. testCount - 1:
-  let rowLimit = nextInt(inputData, scanPos)
-  let columnLimit = nextInt(inputData, scanPos)
-  let startRow = nextInt(inputData, scanPos)
-  let startColumn = nextInt(inputData, scanPos)
-  let endRow = nextInt(inputData, scanPos)
-  let endColumn = nextInt(inputData, scanPos)
-  let firstDirection = nextDirection(inputData, scanPos)
-  let secondDirection = nextDirection(inputData, scanPos)
-  let thirdDirection = nextDirection(inputData, scanPos)
-  let fourthDirection = nextDirection(inputData, scanPos)
-  if startRow == endRow and startColumn == endColumn:
-    appendOutput("0")
-  else:
-    let firstTime = min(neighborTime(rowLimit, columnLimit, startRow, startColumn,
-                                     endRow, endColumn, firstDirection),
-                        neighborTime(rowLimit, columnLimit, startRow, startColumn,
-                                     endRow, endColumn, secondDirection))
-    let secondTime = min(neighborTime(rowLimit, columnLimit, startRow, startColumn,
-                                      endRow, endColumn, thirdDirection),
-                         neighborTime(rowLimit, columnLimit, startRow, startColumn,
-                                      endRow, endColumn, fourthDirection))
-    if firstTime >= unreachableTime or secondTime >= unreachableTime:
-      appendOutput("-1")
-    else:
-      appendOutput($(firstTime + secondTime))
-  appendOutput("\n")
+```cpp
+static void flushOutput() {
+    if (outputLen > 0) {
+        std::fwrite(outputBuffer, 1, outputLen, stdout);
+        outputLen = 0;
+    }
+}
 
-stdout.write outputBuffer
-outputBuffer.setLen 0
+static void appendChar(char ch) {
+    if (outputLen >= flushBlockBytes) {
+        flushOutput();
+    }
+    outputBuffer[outputLen] = ch;
+    outputLen += 1;
+}
+
+static void appendIntLine(int value) {
+    if (outputLen + 16 > flushBlockBytes) {
+        flushOutput();
+    }
+    if (value < 0) {
+        outputBuffer[outputLen] = '-';
+        outputLen += 1;
+        value = -value;
+    }
+    if (value == 0) {
+        outputBuffer[outputLen] = '0';
+        outputLen += 1;
+    } else {
+        char digits[16];
+        int digitCount = 0;
+        while (value > 0) {
+            digits[digitCount] = static_cast<char>('0' + (value % 10));
+            value /= 10;
+            digitCount += 1;
+        }
+        while (digitCount > 0) {
+            digitCount -= 1;
+            outputBuffer[outputLen] = digits[digitCount];
+            outputLen += 1;
+        }
+    }
+    appendChar('\n');
+}
 ```
 
-Each ant type checks exactly two directions.
-An unreachable type makes the whole answer `-1`.
-One line is emitted per test case.
+Flushing ahead when fewer than 16 bytes remain avoids buffer overflow.
+Zero and `-1` are handled explicitly before digit extraction.
+Each integer line takes at most 5 iterations for `M, N <= 500`.
+
+**Neighbor timing.** Each candidate direction steps backward from the target cell.
+
+```cpp
+static int minValue(int first, int second) {
+    return first < second ? first : second;
+}
+
+static int computeArrivalTime(
+    int rowCount,
+    int colCount,
+    int startRow,
+    int startCol,
+    int endRow,
+    int endCol,
+    char direction
+) {
+    int prevRow = endRow;
+    int prevCol = endCol;
+    if (direction == 'U') {
+        prevRow += 1;
+    } else if (direction == 'D') {
+        prevRow -= 1;
+    } else if (direction == 'L') {
+        prevCol += 1;
+    } else if (direction == 'R') {
+        prevCol -= 1;
+    } else {
+        return unreachableTime;
+    }
+    if (prevRow < 0 || prevRow >= rowCount || prevCol < 0 || prevCol >= colCount) {
+        return unreachableTime;
+    }
+    return std::abs(prevRow - startRow) + std::abs(prevCol - startCol) + 1;
+}
+```
+
+Stepping backward maps `U` to `row + 1`, `D` to `row - 1`, `L` to `col + 1`, and `R` to `col - 1`.
+Checking bounds before measuring distance avoids counting impossible off-grid paths.
+Each call runs in constant time.
+
+**Test-case loop.** Each case combines the minimum time for queen A and queen B.
+
+```cpp
+int main() {
+    readAllInput();
+    int testCount = 0;
+    if (!readNextInt(testCount)) {
+        return 0;
+    }
+    for (int testIndex = 0; testIndex < testCount; testIndex += 1) {
+        int rowCount = 0;
+        int colCount = 0;
+        int startRow = 0;
+        int startCol = 0;
+        int endRow = 0;
+        int endCol = 0;
+        readNextInt(rowCount);
+        readNextInt(colCount);
+        readNextInt(startRow);
+        readNextInt(startCol);
+        readNextInt(endRow);
+        readNextInt(endCol);
+        const char firstTypeFirstDir = readNextDirection();
+        const char firstTypeSecondDir = readNextDirection();
+        const char secondTypeFirstDir = readNextDirection();
+        const char secondTypeSecondDir = readNextDirection();
+        if (startRow == endRow && startCol == endCol) {
+            appendIntLine(0);
+        } else {
+            const int firstTypeTime = minValue(
+                computeArrivalTime(rowCount, colCount, startRow, startCol, endRow, endCol, firstTypeFirstDir),
+                computeArrivalTime(rowCount, colCount, startRow, startCol, endRow, endCol, firstTypeSecondDir)
+            );
+            const int secondTypeTime = minValue(
+                computeArrivalTime(rowCount, colCount, startRow, startCol, endRow, endCol, secondTypeFirstDir),
+                computeArrivalTime(rowCount, colCount, startRow, startCol, endRow, endCol, secondTypeSecondDir)
+            );
+            if (firstTypeTime >= unreachableTime || secondTypeTime >= unreachableTime) {
+                appendIntLine(-1);
+            } else {
+                appendIntLine(firstTypeTime + secondTypeTime);
+            }
+        }
+    }
+    flushOutput();
+    return 0;
+}
+```
+
+Checking `startRow == endRow && startCol == endCol` avoids requiring a neighbor step when already at the target.
+Comparing against `unreachableTime` handles any single blocked ant type cleanly.
+The final `flushOutput` writes any remaining buffered lines before exit.
 
 ## Complexity
 
+The table below tracks cost by phase across all `T` test cases.
+
 | phase | time | space |
-|---|---|---|
-| input read | one pass over stdin | one input string |
+| --- | --- | --- |
+| input read | linear in input bytes | input buffer |
 | per test case | four neighbor checks | constant |
-| output | one line per case | block buffer |
+| output write | one line per case | fixed 128 KiB buffer |
+
+Every phase stays independent of grid area `M * N`.
+
+The table below summarizes total asymptotic bounds.
 
 | measure | Big O |
-|---|---|
-| time | O(T) |
-| space | O(input size) |
+| --- | --- |
+| time | `O(T + input bytes)` |
+| space | `O(input bytes)` |
 
-Simulating every ant on a 5000 by 5000 grid would cost far more than four distance checks.
+A naive breadth-first simulation visits `O(T * M * N)` cells, whereas this method ignores grid area completely.
 
-The result does not depend on grid area, only on the start, target, and four directions.
+Arrival time depends only on four neighbor distances around the target.
