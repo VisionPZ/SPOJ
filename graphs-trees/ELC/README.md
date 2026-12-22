@@ -4,15 +4,15 @@
 
 ## Problem
 
-Each city gives house positions on a flat plane. Connect every house using cables and optional splitter boxes (transformers) so total cable length stays as small as possible.
+Each city lists house positions on a flat plane. Connect every house using cables and optional splitter boxes (transformers) so total cable length stays as small as possible.
 
-The input lists `t` cities. Each city gives `N`, followed by `N` pairs of coordinates `(x, y)`.
+The input starts with `t`, the number of cities. Each city gives `N`, followed by `N` coordinate pairs `(x, y)`.
 
-For each city, print `M` (`0 <= M <= N`), then `M` coordinate lines. Next print `K` (`N + M - 1 <= K <= (M + N) * (M + N - 1) / 2`). Then print `K` index pairs linking houses `0..N-1` and transformers `N..N+M-1`.
+For each city, print `M` (`0 <= M <= N`), then `M` transformer coordinates. Next print `K` (`N + M - 1 <= K <= (M + N) * (M + N - 1) / 2`). Then print `K` index pairs linking houses `0..N-1` and transformers `N..N+M-1`.
 
-The judge scores `total_score = (200 + time) * (score_1 + ... + score_t) / 200`, where `score_i` is city cable length and `time` is seconds.
+The judge scores `total_score = (200 + time) * (score_1 + ... + score_t) / 200`, where `score_i` is the cable length of city `i` and `time` is runtime in seconds.
 
-The bounds from the statement:
+The table below lists the problem constraints and judge limits.
 
 | Item | Bound |
 |---|---|
@@ -21,7 +21,7 @@ The bounds from the statement:
 | Coordinates | `0.0 <= x, y <= 10000.0` |
 | Judge limit | `2000 ms`, `60000 B` source |
 
-Total point count reaches `150000`, so fast spanning-tree construction drives the design.
+Total point count reaches `150000`, so fast geometry and short runtime both matter for the score.
 
 The sample input:
 
@@ -48,191 +48,143 @@ The statement sample output (length `28.284271`):
 
 ## Idea
 
-Imagine stretching rubber bands between pins and sliding small rings to shorten the total rubber length. We start with an exact Euclidean Minimum Spanning Tree (EMST) built by Boruvka's algorithm on a KD-tree.
+Imagine stretching rubber bands between pins and snapping small rings into triangles and four-pin frames before sliding every ring tight. We compute a Delaunay triangulation (a planar mesh of non-overlapping empty-circle triangles) with divide-and-conquer and exact predicates.
 
-Then we insert Fermat points (Steiner points where three cables meet at 120 degrees) at sharp corners. Local relaxation slides each splitter to the exact Fermat point of its three neighbors.
+We build the exact Euclidean Minimum Spanning Tree (EMST) from those mesh edges and record its Kruskal reconstruction tree (a binary merge tree) with constant-time lowest common ancestor queries. Each triangle gives a 1-splitter candidate via `fermatPoint`, and each convex two-triangle quad gives a 2-splitter candidate via `melzak4Steiner`.
 
-Four-point flips test alternate pairings on adjacent splitter edges, and a KD-tree bridge pass adds cross-row splitters on grids. This beats a plain spanning tree while finishing in about half a second on maximum inputs.
+Greedy packing selects disjoint cut-edge candidates in priority order, keeping the graph a valid tree at every step. Local splits, Smith linear solves over full splitter trees, and four-point flips refine the layout, followed by a second pass over blocked candidates.
 
 ## Why It Works
 
-Each transformation keeps the network connected and never increases total cable length.
+Each transformation keeps the network connected and reduces total cable length.
 
-1. Identical houses collapse into one representative, joined later by zero-length cables.
-2. Any tree with `N` houses and `M` splitters of degree at least `3` satisfies `M <= N - 2 < N`.
-3. A Fermat point inside a triangle with all angles below `120` degrees minimizes the sum of distances to its three corners.
-4. Replacing a tree edge and a longest cycle edge with a Fermat splitter keeps the graph a single tree.
+1. Duplicate houses collapse into one representative and reconnect later with zero-length edges.
+2. Collinear point sets return the sorted chain with zero splitters.
+3. Sorting the `k` terminals of a candidate by Euler entry time yields the exact `k - 1` tree edges cut by consecutive lowest common ancestors.
+4. Replacing pairwise-disjoint cut edge sets with connected Steiner components keeps every merge subtree connected by bottom-up induction on the merge tree.
+5. In a strictly convex quad, only the two non-crossing pairings can form a minimal 2-splitter tree.
 
-The core terms in the solver:
+The table below maps the key helpers to their roles.
 
-| Term | Meaning |
+| Symbol | Role |
 |---|---|
-| `compId` | single component id for a KD-tree subtree, or `-1` when mixed |
-| `fermatPoint` | exact barycentric 120-degree junction for three points |
-| `tryTopologyFlips` | checks the two alternate pairings across an edge joining two splitters |
-| `runOneSteinerBridgePass` | connects a nearby non-tree house through a splitter and drops the longest cycle edge |
+| `buildDelaunay` | divide-and-conquer quad-edge Delaunay mesh with exact `orient2d` and `incircle` |
+| `KruskalTree` | merge tree over sorted edges with packed sparse-table `lowestCommonAncestor` |
+| `melzak4Steiner` | closed-form two-splitter Simpson line construction without square roots |
+| `smithRelaxAndCollapse` | simultaneous linear solve over each connected splitter component |
 
-Every step maintains a valid spanning tree on houses plus surviving splitters.
+Every accepted step preserves a spanning tree on the unique houses plus surviving splitters.
 
 On the sample `10 x 10` square, the solver produces two splitters:
 
 ```
 2
-3.886751 6.0
-8.113249 6.0
+6.0 3.886751
+6.0 8.113249
 5
 0 4
-1 4
-2 5
+1 5
+2 4
 3 5
 4 5
 ```
 
-This layout reaches length `27.320508`, matching `10 * (1 + sqrt(3))` and cutting `8.93%` off the `30.0` MST.
+This layout reaches length `27.320508`, matching `10 * (1 + sqrt(3))` and cutting `8.93%` off the `30.0` spanning tree.
 
 ## Code
 
-**Exact 3-point Fermat junction.** Returns the triangle corner at an angle of at least `120` degrees, or computes the barycentric center directly.
+**Closed-form 4-point Melzak construction.** Computes outward equilateral apices and finds both splitter positions along the Simpson segment with no square roots.
 
-```nim
-proc fermatPoint(ax, ay, bx, by, cx, cy: float, sx, sy: var float) =
-  let abx = bx - ax
-  let aby = by - ay
-  let acx = cx - ax
-  let acy = cy - ay
-  let bcx = cx - bx
-  let bcy = cy - by
-  let c2 = abx * abx + aby * aby
-  let b2 = acx * acx + acy * acy
-  let a2 = bcx * bcx + bcy * bcy
-  let a = sqrt(a2)
-  let b = sqrt(b2)
-  let c = sqrt(c2)
-  if a <= 1e-12:
-    sx = bx
-    sy = by
-    return
-  if b <= 1e-12 or c <= 1e-12:
-    sx = ax
-    sy = ay
-    return
-  if abx * acx + aby * acy <= -0.5 * b * c:
-    sx = ax
-    sy = ay
-    return
-  if -abx * bcx - aby * bcy <= -0.5 * a * c:
-    sx = bx
-    sy = by
-    return
-  if acx * bcx + acy * bcy <= -0.5 * a * b:
-    sx = cx
-    sy = cy
-    return
-  let twiceArea = abs(abx * acy - aby * acx)
-  let scaleGuard = 1e-14 * (a2 + b2 + c2)
-  let dA = 2.0 * twiceArea + Sqrt3 * (b2 + c2 - a2)
-  let dB = 2.0 * twiceArea + Sqrt3 * (a2 + c2 - b2)
-  let dC = 2.0 * twiceArea + Sqrt3 * (a2 + b2 - c2)
-  if dA <= scaleGuard:
-    sx = ax
-    sy = ay
-    return
-  if dB <= scaleGuard:
-    sx = bx
-    sy = by
-    return
-  if dC <= scaleGuard:
-    sx = cx
-    sy = cy
-    return
-  let wA = 1.0 / dA
-  let wB = 1.0 / dB
-  let wC = 1.0 / dC
-  let wSum = wA + wB + wC
-  let fx = (wA * ax + wB * bx + wC * cx) / wSum
-  let fy = (wA * ay + wB * by + wC * cy) / wSum
-  let costF = distXY(fx, fy, ax, ay) + distXY(fx, fy, bx, by) + distXY(fx, fy, cx, cy)
-  let costA = b + c
-  let costB = a + c
-  let costC = a + b
-  if costF <= costA and costF <= costB and costF <= costC:
-    sx = fx
-    sy = fy
-  elif costA <= costB and costA <= costC:
-    sx = ax
-    sy = ay
-  elif costB <= costC:
-    sx = bx
-    sy = by
-  else:
-    sx = cx
-    sy = cy
+```cpp
+static inline bool melzak4Steiner(double ax, double ay, double bx, double by,
+                                  double cx, double cy, double dx, double dy,
+                                  double maxLen2, double &s1x, double &s1y,
+                                  double &s2x, double &s2y, double &len2Out) {
+  double apex1x, apex1y, apex2x, apex2y;
+  outwardEquilateralApex(ax, ay, bx, by, 0.5 * (cx + dx), 0.5 * (cy + dy), apex1x, apex1y);
+  outwardEquilateralApex(cx, cy, dx, dy, 0.5 * (ax + bx), 0.5 * (ay + by), apex2x, apex2y);
+  double spanX = apex2x - apex1x, spanY = apex2y - apex1y;
+  double spanLen2 = spanX * spanX + spanY * spanY;
+  if (spanLen2 <= 1e-20 || spanLen2 >= maxLen2) return false;
+  double center1x = (ax + bx + apex1x) * (1.0 / 3.0), center1y = (ay + by + apex1y) * (1.0 / 3.0);
+  double center2x = (cx + dx + apex2x) * (1.0 / 3.0), center2y = (cy + dy + apex2y) * (1.0 / 3.0);
+  double invSpan2 = 2.0 / spanLen2;
+  double param1 = ((center1x - apex1x) * spanX + (center1y - apex1y) * spanY) * invSpan2;
+  if (!(param1 > 1e-6 && param1 < 1.0 - 1e-6)) return false;
+  double param2 = 1.0 - ((center2x - apex2x) * (-spanX) + (center2y - apex2y) * (-spanY)) * invSpan2;
+  if (!(param2 > param1 + 1e-6 && param2 < 1.0 - 1e-6)) return false;
+  s1x = apex1x + param1 * spanX;
+  s1y = apex1y + param1 * spanY;
+  s2x = apex1x + param2 * spanX;
+  s2y = apex1y + param2 * spanY;
+  double abx = bx - ax, aby = by - ay, cdx = dx - cx, cdy = dy - cy;
+  if ((abx * (s1y - ay) - aby * (s1x - ax)) * (abx * (apex1y - ay) - aby * (apex1x - ax)) >= 0.0) return false;
+  if ((cdx * (s2y - cy) - cdy * (s2x - cx)) * (cdx * (apex2y - cy) - cdy * (apex2x - cx)) >= 0.0) return false;
+  len2Out = spanLen2;
+  return true;
+}
 ```
 
-The angle checks prevent division near zero, and the final cost check guards against floating-point drift. Each call runs in constant time with no trig functions.
+Rejecting `spanLen2 >= maxLen2` and out-of-range parameters avoids square roots on losing pairings. The final sign checks confirm each splitter sits on the interior side of its pair.
 
-**Splitter relaxation and collapse.** Slides every degree-3 splitter to its neighbors' Fermat point and merges degenerate splitters back into a neighbor.
+**Scale-invariant candidate priority.** Balances relative angle savings against absolute length reduction without calling power or root functions.
 
-```nim
-proc relaxAndCollapse(n, totalCap: int): float =
-  var maxMove = 0.0
-  var fx = 0.0
-  var fy = 0.0
-  for s in n..<totalCap:
-    if not alive[s]:
-      continue
-    if adj[s].len != 3:
-      continue
-    let a = adj[s][0]
-    let b = adj[s][1]
-    let c = adj[s][2]
-    fermatPoint(vx[a], vy[a], vx[b], vy[b], vx[c], vy[c], fx, fy)
-    let move = distXY(vx[s], vy[s], fx, fy)
-    if move > maxMove:
-      maxMove = move
-    vx[s] = fx
-    vy[s] = fy
-    var mergeTarget = -1
-    if distXY(fx, fy, vx[a], vy[a]) <= 1e-7:
-      mergeTarget = a
-    elif distXY(fx, fy, vx[b], vy[b]) <= 1e-7:
-      mergeTarget = b
-    elif distXY(fx, fy, vx[c], vy[c]) <= 1e-7:
-      mergeTarget = c
-    if mergeTarget != -1:
-      let other1 = if mergeTarget == a: b else: a
-      let other2 = if mergeTarget == c: b else: c
-      removeEdge(s, a)
-      removeEdge(s, b)
-      removeEdge(s, c)
-      addEdge(mergeTarget, other1)
-      addEdge(mergeTarget, other2)
-      alive[s] = false
-      freeSteiner.add(s)
-  return maxMove
+```cpp
+static inline double fstPriority(double saving, double length) {
+  double ratio = saving / (length + 1e-12);
+  return ratio * ratio * ratio * saving;
+}
 ```
 
-The loop runs over at most `N - 2` splitter slots. Merging a collapsed splitter keeps degree at least `3` on surviving splitters and preserves tree connectivity.
+The value matches `saving^4 / length^3` up to the small guard against zero length. Dense equilateral frames outrank wide skinny triples, while huge savings still beat tiny corners.
+
+**Disjoint merge-tree cut check.** Evaluates the exact cut edges and length gain of a 3-point or 4-point candidate in constant time.
+
+```cpp
+static double evaluateKrtCut(FstCandidate &cand, bool useMap) {
+  if (cand.size == 3) {
+    int p0 = useMap ? aliveToCompact[cand.terminals[0]] : cand.terminals[0];
+    int p1 = useMap ? aliveToCompact[cand.terminals[1]] : cand.terminals[1];
+    int p2 = useMap ? aliveToCompact[cand.terminals[2]] : cand.terminals[2];
+    sortThreeByEntry(p0, p1, p2);
+    cand.krtEdges[0] = krt.lowestCommonAncestor(p0, p1);
+    cand.krtEdges[1] = krt.lowestCommonAncestor(p1, p2);
+    return krt.edgeLen[cand.krtEdges[0]] + krt.edgeLen[cand.krtEdges[1]] - cand.steinerLen;
+  }
+  int p0 = useMap ? aliveToCompact[cand.terminals[0]] : cand.terminals[0];
+  int p1 = useMap ? aliveToCompact[cand.terminals[1]] : cand.terminals[1];
+  int p2 = useMap ? aliveToCompact[cand.terminals[2]] : cand.terminals[2];
+  int p3 = useMap ? aliveToCompact[cand.terminals[3]] : cand.terminals[3];
+  sortFourByEntry(p0, p1, p2, p3);
+  cand.krtEdges[0] = krt.lowestCommonAncestor(p0, p1);
+  cand.krtEdges[1] = krt.lowestCommonAncestor(p1, p2);
+  cand.krtEdges[2] = krt.lowestCommonAncestor(p2, p3);
+  return krt.edgeLen[cand.krtEdges[0]] + krt.edgeLen[cand.krtEdges[1]] + krt.edgeLen[cand.krtEdges[2]] - cand.steinerLen;
+}
+```
+
+Consecutive merge-tree ancestors in Euler entry order are always distinct edges whose removal splits the terminals into separate components. The exact same helper rescores blocked candidates on the updated tree in round two.
 
 ## Complexity
 
-The phase costs for one city with `N` houses follow below.
+The phase costs for one city with `N` unique houses follow below.
 
 | Phase | Time | Space |
 |---|---|---|
-| Input read and dedup | `O(N log N)` | `O(N)` |
-| KD-tree Boruvka EMST | `O(N log N)` typical | `O(N)` |
-| Greedy splits and heap | `O(N log N)` | `O(N)` |
-| Relaxation, flips, bridge passes | `O(N log N)` typical | `O(N)` |
-| Buffered output | `O(N)` | `1 shl 18` buffer |
+| Bulk read and dedup | `O(N log N)` | `O(N)` |
+| Delaunay mesh | `O(N log N)` | `O(N)` |
+| Radix sort and `KruskalTree` | `O(N log N)` | `O(N log N)` |
+| Candidate generation and packing | `O(N log N)` | `O(N)` |
+| Splits, Smith solves, flips, round two | `O(N log N)` | `O(N log N)` |
+| Buffered output | `O(N)` | `O(1)` block |
 
-All buffers reuse capacity across cities with zero per-node heap churn.
+Static arrays reuse all storage across cities with zero per-node heap allocations.
 
-The overall asymptotic bounds across `t` cities:
+The overall asymptotic bounds across `t` cities follow below.
 
 | Measure | Big O |
 |---|---|
-| Time | `O(t * N log N)` typical |
-| Space | `O(N)` working memory |
+| Time | `O(t * N log N)` |
+| Space | `O(N log N)` |
 
-Naive Prim takes `O(t * N^2)` time, while this pipeline finishes `50 x 3000` points in about `506 ms` under Nim `0.19.4`.
+Naive Prim takes `O(t * N^2)` time, while this pipeline computes a stronger planar Steiner network in near-linearithmic time per city.
