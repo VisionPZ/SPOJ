@@ -16,7 +16,7 @@ rm -rf build .nimcache got_*.txt
 mkdir -p build
 [ -f gen.py ] || { echo 'gen.py missing'; exit 1; }
 timeout 600s python3 gen.py >/dev/null || { echo 'gen.py failed or ran over 600 s'; exit 1; }
-ROOT=$(cd "$(dirname "$0")" && pwd)
+ROOT=$(pwd)
 while [ "$ROOT" != "/" ] && [ ! -d "$ROOT/skills/spoj" ] && [ ! -f "$ROOT/bin/hardcase_audit.py" ]; do ROOT=$(dirname "$ROOT"); done
 AUDIT="$ROOT/skills/spoj/tools/hardcase_audit.py"
 [ -f "$AUDIT" ] || AUDIT="$ROOT/bin/hardcase_audit.py"
