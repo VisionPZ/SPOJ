@@ -4,174 +4,122 @@
 
 ## Problem
 
-Count how many times each nonzero digit appears when writing every integer from `a` to `b`. Read pairs until `a` is zero, then report nine tallies per pair.
+Given two integers `a` and `b`, write every integer between `a` and `b` inclusive and count how often each digit from `1` to `9` appears. Zero is ignored, and pairs stop when `a` equals `0`.
 
-Each query line holds two integers `a` and `b` with 1 ≤ a, b ≤ 10^16. A line with a = 0 ends the input. For each query, print nine counts for digits 1 through 9, separated by single spaces.
+Each input line holds two integers `a` and `b` with `1 <= a, b <= 10^16`. For each pair, print nine counts for digits `1` through `9` separated by single spaces. The endpoints can arrive in either order.
 
-| item | bound |
-|---|---|
-| queries | up to 500 |
-| endpoints a, b | 1 to 10^16 |
-| reported digits | 1 to 9 |
-| judge limit | 1000 ms, 1536 MB |
+The constraints set the integer width and source-size budget.
 
-The largest endpoint drives the design, since a query may span 10^16 integers.
+| item | limit |
+| --- | --- |
+| input lines | up to 500 |
+| endpoints `a`, `b` | `1` to `10^16` |
+| reported digits | `1` through `9` |
+| judge limits | 1 s, 1536 MB, 290 B source |
+
+A single query can span `10^16` numbers, so the program cannot visit each integer.
 
 Sample input:
 
-```
+```text
 1 10
 0 0
 ```
 
 Sample output:
 
-```
+```text
 2 1 1 1 1 1 1 1 1
 ```
 
 ## Idea
 
-Counting digits in a range is like counting house numbers on a whole street, one street block at a time. Use a place-value formula that counts one digit at one power of ten in constant time, then add the nine answers.
+Counting one digit across a range works like counting house numbers on a street, one decimal place (ones, tens, hundreds) at a time. The algorithm is recursive positional digit counting, which sums how often digit `d` appears at each power of ten `p` in `O(1)` per place. One query costs at most `9 * 17 = 153` steps, while listing every integer in `[a, b]` costs `O(|b - a|)` and times out at `10^16`.
 
-The algorithm is positional digit counting. For each place value 1, 10, 100, and so on, split the limit into a higher part, the current digit, and a lower part. That split gives the count of a digit at that place in O(1), so one query costs nine times the number of decimal places, at most 153 operations. Enumerating every integer in the range would take 10^16 steps and cannot finish. Each query costs a few dozen integer operations and stays quick.
+This place-value sum turns a `10^16` range into a few dozen integer divisions.
 
 ## Why It Works
 
-1. A number from 1 to `limit` has one digit at each place value up to `limit`.
-2. At place value p, the digit cycles every 10p numbers, giving complete cycles and a partial cycle.
-3. The higher part counts complete cycles before the current block.
-4. The current digit decides whether the partial cycle adds a full block of p, a partial block, or nothing.
-5. Subtracting the tally for a − 1 from the tally for b yields the range tally.
-6. Digits 1 through 9 never appear as leading zeros, so no correction is needed.
+1. Every nonzero digit from `1` to `n` sits at one power of ten `p = 10^k <= n`.
+2. At place `p`, the digit cycles every `10 * p` integers: `p` zeros, `p` ones, up to `p` nines.
+3. Let `q = n / p` (floor division), so `q / 10` counts complete cycles before the current block.
+4. Adding `9 - d` before dividing by `10` adds one full block of `p` only when `q % 10 > d`.
+5. When `q % 10 == d`, the partial block contributes `n % p + 1` extra copies of `d`.
+6. Subtracting `f(min(a, b) - 1, d)` from `f(max(a, b), d)` gives the inclusive range count for digit `d`.
+
+The table maps each term in `f(n, d, p)` to its role.
 
 | term | meaning |
-|---|---|
-| `placeValue` | current power of ten, starting at 1 |
-| `higherPart` | quotient by the next larger place value |
-| `currentDigit` | digit sitting at `placeValue` in the limit |
-| `lowerPart` | remainder below `placeValue` |
+| --- | --- |
+| `p` | current power of ten, starting at `1` |
+| `n / p` | integer quotient shifting the target place to the ones digit |
+| `(n / p + 9 - d) / 10 * p` | full blocks of `p` where digit `d` appears at place `p` |
+| `(n / p % 10 == d) * (n % p + 1)` | partial block contribution when the current digit equals `d` |
 
-These four values determine one digit tally without visiting any number in the range.
+Each term handles one piece of the repeating block pattern without leading-zero adjustments because `d >= 1`.
 
-The oracle trace for the statement range 1024 through 1032 gives:
+A script trace of digit `2` on the range `1024..1032` compares `f(1032, 2)` and `f(1023, 2)`.
 
-```
-10 7 3 1 1 1 1 1 1
-```
+| `p` | `1032 / p` | digit | `1032 % p` | part for `1032` | `1023 / p` | digit | `1023 % p` | part for `1023` |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `1` | `1032` | `2` | `0` | `104` | `1023` | `3` | `0` | `103` |
+| `10` | `103` | `3` | `2` | `110` | `102` | `2` | `3` | `104` |
+| `100` | `10` | `0` | `32` | `100` | `10` | `0` | `23` | `100` |
+| `1000` | `1` | `1` | `32` | `0` | `1` | `1` | `23` | `0` |
 
-The trace matches the statement, which reports ten 1s, seven 2s, and three 3s.
+Summing gives `f(1032, 2) = 314` and `f(1023, 2) = 307`, so `314 - 307 = 7` twos appear in `1024..1032`.
 
-The product `placeValue * 10` stays below 10^17 for a 10^16 limit, so int64 holds every intermediate. Endpoints may arrive in either order, and the code swaps them before counting.
+For `n = 10^16`, `p` stops at `10^17`, and the maximum count is `16000000000000001`. Signed 64-bit integers hold up to `9.22 * 10^18`, so no intermediate overflows.
 
 ## Code
 
-**Input and scanning.** The reader loads all stdin, then the hand scanner extracts each endpoint.
+**Headers and integer alias.** Load stream I/O and alias `L` to a 64-bit signed integer.
 
-```nim
-const flushBlockBytes = 1 shl 17
-const firstDigitValue = 48
-const lastTrackedDigit = 9
-
-var inputData = ""
-var inputLine = ""
-while readLine(stdin, inputLine):
-  inputData.add inputLine
-  inputData.add '\n'
-
-var scanPos = 0
-
-proc nextInt(data: string, pos: var int): int =
-  while pos < data.len and (data[pos] < '0' or data[pos] > '9'):
-    pos += 1
-  var value = 0
-  while pos < data.len and data[pos] >= '0' and data[pos] <= '9':
-    value = value * 10 + int(data[pos]) - firstDigitValue
-    pos += 1
-  return value
+```cpp
+#include<iostream>
+using namespace std;
+using L=long long;
 ```
 
-The loop appends a newline to every input line.
-The scanner skips separators and builds each number from single digits.
-A zero endpoint never reaches the counting code.
+`long long` holds endpoints up to `10^16`, place values up to `10^17`, and counts near `1.6 * 10^16`.
+Using `cin` skips spaces, tabs, blank lines, and line endings automatically.
+This setup runs once in `O(1)` space.
 
-**Place-value tally.** One procedure counts a digit from 1 up to a limit.
+**Positional count function.** Count digit `d` in `1..n` across all powers of ten `p`.
 
-```nim
-proc countDigit(limitValue: int64, digitValue: int): int64 =
-  if limitValue <= 0:
-    return 0
-  var placeValue: int64 = 1
-  while placeValue <= limitValue:
-    let higherPart = limitValue div (placeValue * 10)
-    let currentDigit = (limitValue div placeValue) mod 10
-    let lowerPart = limitValue mod placeValue
-    if currentDigit > digitValue:
-      result += (higherPart + 1) * placeValue
-    elif currentDigit == digitValue:
-      result += higherPart * placeValue + lowerPart + 1
-    else:
-      result += higherPart * placeValue
-    placeValue *= 10
+```cpp
+L f(L n,L d,L p=1){return p>n?0:(n/p+9-d)/10*p+(n/p%10==d)*(n%p+1)+f(n,d,p*10);}
 ```
 
-The loop visits one power of ten per step.
-Three branches cover every relation between the current digit and the target.
-All arithmetic uses int64 to hold counts near 10^17.
+The recursion stops when `p > n`, which runs at most `18` calls for `n <= 10^16`.
+`(n/p+9-d)/10*p` folds the `q % 10 > d` and `q % 10 <= d` cases into one expression.
+Each call does constant arithmetic, so the function costs `O(log n)` time and stack depth.
 
-**Output and main loop.** Each pair produces nine tallies on one line.
+**Main loop.** Read endpoint pairs until `a` is `0` or input ends, then print nine counts.
 
-```nim
-var outputBuffer = ""
-
-proc appendOutput(text: string) =
-  outputBuffer.add text
-  if outputBuffer.len >= flushBlockBytes:
-    stdout.write outputBuffer
-    outputBuffer.setLen 0
-
-while true:
-  let lowerInput = nextInt(inputData, scanPos)
-  if lowerInput == 0:
-    break
-  let upperInput = nextInt(inputData, scanPos)
-  var rangeStart = int64(lowerInput)
-  var rangeEnd = int64(upperInput)
-  if rangeStart > rangeEnd:
-    let swapValue = rangeStart
-    rangeStart = rangeEnd
-    rangeEnd = swapValue
-  for digitValue in 1 .. lastTrackedDigit:
-    if digitValue > 1:
-      appendOutput(" ")
-    let digitTotal = countDigit(rangeEnd, digitValue) - countDigit(rangeStart - 1, digitValue)
-    appendOutput($digitTotal)
-  appendOutput("\n")
-
-stdout.write outputBuffer
-outputBuffer.setLen 0
+```cpp
+int main(){L a,b,d;while(cin>>a>>b&&a)for(d=0;d++<9;)cout<<f(max(a,b),d)-f(min(a,b)-1,d)<<" \n"[d>8];}
 ```
 
-The buffer flushes in large blocks, not once per number.
-Range subtraction turns a prefix tally into an interval tally.
-A final flush writes any remaining bytes.
+`max(a, b)` and `min(a, b)` handle reversed pairs where `a > b`.
+`" \n"[d>8]` puts a single space between numbers and a newline after digit `9`.
+Each query invokes `f` 18 times, costing `O(9 * log b)` time and `O(1)` extra space.
 
 ## Complexity
 
-Each query processes nine digits and at most 17 place values.
+Each query reads two integers and evaluates 18 short recursions.
 
 | phase | time | space |
-|---|---|---|
-| input read | one pass over all query lines | one input string |
-| digit tally | 9 × 17 place values per query | constant |
-| output | one line per query | block buffer |
+| --- | --- | --- |
+| read pair `a`, `b` | `O(1)` per query | `O(1)` |
+| count digits `1..9` | `O(9 * log b)` per query | `O(log b)` stack |
+| print nine totals | `O(1)` per query | `O(1)` |
 
-The input string dominates memory use, while counting uses fixed space.
+Total work scales only with the query count `q` and the digit length of the largest endpoint `b`.
 
 | measure | Big O |
-|---|---|
-| time | O(q × 9 × log b) |
-| space | O(input size) |
+| --- | --- |
+| time | `O(q * log b)` |
+| space | `O(log b)` |
 
-Here q is the query count and b is the largest endpoint.
-Enumerating every integer would cost O(b − a) per query and could not finish.
+Listing every integer in `[a, b]` costs `O(|b - a|)` per query, whereas positional counting runs in at most 18 steps per digit.
