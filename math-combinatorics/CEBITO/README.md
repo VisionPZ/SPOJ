@@ -46,33 +46,34 @@ This plan finishes in at most `50` minutes, giving a score of `30 / 50 = 0.6`.
 
 ## Idea
 
-Think of a question as cutting a mobile in half so whichever piece stays hanging is light. Every valid plan is a rooted elimination tree (a second tree whose edges split the family tree into smaller connected pieces).
+Think of a question as cutting a mobile in two so each hanging piece shrinks cheaply per minute spent. Every valid plan forms a rooted elimination tree (a second tree whose edges split the family tree into smaller connected pieces).
 
-The program builds several balanced elimination trees using different split rules. On components of seven or fewer witches, exact bitmask dynamic programming picks the root. It keeps the plan with the lowest worst-case time.
+The program scores candidate splits by cost per bit of progress, `weight / (log2 reduction)^p`, across several exponents `p`. It then runs exact ranking for equal weights, exact dynamic programming on small pieces, rotations, ancestor promotions, and critical-subtree rebuilds.
 
-Each split rule scans the current component once to weigh candidate roots and caps the largest remaining piece to keep depth logarithmic. Trying all eight rules costs `O(k log k)` time per rule, which stays fast even for huge trees. A naive search tries every remaining witch as the root, which blows up exponentially as `k` grows.
+Each round targets the costliest root-to-leaf path and lowers local subtree costs until no single rotation, promotion, or rebuild improves it. A naive search tries every remaining witch as the root, which grows exponentially with `k`.
 
-Using a small portfolio prevents any single weight shape from ruining the worst-case time.
+Pairing cost-per-bit splits with targeted local search produces far shorter worst-case plans than static centroid rules.
 
 ## Why It Works
 
-1. Every reachable set of suspect witches forms a single connected subtree of the family tree. Querying a witch `v` in that component removes `v` and splits the remaining witches into connected pieces.
-2. Each piece attaches to `v` through one unique family edge. If that neighbor is the mother of `v`, the answer is `NEVER`; otherwise, the answer is that daughter name.
-3. A single-witch component needs no answers because that witch holds the recipe. In a component of three or more witches, skipping a leaf never increases the worst-case time, because asking its only neighbor separates the leaf immediately.
-4. Every witch appears once as a queried node, and each edge of the elimination tree emits one answer token. Total output length is `2k - 1` space-separated five-letter tokens (`12k - 6` bytes), which stays well inside the `30 MB` cap.
-5. Capping the largest child piece at `75%` or `90%` of the component size or total weight guarantees logarithmic depth. Exact bitmask dynamic programming finishes any component with at most `7` witches.
+1. Every reachable set of suspect witches forms a single connected subtree of the family tree. Querying a witch removes her and splits the remaining suspects into connected components.
+2. Each component touches the queried witch through one unique edge of the family tree. `directionSlot` finds that neighbor in `O(1)` when moving upward or via binary search on `childEnter` when moving downward.
+3. A single-witch component needs no answer because that witch holds the recipe. If that edge goes to the mother, the printed answer is `NEVER`; otherwise, it is the daughter name.
+4. Rotating a child `node` above its parent `parentNode` moves only the single sub-component on the path between them. Accepting a rotation only when `newNodeCost < elimCost[parentNode]` strictly decreases the multiset of subtree costs and cannot cycle.
+5. When all weights are equal, `buildSchafferRanking` computes an exact minimum-depth vertex ranking in linear time. When the whole tree is a short path (`<= 600` witches), exact interval dynamic programming finds the global minimum.
+6. Every witch appears once as a queried node, and each elimination-tree edge emits one answer token. Total output is `2k - 1` five-letter tokens (`12k - 6` bytes), which stays inside the `30 MB` cap.
 
-The table maps each quantity used in the algorithm to its meaning.
+The table maps each main formula in the program to its role.
 
 | Term | Formula | Role |
 | :--- | :--- | :--- |
-| `nameCode` | base-26 encoding of 5 letters | Maps names to indices in `O(1)` |
-| `subWeight[u]` | `weights[u] + sum(subWeight[c])` | Total chat time in subtree `u` |
-| `subSize[u]` | `1 + sum(subSize[c])` | Node count in subtree `u` |
-| `estimateCost` | `max(maxW, (W / S) * log2(S + 1))` | Approximates remaining worst-case time |
-| `subtreeCost[u]` | `weights[u] + max(subtreeCost[c])` | Exact worst-case time of elimination subtree |
+| `fastLog2Ratio` | `log2(W / maxW)` (Taylor near `1`) | Measures bits of weight progress |
+| `candidateScore` | `(w + mixBeta * avgW) / progress^p` | Balances cheap queries against even splits |
+| `elimCost[u]` | `weights[u] + max(elimCost[c])` | Exact worst-case time under `u` |
+| `newParentCost` | `weights[p] + max(other, moving)` | Recomputed parent cost after a rotation |
+| `newNodeCost` | `weights[v] + max(other, newParentCost)` | Recomputed top cost after a rotation |
 
-Comparing exact `subtreeCost` across all strategies picks the strongest valid plan.
+Checking exact `elimCost` after every move guarantees that every kept change is valid and lowers the worst-case time.
 
 On the sample tree, querying `Chloe` (`10`) splits the remaining witches into `{Marie, Suzie}` and `{Alice, Betty}`:
 
@@ -89,118 +90,131 @@ Querying `Suzie` or `Betty` does not drop `T` below `50`, so `50` matches the ex
 
 ## Code
 
-Bulk input reads stdin once into a single buffer and scans tokens by index.
+Bulk input reads stdin once in `1 MiB` chunks into a single string buffer.
 
-```nim
-proc readAllInput() =
-  inputData = newStringOfCap(readChunkBytes)
-  var chunk: array[readChunkBytes, char]
-  while true:
-    let bytesRead = stdin.readBuffer(addr chunk[0], readChunkBytes)
-    if bytesRead <= 0:
-      break
-    let oldLen = inputData.len
-    inputData.setLen(oldLen + bytesRead)
-    copyMem(addr inputData[oldLen], addr chunk[0], bytesRead)
+```cpp
+static void readAllInput() {
+  inputData.reserve(readChunkBytes);
+  char chunk[readChunkBytes];
+  while (true) {
+    size_t bytesRead = fread(chunk, 1, readChunkBytes, stdin);
+    if (bytesRead == 0) break;
+    inputData.append(chunk, bytesRead);
+  }
+}
 ```
 
-Chunked `readBuffer` calls avoid line-by-line allocation overhead and handle missing trailing newlines. Total cost is linear in the input bytes.
+Chunked `fread` calls avoid per-line allocations and handle missing trailing newlines in linear time.
 
-Name parsing converts each five-letter witch name directly into a base-26 index.
+The progress function computes `log2(totalWeight / maxPartWeight)` without calling `log2` for small drops.
 
-```nim
-proc readNameAndStore(nodeIdx: int): int32 {.inline.} =
-  let totalLen = inputData.len
-  while scanPos < totalLen and not isAsciiLetter(inputData[scanPos]):
-    inc scanPos
-  let nameStart = nodeIdx * nameLength
-  var code = 0'i32
-  for i in 0 ..< nameLength:
-    let ch = inputData[scanPos]
-    names[nameStart + i] = ch
-    let digit = if i == 0: int32(ch) - int32('A') else: int32(ch) - int32('a')
-    code = code * alphaCount + digit
-    inc scanPos
-  while scanPos < totalLen and isAsciiLetter(inputData[scanPos]):
-    inc scanPos
-  result = code
+```cpp
+static inline double fastLog2Ratio(double totalWeight, double maxPartWeight) {
+  double fraction = (totalWeight - maxPartWeight) / totalWeight;
+  if (fraction <= 0.25) {
+    return invLn2 * fraction * (1.0 + fraction * (0.5 + fraction * 0.3333333333333333));
+  }
+  return log2(totalWeight / maxPartWeight);
+}
 ```
 
-Direct lookup in `nameToNode` has zero hash collisions across all `26^5` possible names. It skips punctuation and extra spaces cleanly in `O(1)` time per witch.
+The three-term series stays accurate when `fraction <= 0.25` and keeps the inner split scan fast.
 
-The exact cost estimator blends the heaviest witch with a logarithmic balance term.
+Exact unweighted vertex ranking assigns each node the smallest conflict-free rank bottom-up using bitmasks.
 
-```nim
-proc estimateCost(compWeight: int64, compMaxWeight: int32, compSize: int32): float64 {.inline.} =
-  if compSize <= 1:
-    return float64(compWeight)
-  let averageWeight = float64(compWeight) / float64(compSize)
-  let logEstimate = averageWeight * log2Table[int(compSize) + 1]
-  let maxEstimate = float64(compMaxWeight)
-  if maxEstimate > logEstimate:
-    result = maxEstimate
-  else:
-    result = logEstimate
+```cpp
+static int64_t buildSchafferRanking() {
+  vector<int32_t> bfsOrder;
+  bfsOrder.reserve(witchCount);
+  bfsOrder.push_back(0);
+  for (int i = 0; i < witchCount; ++i) {
+    int32_t current = bfsOrder[i];
+    for (int idx = childStart[current]; idx < childEnd[current]; ++idx) {
+      bfsOrder.push_back(childNode[idx]);
+    }
+  }
+  vector<uint64_t> visibleMask(witchCount, 0);
+  vector<int32_t> nodeRank(witchCount, 0);
+  for (int i = witchCount - 1; i >= 0; --i) {
+    int32_t current = bfsOrder[i];
+    uint64_t unionMask = 0, duplicateMask = 0;
+    for (int idx = childStart[current]; idx < childEnd[current]; ++idx) {
+      uint64_t childMask = visibleMask[childNode[idx]];
+      duplicateMask |= (unionMask & childMask);
+      unionMask |= childMask;
+    }
+    int32_t chosenRank = (duplicateMask == 0)
+      ? __builtin_ctzll(~unionMask)
+      : (63 - __builtin_clzll(duplicateMask) + 1 +
+       __builtin_ctzll((~unionMask) >> (64 - __builtin_clzll(duplicateMask))));
 ```
 
-Using `maxEstimate` avoids hiding one costly witch inside cheap neighbors, while `logEstimate` prevents peeling one node at a time. The precomputed `log2Table` removes math calls from the inner loop.
+Bit operations track up to `64` visible ranks, which easily covers any tree with `k < 10^6`. Equal-weight instances finish immediately with the exact minimum worst-case time.
 
-The iterative strategy loop builds one elimination tree and scores it bottom-up.
+Local rotation tests lifting `node` above `parentNode` and accepts only strict local cost drops.
 
-```nim
-  for i in countdown(orderLen - 1, 0):
-    let node = elimOrder[i]
-    var maxChild = 0'i64
-    var childNode = candHead[node]
-    while childNode != noNode:
-      if subtreeCost[childNode] > maxChild:
-        maxChild = subtreeCost[childNode]
-      childNode = candNext[childNode]
-    subtreeCost[node] = int64(weights[node]) + maxChild
-  result = subtreeCost[candRoot]
+```cpp
+static inline bool tryRotateUp(int32_t node) {
+  int32_t parentNode = elimParent[node];
+  if (parentNode == noNode || elimDegree[parentNode] > maxRotateDegree || elimDegree[node] > maxRotateDegree) {
+    return false;
+  }
+  int32_t towardParentSlot = directionSlot(node, parentNode);
+  int32_t movingChild = (towardParentSlot == neverSlot) ? parentElimChild[node] : childElimChild[towardParentSlot];
+  int64_t parentOther = maxChildCostExcluding(parentNode, node);
+  int64_t nodeOther = maxChildCostExcluding(node, movingChild);
+  int64_t movingCost = (movingChild != noNode) ? elimCost[movingChild] : 0;
+  int64_t newParentCost = weights[parentNode] + max(parentOther, movingCost);
+  int64_t newNodeCost = weights[node] + max(nodeOther, newParentCost);
+  if (newNodeCost >= elimCost[parentNode]) return false;
+  rotateUpRaw(node);
+  elimCost[parentNode] = newParentCost;
+  elimCost[node] = newNodeCost;
+  propagateCostUp(elimParent[node]);
+  return true;
+}
 ```
 
-Processing `elimOrder` in reverse guarantees every child cost is ready before its parent. Explicit stacks avoid call-stack overflow even on a `10^5`-node chain.
+Checking `maxRotateDegree` skips huge-degree hubs such as star centers so each candidate rotation runs in constant or logarithmic time. The `propagateCostUp` loop stops as soon as an ancestor cost stops changing.
 
-The main driver runs the strategy portfolio and keeps the lowest worst-case tree.
+Critical-path discovery collects only nodes that lie on a maximum-cost root-to-leaf path.
 
-```nim
-let strategyLimit = if witchCount > 250000: 4 else: 8
-for strategy in 0 ..< strategyLimit:
-  let cost = buildStrategy(strategy)
-  if cost < bestCost:
-    bestCost = cost
-    bestRoot = candRoot
-    swap(bestHead, candHead)
-    swap(bestNext, candNext)
-    swap(bestBridge, candBridge)
+```cpp
+static void collectCriticalNodes(vector<int32_t>& outNodes, int32_t maxCount) {
+  outNodes.clear();
+  int64_t globalWorst = elimCost[elimRoot];
+  vector<pair<int32_t, int64_t>> stack;
+  stack.reserve(256);
+  stack.push_back({elimRoot, 0});
+  while (!stack.empty() && static_cast<int32_t>(outNodes.size()) < maxCount) {
+    pair<int32_t, int64_t> entry = stack.back();
+    stack.pop_back();
+    int32_t node = entry.first;
+    int64_t ancestorCost = entry.second;
+    if (ancestorCost + elimCost[node] < globalWorst) continue;
+    outNodes.push_back(node);
+    int64_t nextAncCost = ancestorCost + weights[node];
+    for (int32_t child = elimHead[node]; child != noNode; child = elimNext[child]) {
+      if (nextAncCost + elimCost[child] >= globalWorst) stack.push_back({child, nextAncCost});
+    }
+  }
 ```
 
-Swapping flat array references avoids copying the winning tree when a lower `cost` appears. Above `250000` witches, running four strategies leaves ample time margin.
-
-Output emission walks the winning tree iteratively and flushes in `256 KiB` blocks.
-
-```nim
-proc flushIfFull(force: bool) {.inline.} =
-  if force or outputBuffer.len >= flushBlockBytes:
-    if outputBuffer.len > 0:
-      stdout.write outputBuffer
-      outputBuffer.setLen 0
-```
-
-Block flushing keeps memory bounded while avoiding one system write per token. Clearing with `setLen 0` reuses the buffer across the whole output.
+Capping `outNodes` at `maxCount` prevents runaway work on trees with thousands of tied critical leaves. Promotion and rebuild rounds focus all effort where `T` can drop.
 
 ## Complexity
 
-Let `k` be the number of witches and `S` be the number of strategies (`8` for `k <= 250000`, `4` otherwise). The table breaks down time and memory by phase.
+Let `k` be the number of witches and `S` be the number of starting strategies (`21` for `k <= 150000`, `8` otherwise). The table breaks down time and memory by phase.
 
 | Phase | Time | Space |
 | :--- | :--- | :--- |
 | Input read and parse | `O(k)` | `O(k + 26^5)` |
-| Precompute `log2Table` | `O(k)` | `O(k)` |
-| Strategy portfolio | `O(S * k log(k * max(x)))` | `O(k)` |
-| Exact DP on tiny parts (`<= 7`) | `O(k)` total | `O(1)` |
+| Euler tour and child arrays | `O(k)` | `O(k)` |
+| Exact ranking (`buildSchafferRanking`) | `O(k * alpha(k))` | `O(k)` |
+| Initial split portfolio | `O(S * k log k)` | `O(k)` |
+| Exact DP on small pieces (`<= 10`) and paths (`<= 96`) | `O(k)` bounded | `O(1)` |
+| Rotations, promotions, and critical rebuilds | `O(k log k)` bounded | `O(k)` |
 | Iterative buffered output | `O(k)` | `O(1)` block |
-| **Total** | **`O(S * k log(k * max(x)))`** | **`O(k + 26^5)`** |
+| **Total** | **`O(S * k log k)`** | **`O(k + 26^5)`** |
 
-The name table uses a fixed `47.5 MB`, and all remaining arrays scale linearly with `k`. Exhaustive search over all elimination trees takes exponential time, whereas this portfolio runs in near-linear time.
+The name lookup table uses a fixed `47.5 MB`, and all remaining arrays scale linearly with `k`. Exhaustive search over all elimination trees takes exponential time, whereas this multi-phase solver runs in near-linear time.
